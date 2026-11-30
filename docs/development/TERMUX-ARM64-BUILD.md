@@ -95,7 +95,44 @@ Run a different test class:
 TEST_CLASS=com.example.YourTest ./scripts/termux-arm64-test.sh
 ```
 
-## 6. Scope and Safety
+## 6. Central Gradle Entry Point
+
+All Gradle invocations from Termux ARM64 helper scripts must use:
+
+`./scripts/termux-arm64-gradle.sh`
+
+The wrapper verifies the Termux ARM64 environment, checks the Termux
+AAPT2 version and AArch64 ELF architecture, and passes the
+`android.aapt2FromMavenOverride` property to the repository Gradle wrapper.
+
+Pass Gradle tasks and options as ordinary arguments. The wrapper does not
+run environment preparation; callers that require AIDL and ngrok setup
+must invoke `termux-arm64-prepare.sh` separately.
+
+Desktop workflows remain unchanged and continue to use `./gradlew` or
+the existing Makefile targets. Do not use the Termux wrapper on desktop.
+
+## 7. Build Logs and AAPT2 Diagnostics
+
+The ARM64 test runner writes a persistent log for each invocation to:
+
+`$HOME/.local/state/arcmcp/reports/`
+
+The log includes preparation output, the Gradle command output, the
+Gradle stack trace on failure, and the final exit code. The directory
+can be overridden with `ARCMCP_LOG_DIR`.
+
+A successful resource-merge task confirms that the task completed with
+exit code 0. It does not, by itself, prove that every diagnostic message
+in the log is harmless or absent.
+
+In particular, investigate any occurrence of
+`No package ID 7f found` in the complete log before classifying it.
+Do not change resource identifiers, SDK versions, or AAPT2 binaries
+solely on the basis of that message without inspecting its surrounding
+log context.
+
+## 8. Scope and Safety
 
 - `local.properties` remains machine-local.
 - SDK binaries and backups remain outside Git source control.
@@ -104,7 +141,7 @@ TEST_CLASS=com.example.YourTest ./scripts/termux-arm64-test.sh
 - No Rust or Android NDK native build is started.
 - Existing user modifications must be preserved.
 
-## 7. Verification Status
+## 9. Verification Status
 
 Verified on the current device:
 

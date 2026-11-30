@@ -78,7 +78,20 @@ elif [ -f "$AIDL36" ]; then
 
         echo "Backing up original x86-64 AIDL..."
         mv "$AIDL36" "$BACKUP"
-        ln -s "$AIDL34" "$AIDL36"
+
+        if ! ln -s "$AIDL34" "$AIDL36"; then
+            echo "ERROR: Failed to create ARM64 AIDL symlink." >&2
+            echo "Attempting to restore the original AIDL..." >&2
+
+            if mv "$BACKUP" "$AIDL36"; then
+                echo "Original AIDL restored successfully." >&2
+            else
+                echo "CRITICAL: Automatic AIDL restoration failed." >&2
+                echo "Original backup remains at: $BACKUP" >&2
+            fi
+
+            die "AIDL workaround setup failed."
+        fi
     else
         die "Unexpected AIDL binary architecture: $CURRENT_MACHINE"
     fi
