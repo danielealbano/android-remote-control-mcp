@@ -285,11 +285,18 @@ internal fun PermissionRow(
                 .fillMaxWidth()
                 .padding(vertical = 4.dp),
     ) { (icon, text, button), constraints ->
-        val width = constraints.maxWidth
         val gap = 8.dp.roundToPx()
         val iconPlaceable = icon.single().measure(Constraints())
-        val buttonPlaceable = button.single().measure(Constraints(maxWidth = width))
+        val buttonPlaceable = button.single().measure(Constraints(maxWidth = constraints.maxWidth))
         val textMeasurable = text.single()
+        // Unbounded (a horizontal scroll, an intrinsic measurement): everything side by side at its natural width
+        val width =
+            if (constraints.hasBoundedWidth) {
+                constraints.maxWidth
+            } else {
+                val natural = textMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+                maxOf(constraints.minWidth, iconPlaceable.width + gap + natural + gap + buttonPlaceable.width)
+            }
         val besideWidth = width - iconPlaceable.width - gap - gap - buttonPlaceable.width
         // The text's min intrinsic width is its longest word: narrower than that, words would break
         val stacked = isPermissionButtonBelowText(besideWidth, textMeasurable.minIntrinsicWidth(Constraints.Infinity))
