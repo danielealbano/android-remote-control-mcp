@@ -9,8 +9,9 @@ import com.danielealbano.androidremotecontrolmcp.privacy.tokenizer.isCombiningMa
  * Special tokens (null offset) are skipped; consecutive `B-`/`I-` tokens of the same entity are merged
  * (with standard `I-`-after-`O` repair); entities are mapped to [PiiCategory] (unmapped labels dropped);
  * each span drops the whitespace at its ends (a byte-level token carries the space before its word) and,
- * on a side that stops inside a word, grows to the whole word, never past the spans beside it, as the
- * model can leave a word's last sub-word token unlabelled; each
+ * on a side that stops inside a word, grows to the whole word through characters of its edge's class
+ * (letters or digits), never past the spans beside it, as the model can leave a word's last sub-word
+ * token unlabelled; each
  * window-coordinate span is then intersected with the segments' value ranges and clamped/rebased to
  * segment-relative offsets, emitting [PiiDetection.Source.MODEL].
  */
@@ -100,7 +101,9 @@ class BioDecoder {
 
     /**
      * This span without the whitespace at its ends, and grown to the whole word on a side whose edge is inside a word,
-     * within [leftLimit] and [rightLimit]; null when only whitespace is left.
+     * through characters of that edge's [WordClass] (a name glued to a number stays apart from it, so a deterministic
+     * detection of the number does not swallow the name), within [leftLimit] and [rightLimit]; null when only
+     * whitespace is left.
      */
     private fun Span.toWords(
         text: String,
@@ -112,8 +115,8 @@ class BioDecoder {
         while (wordStart < wordEnd && text[wordStart].isWhitespace()) wordStart++
         while (wordEnd > wordStart && text[wordEnd - 1].isWhitespace()) wordEnd--
         if (wordStart == wordEnd) return null
-        if (isWordCodePoint(text.codePointAt(wordStart))) wordStart = wordStartBefore(text, wordStart, leftLimit)
-        if (isWordCodePoint(text.codePointBefore(wordEnd))) wordEnd = wordEndAfter(text, wordEnd, rightLimit)
+        wordClassOf(text.codePointAt(wordStart))?.let { wordStart = wordStartBefore(text, wordStart, leftLimit, it) }
+        wordClassOf(text.codePointBefore(wordEnd))?.let { wordEnd = wordEndAfter(text, wordEnd, rightLimit, it) }
         return copy(start = wordStart, end = wordEnd)
     }
 
@@ -121,11 +124,12 @@ class BioDecoder {
         text: String,
         from: Int,
         limit: Int,
+        wordClass: WordClass,
     ): Int {
         var index = from
         while (index > limit) {
             val previous = text.codePointBefore(index)
-            if (!isWordCodePoint(previous) || index - Character.charCount(previous) < limit) break
+            if (wordClassOf(previous) != wordClass || index - Character.charCount(previous) < limit) break
             index -= Character.charCount(previous)
         }
         return index
@@ -135,24 +139,31 @@ class BioDecoder {
         text: String,
         from: Int,
         limit: Int,
+        wordClass: WordClass,
     ): Int {
         var index = from
         while (index < limit) {
             val next = text.codePointAt(index)
-            if (!isWordCodePoint(next) || index + Character.charCount(next) > limit) break
+            if (wordClassOf(next) != wordClass || index + Character.charCount(next) > limit) break
             index += Character.charCount(next)
         }
         return index
     }
 
+    /** What a span grows through: the letters of a word, with its marks and joiners, or the digits of a number. */
+    private enum class WordClass { LETTER, DIGIT }
+
     /**
-     * A letter, digit, combining mark or joiner of a script that separates words with spaces: in the others, growing
-     * would swallow whole sentences.
+     * The [WordClass] of [cp], or null when it is not part of a word or is of a script that does not separate words
+     * with spaces, where growing would swallow whole sentences.
      */
-    private fun isWordCodePoint(cp: Int): Boolean {
-        val wordPart = Character.isLetterOrDigit(cp) || isCombiningMark(cp) || cp in JOINERS
-        return wordPart && Character.UnicodeScript.of(cp) !in UNSPACED_SCRIPTS
-    }
+    private fun wordClassOf(cp: Int): WordClass? =
+        when {
+            Character.UnicodeScript.of(cp) in UNSPACED_SCRIPTS -> null
+            Character.isDigit(cp) -> WordClass.DIGIT
+            Character.isLetter(cp) || isCombiningMark(cp) || cp in JOINERS -> WordClass.LETTER
+            else -> null
+        }
 
     companion object {
         private const val OUTSIDE = "O"

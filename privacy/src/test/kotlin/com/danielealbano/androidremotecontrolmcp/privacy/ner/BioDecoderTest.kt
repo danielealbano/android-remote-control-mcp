@@ -129,6 +129,10 @@ class BioDecoderTest {
             detected("Jose\u0301 x", "B-GIVENNAME" to "Jos") to listOf("Jose\u0301"),
             detected("\uD835\uDC00\uD835\uDC01 x", "B-GIVENNAME" to "\uD835\uDC00") to
                 listOf("\uD835\uDC00\uD835\uDC01"),
+            // A side grows through its edge's class only: a name glued to a number does not swallow it
+            detected("Giulia4111111111111111", "B-GIVENNAME" to "Giul") to listOf("Giulia"),
+            detected("4111111111111111Giulia", "B-GIVENNAME" to "ulia") to listOf("Giulia"),
+            detected("ref 12345AB", "B-TELEPHONENUM" to "123") to listOf("12345"),
             // A span ending in a script without word spaces does not grow into the letters after it
             detected("张伟zhangwei@example.com", "B-GIVENNAME" to "张伟") to listOf("张伟"),
         ).forEach { (actual, expected) -> assertEquals(expected, actual) }
