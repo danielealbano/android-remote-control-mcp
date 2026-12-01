@@ -163,7 +163,9 @@ class IdempotencyStore internal constructor(
         block: suspend (markStarted: () -> Boolean) -> CallToolResult,
     ): Entry {
         running[entry.key] = entry
-        entry.job = scope.launch { finish(entry, runCatching { block(entry::markStarted) }) }
+        // Like every other state change, the start happens under the lock
+        val markStarted = { synchronized(lock) { entry.markStarted() } }
+        entry.job = scope.launch { finish(entry, runCatching { block(markStarted) }) }
         return entry
     }
 

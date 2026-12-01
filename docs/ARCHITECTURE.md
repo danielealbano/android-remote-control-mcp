@@ -187,7 +187,7 @@ graph TB
 - `McpNotificationListenerService.instance`: `@Volatile` singleton
 - `McpServer.running`: `AtomicBoolean`
 - `InFlightToolCalls` (the running tool calls a `notifications/cancelled` can cancel): `synchronized`
-- `IdempotencyStore` (the keyed contacts writes): `synchronized` map and waiter counts; each entry's state (pending, started, cancelled) changes only by compare-and-set
+- `IdempotencyStore` (the keyed contacts writes): `synchronized` map, waiter counts and state changes; each entry's state (pending, started, cancelled) changes only by compare-and-set, under that lock
 - `ShellProcessTable`, `ShellProcess` and `ShellOutputBuffer`: `synchronized`
 - `ShizukuShellBackend`: `Mutex` around bind, spawn and release; connection callbacks act only for the current binding
 - `ElevationApprovalCoordinatorImpl`: `ConcurrentHashMap` of pending answers plus a `StateFlow` of pending requests
