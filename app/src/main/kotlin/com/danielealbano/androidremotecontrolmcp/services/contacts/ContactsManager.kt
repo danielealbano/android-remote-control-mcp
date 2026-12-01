@@ -47,11 +47,12 @@ interface ContactsManager {
 
     suspend fun listGroups(accountId: String?): Result<List<ContactGroup>>
 
+    /** The new group's id, null when the provider did not report it. */
     suspend fun createGroup(
         accountId: String,
         title: String,
         markStarted: () -> Boolean,
-    ): Result<Long>
+    ): Result<Long?>
 
     suspend fun renameGroup(
         groupId: Long,

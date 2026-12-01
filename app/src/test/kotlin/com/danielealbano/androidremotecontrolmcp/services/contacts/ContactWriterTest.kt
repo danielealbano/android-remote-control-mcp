@@ -1,0 +1,131 @@
+package com.danielealbano.androidremotecontrolmcp.services.contacts
+
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactEntryKind
+import com.danielealbano.androidremotecontrolmcp.data.model.CreatedContact
+import com.danielealbano.androidremotecontrolmcp.data.model.NewContact
+import com.danielealbano.androidremotecontrolmcp.data.model.NewEntry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+
+private const val GOOGLE_ID = "com.google/a@example.com"
+
+@DisplayName("ContactWriter")
+class ContactWriterTest {
+    private val platform = FakeContactsPlatform()
+    private val accounts = ContactAccounts(platform) { "${it.type}/${it.name}" }
+    private val writer = ContactWriter(platform, accounts, ContactGroups(platform, accounts))
+    private val name = NewEntry(ContactEntryKind.NAME, mapOf("given" to "Ann"))
+    private val phone = NewEntry(ContactEntryKind.PHONE, mapOf("number" to "555"))
+
+    private fun group(
+        id: Long,
+        name: String = "a@example.com",
+        flag: String? = null,
+    ) = row("_id" to id, "account_type" to "com.google", "account_name" to name, "title" to "G$id") +
+        listOfNotNull(flag?.let { it to 1L })
+
+    @BeforeEach
+    fun setUp() {
+        platform.syncTypes = setOf("com.google", "org.telegram.messenger")
+        platform.authenticatorList =
+            listOf(AccountAuthenticator("com.google", "g"), AccountAuthenticator("org.telegram.messenger", "t"))
+        platform.accountKeys =
+            listOf(AccountKey("com.google", "a@example.com"), AccountKey("org.telegram.messenger", "1"))
+        platform.on(ContactsQuery.Groups) {
+            listOf(
+                group(5, flag = "auto_add"),
+                group(6, flag = "favorites"),
+                group(7),
+                group(8, name = "b@example.com"),
+                group(9, flag = "deleted"),
+            ).whereIn("_id", it)
+        }
+        platform.on(ContactsQuery.RawContacts, "_id=?") { listOf(row("contact_id" to 42L)) }
+    }
+
+    private suspend fun failureOf(request: NewContact) =
+        runCatching { writer.create(request) { true } }.exceptionOrNull()
+
+    @Test
+    fun `create`() =
+        runTest {
+            val created = writer.create(NewContact(GOOGLE_ID, listOf(name, phone), null, listOf(7, 5, 7))) { true }
+
+            val writes = platform.applied.single()
+            assertEquals(CreatedContact(42, INSERTED_ID_BASE), created)
+            assertEquals(
+                mapOf("account_type" to "com.google", "account_name" to "a@example.com", "starred" to 0),
+                writes[0].values,
+            )
+            assertEquals(listOf(ContactWrite.Kind.INSERT), writes.map { it.kind }.distinct())
+            assertEquals(List(3) { mapOf("raw_contact_id" to 0) }, writes.drop(1).map { it.backReferences })
+            assertEquals("Ann", writes[1].values["data2"])
+            assertEquals(2, writes[2].values["data2"])
+            // The auto-add group 5 is the provider's to add, and 7 is written once
+            assertEquals(listOf(7L), writes.drop(3).map { it.values["data1"] })
+
+            platform.rowsFailure = { if (it.selection == "_id=?") IllegalStateException("gone") else null }
+            assertNull(writer.create(NewContact(GOOGLE_ID, listOf(name), null, emptyList())) { true }.contactId)
+            platform.rowsFailure = { null }
+
+            // The favorites group means starred, and is the provider's to add
+            writer.create(NewContact(GOOGLE_ID, listOf(name), null, listOf(6))) { true }
+            assertEquals(1, platform.applied.last()[0].values["starred"])
+            assertEquals(2, platform.applied.last().size)
+            val unstarred = failureOf(NewContact(GOOGLE_ID, listOf(name), false, listOf(6)))
+            assertEquals("starred", assertInstanceOf(ContactsError.Invalid::class.java, unstarred).path)
+
+            listOf(99L, 9L).forEach { groupId ->
+                val missing = failureOf(NewContact(GOOGLE_ID, listOf(name), null, listOf(groupId)))
+                val notFound = assertInstanceOf(ContactsError.NotFound::class.java, missing)
+                assertEquals(ContactsError.IdKind.GROUP, notFound.kind)
+            }
+            val foreign = failureOf(NewContact(GOOGLE_ID, listOf(name), null, listOf(7, 8)))
+            assertEquals("group_ids[1]", assertInstanceOf(ContactsError.Invalid::class.java, foreign).path)
+            val readOnly = failureOf(NewContact("org.telegram.messenger/1", listOf(name), null, emptyList()))
+            assertEquals(
+                ContactsError.ReadOnlyKind.ACCOUNT,
+                assertInstanceOf(ContactsError.ReadOnly::class.java, readOnly).kind,
+            )
+            assertEquals(3, platform.applied.size)
+
+            val cancelled =
+                runCatching { writer.create(NewContact(GOOGLE_ID, listOf(name), null, emptyList())) { false } }
+            assertInstanceOf(CancellationException::class.java, cancelled.exceptionOrNull())
+            assertEquals(3, platform.applied.size)
+        }
+
+    @Test
+    fun `too large and delete`() =
+        runTest {
+            val nicknames = List(499) { NewEntry(ContactEntryKind.NICKNAME, mapOf("name" to "n$it")) }
+
+            val tooLarge = failureOf(NewContact(GOOGLE_ID, nicknames, null, emptyList()))
+            assertInstanceOf(ContactsError.TooLarge::class.java, tooLarge)
+            assertTrue(platform.applied.isEmpty())
+            writer.create(NewContact(GOOGLE_ID, nicknames.drop(1), null, emptyList())) { true }
+            assertEquals(499, platform.applied.single().size)
+
+            platform.on(ContactsQuery.Contacts(7)) { listOf(row("_id" to 7L)) }
+            writer.delete(7) { true }
+            assertEquals(
+                ContactWrite(
+                    ContactWrite.Kind.DELETE,
+                    ContactWriteTarget.Table(ContactsQuery.Contacts(7)),
+                    expectedCount = 1,
+                ),
+                platform.applied.last().single(),
+            )
+            val missing = runCatching { writer.delete(8) { true } }.exceptionOrNull()
+            val notFound = assertInstanceOf(ContactsError.NotFound::class.java, missing)
+            assertEquals(ContactsError.IdKind.CONTACT, notFound.kind)
+            assertEquals(2, platform.applied.size)
+        }
+}

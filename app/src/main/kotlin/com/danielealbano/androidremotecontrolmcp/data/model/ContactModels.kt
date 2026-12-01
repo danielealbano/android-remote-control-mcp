@@ -100,10 +100,10 @@ data class NewContact(
     val groupIds: List<Long>,
 )
 
-/** A created contact: [contactId] is null when it could not be read back after the change. */
+/** A created contact: an id is null when it could not be read back after the change. */
 data class CreatedContact(
     val contactId: Long?,
-    val rawContactId: Long,
+    val rawContactId: Long?,
 )
 
 /**

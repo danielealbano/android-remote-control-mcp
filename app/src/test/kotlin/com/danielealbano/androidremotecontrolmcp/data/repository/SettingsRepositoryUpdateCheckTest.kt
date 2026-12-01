@@ -65,6 +65,7 @@ class SettingsRepositoryUpdateCheckTest {
                 ArcTunnelSettingsImpl(dataStore, changeLogger),
                 DownloadSettingsImpl(dataStore, changeLogger),
                 ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
+                ContactsSettingsImpl(dataStore),
             )
     }
 

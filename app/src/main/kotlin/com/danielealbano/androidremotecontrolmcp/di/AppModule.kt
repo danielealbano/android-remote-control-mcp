@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.danielealbano.androidremotecontrolmcp.data.repository.ArcTunnelSettings
 import com.danielealbano.androidremotecontrolmcp.data.repository.ArcTunnelSettingsImpl
+import com.danielealbano.androidremotecontrolmcp.data.repository.ContactsSettings
+import com.danielealbano.androidremotecontrolmcp.data.repository.ContactsSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.DownloadSettings
 import com.danielealbano.androidremotecontrolmcp.data.repository.DownloadSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.EventChannelSettings
@@ -49,6 +51,10 @@ import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
 import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventDispatcherImpl
+import com.danielealbano.androidremotecontrolmcp.services.contacts.AndroidContactsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManagerImpl
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcherImpl
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
@@ -197,6 +203,11 @@ abstract class RepositoryModule {
     @Singleton
     abstract fun bindDownloadSettings(impl: DownloadSettingsImpl): DownloadSettings
 
+    /** Binds the contacts tools' settings slice delegated to by [SettingsRepositoryImpl]. */
+    @Binds
+    @Singleton
+    abstract fun bindContactsSettings(impl: ContactsSettingsImpl): ContactsSettings
+
     /** Binds the persisted OAuth client registry. */
     @Binds
     @Singleton
@@ -286,6 +297,14 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindNotificationProvider(impl: NotificationProviderImpl): NotificationProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindContactsPlatform(impl: AndroidContactsPlatform): ContactsPlatform
+
+    @Binds
+    @Singleton
+    abstract fun bindContactsManager(impl: ContactsManagerImpl): ContactsManager
 
     @Binds
     @Singleton
