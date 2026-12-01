@@ -94,7 +94,7 @@ internal object ContactToolDescriptions {
     fun createGroup(prefix: String): String =
         "Creates a contact group (label) titled 'title' in 'account_id' (a writable account of " +
             "${prefix}${ContactToolNames.LIST_ACCOUNTS}). Returns group_id. In a Google account, contacts can join " +
-            "it once Google has it, about a minute later. $CONTACT_CLEAR_TEXT_SENTENCE $CONTACT_KEY_SENTENCE"
+            "it once Google has it, usually within a minute. $CONTACT_CLEAR_TEXT_SENTENCE $CONTACT_KEY_SENTENCE"
 
     fun renameGroup(): String =
         "Renames a contact group that is not a system group. Returns group_id. " +
