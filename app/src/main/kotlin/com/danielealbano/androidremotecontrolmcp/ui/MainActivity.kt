@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var microphonePermissionLauncher: ActivityResultLauncher<String>
     private lateinit var locationPermissionLauncher: ActivityResultLauncher<String>
+    private lateinit var contactsPermissionLauncher: ActivityResultLauncher<Array<String>>
 
     // The device's addresses also change while the app is visible (a VPN toggled from the quick settings, a new
     // Wi-Fi lease): the listener check follows every network while the activity is started. On the main thread,
@@ -79,6 +80,13 @@ class MainActivity : ComponentActivity() {
                 viewModel.refreshPermissionStatus(this)
             }
 
+        contactsPermissionLauncher =
+            registerForActivityResult(
+                ActivityResultContracts.RequestMultiplePermissions(),
+            ) { _ ->
+                viewModel.refreshPermissionStatus(this)
+            }
+
         setContent {
             AndroidRemoteControlMcpTheme {
                 MainScreen(
@@ -86,6 +94,7 @@ class MainActivity : ComponentActivity() {
                     onRequestCameraPermission = ::requestCameraPermission,
                     onRequestMicrophonePermission = ::requestMicrophonePermission,
                     onRequestLocationPermission = ::requestLocationPermission,
+                    onRequestContactsPermission = ::requestContactsPermission,
                 )
             }
         }
@@ -136,6 +145,15 @@ class MainActivity : ComponentActivity() {
 
     private fun requestLocationPermission() {
         locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    /**
+     * Requests READ_CONTACTS and WRITE_CONTACTS together, which Android shows as one dialog.
+     */
+    private fun requestContactsPermission() {
+        contactsPermissionLauncher.launch(
+            arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
+        )
     }
 
     private fun updateExcludeFromRecents(hide: Boolean) {

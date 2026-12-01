@@ -64,6 +64,7 @@
     <string name="mcp_tools_category_location">Location</string>
     <string name="mcp_tools_category_sharing">Sharing</string>
     <string name="mcp_tools_category_shell">Shell</string>
+    <string name="mcp_tools_category_contacts">Contacts</string>
     <string name="mcp_tool_press_back">Press Back</string>
     <string name="mcp_tool_press_home">Press Home</string>
     <string name="mcp_tool_press_recents">Press Recents</string>
@@ -129,6 +130,16 @@
     <string name="mcp_tool_shell_output">Shell Output</string>
     <string name="mcp_tool_shell_kill">Shell Kill</string>
     <string name="mcp_tool_shell_list">Shell List</string>
+    <string name="mcp_tool_list_contact_accounts">List Contact Accounts</string>
+    <string name="mcp_tool_search_contacts">Search Contacts</string>
+    <string name="mcp_tool_get_contact">Get Contact</string>
+    <string name="mcp_tool_create_contact">Create Contact</string>
+    <string name="mcp_tool_update_contact">Update Contact</string>
+    <string name="mcp_tool_delete_contact">Delete Contact</string>
+    <string name="mcp_tool_list_contact_groups">List Contact Groups</string>
+    <string name="mcp_tool_create_contact_group">Create Contact Group</string>
+    <string name="mcp_tool_rename_contact_group">Rename Contact Group</string>
+    <string name="mcp_tool_delete_contact_group">Delete Contact Group</string>
     <string name="mcp_tool_param_include_screenshot">Include screenshot</string>
     <string name="mcp_tool_param_audio">Include audio</string>
     <string name="mcp_tool_param_fresh_fix">Allow fresh GPS fix</string>
@@ -225,6 +236,7 @@
     <string name="permission_microphone">Microphone</string>
     <string name="permission_notification_listener">Notification Listener</string>
     <string name="permission_location">Location</string>
+    <string name="permission_contacts">Contacts</string>
 
     <!-- Permissions screen: section headers -->
     <string name="permission_section_required_title">Required</string>
@@ -240,6 +252,7 @@
     <string name="permission_camera_rationale">Take photos and record video.</string>
     <string name="permission_location_rationale">Read GPS position.</string>
     <string name="permission_microphone_rationale">Adds audio to recorded video.</string>
+    <string name="permission_contacts_rationale">Read and change contacts and contact groups.</string>
 
     <!-- Permission Warning (main screen: accessibility is the one required permission) -->
     <string name="permission_warning_title">Accessibility permission required</string>
@@ -552,6 +565,7 @@
     <string name="privacy_format_numbered">Numbered — sequential per session ([EMAIL_1])</string>
     <string name="privacy_disclaimer">Detection is best-effort mitigation, not a guarantee. No detector catches all personal data; screenshots are masked only where flagged screen elements have bounds.</string>
     <string name="privacy_shell_not_covered">Shell tools are not covered: commands and their output pass through unchanged.</string>
+    <string name="privacy_contacts_disclosed">Contacts tools return event dates (such as birthdays) and contact photos unchanged.</string>
     <string name="privacy_card_title">Worried about personal data?</string>
     <string name="privacy_card_action">Set up Privacy Mode</string>
     <string name="privacy_card_dismiss">Dismiss</string>

@@ -51,23 +51,23 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.theme.WarningAmber
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 
-private data class ParamEntry(
+internal data class ParamEntry(
     val paramName: String,
     @StringRes val displayName: Int,
 )
 
-private data class ToolEntry(
+internal data class ToolEntry(
     val toolName: String,
     @StringRes val displayName: Int,
     val params: List<ParamEntry> = emptyList(),
 )
 
-private data class ToolCategory(
+internal data class ToolCategory(
     @StringRes val header: Int,
     val tools: List<ToolEntry>,
 )
 
-private val ALL_TOOL_CATEGORIES: List<ToolCategory> =
+internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
     listOf(
         ToolCategory(
             R.string.mcp_tools_category_screen,
@@ -219,6 +219,21 @@ private val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("shell_output", R.string.mcp_tool_shell_output),
                 ToolEntry("shell_kill", R.string.mcp_tool_shell_kill),
                 ToolEntry("shell_list", R.string.mcp_tool_shell_list),
+            ),
+        ),
+        ToolCategory(
+            R.string.mcp_tools_category_contacts,
+            listOf(
+                ToolEntry("list_contact_accounts", R.string.mcp_tool_list_contact_accounts),
+                ToolEntry("search_contacts", R.string.mcp_tool_search_contacts),
+                ToolEntry("get_contact", R.string.mcp_tool_get_contact),
+                ToolEntry("create_contact", R.string.mcp_tool_create_contact),
+                ToolEntry("update_contact", R.string.mcp_tool_update_contact),
+                ToolEntry("delete_contact", R.string.mcp_tool_delete_contact),
+                ToolEntry("list_contact_groups", R.string.mcp_tool_list_contact_groups),
+                ToolEntry("create_contact_group", R.string.mcp_tool_create_contact_group),
+                ToolEntry("rename_contact_group", R.string.mcp_tool_rename_contact_group),
+                ToolEntry("delete_contact_group", R.string.mcp_tool_delete_contact_group),
             ),
         ),
     )

@@ -63,6 +63,7 @@ fun PermissionsSettingsScreen(
     onRequestCameraPermission: () -> Unit,
     onRequestMicrophonePermission: () -> Unit,
     onRequestLocationPermission: () -> Unit,
+    onRequestContactsPermission: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -75,6 +76,7 @@ fun PermissionsSettingsScreen(
     val isCameraPermissionGranted by viewModel.isCameraPermissionGranted.collectAsStateWithLifecycle()
     val isMicrophonePermissionGranted by viewModel.isMicrophonePermissionGranted.collectAsStateWithLifecycle()
     val isLocationPermissionGranted by viewModel.isLocationPermissionGranted.collectAsStateWithLifecycle()
+    val isContactsPermissionGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
 
     // Refresh permissions on ON_RESUME
     DisposableEffect(lifecycleOwner) {
@@ -194,6 +196,23 @@ fun PermissionsSettingsScreen(
             // Background Location is geofence-only; rendered via a flavor seam (gms only).
             // The gms seam owns its own leading spacer so foss shows no dangling gap.
             BackgroundLocationPermissionRow()
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // READ_CONTACTS and WRITE_CONTACTS, requested together in one dialog
+            PermissionRow(
+                label = stringResource(R.string.permission_contacts),
+                rationale = stringResource(R.string.permission_contacts_rationale),
+                isEnabled = isContactsPermissionGranted,
+                buttonText =
+                    if (isContactsPermissionGranted) {
+                        stringResource(R.string.permission_granted)
+                    } else {
+                        stringResource(R.string.permission_grant)
+                    },
+                onAction = onRequestContactsPermission,
+                actionEnabled = !isContactsPermissionGranted,
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
