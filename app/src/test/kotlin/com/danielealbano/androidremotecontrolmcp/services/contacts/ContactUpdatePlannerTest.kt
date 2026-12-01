@@ -75,6 +75,8 @@ class ContactUpdatePlannerTest {
                 group(9, key = AccountKey("com.google", "b@example.com")),
                 group(10, synced = false),
                 group(11, key = AccountKey(null, null), synced = false),
+                group(12, flag = "favorites", synced = false),
+                group(13, key = AccountKey("com.google", "b@example.com"), synced = false),
             ).whereIn("_id", it)
         }
     }
@@ -242,9 +244,19 @@ class ContactUpdatePlannerTest {
             assertGoogleGroupsJoinedOnceSynced()
         }
 
-    /** A Google group not uploaded yet (10) cannot be joined; a group of another account (11) can, synced or not. */
+    /**
+     * A Google group not uploaded yet (10) cannot be joined, but a member of it stays a no-op; another account's group
+     * (13) is `Invalid` first; a favorites group (12) means starring; a local group with no SOURCE_ID (11) is joined.
+     */
     private suspend fun assertGoogleGroupsJoinedOnceSynced() {
         assertInstanceOf(ContactsError.GroupNotSynced::class.java, failure(ContactOperation.AddToGroup(10)))
+        assertInstanceOf(ContactsError.Invalid::class.java, failure(ContactOperation.AddToGroup(13)))
+        update(ContactOperation.AddToGroup(12))
+        assertEquals(mapOf("starred" to 1), lastBatch().single().values)
+        val applied = platform.applied.size
+        dataRows = dataRows + data(25, 1, GROUP_MIME, groupId = 10)
+        update(ContactOperation.AddToGroup(10))
+        assertEquals(applied, platform.applied.size)
         parts = listOf(3L to AccountKey(null, null))
         dataRows = emptyList()
         update(ContactOperation.AddToGroup(11))

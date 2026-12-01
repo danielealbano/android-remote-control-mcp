@@ -105,8 +105,6 @@ internal class ContactGroups(
     /**
      * [info] as a group a part of [key] can join: unknown or deleted is `NotFound`, and a group of another account is
      * `Invalid` at [path]. A favorites group is accepted from any account, as joining it means starring the contact.
-     * A Google group not uploaded yet is `GroupNotSynced`: Google's sync adapter fails on a contact joining it, then
-     * removes the phone's copy of that contact.
      */
     fun requireMembershipGroup(
         info: GroupInfo?,
@@ -117,10 +115,15 @@ internal class ContactGroups(
         if (!info.favorites && info.key != key) {
             contactsFailure(ContactsError.Invalid(path, "belongs to another account"))
         }
-        if (!info.favorites && info.key.type == GOOGLE_ACCOUNT_TYPE && !info.synced) {
-            contactsFailure(ContactsError.GroupNotSynced())
-        }
         return info
+    }
+
+    /**
+     * Refuses adding a membership of [info] while it is a Google group not uploaded yet (`GroupNotSynced`): Google's
+     * sync adapter fails on a contact joining it, then removes the phone's copy of that contact.
+     */
+    fun requireUploaded(info: GroupInfo) {
+        if (info.key.type == GOOGLE_ACCOUNT_TYPE && !info.synced) contactsFailure(ContactsError.GroupNotSynced())
     }
 
     /** The group [groupId] when a group tool may change it: not deleted, not a system group, of a writable account. */

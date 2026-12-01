@@ -30,6 +30,8 @@ internal class ContactWriter(
                 .map { (index, groupId) ->
                     groups.requireMembershipGroup(infos[groupId], account.key, "group_ids[$index]")
                 }
+        val joined = memberships.filterNot { it.favorites || it.autoAdd }
+        joined.forEach(groups::requireUploaded)
         val favorites = memberships.any { it.favorites }
         if (favorites && request.starred == false) {
             contactsFailure(ContactsError.Invalid("starred", "cannot be false with the favorites group in group_ids"))
@@ -39,9 +41,7 @@ internal class ContactWriter(
             buildList {
                 add(rawContactInsert(account.key, starred = favorites || request.starred == true))
                 request.entries.forEach { add(dataInsert(newContact, ENTRY_SPECS.getValue(it.kind).write(it.fields))) }
-                memberships
-                    .filterNot { it.favorites || it.autoAdd }
-                    .forEach { add(dataInsert(newContact, membershipValues(it.groupId))) }
+                joined.forEach { add(dataInsert(newContact, membershipValues(it.groupId))) }
             }
         return platform.applyOnce(writes, markStarted) { ids ->
             val rawContactId = ids.firstOrNull()

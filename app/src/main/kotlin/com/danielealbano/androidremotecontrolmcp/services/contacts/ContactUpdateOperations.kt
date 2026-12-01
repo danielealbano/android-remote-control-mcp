@@ -79,7 +79,10 @@ internal class ContactUpdateOperations(
 
     override fun setStarred(operation: ContactOperation.SetStarred) = star(operation.starred)
 
-    /** Joins the target part to the group; already a member, or the provider adding it to a new part, is a no-op. */
+    /**
+     * Joins the target part to the group; already a member, or the provider adding it to a new part, is a no-op, and
+     * joining a Google group not uploaded yet is refused.
+     */
     override fun addToGroup(operation: ContactOperation.AddToGroup) {
         if (!usedGroupIds.add(operation.groupId)) repeats()
         val group = state.group(operation.groupId)
@@ -90,6 +93,7 @@ internal class ContactUpdateOperations(
             groups.requireMembershipGroup(group, part.key, "operations[$index].group_id")
             val providerAdds = part is UpdateTarget.New && group.autoAdd
             if (state.memberships(group.groupId).isEmpty() && !providerAdds) {
+                groups.requireUploaded(group)
                 writes.insert(part, membershipValues(group.groupId))
             }
         }

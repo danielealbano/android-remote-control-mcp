@@ -129,6 +129,22 @@ class ContactWriteToolsTest {
         }
 
     @Test
+    fun `a Google group not synced yet is ActionFailed and not recorded under the key`() =
+        runTest {
+            val tools = ContactToolFixture(this)
+            coEvery { tools.manager.updateContact(7, null, any(), any()) } returns
+                Result.failure(ContactsError.GroupNotSynced())
+
+            val refused = tools.failure(ContactToolNames.UPDATE, update("join"))
+
+            assertInstanceOf(McpToolException.ActionFailed::class.java, refused)
+            coEvery { tools.manager.updateContact(7, null, any(), any()) } returns
+                Result.success(UpdatedContact(7, 1, emptyList()))
+            tools.call(ContactToolNames.UPDATE, update("join"))
+            coVerify(exactly = 2) { tools.manager.updateContact(7, null, any(), any()) }
+        }
+
+    @Test
     fun `errors map to the R12 messages`() =
         runTest {
             val tools = ContactToolFixture(this)
