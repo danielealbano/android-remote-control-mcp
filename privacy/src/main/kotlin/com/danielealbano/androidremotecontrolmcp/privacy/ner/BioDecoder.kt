@@ -7,7 +7,9 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PiiDetection
  * Decodes per-token BIO label predictions for one packed window into per-segment [PiiDetection]s.
  * Special tokens (null offset) are skipped; consecutive `B-`/`I-` tokens of the same entity are merged
  * (with standard `I-`-after-`O` repair); entities are mapped to [PiiCategory] (unmapped labels dropped);
- * each window-coordinate span is intersected with the segments' value ranges and clamped/rebased to
+ * each span drops the whitespace at its ends (a byte-level token carries the space before its word) and
+ * grows to whole words, as the model can leave a word's last sub-word token unlabelled; each
+ * window-coordinate span is then intersected with the segments' value ranges and clamped/rebased to
  * segment-relative offsets, emitting [PiiDetection.Source.MODEL].
  */
 class BioDecoder {
@@ -17,13 +19,15 @@ class BioDecoder {
         val end: Int,
     )
 
+    /** Decodes [labelIds] of the window [text], whose tokens cover [offsets] of it. */
     fun decode(
+        text: String,
         labelIds: IntArray,
         offsets: List<IntRange?>,
         id2label: Map<Int, String>,
         segmentRanges: List<SegmentRange>,
     ): Map<String, List<PiiDetection>> {
-        val spans = mergeSpans(labelIds, offsets, id2label)
+        val spans = mergeSpans(labelIds, offsets, id2label).mapNotNull { it.toWords(text) }
         val result = HashMap<String, MutableList<PiiDetection>>()
         for (span in spans) {
             for (range in segmentRanges) {
@@ -85,8 +89,34 @@ class BioDecoder {
         return spans
     }
 
+    /** This span without the whitespace at its ends, grown to whole words; null when only whitespace is left. */
+    private fun Span.toWords(text: String): Span? {
+        var wordStart = start
+        var wordEnd = end
+        while (wordStart < wordEnd && text[wordStart].isWhitespace()) wordStart++
+        while (wordEnd > wordStart && text[wordEnd - 1].isWhitespace()) wordEnd--
+        if (wordStart == wordEnd) return null
+        while (wordStart > 0 && text[wordStart - 1].isWordChar()) wordStart--
+        while (wordEnd < text.length && text[wordEnd].isWordChar()) wordEnd++
+        return copy(start = wordStart, end = wordEnd)
+    }
+
+    // A letter or digit of a script that separates words with spaces: in the others, growing would swallow sentences
+    private fun Char.isWordChar(): Boolean = isLetterOrDigit() && Character.UnicodeScript.of(code) !in UNSPACED_SCRIPTS
+
     companion object {
         private const val OUTSIDE = "O"
+
+        private val UNSPACED_SCRIPTS =
+            setOf(
+                Character.UnicodeScript.HAN,
+                Character.UnicodeScript.HIRAGANA,
+                Character.UnicodeScript.KATAKANA,
+                Character.UnicodeScript.THAI,
+                Character.UnicodeScript.LAO,
+                Character.UnicodeScript.KHMER,
+                Character.UnicodeScript.MYANMAR,
+            )
         private const val BEGIN = "B"
 
         /**
