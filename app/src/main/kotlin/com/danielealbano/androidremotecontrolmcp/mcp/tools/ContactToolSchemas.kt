@@ -10,8 +10,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-private const val MAX_KEY_LENGTH = 200
-
 private fun JsonObjectBuilder.property(
     name: String,
     type: String,
@@ -38,7 +36,7 @@ private fun JsonObjectBuilder.keyProperty() {
     putJsonObject("idempotency_key") {
         put("type", "string")
         put("minLength", 1)
-        put("maxLength", MAX_KEY_LENGTH)
+        put("maxLength", CONTACT_KEY_MAX_LENGTH)
         put("description", CONTACT_KEY_SENTENCE)
     }
 }

@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
+import com.danielealbano.androidremotecontrolmcp.mcp.IDEMPOTENCY_KEY_ARGUMENT
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsError
@@ -10,9 +11,6 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
-
-private const val IDEMPOTENCY_KEY = "idempotency_key"
-private const val MAX_KEY_LENGTH = 200
 
 /** What a contacts tool is, for the wording of its errors (R12). */
 internal enum class ContactToolKind(
@@ -80,9 +78,9 @@ internal class ContactToolContext(
         block: suspend (arguments: ContactArgumentReader, markStarted: () -> Boolean) -> CallToolResult,
     ): CallToolResult {
         val received = arguments ?: JsonObject(emptyMap())
-        val key = ContactArgumentReader(received).requireString(IDEMPOTENCY_KEY)
-        if (key.length !in 1..MAX_KEY_LENGTH) {
-            ContactArgumentReader.invalid(IDEMPOTENCY_KEY, "must be 1 to $MAX_KEY_LENGTH characters")
+        val key = ContactArgumentReader(received).requireString(IDEMPOTENCY_KEY_ARGUMENT)
+        if (key.length !in 1..CONTACT_KEY_MAX_LENGTH) {
+            ContactArgumentReader.invalid(IDEMPOTENCY_KEY_ARGUMENT, "must be 1 to $CONTACT_KEY_MAX_LENGTH characters")
         }
         return contacts.idempotencyStore.runOnce(toolName, key, received) { markStarted ->
             block(strict(received), markStarted)
@@ -155,7 +153,7 @@ private fun failedError(
         }
 
         ContactsError.Failed.Reason.UNKNOWN -> {
-            val retry = if (kind.keyed) " with a new $IDEMPOTENCY_KEY" else ""
+            val retry = if (kind.keyed) " with a new $IDEMPOTENCY_KEY_ARGUMENT" else ""
             val error = McpToolException.ActionFailed("The outcome is unknown: check with $check before retrying$retry")
             if (kind.keyed) IdempotencyStore.RecordedFailure(error) else error
         }

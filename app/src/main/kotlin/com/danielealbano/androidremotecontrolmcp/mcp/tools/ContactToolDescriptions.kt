@@ -23,6 +23,9 @@ internal const val CONTACT_CLEAR_TEXT_SENTENCE =
 internal const val CONTACT_CONFIRM_SENTENCE =
     "confirm: set it to true ONLY when the user has explicitly approved this deletion."
 
+/** The longest `idempotency_key` the keyed tools accept (R6). */
+internal const val CONTACT_KEY_MAX_LENGTH = 200
+
 /** The keyed tools' `idempotency_key` (R6). */
 internal const val CONTACT_KEY_SENTENCE =
     "idempotency_key: a unique value the agent makes up for each change (for example a UUID), reused only to retry " +

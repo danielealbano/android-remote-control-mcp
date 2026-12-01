@@ -19,7 +19,9 @@ import javax.inject.Singleton
 
 private const val RECORD_TTL_MS = 24L * 60 * 60 * 1000
 private const val MAX_RECORDED = 4096
-private const val IDEMPOTENCY_KEY = "idempotency_key"
+
+/** The keyed tools' argument holding the key, left out of the fingerprint. */
+internal const val IDEMPOTENCY_KEY_ARGUMENT = "idempotency_key"
 
 /** The answer to a keyed call while the server is stopping or stopped, and to the calls still waiting for a change. */
 internal const val SERVER_STOPPED_MESSAGE = "The server stopped before the change was made: nothing was written"
@@ -220,7 +222,7 @@ class IdempotencyStore internal constructor(
 
 /** The SHA-256 of [arguments] without `idempotency_key`, with the keys sorted at every level. */
 internal fun fingerprintOf(arguments: JsonObject): String {
-    val canonical = canonical(JsonObject(arguments - IDEMPOTENCY_KEY)).toString()
+    val canonical = canonical(JsonObject(arguments - IDEMPOTENCY_KEY_ARGUMENT)).toString()
     return MessageDigest
         .getInstance("SHA-256")
         .digest(canonical.toByteArray(Charsets.UTF_8))
