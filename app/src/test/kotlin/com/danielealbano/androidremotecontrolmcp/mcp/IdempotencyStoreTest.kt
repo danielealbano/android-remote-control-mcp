@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -344,5 +345,13 @@ class IdempotencyStoreTest {
 
             assertEquals("written", textOf(store.runOnce(TOOL, "started", arguments) { ok("again") }))
             assertEquals("new", textOf(store.runOnce(TOOL, "new", arguments) { ok("new") }))
+
+            // Unconfined: the stop's cancel resumes the block at once, and its waiter still gets the message
+            val unconfined = IdempotencyStore(Dispatchers.Unconfined) { now }
+            val resumed = async { failureOf { unconfined.runOnce(TOOL, "resumed", arguments) { awaitCancellation() } } }
+            runCurrent()
+            unconfined.onServerStopping()
+            val resumedFailure = assertInstanceOf(McpToolException.ActionFailed::class.java, resumed.await())
+            assertEquals(SERVER_STOPPED_MESSAGE, resumedFailure.message)
         }
 }

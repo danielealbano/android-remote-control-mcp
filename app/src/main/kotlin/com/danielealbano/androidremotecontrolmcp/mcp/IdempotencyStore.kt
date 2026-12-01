@@ -125,13 +125,14 @@ class IdempotencyStore internal constructor(
             synchronized(lock) {
                 closed = true
                 val pending = running.values.filter { it.state.compareAndSet(State.PENDING, State.CANCELLED) }
-                pending.forEach { running.remove(it.key) }
+                // Completed before the jobs are cancelled, so a cancelled block never answers the waiters itself
+                pending.forEach { entry ->
+                    running.remove(entry.key)
+                    entry.result.complete(Outcome.Failed(McpToolException.ActionFailed(SERVER_STOPPED_MESSAGE)))
+                }
                 pending
             }
-        stopped.forEach { entry ->
-            entry.job?.cancel()
-            entry.result.complete(Outcome.Failed(McpToolException.ActionFailed(SERVER_STOPPED_MESSAGE)))
-        }
+        stopped.forEach { it.job?.cancel() }
     }
 
     /** Accepts keyed calls again. */
