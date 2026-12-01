@@ -297,11 +297,12 @@ internal fun PermissionRow(
         val textPlaceable = textMeasurable.measure(Constraints(maxWidth = textWidth.coerceAtLeast(0)))
         val top = maxOf(iconPlaceable.height, textPlaceable.height, if (stacked) 0 else buttonPlaceable.height)
         val height = if (stacked) top + gap + buttonPlaceable.height else top
+        // Relative: mirrored in right-to-left layouts, as the Row this replaced was
         layout(width, height) {
-            iconPlaceable.place(0, (top - iconPlaceable.height) / 2)
-            textPlaceable.place(iconPlaceable.width + gap, (top - textPlaceable.height) / 2)
+            iconPlaceable.placeRelative(0, (top - iconPlaceable.height) / 2)
+            textPlaceable.placeRelative(iconPlaceable.width + gap, (top - textPlaceable.height) / 2)
             val buttonY = if (stacked) top + gap else (top - buttonPlaceable.height) / 2
-            buttonPlaceable.place(width - buttonPlaceable.width, buttonY)
+            buttonPlaceable.placeRelative(width - buttonPlaceable.width, buttonY)
         }
     }
 }
