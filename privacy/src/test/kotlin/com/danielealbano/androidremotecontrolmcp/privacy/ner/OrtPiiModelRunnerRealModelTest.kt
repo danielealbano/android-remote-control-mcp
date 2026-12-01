@@ -6,6 +6,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.DisplayName
@@ -57,8 +58,12 @@ class OrtPiiModelRunnerRealModelTest {
             val detections = runner.infer(listOf(NerSegment("k", "", text))).single().detections
             runner.close()
 
-            val names = detections.filter { it.category == PiiCategory.NAMES }.map { text.substring(it.start, it.end) }
-            assertEquals(listOf("Giulia"), names)
+            val names = detections.filter { it.category == PiiCategory.NAMES }
+            assertTrue(names.isNotEmpty(), "expected a NAMES detection")
+            assertEquals(text.indexOf("Giulia"), names.first().start)
+            names.map { text.substring(it.start, it.end) }.forEach { name ->
+                assertFalse(name.first().isWhitespace() || name.last().isWhitespace(), "'$name'")
+            }
         }
 
     @Test

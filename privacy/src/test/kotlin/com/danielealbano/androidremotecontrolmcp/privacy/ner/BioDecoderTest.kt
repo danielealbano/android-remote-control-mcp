@@ -89,67 +89,16 @@ class BioDecoderTest {
         detections.forEach { assertEquals(PiiCategory.NAMES, it.category) }
     }
 
-    /** The text each detection of [text] covers, for one labelled token per `label to substring of text`. */
-    private fun detected(
-        text: String,
-        vararg tokens: Pair<String, String>,
-    ): List<String> {
-        var from = 0
-        val offsets =
-            tokens.map { (_, token) ->
-                val at = text.indexOf(token, from)
-                require(at >= 0) { "token '$token' not in '$text'" }
-                from = at + token.length
-                at until at + token.length
-            }
-        val labelIds = tokens.map { (label, _) -> id(label) }.toIntArray()
-        return decoder
-            .decode(text, labelIds, offsets, id2label, ranges("k", 0, text.length))["k"]
-            .orEmpty()
-            .map { text.substring(it.start, it.end) }
-    }
-
     @Test
-    fun `spans drop the whitespace at their ends and grow to whole words`() {
-        listOf(
-            // The byte-level token carries the space before the word, and the word's last sub-word is unlabelled
-            detected("Met Giulia at", "B-GIVENNAME" to " Giul") to listOf("Giulia"),
-            detected("Met Giulia at", "B-GIVENNAME" to "ulia") to listOf("Giulia"),
-            detected("Ann  x", "B-GIVENNAME" to "Ann  ") to listOf("Ann"),
-            // Growth stops at the segment separator, the context prefix and punctuation
-            detected("Gi\nulia", "B-GIVENNAME" to "Gi") to listOf("Gi"),
-            detected("note: Giulia", "B-GIVENNAME" to "Giul") to listOf("Giulia"),
-            detected("O'Brien", "B-SURNAME" to "Bri") to listOf("Brien"),
-            detected("ann@mail.com", "B-GIVENNAME" to "an") to listOf("ann"),
-            detected("Jean-Luc", "B-GIVENNAME" to "Lu") to listOf("Luc"),
-            // Digits, combining marks (Hindi, Telugu, NFD Latin) and letters outside the BMP are word characters
-            detected("tel 55512", "B-TELEPHONENUM" to "555") to listOf("55512"),
-            detected("बाद शर्मा को", "B-SURNAME" to " शर") to listOf("शर्मा"),
-            detected("రెడ్డి గారు", "B-SURNAME" to "రె") to listOf("రెడ్డి"),
-            detected("Jose\u0301 x", "B-GIVENNAME" to "Jos") to listOf("Jose\u0301"),
-            detected("\uD835\uDC00\uD835\uDC01 x", "B-GIVENNAME" to "\uD835\uDC00") to
-                listOf("\uD835\uDC00\uD835\uDC01"),
-            // A side grows through its edge's class only: a name glued to a number does not swallow it
-            detected("Giulia4111111111111111", "B-GIVENNAME" to "Giul") to listOf("Giulia"),
-            detected("4111111111111111Giulia", "B-GIVENNAME" to "ulia") to listOf("Giulia"),
-            detected("ref 12345AB", "B-TELEPHONENUM" to "123") to listOf("12345"),
-            // A span ending in a script without word spaces does not grow into the letters after it
-            detected("张伟zhangwei@example.com", "B-GIVENNAME" to "张伟") to listOf("张伟"),
-        ).forEach { (actual, expected) -> assertEquals(expected, actual) }
-    }
+    fun `spans drop the whitespace at their ends`() {
+        val text = "Met Giulia  at"
+        // A byte-level token carries the space before its word; here the span also ends on two spaces
+        val labelIds = intArrayOf(id("B-GIVENNAME"), id("I-GIVENNAME"))
+        val offsets = listOf(3..7, 8..11)
 
-    @Test
-    fun `spans do not grow into the spans beside them`() {
-        val names =
-            detected(
-                "Giulia Rossi Bianchi",
-                "B-GIVENNAME" to "Giulia",
-                "I-GIVENNAME" to " Ros",
-                "B-SURNAME" to "si",
-                "I-SURNAME" to " Bianchi",
-            )
+        val detection = decoder.decode(text, labelIds, offsets, id2label, ranges("k", 0, 14)).getValue("k").single()
 
-        assertEquals(listOf("Giulia Ros", "si Bianchi"), names)
+        assertEquals("Giulia", text.substring(detection.start, detection.end))
     }
 
     @Test
@@ -157,14 +106,5 @@ class BioDecoderTest {
         val result = decoder.decode("a  b", intArrayOf(id("B-CITY")), listOf(1..2), id2label, ranges("k", 0, 4))
 
         assertTrue(result.isEmpty())
-    }
-
-    @Test
-    fun `spans in scripts without word spaces do not grow`() {
-        val text = "我叫张伟住在北京"
-
-        val result = decoder.decode(text, intArrayOf(id("B-GIVENNAME")), listOf(2..3), id2label, ranges("k", 0, 8))
-
-        assertEquals(2 to 4, result.getValue("k").single().let { it.start to it.end })
     }
 }

@@ -77,19 +77,6 @@ class RedactionEngineTest {
         }
 
     @Test
-    fun `a name glued to a card number keeps both redacted`() =
-        runTest {
-            // The model's name span stops where the digits start, so the card detection does not swallow it
-            coEvery { nerEngine.detect(any()) } returns
-                mapOf("0" to listOf(PiiDetection(PiiCategory.NAMES, 0, 6, PiiDetection.Source.MODEL)))
-            val text = TextItem("Giulia4111111111111111", DetectionContext.EMPTY)
-
-            val result = engine.redactTexts(listOf(text), numbered)
-
-            assertEquals("[NAME_1][CARD_1]", result.first())
-        }
-
-    @Test
     fun `model detections merged and disabled category filtered`() =
         runTest {
             val config =

@@ -170,20 +170,19 @@ class ModernBertTokenizer(
         return Norm(norm.toString(), aStart.toIntArray(), aEnd.toIntArray())
     }
 
+    private fun isCombiningMark(cp: Int): Boolean =
+        when (Character.getType(cp)) {
+            Character.NON_SPACING_MARK.toInt(),
+            Character.COMBINING_SPACING_MARK.toInt(),
+            Character.ENCLOSING_MARK.toInt(),
+            -> true
+
+            else -> false
+        }
+
     companion object {
         private const val BYTE_MASK = 0xFF
 
         fun fromFile(file: File) = file.inputStream().use { ModernBertTokenizer(TokenizerData.fromStream(it)) }
     }
 }
-
-/** Whether [cp] is a combining mark (Mn, Mc or Me): it belongs to the character before it. */
-internal fun isCombiningMark(cp: Int): Boolean =
-    when (Character.getType(cp)) {
-        Character.NON_SPACING_MARK.toInt(),
-        Character.COMBINING_SPACING_MARK.toInt(),
-        Character.ENCLOSING_MARK.toInt(),
-        -> true
-
-        else -> false
-    }
