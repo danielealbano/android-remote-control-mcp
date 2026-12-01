@@ -37,6 +37,10 @@ adb shell pm grant <app-id> android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant <app-id> android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant <app-id> android.permission.ACCESS_BACKGROUND_LOCATION
 
+# Contacts (the contacts tools need both)
+adb shell pm grant <app-id> android.permission.READ_CONTACTS
+adb shell pm grant <app-id> android.permission.WRITE_CONTACTS
+
 # Nearby WiFi devices (Android 13+)
 adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
 
@@ -109,6 +113,8 @@ for perm in \
   android.permission.ACCESS_FINE_LOCATION \
   android.permission.ACCESS_COARSE_LOCATION \
   android.permission.ACCESS_BACKGROUND_LOCATION \
+  android.permission.READ_CONTACTS \
+  android.permission.WRITE_CONTACTS \
   android.permission.NEARBY_WIFI_DEVICES \
   android.permission.READ_MEDIA_IMAGES \
   android.permission.READ_MEDIA_VIDEO \
