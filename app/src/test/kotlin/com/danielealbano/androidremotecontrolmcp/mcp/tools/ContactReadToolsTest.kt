@@ -1,0 +1,117 @@
+package com.danielealbano.androidremotecontrolmcp.mcp.tools
+
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactDetail
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactPhoto
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchPage
+import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsError
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.modelcontextprotocol.kotlin.sdk.types.ImageContent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import java.util.Base64
+
+@DisplayName("Contact read tools")
+class ContactReadToolsTest {
+    private val emptyPage = ContactSearchPage(emptyList(), 0, 0, false)
+
+    private fun detail(photo: ContactPhoto?) = ContactDetail(7, "Ann", 40, false, emptyList(), photo)
+
+    private fun photoArguments(contactId: Long) =
+        buildJsonObject {
+            put("contact_id", contactId)
+            put("include_photo", true)
+        }
+
+    @Test
+    fun `search params`() =
+        runTest {
+            val tools = ContactToolFixture(this)
+            coEvery { tools.manager.search(any(), any(), any(), any()) } returns Result.success(emptyPage)
+
+            tools.call(ContactToolNames.SEARCH, buildJsonObject { })
+            tools.call(
+                ContactToolNames.SEARCH,
+                buildJsonObject {
+                    put("query", "ann")
+                    put("limit", 200)
+                    put("offset", 3)
+                },
+            )
+            coVerify { tools.manager.search(null, 50, 0, false) }
+            coVerify { tools.manager.search("ann", 200, 3, false) }
+
+            listOf(
+                buildJsonObject { put("limit", 0) } to "limit: must be 1 to 200",
+                buildJsonObject { put("limit", 201) } to "limit: must be 1 to 200",
+                buildJsonObject { put("offset", -1) } to "offset: must be 0 or more",
+            ).forEach { (arguments, message) ->
+                val error = tools.failure(ContactToolNames.SEARCH, arguments)
+                assertEquals(message, assertInstanceOf(McpToolException.InvalidParams::class.java, error).message)
+            }
+
+            val filtered = ContactToolFixture(this, privacyEnabled = true)
+            coEvery { filtered.manager.search(any(), any(), any(), any()) } returns Result.success(emptyPage)
+            filtered.call(ContactToolNames.SEARCH, buildJsonObject { put("query", "ann") })
+            coVerify { filtered.manager.search("ann", 50, 0, true) }
+        }
+
+    @Test
+    fun `get_contact photo flag`() =
+        runTest {
+            val tools = ContactToolFixture(this)
+            val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1)
+            val photo = ContactPhoto(jpeg, "image/jpeg")
+            coEvery { tools.manager.getContact(7, true) } returns Result.success(detail(photo))
+            coEvery { tools.manager.getContact(8, true) } returns Result.success(detail(null))
+            coEvery { tools.manager.getContact(9, false) } returns Result.success(detail(null))
+
+            val withPhoto = tools.call(ContactToolNames.GET, photoArguments(7))
+            assertEquals(JsonPrimitive("attached"), jsonOf(withPhoto)["photo"])
+            val image = assertInstanceOf(ImageContent::class.java, withPhoto.content[1])
+            assertEquals("image/jpeg" to Base64.getEncoder().encodeToString(jpeg), image.mimeType to image.data)
+            assertEquals(McpToolUtils.UNTRUSTED_CONTENT_WARNING, firstLineOf(withPhoto))
+
+            val noPhoto = tools.call(ContactToolNames.GET, photoArguments(8))
+            assertEquals(JsonNull, jsonOf(noPhoto)["photo"])
+            assertEquals(1, noPhoto.content.size)
+
+            val withoutFlag = tools.call(ContactToolNames.GET, buildJsonObject { put("contact_id", 9) })
+            assertFalse("photo" in jsonOf(withoutFlag))
+        }
+
+    @Test
+    fun `errors map to the R12 messages`() =
+        runTest {
+            val tools = ContactToolFixture(this)
+            val failures =
+                listOf(
+                    ContactsError.PermissionDenied(SecurityException("denied")) to
+                        (McpToolException.PermissionDenied::class.java to "Contacts permission is not granted"),
+                    ContactsError.Failed(ContactsError.Failed.Reason.REFUSED, IllegalStateException("x")) to
+                        (McpToolException.ActionFailed::class.java to "The contacts provider could not be read"),
+                    ContactsError.NotFound(ContactsError.IdKind.CONTACT) to
+                        (McpToolException.ActionFailed::class.java to "contact_id not found"),
+                    ContactsError.Invalid("account_id", "matches more than one account") to
+                        (McpToolException.InvalidParams::class.java to "account_id: matches more than one account"),
+                )
+            failures.forEach { (contactsError, expected) ->
+                coEvery { tools.manager.getContact(7, false) } returns Result.failure(contactsError)
+
+                val error = tools.failure(ContactToolNames.GET, buildJsonObject { put("contact_id", 7) })
+
+                assertEquals(expected.second, assertInstanceOf(expected.first, error).message)
+                assertNull(error?.cause)
+            }
+        }
+}
