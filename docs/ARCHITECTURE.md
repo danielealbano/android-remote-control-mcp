@@ -128,7 +128,7 @@ graph TB
 1. **User taps "Stop Server"** -> `MainViewModel.stopServer()` called
    - Sends `ACTION_STOP` intent to `McpServerService`
    - `McpServerService.onDestroy()` (a server start still in progress is cancelled and waited for first, at most 5 s, through `ServerStartTracker`):
-     a. Updates `ServerStatus.Stopping` via companion-level StateFlow, then cancels pending elevation approvals, whose tool calls end at once with the refusal that the server is stopping (the answer is lost if the server closes the connection first) (`ShellLifecycle.onServerStopping()`), and ends the keyed contacts writes that have not started their change: their calls answer that nothing was written, while a started change completes; keyed writes are refused until the next start (`IdempotencyStore.onServerStopping()`)
+     a. Updates `ServerStatus.Stopping` via companion-level StateFlow, then cancels pending elevation approvals, whose tool calls end at once with the refusal that the server is stopping (the answer is lost if the server closes the connection first) (`ShellLifecycle.onServerStopping()`), and ends the keyed contacts writes that have not started their change: their calls answer that nothing was written, while a started change completes; new keys are refused until the next start, while a retry of a key already used still gets its result (`IdempotencyStore.onServerStopping()`)
      b. Stops tunnel (with 3s ANR-safe timeout) — tunnel stops BEFORE server
      c. Stops Ktor server gracefully (1s grace + 5s timeout), then kills every shell process and ends it, logging the elevated ones (`ShellLifecycle.onServerStop()`); shell commands and elevation approvals are refused until the next start
      d. Cancels coroutine scope

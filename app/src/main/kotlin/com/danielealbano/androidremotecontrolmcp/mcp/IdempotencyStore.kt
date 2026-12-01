@@ -119,7 +119,7 @@ class IdempotencyStore internal constructor(
         }
     }
 
-    /** Refuses keyed calls until [onServerStart], and ends every entry not started yet: nothing is written for them. */
+    /** Refuses new keys until [onServerStart], and ends every entry not started yet: nothing is written for them. */
     fun onServerStopping() {
         val stopped =
             synchronized(lock) {
@@ -146,12 +146,13 @@ class IdempotencyStore internal constructor(
         block: suspend (markStarted: () -> Boolean) -> CallToolResult,
     ): Joined =
         synchronized(lock) {
-            if (closed) throw McpToolException.ActionFailed(SERVER_STOPPED_MESSAGE)
             purgeExpired()
             val existing = running[entryKey] ?: recorded[entryKey]
             if (existing != null && existing.fingerprint != fingerprint) {
                 throw McpToolException.InvalidParams(KEY_REUSED_MESSAGE)
             }
+            // Only a new key is refused while stopped: a retry still gets its recorded or running change
+            if (existing == null && closed) throw McpToolException.ActionFailed(SERVER_STOPPED_MESSAGE)
             val entry = existing ?: start(Entry(entryKey, fingerprint), block)
             if (entry.outcome == null) entry.waiters++
             Joined(entry, entry.outcome)

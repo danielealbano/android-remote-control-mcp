@@ -4187,7 +4187,7 @@ A part holds entries of these kinds. In `android_create_contact` the name and no
   - The same key with other arguments is refused (`idempotency_key was already used with different arguments`).
   - Results are kept in memory for 24 hours (at most 4096). A call that failed before writing can be retried with the same key.
   - When the outcome of a change is unknown (the provider call failed midway), that error is kept for the key: check with `android_get_contact` or `android_search_contacts` (groups: `android_list_contact_groups`), then retry with a new key.
-  - A call waiting while the server stops ends with `The server stopped before the change was made: nothing was written`.
+  - A call whose change has not started when the server stops ends with `The server stopped before the change was made: nothing was written`. Until the server starts again, a new key gets the same error, while a retry of a key already used still returns its result.
 - **Placeholders**: every string argument of every contacts tool, at any depth, passes strict substitution. A placeholder seen in this session (`EMAIL#a1b2c`, `[NAME_1]`) becomes its value; `[REDACTED:…]` tokens and placeholders that do not resolve refuse the call, naming the argument paths. A lookalike inside a word (`PAID#a1b2c`) is clear text. Write values in clear text or as placeholders seen earlier in the session.
 - **One call, one change**: a write is one batch, applied together or not at all. A change needing 500 or more provider operations is refused before anything is written.
 

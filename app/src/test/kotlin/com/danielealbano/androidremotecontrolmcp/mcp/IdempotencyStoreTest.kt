@@ -340,6 +340,8 @@ class IdempotencyStoreTest {
             val closed = failureOf { store.runOnce(TOOL, "new", arguments) { ok("new") } }
             val refused = assertInstanceOf(McpToolException.ActionFailed::class.java, closed)
             assertEquals(SERVER_STOPPED_MESSAGE, refused.message)
+            // Only a new key is refused: a retry of the started change still gets its result
+            assertEquals("written", textOf(store.runOnce(TOOL, "started", arguments) { ok("again") }))
 
             store.onServerStart()
 
