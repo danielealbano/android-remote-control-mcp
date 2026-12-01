@@ -22,9 +22,9 @@ internal class ContactUpdateOperations(
         private set
 
     /** The groups a membership row is written for, to check once every operation is planned. */
-    val joinedGroups: List<GroupInfo> get() = joined
+    val joinedGroups: List<GroupInfo> get() = _joinedGroups
 
-    private val joined = mutableListOf<GroupInfo>()
+    private val _joinedGroups = mutableListOf<GroupInfo>()
 
     private var index = 0
     private var nameSet = false
@@ -98,7 +98,7 @@ internal class ContactUpdateOperations(
             groups.requireMembershipGroup(group, part.key, "operations[$index].group_id")
             val providerAdds = part is UpdateTarget.New && group.autoAdd
             if (state.memberships(group.groupId).isEmpty() && !providerAdds) {
-                joined += group
+                _joinedGroups += group
                 writes.insert(part, membershipValues(group.groupId))
             }
         }

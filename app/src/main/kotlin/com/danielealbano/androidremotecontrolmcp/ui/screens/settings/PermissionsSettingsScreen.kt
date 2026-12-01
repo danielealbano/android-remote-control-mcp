@@ -304,7 +304,7 @@ internal fun PermissionRow(
         val textPlaceable = textMeasurable.measure(Constraints(maxWidth = textWidth.coerceAtLeast(0)))
         val top = maxOf(iconPlaceable.height, textPlaceable.height, if (stacked) 0 else buttonPlaceable.height)
         val height = if (stacked) top + gap + buttonPlaceable.height else top
-        // Relative: mirrored in right-to-left layouts, as the Row this replaced was
+        // Relative: mirrored in right-to-left layouts, like a Row
         layout(width, height) {
             iconPlaceable.placeRelative(0, (top - iconPlaceable.height) / 2)
             textPlaceable.placeRelative(iconPlaceable.width + gap, (top - textPlaceable.height) / 2)
