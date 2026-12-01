@@ -119,7 +119,12 @@ internal class ContactGroups(
         val info = infos(listOf(groupId))[groupId]
         if (info == null || info.deleted) contactsFailure(ContactsError.NotFound(ContactsError.IdKind.GROUP))
         if (info.system) contactsFailure(ContactsError.ReadOnly(ContactsError.ReadOnlyKind.SYSTEM_GROUP))
-        if (accounts.describe(listOf(info.key)).getValue(info.key).writable.not()) {
+        if (accounts
+                .describe(listOf(info.key))
+                .getValue(info.key)
+                .writable
+                .not()
+        ) {
             contactsFailure(ContactsError.ReadOnly(ContactsError.ReadOnlyKind.ACCOUNT))
         }
     }

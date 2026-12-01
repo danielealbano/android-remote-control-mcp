@@ -188,8 +188,11 @@ private fun valueAt(
 ): Any? =
     when (cursor.getType(index)) {
         Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index)
+
         Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(index)
+
         Cursor.FIELD_TYPE_STRING -> cursor.getString(index)
+
         // Null, and blobs, which the contacts logic never reads
         else -> null
     }

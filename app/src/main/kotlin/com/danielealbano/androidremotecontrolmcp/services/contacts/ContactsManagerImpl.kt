@@ -65,10 +65,14 @@ class ContactsManagerImpl internal constructor(
         operations: List<ContactOperation>,
         markStarted: () -> Boolean,
     ): Result<UpdatedContact> =
-        write(markStarted) { started -> planner.update(contactId, accountId, operations, started) }
+        write(markStarted) { started ->
+            planner.update(contactId, accountId, operations, started)
+        }
 
     override suspend fun deleteContact(contactId: Long): Result<Unit> =
-        write { started -> writer.delete(contactId, started) }
+        write { started ->
+            writer.delete(contactId, started)
+        }
 
     override suspend fun listGroups(accountId: String?): Result<List<ContactGroup>> = read { groups.list(accountId) }
 

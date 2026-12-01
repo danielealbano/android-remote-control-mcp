@@ -51,7 +51,8 @@ class ContactWriterTest {
     }
 
     private suspend fun failureOf(request: NewContact) =
-        runCatching { writer.create(request) { true } }.exceptionOrNull()
+        runCatching { writer.create(request) { true } }
+            .exceptionOrNull()
 
     @Test
     fun `create`() =

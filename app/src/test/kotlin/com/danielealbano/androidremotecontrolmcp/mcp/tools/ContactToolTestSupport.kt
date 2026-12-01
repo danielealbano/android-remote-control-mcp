@@ -62,4 +62,6 @@ internal fun jsonOf(result: CallToolResult): JsonObject =
 
 /** The first line of a tool's text. */
 internal fun firstLineOf(result: CallToolResult): String =
-    (result.content.first() as TextContent).text.substringBefore('\n')
+    (result.content.first() as TextContent)
+        .text
+        .substringBefore('\n')

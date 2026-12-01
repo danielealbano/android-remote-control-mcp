@@ -115,11 +115,15 @@ private fun tooLargeMessage(
     prefix: String,
 ): String =
     when {
-        kind.group -> "The title is too long: shorten it"
+        kind.group -> {
+            "The title is too long: shorten it"
+        }
+
         kind == ContactToolKind.CREATE_CONTACT -> {
             "Too many or too large entries in one contact: create it with fewer entries and add the rest with " +
                 "${prefix}${ContactToolNames.UPDATE}, or shorten the longest values"
         }
+
         else -> {
             "Too many or too large changes in one call: split them into several ${prefix}${ContactToolNames.UPDATE} " +
                 "calls or shorten the longest values"

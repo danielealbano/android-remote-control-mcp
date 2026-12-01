@@ -19,6 +19,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -56,6 +57,10 @@ class ContactsPrivacyIntegrationTest {
 
     private fun textOf(result: CallToolResult) = (result.content.first() as TextContent).text
 
+    private fun JsonObject.text(field: String): String = getValue(field).jsonPrimitive.content
+
+    private fun JsonObject.first(kind: String): JsonObject = getValue(kind).jsonArray[0].jsonObject
+
     @Test
     fun `search pseudonymizes and round trips into update`() =
         runTest {
@@ -86,9 +91,9 @@ class ContactsPrivacyIntegrationTest {
                 val found = textOf(search)
                 listOf("Ann Lee", "650-253-0000", "ann@example.com").forEach { assertFalse(found.contains(it), found) }
                 val page = Json.parseToJsonElement(found.substringAfter('\n')).jsonObject
-                val contact = page.getValue("contacts").jsonArray[0].jsonObject
-                assertTrue(contact.getValue("display_name").jsonPrimitive.content.startsWith("NAME#"))
-                val email = contact.getValue("emails").jsonArray[0].jsonObject.getValue("address").jsonPrimitive.content
+                val contact = page.first("contacts")
+                assertTrue(contact.text("display_name").startsWith("NAME#"))
+                val email = contact.first("emails").text("address")
                 assertTrue(email.startsWith("EMAIL#"), email)
 
                 val updated =

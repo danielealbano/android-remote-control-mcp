@@ -9,6 +9,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.UpdatedContact
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.slot
@@ -53,73 +54,84 @@ class ContactToolsIntegrationTest {
             build()
         }
 
+    /** Every contacts manager call the ten tools make, answered with a success. */
+    private fun stubSuccesses(manager: ContactsManager) {
+        coEvery { manager.listAccounts() } returns
+            Result.success(listOf(ContactAccount("a1b2c3d4", "com.google", "a@example.com", false, true)))
+        coEvery { manager.search(any(), any(), any(), any()) } returns
+            Result.success(ContactSearchPage(emptyList(), 0, 0, false))
+        coEvery { manager.getContact(7, false) } returns
+            Result.success(ContactDetail(7, "Ann", 40, false, emptyList(), null))
+        coEvery { manager.listGroups(null) } returns Result.success(emptyList())
+        coEvery { manager.createContact(any(), any()) } returns Result.success(CreatedContact(7, 1))
+        coEvery { manager.updateContact(any(), any(), any(), any()) } returns
+            Result.success(UpdatedContact(7, 1, emptyList()))
+        coEvery { manager.deleteContact(7) } returns Result.success(Unit)
+        coEvery { manager.createGroup(any(), any(), any()) } returns Result.success(5L)
+        coEvery { manager.renameGroup(5, any()) } returns Result.success(Unit)
+        coEvery { manager.deleteGroup(5) } returns Result.success(Unit)
+    }
+
+    private val reads =
+        mapOf(
+            "list_contact_accounts" to buildJsonObject { },
+            "search_contacts" to buildJsonObject { put("query", "ann") },
+            "get_contact" to buildJsonObject { put("contact_id", 7) },
+            "list_contact_groups" to buildJsonObject { },
+        )
+
+    private val writes =
+        mapOf(
+            "create_contact" to
+                keyed("c1") {
+                    put("account_id", "a1b2c3d4")
+                    putJsonObject("name") { put("given", "Ann") }
+                },
+            "update_contact" to
+                keyed("u1") {
+                    put("contact_id", 7)
+                    putJsonArray("operations") {
+                        addJsonObject {
+                            put("op", "set_starred")
+                            put("starred", true)
+                        }
+                    }
+                },
+            "delete_contact" to
+                buildJsonObject {
+                    put("contact_id", 7)
+                    put("confirm", true)
+                },
+            "create_contact_group" to
+                keyed("g1") {
+                    put("account_id", "a1b2c3d4")
+                    put("title", "Team")
+                },
+            "rename_contact_group" to
+                buildJsonObject {
+                    put("group_id", 5)
+                    put("title", "Pals")
+                },
+            "delete_contact_group" to
+                buildJsonObject {
+                    put("group_id", 5)
+                    put("confirm", true)
+                },
+        )
+
     @Test
     fun `tools listed with the warning on read tools only`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
-            val manager = deps.contactsManager
-            coEvery { manager.listAccounts() } returns
-                Result.success(listOf(ContactAccount("a1b2c3d4", "com.google", "a@example.com", false, true)))
-            coEvery { manager.search(any(), any(), any(), any()) } returns
-                Result.success(ContactSearchPage(emptyList(), 0, 0, false))
-            coEvery { manager.getContact(7, false) } returns
-                Result.success(ContactDetail(7, "Ann", 40, false, emptyList(), null))
-            coEvery { manager.listGroups(null) } returns Result.success(emptyList())
-            coEvery { manager.createContact(any(), any()) } returns Result.success(CreatedContact(7, 1))
-            coEvery { manager.updateContact(any(), any(), any(), any()) } returns
-                Result.success(UpdatedContact(7, 1, emptyList()))
-            coEvery { manager.deleteContact(7) } returns Result.success(Unit)
-            coEvery { manager.createGroup(any(), any(), any()) } returns Result.success(5L)
-            coEvery { manager.renameGroup(5, any()) } returns Result.success(Unit)
-            coEvery { manager.deleteGroup(5) } returns Result.success(Unit)
-            val reads =
-                mapOf(
-                    "list_contact_accounts" to buildJsonObject { },
-                    "search_contacts" to buildJsonObject { put("query", "ann") },
-                    "get_contact" to buildJsonObject { put("contact_id", 7) },
-                    "list_contact_groups" to buildJsonObject { },
-                )
-            val writes =
-                mapOf(
-                    "create_contact" to
-                        keyed("c1") {
-                            put("account_id", "a1b2c3d4")
-                            putJsonObject("name") { put("given", "Ann") }
-                        },
-                    "update_contact" to
-                        keyed("u1") {
-                            put("contact_id", 7)
-                            putJsonArray("operations") {
-                                addJsonObject {
-                                    put("op", "set_starred")
-                                    put("starred", true)
-                                }
-                            }
-                        },
-                    "delete_contact" to
-                        buildJsonObject {
-                            put("contact_id", 7)
-                            put("confirm", true)
-                        },
-                    "create_contact_group" to
-                        keyed("g1") {
-                            put("account_id", "a1b2c3d4")
-                            put("title", "Team")
-                        },
-                    "rename_contact_group" to
-                        buildJsonObject {
-                            put("group_id", 5)
-                            put("title", "Pals")
-                        },
-                    "delete_contact_group" to
-                        buildJsonObject {
-                            put("group_id", 5)
-                            put("confirm", true)
-                        },
-                )
+            stubSuccesses(deps.contactsManager)
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                val listed = client.listTools().tools.map { it.name }.toSet()
+                val listed =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
                 assertTrue(listed.containsAll((reads.keys + writes.keys).map { "android_$it" }), "$listed")
                 reads.forEach { (tool, arguments) ->
                     val result = client.callTool(name = "android_$tool", arguments = arguments)
@@ -155,7 +167,12 @@ class ContactToolsIntegrationTest {
                             },
                     )
                 assertNotEquals(true, created.isError, textOf(created))
-                assertEquals("+15555550100", request.captured.entries.single().fields["number"])
+                assertEquals(
+                    "+15555550100",
+                    request.captured.entries
+                        .single()
+                        .fields["number"],
+                )
 
                 val refused =
                     client.callTool(

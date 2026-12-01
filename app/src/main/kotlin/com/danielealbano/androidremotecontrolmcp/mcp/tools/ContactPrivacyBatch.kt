@@ -97,7 +97,10 @@ internal class ContactPrivacyBatch {
 
     /** An account name: an e-mail address or phone number when its detector finds all of it, else free text. */
     fun accountName(value: String?): () -> String? =
-        register(value, ContactValuePrivacy(textField = "account", detected = true))
+        register(
+            value,
+            ContactValuePrivacy(textField = "account", detected = true),
+        )
 
     /** A group title, free text. */
     fun groupTitle(value: String?): () -> String? = register(value, text("group"))

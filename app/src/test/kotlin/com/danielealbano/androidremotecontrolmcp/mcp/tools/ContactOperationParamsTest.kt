@@ -5,9 +5,9 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ContactOperation
 import com.danielealbano.androidremotecontrolmcp.data.model.NewEntry
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -48,57 +48,54 @@ class ContactOperationParamsTest {
     private fun parse(arguments: JsonObject) = ContactOperationParams.parse(ContactArgumentReader(arguments))
 
     private fun refusal(arguments: JsonObject): String =
-        assertThrows<McpToolException.InvalidParams> { parse(arguments) }.message.orEmpty()
+        assertThrows<McpToolException.InvalidParams> { parse(arguments) }
+            .message
+            .orEmpty()
+
+    private fun entry(
+        kind: ContactEntryKind,
+        vararg fields: Pair<String, String>,
+    ) = NewEntry(kind, mapOf(*fields))
+
+    /** Every `op`, with each entry kind, as sent and as parsed. */
+    private val everyOperation: List<Pair<JsonObject, ContactOperation>> =
+        listOf(
+            op("add_phone", "number" to "555", "type" to "work") to
+                ContactOperation.AddPhone(entry(ContactEntryKind.PHONE, "number" to "555", "type" to "work")),
+            op("add_email", "address" to "a@example.com") to
+                ContactOperation.AddEmail(entry(ContactEntryKind.EMAIL, "address" to "a@example.com")),
+            op("add_address", "city" to "Town") to
+                ContactOperation.AddAddress(entry(ContactEntryKind.ADDRESS, "city" to "Town")),
+            op("add_nickname", "name" to "Annie") to
+                ContactOperation.AddNickname(entry(ContactEntryKind.NICKNAME, "name" to "Annie")),
+            op("add_organization", "department" to "R&D") to
+                ContactOperation.AddOrganization(entry(ContactEntryKind.ORGANIZATION, "department" to "R&D")),
+            op("add_event", "date" to "2020-02-29", "type" to "birthday") to
+                ContactOperation.AddEvent(entry(ContactEntryKind.EVENT, "date" to "2020-02-29", "type" to "birthday")),
+            op("add_event", "date" to "--05-17") to
+                ContactOperation.AddEvent(entry(ContactEntryKind.EVENT, "date" to "--05-17")),
+            op("add_website", "url" to "https://example.com") to
+                ContactOperation.AddWebsite(entry(ContactEntryKind.WEBSITE, "url" to "https://example.com")),
+            op("add_im", "handle" to "ann", "protocol" to "Signal") to
+                ContactOperation.AddIm(entry(ContactEntryKind.IM, "handle" to "ann", "protocol" to "Signal")),
+            op("add_relation", "name" to "Bo", "type" to "custom", "label" to "mentor") to
+                ContactOperation.AddRelation(
+                    entry(ContactEntryKind.RELATION, "name" to "Bo", "type" to "custom", "label" to "mentor"),
+                ),
+            op("remove_entry", "entry_id" to 3) to ContactOperation.RemoveEntry(3),
+            op("set_name", "given" to "Ann", "family" to "Lee") to
+                ContactOperation.SetName(entry(ContactEntryKind.NAME, "given" to "Ann", "family" to "Lee")),
+            op("set_note", "text" to "") to ContactOperation.SetNote(""),
+            op("set_starred", "starred" to true) to ContactOperation.SetStarred(true),
+            op("add_to_group", "group_id" to 5) to ContactOperation.AddToGroup(5),
+            op("remove_from_group", "group_id" to 6) to ContactOperation.RemoveFromGroup(6),
+        )
 
     @Test
     fun `valid input`() {
-        val parsed =
-            parse(
-                operations(
-                    op("add_phone", "number" to "555", "type" to "work"),
-                    op("add_email", "address" to "a@example.com"),
-                    op("add_address", "city" to "Town"),
-                    op("add_nickname", "name" to "Annie"),
-                    op("add_organization", "department" to "R&D"),
-                    op("add_event", "date" to "2020-02-29", "type" to "birthday"),
-                    op("add_event", "date" to "--05-17"),
-                    op("add_website", "url" to "https://example.com"),
-                    op("add_im", "handle" to "ann", "protocol" to "Signal"),
-                    op("add_relation", "name" to "Bo", "type" to "custom", "label" to "mentor"),
-                    op("remove_entry", "entry_id" to 3),
-                    op("set_name", "given" to "Ann", "family" to "Lee"),
-                    op("set_note", "text" to ""),
-                    op("set_starred", "starred" to true),
-                    op("add_to_group", "group_id" to 5),
-                    op("remove_from_group", "group_id" to 6),
-                ),
-            )
+        val parsed = parse(operations(*everyOperation.map { it.first }.toTypedArray()))
 
-        assertEquals(
-            listOf(
-                ContactOperation.AddPhone(NewEntry(ContactEntryKind.PHONE, mapOf("number" to "555", "type" to "work"))),
-                ContactOperation.AddEmail(NewEntry(ContactEntryKind.EMAIL, mapOf("address" to "a@example.com"))),
-                ContactOperation.AddAddress(NewEntry(ContactEntryKind.ADDRESS, mapOf("city" to "Town"))),
-                ContactOperation.AddNickname(NewEntry(ContactEntryKind.NICKNAME, mapOf("name" to "Annie"))),
-                ContactOperation.AddOrganization(NewEntry(ContactEntryKind.ORGANIZATION, mapOf("department" to "R&D"))),
-                ContactOperation.AddEvent(
-                    NewEntry(ContactEntryKind.EVENT, mapOf("date" to "2020-02-29", "type" to "birthday")),
-                ),
-                ContactOperation.AddEvent(NewEntry(ContactEntryKind.EVENT, mapOf("date" to "--05-17"))),
-                ContactOperation.AddWebsite(NewEntry(ContactEntryKind.WEBSITE, mapOf("url" to "https://example.com"))),
-                ContactOperation.AddIm(NewEntry(ContactEntryKind.IM, mapOf("handle" to "ann", "protocol" to "Signal"))),
-                ContactOperation.AddRelation(
-                    NewEntry(ContactEntryKind.RELATION, mapOf("name" to "Bo", "type" to "custom", "label" to "mentor")),
-                ),
-                ContactOperation.RemoveEntry(3),
-                ContactOperation.SetName(NewEntry(ContactEntryKind.NAME, mapOf("given" to "Ann", "family" to "Lee"))),
-                ContactOperation.SetNote(""),
-                ContactOperation.SetStarred(true),
-                ContactOperation.AddToGroup(5),
-                ContactOperation.RemoveFromGroup(6),
-            ),
-            parsed,
-        )
+        assertEquals(everyOperation.map { it.second }, parsed)
 
         // No size caps: many operations and long values pass
         val many = parse(operations(*Array(1000) { op("set_note", "text" to "x".repeat(10_000)) }))
@@ -142,7 +139,8 @@ class ContactOperationParamsTest {
                 "operations[0].entry_id: expected an integer greater than 0",
             operations(op("remove_entry", "entry_id" to 5.5)) to
                 "operations[0].entry_id: expected an integer greater than 0",
-            Json.parseToJsonElement("""{"operations":[{"op":"remove_entry","entry_id":99999999999999999999}]}""")
+            Json
+                .parseToJsonElement("""{"operations":[{"op":"remove_entry","entry_id":99999999999999999999}]}""")
                 .jsonObject to "operations[0].entry_id: expected an integer greater than 0",
             operations(op("add_phone", "number" to 555)) to "operations[0].number: expected a string",
             operations(op("add_phone")) to "operations[0].number: required",

@@ -107,5 +107,6 @@ internal class ContactReader(
         }
 
     private fun ByteArray.startsWith(magic: ByteArray): Boolean =
-        size >= magic.size && magic.indices.all { this[it] == magic[it] }
+        size >= magic.size &&
+            magic.indices.all { this[it] == magic[it] }
 }

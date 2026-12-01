@@ -94,7 +94,8 @@ internal object ContactToolDescriptions {
             CONTACT_KEY_SENTENCE
 
     fun renameGroup(): String =
-        "Renames a contact group that is not a system group. Returns group_id. $CONTACT_CLEAR_TEXT_SENTENCE"
+        "Renames a contact group that is not a system group. Returns group_id. " +
+            CONTACT_CLEAR_TEXT_SENTENCE
 
     fun deleteGroup(): String =
         "Deletes a contact group that is not a system group: the label goes, its contacts stay. " +

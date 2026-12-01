@@ -55,7 +55,10 @@ internal fun dataInsert(
 
 /** The values of a membership row of [groupId]. */
 internal fun membershipValues(groupId: Long): Map<String, Any?> =
-    mapOf(Data.MIMETYPE to GROUP_MEMBERSHIP_MIME, GROUP_ROW_ID to groupId)
+    mapOf(
+        Data.MIMETYPE to GROUP_MEMBERSHIP_MIME,
+        GROUP_ROW_ID to groupId,
+    )
 
 /** The delete of the data row [rowId] of [rawContactId], which must still be there. */
 internal fun dataDelete(

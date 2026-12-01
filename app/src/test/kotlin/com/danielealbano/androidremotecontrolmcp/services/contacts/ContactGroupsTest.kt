@@ -25,24 +25,32 @@ class ContactGroupsTest {
 
     private suspend fun failure(block: suspend () -> Unit) = runCatching { block() }.exceptionOrNull()
 
+    /**
+     * A writable Google account with a user group (1), a system group (2) and a deleted group (5), and a read-only
+     * Telegram account with a read-only group (3) and a plain one (4).
+     */
+    private fun seedGroups() {
+        platform.syncTypes = setOf("com.google", "org.telegram.messenger")
+        platform.authenticatorList =
+            listOf(AccountAuthenticator("com.google", "g"), AccountAuthenticator("org.telegram.messenger", "t"))
+        platform.accountKeys =
+            listOf(AccountKey("com.google", "a@example.com"), AccountKey("org.telegram.messenger", "1"))
+        val rows =
+            listOf(
+                group(2, "com.google", "a@example.com", "system_id" to "Contacts", "summ_count" to 9L),
+                group(1, "com.google", "a@example.com", "summ_count" to 3L),
+                group(3, "org.telegram.messenger", "1", "group_is_read_only" to 1L),
+                group(4, "org.telegram.messenger", "1"),
+                group(5, "com.google", "a@example.com", "deleted" to 1L),
+            )
+        platform.on(ContactsQuery.GroupsSummary) { rows.take(4) }
+        platform.on(ContactsQuery.Groups) { rows.whereIn("_id", it) }
+    }
+
     @Test
     fun `groups`() =
         runTest {
-            platform.syncTypes = setOf("com.google", "org.telegram.messenger")
-            platform.authenticatorList =
-                listOf(AccountAuthenticator("com.google", "g"), AccountAuthenticator("org.telegram.messenger", "t"))
-            platform.accountKeys =
-                listOf(AccountKey("com.google", "a@example.com"), AccountKey("org.telegram.messenger", "1"))
-            val rows =
-                listOf(
-                    group(2, "com.google", "a@example.com", "system_id" to "Contacts", "summ_count" to 9L),
-                    group(1, "com.google", "a@example.com", "summ_count" to 3L),
-                    group(3, "org.telegram.messenger", "1", "group_is_read_only" to 1L),
-                    group(4, "org.telegram.messenger", "1"),
-                    group(5, "com.google", "a@example.com", "deleted" to 1L),
-                )
-            platform.on(ContactsQuery.GroupsSummary) { rows.take(4) }
-            platform.on(ContactsQuery.Groups) { rows.whereIn("_id", it) }
+            seedGroups()
 
             assertEquals(
                 listOf(
@@ -65,7 +73,10 @@ class ContactGroupsTest {
                     "title" to "Team",
                     "group_visible" to 1,
                 ),
-                platform.applied.last().single().values,
+                platform.applied
+                    .last()
+                    .single()
+                    .values,
             )
             groups.rename(1, "Pals") { true }
             val rename = platform.applied.last().single()

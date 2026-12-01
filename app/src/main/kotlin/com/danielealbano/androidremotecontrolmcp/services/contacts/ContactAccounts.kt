@@ -134,5 +134,6 @@ private class WritabilityRule(
             .also { authenticators = it }
 
     private suspend fun syncTypes(): Set<String> =
-        syncTypes ?: platform.contactsSyncAccountTypes().also { syncTypes = it }
+        syncTypes
+            ?: platform.contactsSyncAccountTypes().also { syncTypes = it }
 }

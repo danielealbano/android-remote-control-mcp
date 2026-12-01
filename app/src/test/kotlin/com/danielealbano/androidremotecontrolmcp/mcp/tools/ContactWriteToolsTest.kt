@@ -101,7 +101,12 @@ class ContactWriteToolsTest {
             val phone =
                 tools.pseudonyms.placeholderFor("+15555550100", PiiCategory.PHONE_NUMBERS, PlaceholderFormat.HASHED)
             val first = tools.call(ContactToolNames.CREATE, create("k1", phone))
-            assertEquals("+15555550100", request.captured.entries.single().fields["number"])
+            assertEquals(
+                "+15555550100",
+                request.captured.entries
+                    .single()
+                    .fields["number"],
+            )
             assertEquals("""{"contact_id":42,"raw_contact_id":900}""", firstLineOf(first))
 
             // The recorded result answers the retry, even once the placeholder no longer resolves

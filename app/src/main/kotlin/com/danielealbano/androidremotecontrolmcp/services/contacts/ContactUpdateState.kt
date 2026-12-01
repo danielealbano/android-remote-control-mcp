@@ -126,5 +126,4 @@ private suspend fun readOnlyRowIds(
             Data.RAW_CONTACT_ID,
             rawContactIds,
             RowFilter("${Data.IS_READ_ONLY}=1"),
-        )
-        .mapNotNullTo(HashSet()) { it.long(Data._ID) }
+        ).mapNotNullTo(HashSet()) { it.long(Data._ID) }

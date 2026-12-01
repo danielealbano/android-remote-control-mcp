@@ -57,8 +57,14 @@ internal class ContactUpdatePlanner(
         }
         val writable = state.parts.filter { it.writable }
         return when (writable.size) {
-            1 -> UpdateTarget.Existing(writable.single())
-            0 -> contactsFailure(ContactsError.Invalid("account_id", "required to add a part to this contact"))
+            1 -> {
+                UpdateTarget.Existing(writable.single())
+            }
+
+            0 -> {
+                contactsFailure(ContactsError.Invalid("account_id", "required to add a part to this contact"))
+            }
+
             else -> {
                 val ids = writable.map { it.accountId }.distinct().joinToString(", ")
                 contactsFailure(ContactsError.Invalid("account_id", "required, the contact has writable parts in $ids"))

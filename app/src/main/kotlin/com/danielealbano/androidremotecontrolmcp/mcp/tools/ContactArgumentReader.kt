@@ -50,12 +50,13 @@ internal class ContactArgumentReader(
         element(name)?.let { value -> value as? JsonArray ?: invalid(pathOf(name), "expected an array") }.orEmpty()
 
     /** The object [name] as a reader of its own, null when absent. */
-    fun optionalObject(name: String): ContactArgumentReader? =
-        element(name)?.let { value -> objectAt(value, pathOf(name)) }
+    fun optionalObject(name: String): ContactArgumentReader? = element(name)?.let { objectAt(it, pathOf(name)) }
 
     /** The ids of the array [name], each a JSON integer greater than 0. */
     fun optionalIds(name: String): List<Long> =
-        optionalArray(name).mapIndexed { index, value -> idOf(value, "${pathOf(name)}[$index]") }
+        optionalArray(name).mapIndexed { index, value ->
+            idOf(value, "${pathOf(name)}[$index]")
+        }
 
     /** The objects of the array [name], each as a reader of its own. */
     fun optionalObjects(name: String): List<ContactArgumentReader> =
@@ -63,7 +64,9 @@ internal class ContactArgumentReader(
 
     /** The present value of [name]; a JSON null is refused as the wrong type. */
     private fun element(name: String): JsonElement? =
-        values[name]?.also { if (it is JsonNull) invalid(pathOf(name), "must not be null") }
+        values[name]?.also {
+            if (it is JsonNull) invalid(pathOf(name), "must not be null")
+        }
 
     companion object {
         /** Refuses the call: [path] and [rule] only, never a value. */
@@ -76,7 +79,10 @@ internal class ContactArgumentReader(
             value: JsonElement,
             path: String,
         ): ContactArgumentReader =
-            ContactArgumentReader(value as? JsonObject ?: invalid(path, "expected an object"), path)
+            ContactArgumentReader(
+                value as? JsonObject ?: invalid(path, "expected an object"),
+                path,
+            )
 
         private fun idOf(
             value: JsonElement,

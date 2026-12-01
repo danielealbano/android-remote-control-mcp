@@ -112,7 +112,8 @@ class PermissionGatedToolsIntegrationTest {
                         .map { it.name }
                         .toSet()
                 val optional =
-                    PREFIXED_CAMERA_TOOLS + "android_get_location" + PREFIXED_NOTIFICATION_TOOLS + PREFIXED_CONTACT_TOOLS
+                    PREFIXED_CAMERA_TOOLS + "android_get_location" + PREFIXED_NOTIFICATION_TOOLS +
+                        PREFIXED_CONTACT_TOOLS
                 optional.forEach { name ->
                     assertTrue(toolNames.contains(name), "$name should be present when all optional perms granted")
                 }

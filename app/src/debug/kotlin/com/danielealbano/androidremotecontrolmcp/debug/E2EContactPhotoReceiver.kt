@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.net.Uri
 import android.provider.ContactsContract.RawContacts
 import android.util.Log
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,7 +67,7 @@ class E2EContactPhotoReceiver : BroadcastReceiver() {
         context: Context,
         rawContactId: Long,
     ) {
-        val bitmap = Bitmap.createBitmap(PHOTO_SIZE, PHOTO_SIZE, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(PHOTO_SIZE, PHOTO_SIZE)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.rgb(PHOTO_RED, PHOTO_GREEN, PHOTO_BLUE))
         canvas.drawCircle(PHOTO_SIZE / 2f, PHOTO_SIZE / 2f, PHOTO_SIZE / 4f, Paint().apply { color = Color.WHITE })

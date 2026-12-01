@@ -31,7 +31,10 @@ internal fun ContactRow.flag(column: String): Boolean = (long(column) ?: 0L) != 
 
 /** The account of a raw contact or group row. */
 internal fun ContactRow.accountKey(): AccountKey =
-    AccountKey(string(RawContacts.ACCOUNT_TYPE), string(RawContacts.ACCOUNT_NAME))
+    AccountKey(
+        string(RawContacts.ACCOUNT_TYPE),
+        string(RawContacts.ACCOUNT_NAME),
+    )
 
 /** `<column> IN (?,…)` for [count] arguments. */
 internal fun inSelection(

@@ -17,8 +17,9 @@ class ContactAccountsTest {
     private val telegram = AccountKey("org.telegram.messenger", "123")
     private val nullKey = AccountKey(null, null)
 
-    private fun accounts(idOf: suspend (AccountKey) -> String = { "${it.type}/${it.name}" }) =
-        ContactAccounts(platform, idOf)
+    private val typeSlashName: suspend (AccountKey) -> String = { "${it.type}/${it.name}" }
+
+    private fun accounts(idOf: suspend (AccountKey) -> String = typeSlashName) = ContactAccounts(platform, idOf)
 
     private fun rawContacts(vararg keys: AccountKey) =
         platform.on(ContactsQuery.RawContacts) {
@@ -26,7 +27,10 @@ class ContactAccountsTest {
         }
 
     private fun secret(seed: Int): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { (it + seed).toByte() })
+        Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(ByteArray(32) { (it + seed).toByte() })
 
     private fun keyOf(account: ContactAccount) = AccountKey(account.accountType, account.accountName)
 

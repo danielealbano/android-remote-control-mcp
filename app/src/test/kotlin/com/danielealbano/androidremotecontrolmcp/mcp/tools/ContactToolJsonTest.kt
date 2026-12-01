@@ -13,6 +13,7 @@ import com.danielealbano.androidremotecontrolmcp.integration.MockDependencies
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeStatus
+import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import io.mockk.coVerify
 import io.mockk.spyk
 import kotlinx.coroutines.test.runTest
@@ -116,7 +117,36 @@ class ContactToolJsonTest {
         key: String,
         index: Int = 0,
         field: String,
-    ) = getValue(key).jsonArray[index].jsonObject.getValue(field).jsonPrimitive.content
+    ) = getValue(key)
+        .jsonArray[index]
+        .jsonObject
+        .getValue(field)
+        .jsonPrimitive.content
+
+    private fun JsonObject.text(field: String): String = getValue(field).jsonPrimitive.content
+
+    /** The display name by its source: e-mail, phone, organization (free text), any other a name. */
+    private suspend fun assertDisplayNameBySource(gate: PrivacyToolGate) {
+        val byEmail = ContactToolJson.contact(contact(source = 10, displayName = EMAIL), gate)
+        assertTrue(byEmail.text("display_name").startsWith("EMAIL#"))
+        val byPhone = ContactToolJson.contact(contact(source = 20, displayName = PHONE), gate)
+        assertTrue(byPhone.text("display_name").startsWith("PHONE#"))
+        val byOrganization = ContactToolJson.contact(contact(source = 30, displayName = "Acme"), gate)
+        assertEquals("Acme", byOrganization.text("display_name"))
+    }
+
+    /** The detectors decide an account name's category, else it is free text. */
+    private suspend fun assertAccountNameByDetector(gate: PrivacyToolGate) {
+        val json =
+            ContactToolJson.accounts(
+                listOf(EMAIL, PHONE, "Work Profile").map { ContactAccount("id", "t", it, false, true) },
+                gate,
+            )
+        val accounts = json.getValue("accounts").jsonArray.map { it.jsonObject.text("account_name") }
+        assertTrue(accounts[0].startsWith("EMAIL#"), accounts[0])
+        assertTrue(accounts[1].startsWith("PHONE#"), accounts[1])
+        assertEquals("Work Profile", accounts[2])
+    }
 
     @Test
     fun `privacy per the R7 table`() =
@@ -135,32 +165,17 @@ class ContactToolJsonTest {
             assertEquals("mobile", part.string("phones", field = "type"))
             assertTrue(part.string("emails", field = "address").startsWith("EMAIL#"))
             assertEquals("work", part.string("emails", field = "label"))
-            assertEquals("Ann", part.getValue("name").jsonObject.getValue("given").jsonPrimitive.content)
+            assertEquals("Ann", part.getValue("name").jsonObject.text("given"))
             assertEquals("Springfield", part.string("addresses", field = "city"))
             assertEquals("--05-17", part.string("events", field = "date"))
             assertTrue(part.string("ims", field = "handle").startsWith("EMAIL#"))
             assertEquals("annlee", part.string("ims", 1, "handle"))
             val note = part.getValue("note").jsonObject
-            assertEquals("met at the conference", note.getValue("text").jsonPrimitive.content)
+            assertEquals("met at the conference", note.text("text"))
             assertEquals("Friends", part.string("groups", field = "title"))
 
-            // The display name by its source: e-mail, phone, organization (free text), any other a name
-            val byEmail = ContactToolJson.contact(contact(source = 10, displayName = EMAIL), gate)
-            assertTrue(byEmail.getValue("display_name").jsonPrimitive.content.startsWith("EMAIL#"))
-            val byPhone = ContactToolJson.contact(contact(source = 20, displayName = PHONE), gate)
-            assertTrue(byPhone.getValue("display_name").jsonPrimitive.content.startsWith("PHONE#"))
-            val byOrganization = ContactToolJson.contact(contact(source = 30, displayName = "Acme"), gate)
-            assertEquals("Acme", byOrganization.getValue("display_name").jsonPrimitive.content)
-
-            // The detectors decide an account name's category, else it is free text
-            val accounts =
-                ContactToolJson.accounts(
-                    listOf(EMAIL, PHONE, "Work Profile").map { ContactAccount("id", "t", it, false, true) },
-                    gate,
-                ).getValue("accounts").jsonArray.map { it.jsonObject.getValue("account_name").jsonPrimitive.content }
-            assertTrue(accounts[0].startsWith("EMAIL#"), accounts[0])
-            assertTrue(accounts[1].startsWith("PHONE#"), accounts[1])
-            assertEquals("Work Profile", accounts[2])
+            assertDisplayNameBySource(gate)
+            assertAccountNameByDetector(gate)
 
             McpIntegrationTestHelper.setPrivacy(
                 deps,
@@ -183,7 +198,7 @@ class ContactToolJsonTest {
                 PrivacyModeStatus.Unavailable("none"),
             )
             val withoutModel = ContactToolJson.contact(structuredOnly(), gate).part()
-            val given = withoutModel.getValue("name").jsonObject.getValue("given").jsonPrimitive.content
+            val given = withoutModel.getValue("name").jsonObject.text("given")
             assertTrue(given.startsWith("NAME#"), given)
             val failed = runCatching { ContactToolJson.contact(contact(), gate) }.exceptionOrNull()
             assertInstanceOf(McpToolException.PrivacyModeUnavailable::class.java, failed)

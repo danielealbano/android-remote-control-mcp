@@ -112,8 +112,12 @@ internal class ContactUpdateOperations(
     }
 
     private fun requireTarget(): UpdateTarget =
-        checkNotNull(target) { "No target part was resolved for operation $index" }
+        checkNotNull(target) {
+            "No target part was resolved for operation $index"
+        }
 
     private fun repeats(): Nothing =
-        contactsFailure(ContactsError.Invalid("operations[$index]", "repeats an earlier operation"))
+        contactsFailure(
+            ContactsError.Invalid("operations[$index]", "repeats an earlier operation"),
+        )
 }

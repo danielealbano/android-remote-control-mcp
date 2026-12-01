@@ -62,7 +62,10 @@ class E2EContactsTest {
         tool: String,
         arguments: JsonObject,
     ): CallToolResult =
-        SharedAndroidContainer.mcpClient.callTool("${AndroidContainerSetup.TOOL_NAME_PREFIX}$tool", arguments)
+        SharedAndroidContainer.mcpClient.callTool(
+            "${AndroidContainerSetup.TOOL_NAME_PREFIX}$tool",
+            arguments,
+        )
 
     private fun textOf(result: CallToolResult): String = (result.content.first() as TextContent).text
 
@@ -84,7 +87,13 @@ class E2EContactsTest {
         return textOf(result)
     }
 
-    private fun prefix(): String = "Zq" + UUID.randomUUID().toString().filter { it.isLetter() }.take(8)
+    private fun prefix(): String =
+        "Zq" +
+            UUID
+                .randomUUID()
+                .toString()
+                .filter { it.isLetter() }
+                .take(8)
 
     private fun key(): String = UUID.randomUUID().toString()
 
@@ -103,7 +112,10 @@ class E2EContactsTest {
         )
 
     private suspend fun contact(contactId: Long): JsonObject =
-        call("get_contact", buildJsonObject { put("contact_id", contactId) })
+        call(
+            "get_contact",
+            buildJsonObject { put("contact_id", contactId) },
+        )
 
     private suspend fun delete(contactId: Long) {
         call(
@@ -162,9 +174,15 @@ class E2EContactsTest {
     private fun JsonObject.id(name: String): Long = getValue(name).jsonPrimitive.long
 
     private fun JsonObject.text(name: String): String? =
-        get(name)?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
+        get(name)
+            ?.takeUnless { it is JsonNull }
+            ?.jsonPrimitive
+            ?.content
 
     private fun JsonObject.parts(): List<JsonObject> = getValue("parts").jsonArray.map { it.jsonObject }
+
+    /** The single part of the contact [contactId]. */
+    private suspend fun onlyPart(contactId: Long): JsonObject = contact(contactId).parts().single()
 
     private fun JsonObject.entries(kind: String): List<JsonObject> = (getValue(kind) as JsonArray).map { it.jsonObject }
 
@@ -176,7 +194,10 @@ class E2EContactsTest {
     ): List<Pair<String?, String?>> = entries(kind).map { it.text(first) to it.text(second) }
 
     private fun contactIds(page: JsonObject): List<Long> =
-        page.getValue("contacts").jsonArray.map { it.jsonObject.id("contact_id") }
+        page
+            .getValue("contacts")
+            .jsonArray
+            .map { it.jsonObject.id("contact_id") }
 
     private fun shell(command: String): String = StorageE2E.shell(command)
 
@@ -213,6 +234,153 @@ class E2EContactsTest {
             ?.get(1)
             ?.toLong()
 
+    private suspend fun createGroup(title: String): Long =
+        call(
+            "create_contact_group",
+            buildJsonObject {
+                put("account_id", localAccountId)
+                put("title", title)
+                put("idempotency_key", key())
+            },
+        ).id("group_id")
+
+    private suspend fun deleteGroup(groupId: Long) {
+        call(
+            "delete_contact_group",
+            buildJsonObject {
+                put("group_id", groupId)
+                put("confirm", true)
+            },
+        )
+    }
+
+    /** `create_contact` arguments with every entry kind, named [name]. */
+    private fun everyEntryArguments(name: String): JsonObject =
+        buildJsonObject {
+            put("account_id", localAccountId)
+            put("idempotency_key", key())
+            putJsonObject("name") {
+                put("given", name)
+                put("family", "Rossi")
+            }
+            putJsonObject("note") { put("text", "met at the fair") }
+            putJsonArray("nicknames") { addJsonObject { put("name", "${name}nick") } }
+            putJsonArray("phones") {
+                addJsonObject { put("number", "+1 650-555-0100") }
+                addJsonObject {
+                    put("number", "+1 650-555-0101")
+                    put("type", "custom")
+                    put("label", "boat")
+                }
+            }
+            putJsonArray("emails") { addJsonObject { put("address", "$name@example.com") } }
+            putJsonArray("addresses") {
+                addJsonObject {
+                    put("street", "1 Main St")
+                    put("city", "Springfield")
+                    put("type", "work")
+                }
+            }
+            putJsonArray("organizations") {
+                addJsonObject {
+                    put("company", "Acme")
+                    put("title", "CEO")
+                }
+            }
+            putJsonArray("events") {
+                addJsonObject {
+                    put("date", "1990-05-17")
+                    put("type", "birthday")
+                }
+                addJsonObject { put("date", "--12-25") }
+            }
+            putJsonArray("websites") { addJsonObject { put("url", "https://example.com/$name") } }
+            putJsonArray("ims") {
+                addJsonObject {
+                    put("handle", "${name}im")
+                    put("protocol", "Signal")
+                }
+            }
+            putJsonArray("relations") {
+                addJsonObject {
+                    put("name", "Bo")
+                    put("type", "spouse")
+                }
+            }
+        }
+
+    /** The [part] created from [everyEntryArguments] for [name], with the default types filled in. */
+    private fun assertEveryEntry(
+        part: JsonObject,
+        name: String,
+    ) {
+        assertEquals(localAccountId, part.text("account_id"))
+        assertEquals(name, part.getValue("name").jsonObject.text("given"))
+        assertEquals("Rossi", part.getValue("name").jsonObject.text("family"))
+        assertEquals("met at the fair", part.getValue("note").jsonObject.text("text"))
+        assertEquals(listOf("${name}nick"), part.entries("nicknames").map { it.text("name") })
+        assertEquals(
+            listOf("+1 650-555-0100" to "mobile", "+1 650-555-0101" to "custom"),
+            part.pairs("phones", "number", "type"),
+        )
+        assertEquals("boat", part.entries("phones")[1].text("label"))
+        assertEquals(listOf("$name@example.com" to "home"), part.pairs("emails", "address", "type"))
+        assertEquals(listOf("Springfield" to "work"), part.pairs("addresses", "city", "type"))
+        assertEquals(listOf("Acme" to "CEO"), part.pairs("organizations", "company", "title"))
+        assertEquals(
+            listOf("1990-05-17" to "birthday", "--12-25" to "other"),
+            part.pairs("events", "date", "type"),
+        )
+        assertEquals(listOf("https://example.com/$name"), part.entries("websites").map { it.text("url") })
+        assertEquals(listOf("${name}im" to "Signal"), part.pairs("ims", "handle", "protocol"))
+        assertEquals(listOf("Bo" to "spouse"), part.pairs("relations", "name", "type"))
+    }
+
+    /** Every `update_contact` operation: it removes the email [emailId] and adds the contact to [group]. */
+    private fun everyUpdateOperation(
+        name: String,
+        emailId: Long,
+        group: Long,
+    ): Array<JsonObject> =
+        arrayOf(
+            op("add_phone", "number" to "+1 650-555-0199", "type" to "work"),
+            op("add_email", "address" to "$name.new@example.com"),
+            op("add_address", "city" to "Shelbyville"),
+            op("add_nickname", "name" to "${name}nick"),
+            op("add_organization", "company" to "Globex"),
+            op("add_event", "date" to "--07-04", "type" to "anniversary"),
+            op("add_website", "url" to "https://example.org"),
+            op("add_im", "handle" to "${name}im", "protocol" to "Matrix"),
+            op("add_relation", "name" to "Cy", "type" to "friend"),
+            op("remove_entry", "entry_id" to emailId),
+            op("set_name", "given" to name, "family" to "Bianchi"),
+            op("set_note", "text" to "new note"),
+            op("set_starred", "starred" to true),
+            op("add_to_group", "group_id" to group),
+        )
+
+    /** The contact [updated] by [everyUpdateOperation] for [name] and [group]. */
+    private fun assertEveryUpdate(
+        updated: JsonObject,
+        name: String,
+        group: Long,
+    ) {
+        val part = updated.parts().single()
+        assertTrue(updated.getValue("starred").jsonPrimitive.boolean)
+        assertEquals("Bianchi", part.getValue("name").jsonObject.text("family"))
+        assertEquals("new note", part.getValue("note").jsonObject.text("text"))
+        assertEquals(listOf("$name.new@example.com"), part.entries("emails").map { it.text("address") })
+        assertEquals(listOf("+1 650-555-0199"), part.entries("phones").map { it.text("number") })
+        assertEquals(listOf("Shelbyville"), part.entries("addresses").map { it.text("city") })
+        assertEquals(listOf("${name}nick"), part.entries("nicknames").map { it.text("name") })
+        assertEquals(listOf("Globex"), part.entries("organizations").map { it.text("company") })
+        assertEquals(listOf("--07-04" to "anniversary"), part.pairs("events", "date", "type"))
+        assertEquals(listOf("https://example.org"), part.entries("websites").map { it.text("url") })
+        assertEquals(listOf("Matrix"), part.entries("ims").map { it.text("protocol") })
+        assertEquals(listOf("Cy" to "friend"), part.pairs("relations", "name", "type"))
+        assertEquals(listOf(group), part.entries("groups").map { it.id("group_id") })
+    }
+
     // ─── Tests ───────────────────────────────────────────────────────────
 
     @Test
@@ -236,85 +404,12 @@ class E2EContactsTest {
     fun `create and get`() =
         runBlocking {
             val name = prefix()
-            val arguments =
-                buildJsonObject {
-                    put("account_id", localAccountId)
-                    put("idempotency_key", key())
-                    putJsonObject("name") {
-                        put("given", name)
-                        put("family", "Rossi")
-                    }
-                    putJsonObject("note") { put("text", "met at the fair") }
-                    putJsonArray("nicknames") { addJsonObject { put("name", "${name}nick") } }
-                    putJsonArray("phones") {
-                        addJsonObject { put("number", "+1 650-555-0100") }
-                        addJsonObject {
-                            put("number", "+1 650-555-0101")
-                            put("type", "custom")
-                            put("label", "boat")
-                        }
-                    }
-                    putJsonArray("emails") { addJsonObject { put("address", "$name@example.com") } }
-                    putJsonArray("addresses") {
-                        addJsonObject {
-                            put("street", "1 Main St")
-                            put("city", "Springfield")
-                            put("type", "work")
-                        }
-                    }
-                    putJsonArray("organizations") {
-                        addJsonObject {
-                            put("company", "Acme")
-                            put("title", "CEO")
-                        }
-                    }
-                    putJsonArray("events") {
-                        addJsonObject {
-                            put("date", "1990-05-17")
-                            put("type", "birthday")
-                        }
-                        addJsonObject { put("date", "--12-25") }
-                    }
-                    putJsonArray("websites") { addJsonObject { put("url", "https://example.com/$name") } }
-                    putJsonArray("ims") {
-                        addJsonObject {
-                            put("handle", "${name}im")
-                            put("protocol", "Signal")
-                        }
-                    }
-                    putJsonArray("relations") {
-                        addJsonObject {
-                            put("name", "Bo")
-                            put("type", "spouse")
-                        }
-                    }
-                }
+            val arguments = everyEntryArguments(name)
 
             val created = call("create_contact", arguments)
             val contactId = created.id("contact_id")
-            val part = contact(contactId).parts().single()
 
-            assertEquals(localAccountId, part.text("account_id"))
-            assertEquals(name, part.getValue("name").jsonObject.text("given"))
-            assertEquals("Rossi", part.getValue("name").jsonObject.text("family"))
-            assertEquals("met at the fair", part.getValue("note").jsonObject.text("text"))
-            assertEquals(listOf("${name}nick"), part.entries("nicknames").map { it.text("name") })
-            assertEquals(
-                listOf("+1 650-555-0100" to "mobile", "+1 650-555-0101" to "custom"),
-                part.pairs("phones", "number", "type"),
-            )
-            assertEquals("boat", part.entries("phones")[1].text("label"))
-            assertEquals(listOf("$name@example.com" to "home"), part.pairs("emails", "address", "type"))
-            assertEquals(listOf("Springfield" to "work"), part.pairs("addresses", "city", "type"))
-            assertEquals(listOf("Acme" to "CEO"), part.pairs("organizations", "company", "title"))
-            assertEquals(
-                listOf("1990-05-17" to "birthday", "--12-25" to "other"),
-                part.pairs("events", "date", "type"),
-            )
-            assertEquals(listOf("https://example.com/$name"), part.entries("websites").map { it.text("url") })
-            assertEquals(listOf("${name}im" to "Signal"), part.pairs("ims", "handle", "protocol"))
-            assertEquals(listOf("Bo" to "spouse"), part.pairs("relations", "name", "type"))
-
+            assertEveryEntry(onlyPart(contactId), name)
             // A retry with the same key creates nothing
             assertEquals(created, call("create_contact", arguments))
             assertEquals(listOf(contactId), contactIds(search(name)))
@@ -365,57 +460,17 @@ class E2EContactsTest {
                     putJsonObject("note") { put("text", "old note") }
                 }
             val contactId = created.id("contact_id")
-            val emailId = contact(contactId).parts().single().entries("emails").single().id("entry_id")
-            val group =
-                call(
-                    "create_contact_group",
-                    buildJsonObject {
-                        put("account_id", localAccountId)
-                        put("title", "$name Team")
-                        put("idempotency_key", key())
-                    },
-                ).id("group_id")
+            val emailId = onlyPart(contactId).entries("emails").single().id("entry_id")
+            val group = createGroup("$name Team")
 
-            val result =
-                update(
-                    contactId,
-                    null,
-                    op("add_phone", "number" to "+1 650-555-0199", "type" to "work"),
-                    op("add_email", "address" to "$name.new@example.com"),
-                    op("add_address", "city" to "Shelbyville"),
-                    op("add_nickname", "name" to "${name}nick"),
-                    op("add_organization", "company" to "Globex"),
-                    op("add_event", "date" to "--07-04", "type" to "anniversary"),
-                    op("add_website", "url" to "https://example.org"),
-                    op("add_im", "handle" to "${name}im", "protocol" to "Matrix"),
-                    op("add_relation", "name" to "Cy", "type" to "friend"),
-                    op("remove_entry", "entry_id" to emailId),
-                    op("set_name", "given" to name, "family" to "Bianchi"),
-                    op("set_note", "text" to "new note"),
-                    op("set_starred", "starred" to true),
-                    op("add_to_group", "group_id" to group),
-                )
+            val result = update(contactId, null, *everyUpdateOperation(name, emailId, group))
             check(result.isError != true) { "update_contact failed: ${textOf(result)}" }
 
-            val updated = contact(contactId)
-            val part = updated.parts().single()
-            assertTrue(updated.getValue("starred").jsonPrimitive.boolean)
-            assertEquals("Bianchi", part.getValue("name").jsonObject.text("family"))
-            assertEquals("new note", part.getValue("note").jsonObject.text("text"))
-            assertEquals(listOf("$name.new@example.com"), part.entries("emails").map { it.text("address") })
-            assertEquals(listOf("+1 650-555-0199"), part.entries("phones").map { it.text("number") })
-            assertEquals(listOf("Shelbyville"), part.entries("addresses").map { it.text("city") })
-            assertEquals(listOf("${name}nick"), part.entries("nicknames").map { it.text("name") })
-            assertEquals(listOf("Globex"), part.entries("organizations").map { it.text("company") })
-            assertEquals(listOf("--07-04" to "anniversary"), part.pairs("events", "date", "type"))
-            assertEquals(listOf("https://example.org"), part.entries("websites").map { it.text("url") })
-            assertEquals(listOf("Matrix"), part.entries("ims").map { it.text("protocol") })
-            assertEquals(listOf("Cy" to "friend"), part.pairs("relations", "name", "type"))
-            assertEquals(listOf(group), part.entries("groups").map { it.id("group_id") })
+            assertEveryUpdate(contact(contactId), name, group)
 
             val left = update(contactId, null, op("remove_from_group", "group_id" to group))
             check(left.isError != true) { textOf(left) }
-            assertTrue(contact(contactId).parts().single().entries("groups").isEmpty())
+            assertTrue(onlyPart(contactId).entries("groups").isEmpty())
 
             // One invalid entry id refuses the whole call: nothing is written
             val refused =
@@ -427,7 +482,7 @@ class E2EContactsTest {
                 )
             assertEquals(true, refused.isError)
             assertTrue(textOf(refused).contains("entry_id not found"), textOf(refused))
-            assertEquals(1, contact(contactId).parts().single().entries("phones").size)
+            assertEquals(1, onlyPart(contactId).entries("phones").size)
 
             // A read-only contact gets a linked part in the local account, and its own part stays as it was
             val readOnlyName = prefix()
@@ -445,28 +500,14 @@ class E2EContactsTest {
 
             delete(contactId)
             delete(readOnlyContactId)
-            call(
-                "delete_contact_group",
-                buildJsonObject {
-                    put("group_id", group)
-                    put("confirm", true)
-                },
-            )
+            deleteGroup(group)
         }
 
     @Test
     fun `groups and delete`() =
         runBlocking {
             val name = prefix()
-            val group =
-                call(
-                    "create_contact_group",
-                    buildJsonObject {
-                        put("account_id", localAccountId)
-                        put("title", "$name Team")
-                        put("idempotency_key", key())
-                    },
-                ).id("group_id")
+            val group = createGroup("$name Team")
             val contactId = create(name) { putJsonArray("group_ids") { add(group) } }.id("contact_id")
 
             suspend fun listed(): JsonObject? =
@@ -488,16 +529,10 @@ class E2EContactsTest {
             assertEquals("$name Crew", listed()?.text("title"))
 
             callError("delete_contact_group", buildJsonObject { put("group_id", group) })
-            call(
-                "delete_contact_group",
-                buildJsonObject {
-                    put("group_id", group)
-                    put("confirm", true)
-                },
-            )
+            deleteGroup(group)
             assertEquals(null, listed())
             // The contact survives its group
-            assertTrue(contact(contactId).parts().single().entries("groups").isEmpty())
+            assertTrue(onlyPart(contactId).entries("groups").isEmpty())
 
             val noConfirm = callError("delete_contact", buildJsonObject { put("contact_id", contactId) })
             assertTrue(noConfirm.contains("confirm"), noConfirm)

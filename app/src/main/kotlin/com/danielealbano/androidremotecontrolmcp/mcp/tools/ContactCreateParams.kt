@@ -49,7 +49,12 @@ internal object ContactEntryParams {
     }
 
     /** The type names of [kind], empty for a kind without types. */
-    fun typesOf(kind: ContactEntryKind): Set<String> = ENTRY_SPECS.getValue(kind).types?.allNames.orEmpty()
+    fun typesOf(kind: ContactEntryKind): Set<String> =
+        ENTRY_SPECS
+            .getValue(kind)
+            .types
+            ?.allNames
+            .orEmpty()
 
     /** An entry of [kind] read from [reader], whose fields sit at its top level (other keys are ignored). */
     fun parse(

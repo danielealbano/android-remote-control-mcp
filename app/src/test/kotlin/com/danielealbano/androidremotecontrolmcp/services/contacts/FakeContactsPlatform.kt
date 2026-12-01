@@ -67,7 +67,11 @@ internal class FakeContactsPlatform : ContactsPlatform {
         val received = FakeQuery(query, projection, selection, selectionArgs, sortOrder)
         queries += received
         rowsFailure(received)?.let { throw it }
-        return rules.lastOrNull { it.first(received) }?.second?.invoke(received).orEmpty()
+        return rules
+            .lastOrNull { it.first(received) }
+            ?.second
+            ?.invoke(received)
+            .orEmpty()
     }
 
     override suspend fun apply(writes: List<ContactWrite>): List<Long?> {
@@ -87,5 +91,6 @@ internal class FakeContactsPlatform : ContactsPlatform {
     override suspend fun openPhoto(contactId: Long): ByteArray? = photo.also { photoRequests += contactId }
 
     override suspend fun contactsXmlCandidates(packageName: String): List<ContactsXml?> =
-        xmlByPackage[packageName].orEmpty()
+        xmlByPackage
+            .getOrElse(packageName) { emptyList() }
 }

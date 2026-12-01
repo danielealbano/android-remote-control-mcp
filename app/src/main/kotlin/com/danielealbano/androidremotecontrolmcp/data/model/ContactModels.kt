@@ -153,7 +153,9 @@ sealed class ContactOperation {
         override fun <R> accept(visitor: ContactOperationVisitor<R>): R = visitor.addEntry(this)
 
         override fun equals(other: Any?): Boolean =
-            other is AddEntry && other::class == this::class && other.entry == entry
+            other is AddEntry &&
+                other::class == this::class &&
+                other.entry == entry
 
         override fun hashCode(): Int = 31 * this::class.hashCode() + entry.hashCode()
     }
