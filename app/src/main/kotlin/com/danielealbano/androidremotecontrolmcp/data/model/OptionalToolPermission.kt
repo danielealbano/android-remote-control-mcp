@@ -6,6 +6,9 @@ enum class OptionalToolPermission {
     LOCATION,
     NOTIFICATION_LISTENER,
     MICROPHONE,
+
+    /** READ_CONTACTS and WRITE_CONTACTS, both needed. */
+    CONTACTS,
 }
 
 /** Single source of truth mapping each optional permission to the tools (or params) it gates. */
@@ -31,6 +34,19 @@ object OptionalToolPermissions {
                     "notification_snooze",
                     "notification_action",
                     "notification_reply",
+                ),
+            OptionalToolPermission.CONTACTS to
+                setOf(
+                    "list_contact_accounts",
+                    "search_contacts",
+                    "get_contact",
+                    "create_contact",
+                    "update_contact",
+                    "delete_contact",
+                    "list_contact_groups",
+                    "create_contact_group",
+                    "rename_contact_group",
+                    "delete_contact_group",
                 ),
         )
 
@@ -83,12 +99,14 @@ object OptionalToolPermissions {
         microphone: Boolean,
         location: Boolean,
         notificationListener: Boolean,
+        contacts: Boolean,
     ): Set<OptionalToolPermission> =
         buildSet {
             if (camera) add(OptionalToolPermission.CAMERA)
             if (microphone) add(OptionalToolPermission.MICROPHONE)
             if (location) add(OptionalToolPermission.LOCATION)
             if (notificationListener) add(OptionalToolPermission.NOTIFICATION_LISTENER)
+            if (contacts) add(OptionalToolPermission.CONTACTS)
         }
 
     /**

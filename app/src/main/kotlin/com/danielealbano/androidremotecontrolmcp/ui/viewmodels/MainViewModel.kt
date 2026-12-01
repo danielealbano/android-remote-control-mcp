@@ -107,6 +107,9 @@ class MainViewModel
         private val _isLocationPermissionGranted = MutableStateFlow(false)
         val isLocationPermissionGranted: StateFlow<Boolean> = _isLocationPermissionGranted.asStateFlow()
 
+        private val _isContactsPermissionGranted = MutableStateFlow(false)
+        val isContactsPermissionGranted: StateFlow<Boolean> = _isContactsPermissionGranted.asStateFlow()
+
         private val _isBatteryOptimizationIgnored = MutableStateFlow(false)
         val isBatteryOptimizationIgnored: StateFlow<Boolean> = _isBatteryOptimizationIgnored.asStateFlow()
 
@@ -350,6 +353,8 @@ class MainViewModel
                 PermissionUtils.isMicrophonePermissionGranted(context)
             _isLocationPermissionGranted.value =
                 PermissionUtils.isLocationPermissionGranted(context)
+            _isContactsPermissionGranted.value =
+                PermissionUtils.isContactsPermissionGranted(context)
             _isNotificationListenerEnabled.value =
                 PermissionUtils.isNotificationListenerEnabled(
                     context,

@@ -230,7 +230,7 @@ class McpServerService : Service() {
                                 ),
                         ),
                 )
-            // ALL four signals MUST come from PermissionUtils — the SAME source the UI uses
+            // ALL five signals MUST come from PermissionUtils — the SAME source the UI uses
             // (MainViewModel.refreshPermissionStatus) — so the server-start gate and the settings grey-out
             // never diverge. Do NOT use cameraProvider.isCameraPermissionGranted()/isMicrophonePermissionGranted()
             // or notificationProvider.isReady() here.
@@ -244,6 +244,7 @@ class McpServerService : Service() {
                             this@McpServerService,
                             McpNotificationListenerService::class.java,
                         ),
+                    contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                 )
             val effectivePerms =
                 OptionalToolPermissions.effectivePermissions(config.toolPermissionsConfig, grantedOptionalPermissions)

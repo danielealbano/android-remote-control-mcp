@@ -28,13 +28,26 @@ class OptionalToolPermissionTest {
             "notification_action",
             "notification_reply",
         )
+    private val contactTools =
+        setOf(
+            "list_contact_accounts",
+            "search_contacts",
+            "get_contact",
+            "create_contact",
+            "update_contact",
+            "delete_contact",
+            "list_contact_groups",
+            "create_contact_group",
+            "rename_contact_group",
+            "delete_contact_group",
+        )
     private val all: Set<OptionalToolPermission> = OptionalToolPermission.entries.toSet()
 
     @Test
     fun `toolsMissingPermission returns all gated tools when none granted`() {
         val missing = OptionalToolPermissions.toolsMissingPermission(emptySet())
-        assertEquals(cameraTools + setOf("get_location") + notificationTools, missing)
-        assertEquals(13, missing.size)
+        assertEquals(cameraTools + setOf("get_location") + notificationTools + contactTools, missing)
+        assertEquals(23, missing.size)
     }
 
     @Test
@@ -71,6 +84,19 @@ class OptionalToolPermissionTest {
             OptionalToolPermissions.TOOLS_BY_PERMISSION.containsKey(OptionalToolPermission.MICROPHONE),
             "MICROPHONE must be absent from TOOLS_BY_PERMISSION",
         )
+    }
+
+    @Test
+    fun `contacts gates exactly the ten tools`() {
+        val missing = OptionalToolPermissions.toolsMissingPermission(all - OptionalToolPermission.CONTACTS)
+
+        assertEquals(contactTools, missing)
+        assertEquals(contactTools, OptionalToolPermissions.TOOLS_BY_PERMISSION[OptionalToolPermission.CONTACTS])
+        contactTools.forEach {
+            assertEquals(OptionalToolPermission.CONTACTS, OptionalToolPermissions.permissionForTool(it))
+        }
+        assertTrue(OptionalToolPermission.CONTACTS in granted(contacts = true))
+        assertFalse(OptionalToolPermission.CONTACTS in granted(camera = true, location = true))
     }
 
     @Test
@@ -115,7 +141,8 @@ class OptionalToolPermissionTest {
         microphone: Boolean = false,
         location: Boolean = false,
         notificationListener: Boolean = false,
-    ): Set<OptionalToolPermission> = grantedPermissions(camera, microphone, location, notificationListener)
+        contacts: Boolean = false,
+    ): Set<OptionalToolPermission> = grantedPermissions(camera, microphone, location, notificationListener, contacts)
 
     @Test
     fun `grantedPermissions maps booleans to enum set`() {
@@ -123,7 +150,11 @@ class OptionalToolPermissionTest {
         assertEquals(setOf(OptionalToolPermission.MICROPHONE), granted(microphone = true))
         assertEquals(setOf(OptionalToolPermission.LOCATION), granted(location = true))
         assertEquals(setOf(OptionalToolPermission.NOTIFICATION_LISTENER), granted(notificationListener = true))
-        assertEquals(all, granted(camera = true, microphone = true, location = true, notificationListener = true))
+        assertEquals(setOf(OptionalToolPermission.CONTACTS), granted(contacts = true))
+        assertEquals(
+            all,
+            granted(camera = true, microphone = true, location = true, notificationListener = true, contacts = true),
+        )
         assertTrue(granted().isEmpty())
     }
 
