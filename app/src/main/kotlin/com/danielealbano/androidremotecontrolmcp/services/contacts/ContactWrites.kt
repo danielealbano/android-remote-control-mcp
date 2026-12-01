@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.contacts
 
+import android.database.sqlite.SQLiteException
+import android.os.RemoteException
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.RawContacts
 import android.util.Log
@@ -99,7 +101,10 @@ internal suspend fun <T> ContactsPlatform.applyOnce(
     return withContext(NonCancellable) { afterwards(if (writes.isEmpty()) emptyList() else apply(writes)) }
 }
 
-/** The contact the raw contact [rawContactId] belongs to now, or null when it cannot be read (logged). */
+/**
+ * The contact the raw contact [rawContactId] belongs to now, or null when a read failure of the R12 table stops it
+ * (logged). Any other exception, a [CancellationException] included, is rethrown.
+ */
 internal suspend fun ContactsPlatform.readContactId(rawContactId: Long): Long? =
     runCatching {
         rows(
@@ -108,5 +113,18 @@ internal suspend fun ContactsPlatform.readContactId(rawContactId: Long): Long? =
             "${RawContacts._ID}=?",
             listOf(rawContactId.toString()),
         ).firstOrNull()?.long(RawContacts.CONTACT_ID)
-    }.onFailure { Log.w(TAG, "contact_id could not be read back: ${it.javaClass.simpleName}") }
-        .getOrNull()
+    }.getOrElse { error ->
+        // Checked first: a CancellationException is an IllegalStateException
+        if (error is CancellationException || !error.isReadFailure()) throw error
+        Log.w(TAG, "contact_id could not be read back: ${error.javaClass.simpleName}")
+        null
+    }
+
+/** An exception of the R12 table that a provider read can throw; a null cursor is an `IllegalStateException`. */
+private fun Throwable.isReadFailure(): Boolean =
+    this is SecurityException ||
+        this is RemoteException ||
+        this is IllegalArgumentException ||
+        this is IllegalStateException ||
+        this is UnsupportedOperationException ||
+        this is SQLiteException

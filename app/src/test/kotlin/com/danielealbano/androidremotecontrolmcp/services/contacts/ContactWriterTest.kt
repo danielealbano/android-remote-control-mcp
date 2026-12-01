@@ -54,6 +54,18 @@ class ContactWriterTest {
         runCatching { writer.create(request) { true } }
             .exceptionOrNull()
 
+    /** The `contact_id` read-back after the change: a read failure of R12 is null, any other exception is rethrown. */
+    private suspend fun assertReadBack() {
+        val request = NewContact(GOOGLE_ID, listOf(name), null, emptyList())
+        platform.rowsFailure = { if (it.selection == "_id=?") IllegalStateException("gone") else null }
+        assertNull(writer.create(request) { true }.contactId)
+        platform.rowsFailure = { if (it.selection == "_id=?") ArithmeticException("bug") else null }
+        assertInstanceOf(ArithmeticException::class.java, failureOf(request))
+        platform.rowsFailure = { if (it.selection == "_id=?") CancellationException("stopped") else null }
+        assertInstanceOf(CancellationException::class.java, failureOf(request))
+        platform.rowsFailure = { null }
+    }
+
     @Test
     fun `create`() =
         runTest {
@@ -72,9 +84,7 @@ class ContactWriterTest {
             // The auto-add group 5 is the provider's to add, and 7 is written once
             assertEquals(listOf(7L), writes.drop(3).map { it.values["data1"] })
 
-            platform.rowsFailure = { if (it.selection == "_id=?") IllegalStateException("gone") else null }
-            assertNull(writer.create(NewContact(GOOGLE_ID, listOf(name), null, emptyList())) { true }.contactId)
-            platform.rowsFailure = { null }
+            assertReadBack()
 
             // The favorites group means starred, and is the provider's to add
             writer.create(NewContact(GOOGLE_ID, listOf(name), null, listOf(6))) { true }
@@ -95,12 +105,12 @@ class ContactWriterTest {
                 ContactsError.ReadOnlyKind.ACCOUNT,
                 assertInstanceOf(ContactsError.ReadOnly::class.java, readOnly).kind,
             )
-            assertEquals(3, platform.applied.size)
+            assertEquals(5, platform.applied.size)
 
             val cancelled =
                 runCatching { writer.create(NewContact(GOOGLE_ID, listOf(name), null, emptyList())) { false } }
             assertInstanceOf(CancellationException::class.java, cancelled.exceptionOrNull())
-            assertEquals(3, platform.applied.size)
+            assertEquals(5, platform.applied.size)
         }
 
     @Test
