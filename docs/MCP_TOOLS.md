@@ -4386,7 +4386,7 @@ Returned as `CallToolResult(isError = true)`. Messages never contain an argument
 | Too large (500 or more operations, or Android refused the size) | `Too many or too large changes in one call: …` (update), `Too many or too large entries in one contact: …` (create), `The title is too long: shorten it` (groups) |
 | Changed during the call | `The contact changed during this call: read it again with android_get_contact` (groups: `… with android_list_contact_groups`) |
 | Refused by the provider | `The contacts provider refused the change` (reads: `The contacts provider could not be read`) |
-| Group not synced yet (Google) | `The group is not synced yet: try again in a minute` |
+| Group not synced yet (Google) | `The group is not synced with Google yet: try again once it is, usually within a minute` |
 | Unknown outcome | `The outcome is unknown: check with android_get_contact or android_search_contacts before retrying` (groups: `… android_list_contact_groups …`); the keyed tools add ` with a new idempotency_key` |
 
 ### Privacy Mode

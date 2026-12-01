@@ -13,7 +13,8 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
 
 /** A Google group not uploaded yet, which a contact cannot join (Google's sync would remove the contact). */
-private const val GROUP_NOT_SYNCED_MESSAGE = "The group is not synced yet: try again in a minute"
+private const val GROUP_NOT_SYNCED_MESSAGE =
+    "The group is not synced with Google yet: try again once it is, usually within a minute"
 
 /** What a contacts tool is, for the wording of its errors (R12). */
 internal enum class ContactToolKind(
