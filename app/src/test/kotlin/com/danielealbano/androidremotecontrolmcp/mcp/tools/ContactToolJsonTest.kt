@@ -64,14 +64,23 @@ class ContactToolJsonTest {
         vararg fields: Pair<String, String?>,
     ) = ContactEntry(kind, id, mapOf(*fields))
 
-    /** A contact with only structured values: a name and a phone. */
-    private fun structuredOnly() =
-        contact().let { full ->
-            val part = full.parts.single()
-            val structured = setOf(ContactEntryKind.NAME, ContactEntryKind.PHONE)
-            val entries = part.entries.filter { it.kind in structured }
-            full.copy(parts = listOf(part.copy(entries = entries, groups = emptyList())))
-        }
+    /** A contact with only structured values: a name, a phone, an address, a nickname and a relation. */
+    private fun structuredOnly(
+        source: Int = 40,
+        displayName: String = "Ann Lee",
+    ) = contact(source, displayName).let { full ->
+        val part = full.parts.single()
+        val structured =
+            setOf(
+                ContactEntryKind.NAME,
+                ContactEntryKind.PHONE,
+                ContactEntryKind.ADDRESS,
+                ContactEntryKind.NICKNAME,
+                ContactEntryKind.RELATION,
+            )
+        val entries = part.entries.filter { it.kind in structured }
+        full.copy(parts = listOf(part.copy(entries = entries, groups = emptyList())))
+    }
 
     private fun contact(
         source: Int = 40,
@@ -104,6 +113,8 @@ class ContactToolJsonTest {
                             entry(ContactEntryKind.IM, 8, "handle" to EMAIL, "protocol" to "Signal"),
                             entry(ContactEntryKind.IM, 9, "handle" to "annlee", "protocol" to "Signal"),
                             entry(ContactEntryKind.NOTE, 10, "text" to "met at the conference"),
+                            entry(ContactEntryKind.NICKNAME, 11, "name" to "Annie"),
+                            entry(ContactEntryKind.RELATION, 12, "name" to "Bo Lee", "type" to "spouse"),
                         ),
                     groups = listOf(ContactGroupRef(5, "Friends")),
                 ),
@@ -191,16 +202,33 @@ class ContactToolJsonTest {
             val redacted = ContactToolJson.contact(contact(), gate).part()
             assertEquals("[REDACTED:EMAIL]", redacted.string("emails", field = "address"))
 
-            // Structured values need no model; free text does, and fails closed without it
-            McpIntegrationTestHelper.setPrivacy(
-                deps,
-                PrivacyModeConfig(enabled = true),
-                PrivacyModeStatus.Unavailable("none"),
-            )
-            val withoutModel = ContactToolJson.contact(structuredOnly(), gate).part()
-            val given = withoutModel.getValue("name").jsonObject.text("given")
-            assertTrue(given.startsWith("NAME#"), given)
-            val failed = runCatching { ContactToolJson.contact(contact(), gate) }.exceptionOrNull()
+            assertWithoutModel(gate)
+        }
+
+    /**
+     * Structured values need no model, each in its R7 category, the display name of any other source as a name. Free
+     * text fails closed without it, an organization display name included.
+     */
+    private suspend fun assertWithoutModel(gate: PrivacyToolGate) {
+        McpIntegrationTestHelper.setPrivacy(
+            deps,
+            PrivacyModeConfig(enabled = true),
+            PrivacyModeStatus.Unavailable("none"),
+        )
+        val json = ContactToolJson.contact(structuredOnly(), gate)
+        val part = json.part()
+        listOf(
+            json.text("display_name") to "NAME#",
+            part.getValue("name").jsonObject.text("given") to "NAME#",
+            part.string("nicknames", field = "name") to "NAME#",
+            part.string("relations", field = "name") to "NAME#",
+            part.string("phones", field = "number") to "PHONE#",
+            part.string("addresses", field = "formatted") to "ADDRESS#",
+            part.string("addresses", field = "city") to "ADDRESS#",
+        ).forEach { (value, prefix) -> assertTrue(value.startsWith(prefix), value) }
+        listOf(structuredOnly(source = 30, displayName = "Acme"), contact()).forEach { detail ->
+            val failed = runCatching { ContactToolJson.contact(detail, gate) }.exceptionOrNull()
             assertInstanceOf(McpToolException.PrivacyModeUnavailable::class.java, failed)
         }
+    }
 }

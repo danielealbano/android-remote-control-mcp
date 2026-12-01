@@ -4193,7 +4193,7 @@ A part holds entries of these kinds. In `android_create_contact` the name and no
 
 ### `android_list_contact_accounts`
 
-Lists the contacts accounts: the local account first, then every account with a contacts sync adapter, then every other account holding contacts.
+Lists the contacts accounts: the local account Android reports first, then the null/null local account when it holds contacts, then every account with a contacts sync adapter, then every other account holding contacts.
 
 **Parameters**: none.
 
