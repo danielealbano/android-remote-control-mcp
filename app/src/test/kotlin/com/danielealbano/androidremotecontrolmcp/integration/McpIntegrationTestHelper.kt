@@ -213,6 +213,7 @@ object McpIntegrationTestHelper {
         // reads the LATEST value each call
         coEvery { manager.currentConfig() } answers { configFlow.value }
         every { manager.status } returns statusFlow
+        val redactor = Redactor(pseudonymStore)
         val pipeline =
             PrivacyPipelineImpl(
                 manager = manager,
@@ -228,8 +229,9 @@ object McpIntegrationTestHelper {
                         ),
                         NerEngine(piiModelInference, NerCache()),
                         ContextExtractor(),
-                        Redactor(pseudonymStore),
+                        redactor,
                     ),
+                redactor = redactor,
             )
         return MockDependencies(
             actionExecutor = mockk(relaxed = true),

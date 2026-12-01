@@ -67,6 +67,22 @@ class PrivacyToolGate
 
         suspend fun tree(result: MultiWindowResult): ProcessedTree = pipeline.processTree(result)
 
+        /**
+         * Replaces each whole `(value, category)` value in one batch (see [PrivacyPipeline.processFields]); null values
+         * stay null and keep their slot.
+         */
+        suspend fun fields(items: List<Pair<String?, PiiCategory>>): List<String?> {
+            val present =
+                items.withIndex().mapNotNull { (index, item) ->
+                    item.first?.let { IndexedValue(index, it to item.second) }
+                }
+            if (present.isEmpty()) return items.map { null }
+            val processed = pipeline.processFields(present.map { it.value })
+            val result = arrayOfNulls<String>(items.size)
+            present.forEachIndexed { batchIndex, (itemIndex, _) -> result[itemIndex] = processed[batchIndex] }
+            return result.toList()
+        }
+
         private suspend fun redactPresent(
             texts: List<String?>,
             contextOf: (Int) -> DetectionContext,
