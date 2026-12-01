@@ -62,7 +62,6 @@ internal class ContactGroups(
                     Groups.ACCOUNT_TYPE to account.key.type,
                     Groups.ACCOUNT_NAME to account.key.name,
                     Groups.TITLE to title,
-                    Groups.GROUP_VISIBLE to 1,
                 ),
             )
         return platform.applyOnce(listOf(insert), markStarted) { ids -> ids.firstOrNull() }

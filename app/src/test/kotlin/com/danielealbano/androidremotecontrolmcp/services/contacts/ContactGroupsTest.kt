@@ -71,7 +71,6 @@ class ContactGroupsTest {
                     "account_type" to "com.google",
                     "account_name" to "a@example.com",
                     "title" to "Team",
-                    "group_visible" to 1,
                 ),
                 platform.applied
                     .last()
