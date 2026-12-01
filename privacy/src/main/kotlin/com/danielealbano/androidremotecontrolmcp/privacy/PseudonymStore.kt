@@ -99,5 +99,9 @@ class PseudonymStore
                     "\\[(CREDENTIAL|CARD|EMAIL|PHONE|NAME|ADDRESS|ID)_\\d+]|" +
                         "(CREDENTIAL|CARD|EMAIL|PHONE|NAME|ADDRESS|ID)#[a-z0-9]{5}",
                 )
+
+            /** The REDACT mode token of every category, `[REDACTED:<TOKEN>]`, which never resolves to a value. */
+            internal val REDACTED_PATTERN =
+                Regex("\\[REDACTED:(${PiiCategory.entries.joinToString("|") { it.placeholderToken }})]")
         }
     }
