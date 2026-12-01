@@ -287,7 +287,7 @@ class IdempotencyStoreTest {
                     }
                 }
             runCurrent()
-            repeat(4097) { store.runOnce(TOOL, "key-$it", arguments) { ok("value-$it") } }
+            repeat(4097) { index -> store.runOnce(TOOL, "key-$index", arguments) { ok("value-$index") } }
 
             // "old" and key-0 were the oldest of 4098 recorded results
             assertEquals("value-1", textOf(store.runOnce(TOOL, "key-1", arguments) { ok("again-1") }))

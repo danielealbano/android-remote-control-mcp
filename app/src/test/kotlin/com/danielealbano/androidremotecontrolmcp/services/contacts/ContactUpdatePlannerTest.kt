@@ -137,7 +137,7 @@ class ContactUpdatePlannerTest {
             assertEquals(rawContactAssert(2), batch[0])
             assertEquals(rawContactInsert(google, starred = true), batch[1])
             assertEquals(ContactWriteTarget.AggregationExceptions, batch[2].target)
-            assertEquals(mapOf("type" to 1, "raw_contact_id1" to 2L), batch[2].values)
+            assertEquals(mapOf<String, Any>("type" to 1, "raw_contact_id1" to 2L), batch[2].values)
             assertEquals(mapOf("raw_contact_id2" to 1), batch[2].backReferences)
             assertEquals(mapOf("raw_contact_id" to 1), batch[3].backReferences)
             // The starring did not change and the auto-add and favorites groups are the provider's to add
@@ -232,29 +232,34 @@ class ContactUpdatePlannerTest {
             )
             val applied = platform.applied.size
 
-            val foreign =
-                assertInstanceOf(ContactsError.NotFound::class.java, failure(ContactOperation.RemoveEntry(99)))
-            assertEquals(ContactsError.IdKind.ENTRY, foreign.kind)
-            listOf(20L, 24L).forEach { rowId ->
-                val refused =
-                    assertInstanceOf(ContactsError.Invalid::class.java, failure(ContactOperation.RemoveEntry(rowId)))
-                assertEquals("operations[0].entry_id" to "not a removable entry", refused.path to refused.rule)
-            }
-            val otherAccount =
-                assertInstanceOf(ContactsError.Invalid::class.java, failure(ContactOperation.AddToGroup(9)))
-            assertEquals("operations[0].group_id", otherAccount.path)
-            listOf(
-                listOf(name, name),
-                listOf(ContactOperation.SetStarred(true), ContactOperation.AddToGroup(6)),
-                listOf(ContactOperation.RemoveEntry(22), ContactOperation.SetNote("x")),
-                listOf(ContactOperation.SetNote("x"), ContactOperation.RemoveEntry(22)),
-                listOf(ContactOperation.RemoveEntry(23), ContactOperation.RemoveEntry(23)),
-                listOf(ContactOperation.AddToGroup(7), ContactOperation.RemoveFromGroup(7)),
-            ).forEach { operations ->
-                val repeated =
-                    assertInstanceOf(ContactsError.Invalid::class.java, failure(*operations.toTypedArray()))
-                assertEquals("operations[1]" to "repeats an earlier operation", repeated.path to repeated.rule)
-            }
+            assertOperationRefusals(name)
             assertEquals(applied, platform.applied.size)
         }
+
+    /** The refused operations of the `operations` test, on the same rows; [name] is its `set_name`. */
+    private suspend fun assertOperationRefusals(name: ContactOperation.SetName) {
+        val foreign =
+            assertInstanceOf(ContactsError.NotFound::class.java, failure(ContactOperation.RemoveEntry(99)))
+        assertEquals(ContactsError.IdKind.ENTRY, foreign.kind)
+        listOf(20L, 24L).forEach { rowId ->
+            val refused =
+                assertInstanceOf(ContactsError.Invalid::class.java, failure(ContactOperation.RemoveEntry(rowId)))
+            assertEquals("operations[0].entry_id" to "not a removable entry", refused.path to refused.rule)
+        }
+        val otherAccount =
+            assertInstanceOf(ContactsError.Invalid::class.java, failure(ContactOperation.AddToGroup(9)))
+        assertEquals("operations[0].group_id", otherAccount.path)
+        listOf(
+            listOf(name, name),
+            listOf(ContactOperation.SetStarred(true), ContactOperation.AddToGroup(6)),
+            listOf(ContactOperation.RemoveEntry(22), ContactOperation.SetNote("x")),
+            listOf(ContactOperation.SetNote("x"), ContactOperation.RemoveEntry(22)),
+            listOf(ContactOperation.RemoveEntry(23), ContactOperation.RemoveEntry(23)),
+            listOf(ContactOperation.AddToGroup(7), ContactOperation.RemoveFromGroup(7)),
+        ).forEach { operations ->
+            val repeated =
+                assertInstanceOf(ContactsError.Invalid::class.java, failure(*operations.toTypedArray()))
+            assertEquals("operations[1]" to "repeats an earlier operation", repeated.path to repeated.rule)
+        }
+    }
 }
