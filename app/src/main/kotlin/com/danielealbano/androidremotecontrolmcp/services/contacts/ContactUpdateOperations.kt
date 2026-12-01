@@ -21,6 +21,9 @@ internal class ContactUpdateOperations(
     var starred: Boolean? = null
         private set
 
+    /** The groups a membership row is written for, to check once every operation is planned. */
+    val joinedGroups = mutableListOf<GroupInfo>()
+
     private var index = 0
     private var nameSet = false
     private var noteSet = false
@@ -80,8 +83,8 @@ internal class ContactUpdateOperations(
     override fun setStarred(operation: ContactOperation.SetStarred) = star(operation.starred)
 
     /**
-     * Joins the target part to the group; already a member, or the provider adding it to a new part, is a no-op, and
-     * joining a Google group not uploaded yet is refused.
+     * Joins the target part to the group; already a member, or the provider adding it to a new part, is a no-op. A
+     * joined group goes to [joinedGroups].
      */
     override fun addToGroup(operation: ContactOperation.AddToGroup) {
         if (!usedGroupIds.add(operation.groupId)) repeats()
@@ -93,7 +96,7 @@ internal class ContactUpdateOperations(
             groups.requireMembershipGroup(group, part.key, "operations[$index].group_id")
             val providerAdds = part is UpdateTarget.New && group.autoAdd
             if (state.memberships(group.groupId).isEmpty() && !providerAdds) {
-                groups.requireUploaded(group)
+                joinedGroups += group
                 writes.insert(part, membershipValues(group.groupId))
             }
         }

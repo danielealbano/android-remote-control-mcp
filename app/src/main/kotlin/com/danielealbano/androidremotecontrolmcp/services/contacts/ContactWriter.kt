@@ -31,11 +31,12 @@ internal class ContactWriter(
                     groups.requireMembershipGroup(infos[groupId], account.key, "group_ids[$index]")
                 }
         val joined = memberships.filterNot { it.favorites || it.autoAdd }
-        joined.forEach(groups::requireUploaded)
         val favorites = memberships.any { it.favorites }
         if (favorites && request.starred == false) {
             contactsFailure(ContactsError.Invalid("starred", "cannot be false with the favorites group in group_ids"))
         }
+        // Last: a retry once the group is uploaded must not then fail on another check
+        joined.forEach(groups::requireUploaded)
         val newContact = RawContactRef.Inserted(0)
         val writes =
             buildList {

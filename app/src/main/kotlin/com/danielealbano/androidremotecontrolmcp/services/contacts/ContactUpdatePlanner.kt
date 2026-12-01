@@ -28,6 +28,8 @@ internal class ContactUpdatePlanner(
         val writes = ContactUpdateWrites(state)
         val planner = ContactUpdateOperations(state, target, groups, writes)
         operations.forEachIndexed(planner::plan)
+        // Last: a retry once the group is uploaded must not then fail on another operation
+        planner.joinedGroups.forEach(groups::requireUploaded)
         val batch = writes.assemble(target, planner.starred)
         return platform.applyOnce(batch.writes, markStarted) { ids ->
             val rawContactId =

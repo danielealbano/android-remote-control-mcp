@@ -49,6 +49,7 @@ class ContactWriterTest {
                 group(10, synced = false),
                 group(11, flag = "favorites", synced = false),
                 group(12, name = "b@example.com", synced = false),
+                group(14, flag = "auto_add", synced = false),
             ).whereIn("_id", it)
         }
         platform.on(ContactsQuery.RawContacts, "_id=?") { listOf(row("contact_id" to 42L)) }
@@ -59,8 +60,9 @@ class ContactWriterTest {
             .exceptionOrNull()
 
     /**
-     * A Google group not uploaded yet (10) cannot be joined; another account's group (12) is `Invalid` first, uploaded
-     * or not; a favorites group (11) means starring, uploaded or not.
+     * A Google group not uploaded yet (10) cannot be joined, after every other check; another account's group (12)
+     * is `Invalid` first; a favorites group (11) means starring and an automatic one (14) is the provider's to add,
+     * uploaded or not.
      */
     private suspend fun assertGroupsJoinedOnceUploaded() {
         val joining = { groupId: Long -> NewContact(GOOGLE_ID, listOf(name), null, listOf(groupId)) }
@@ -68,6 +70,10 @@ class ContactWriterTest {
         assertEquals("group_ids[0]", assertInstanceOf(ContactsError.Invalid::class.java, failureOf(joining(12))).path)
         writer.create(joining(11)) { true }
         assertEquals(1, platform.applied.last()[0].values["starred"])
+        writer.create(joining(14)) { true }
+        assertTrue(platform.applied.last().none { it.values["mimetype"] == GROUP_MEMBERSHIP_MIME })
+        val favoritesUnstarred = failureOf(NewContact(GOOGLE_ID, listOf(name), false, listOf(10, 11)))
+        assertEquals("starred", assertInstanceOf(ContactsError.Invalid::class.java, favoritesUnstarred).path)
     }
 
     /** The `contact_id` read-back after the change: a read failure of R12 is null, any other exception is rethrown. */
@@ -122,12 +128,12 @@ class ContactWriterTest {
                 ContactsError.ReadOnlyKind.ACCOUNT,
                 assertInstanceOf(ContactsError.ReadOnly::class.java, readOnly).kind,
             )
-            assertEquals(6, platform.applied.size)
+            assertEquals(7, platform.applied.size)
 
             val cancelled =
                 runCatching { writer.create(NewContact(GOOGLE_ID, listOf(name), null, emptyList())) { false } }
             assertInstanceOf(CancellationException::class.java, cancelled.exceptionOrNull())
-            assertEquals(6, platform.applied.size)
+            assertEquals(7, platform.applied.size)
         }
 
     @Test

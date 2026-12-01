@@ -77,6 +77,7 @@ class ContactUpdatePlannerTest {
                 group(11, key = AccountKey(null, null), synced = false),
                 group(12, flag = "favorites", synced = false),
                 group(13, key = AccountKey("com.google", "b@example.com"), synced = false),
+                group(14, flag = "auto_add", synced = false),
             ).whereIn("_id", it)
         }
     }
@@ -245,11 +246,15 @@ class ContactUpdatePlannerTest {
         }
 
     /**
-     * A Google group not uploaded yet (10) cannot be joined, but a member of it stays a no-op; another account's group
-     * (13) is `Invalid` first; a favorites group (12) means starring; a local group with no SOURCE_ID (11) is joined.
+     * A Google group not uploaded yet (10) cannot be joined, after every other operation's checks, but a member of it
+     * stays a no-op; another account's group (13) is `Invalid` first; a favorites group (12) means starring; a local
+     * group with no SOURCE_ID (11) is joined; on a new linked part, (10) is refused and an automatic group (14) is the
+     * provider's to add.
      */
     private suspend fun assertGoogleGroupsJoinedOnceSynced() {
         assertInstanceOf(ContactsError.GroupNotSynced::class.java, failure(ContactOperation.AddToGroup(10)))
+        val laterRefusal = failure(ContactOperation.AddToGroup(10), ContactOperation.RemoveEntry(99))
+        assertInstanceOf(ContactsError.NotFound::class.java, laterRefusal)
         assertInstanceOf(ContactsError.Invalid::class.java, failure(ContactOperation.AddToGroup(13)))
         update(ContactOperation.AddToGroup(12))
         assertEquals(mapOf("starred" to 1), lastBatch().single().values)
@@ -264,6 +269,11 @@ class ContactUpdatePlannerTest {
             mapOf("mimetype" to GROUP_MIME, "data1" to 11L, "raw_contact_id" to 3L),
             lastBatch()[1].values,
         )
+        parts = listOf(2L to telegram)
+        val linked = failure(ContactOperation.AddToGroup(10), accountId = GOOGLE_ID)
+        assertInstanceOf(ContactsError.GroupNotSynced::class.java, linked)
+        update(ContactOperation.AddToGroup(14), accountId = GOOGLE_ID)
+        assertTrue(lastBatch().none { it.values["mimetype"] == GROUP_MIME })
     }
 
     /** Adding or removing the favorites group (6) stars or unstars the contact, writing only on change. */
