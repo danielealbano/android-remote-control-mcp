@@ -1,9 +1,16 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import android.provider.ContactsContract.CommonDataKinds.Email
+import android.provider.ContactsContract.CommonDataKinds.Event
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
+import android.provider.ContactsContract.CommonDataKinds.Website
+import android.provider.ContactsContract.Data
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactEntryKind
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactOperation
 import com.danielealbano.androidremotecontrolmcp.data.model.NewEntry
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ENTRY_SPECS
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -96,6 +103,32 @@ class ContactOperationParamsTest {
         val parsed = parse(operations(*everyOperation.map { it.first }.toTypedArray()))
 
         assertEquals(everyOperation.map { it.second }, parsed)
+
+        // Defaults: the type an entry gets when none is given, and none for the kinds without one
+        val untyped =
+            parse(
+                operations(
+                    op("add_phone", "number" to "555"),
+                    op("add_email", "address" to "a@example.com"),
+                    op("add_address", "city" to "Town"),
+                    op("add_event", "date" to "--05-17"),
+                    op("add_website", "url" to "https://example.com"),
+                    op("add_nickname", "name" to "Annie"),
+                    op("add_organization", "company" to "Acme"),
+                ),
+            ).map { (it as ContactOperation.AddEntry).entry }
+        assertEquals(
+            listOf<Int?>(
+                Phone.TYPE_MOBILE,
+                Email.TYPE_HOME,
+                StructuredPostal.TYPE_HOME,
+                Event.TYPE_OTHER,
+                Website.TYPE_OTHER,
+                null,
+                null,
+            ),
+            untyped.map { ENTRY_SPECS.getValue(it.kind).write(it.fields)[Data.DATA2] },
+        )
 
         // No size caps: many operations and long values pass
         val many = parse(operations(*Array(1000) { op("set_note", "text" to "x".repeat(10_000)) }))
