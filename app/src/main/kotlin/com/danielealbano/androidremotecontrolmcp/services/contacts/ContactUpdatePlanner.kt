@@ -1,7 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.contacts
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactOperation
-import com.danielealbano.androidremotecontrolmcp.data.model.ContactOperationVisitor
 import com.danielealbano.androidremotecontrolmcp.data.model.UpdatedContact
 
 /**
@@ -71,44 +70,4 @@ internal class ContactUpdatePlanner(
             }
         }
     }
-}
-
-/** The group a membership operation names, null for the other operations. */
-private object GroupIdOf : ContactOperationVisitor<Long?> {
-    override fun addEntry(operation: ContactOperation.AddEntry): Long? = null
-
-    override fun removeEntry(operation: ContactOperation.RemoveEntry): Long? = null
-
-    override fun setName(operation: ContactOperation.SetName): Long? = null
-
-    override fun setNote(operation: ContactOperation.SetNote): Long? = null
-
-    override fun setStarred(operation: ContactOperation.SetStarred): Long? = null
-
-    override fun addToGroup(operation: ContactOperation.AddToGroup): Long = operation.groupId
-
-    override fun removeFromGroup(operation: ContactOperation.RemoveFromGroup): Long = operation.groupId
-}
-
-/**
- * Whether an operation writes to the target part: the add operations, `set_name`, `set_note` and `add_to_group` of a
- * group other than favorites (an unknown group needs none, it fails as `NotFound` when planned).
- */
-private class NeedsTarget(
-    private val state: ContactUpdateState,
-) : ContactOperationVisitor<Boolean> {
-    override fun addEntry(operation: ContactOperation.AddEntry) = true
-
-    override fun removeEntry(operation: ContactOperation.RemoveEntry) = false
-
-    override fun setName(operation: ContactOperation.SetName) = true
-
-    override fun setNote(operation: ContactOperation.SetNote) = true
-
-    override fun setStarred(operation: ContactOperation.SetStarred) = false
-
-    override fun addToGroup(operation: ContactOperation.AddToGroup) =
-        state.groups[operation.groupId]?.let { !it.deleted && !it.favorites } == true
-
-    override fun removeFromGroup(operation: ContactOperation.RemoveFromGroup) = false
 }
