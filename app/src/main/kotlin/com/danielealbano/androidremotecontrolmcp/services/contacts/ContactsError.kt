@@ -45,6 +45,9 @@ sealed class ContactsError(
         val kind: ReadOnlyKind,
     ) : ContactsError("read-only: $kind")
 
+    /** The group is in a Google account and Google's sync adapter has not uploaded it yet (no `SOURCE_ID`). */
+    class GroupNotSynced : ContactsError("group not synced")
+
     /** The argument at [path] breaks [rule]. */
     class Invalid(
         val path: String,

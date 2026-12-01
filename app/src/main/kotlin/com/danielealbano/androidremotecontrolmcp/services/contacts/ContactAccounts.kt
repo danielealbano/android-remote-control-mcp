@@ -9,7 +9,10 @@ import javax.crypto.spec.SecretKeySpec
 
 private const val ACCOUNT_ID_HEX_LENGTH = 8
 private const val HMAC_SHA256 = "HmacSHA256"
-private const val GOOGLE_TYPE = "com.google"
+
+/** Google's account type. */
+internal const val GOOGLE_ACCOUNT_TYPE = "com.google"
+
 private const val SAMSUNG_TYPE = "com.osp.app.signin"
 private val EXCHANGE_TYPES =
     setOf("com.android.exchange", "com.google.android.exchange", "com.google.android.gm.exchange")
@@ -110,7 +113,7 @@ private class WritabilityRule(
         type: String,
         packageName: String,
     ): Boolean {
-        if (type == GOOGLE_TYPE || type in EXCHANGE_TYPES) return true
+        if (type == GOOGLE_ACCOUNT_TYPE || type in EXCHANGE_TYPES) return true
         val xml = contactsXml(packageName)
         return (type == SAMSUNG_TYPE && xml == null) ||
             (xml != null && xml.rootTag in CONTACTS_XML_ROOTS && EDIT_SCHEMA in xml.childTags)

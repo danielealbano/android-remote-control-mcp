@@ -28,8 +28,9 @@ class ContactWriterTest {
         id: Long,
         name: String = "a@example.com",
         flag: String? = null,
+        synced: Boolean = true,
     ) = row("_id" to id, "account_type" to "com.google", "account_name" to name, "title" to "G$id") +
-        listOfNotNull(flag?.let { it to 1L })
+        listOfNotNull(flag?.let { it to 1L }, ("sourceid" to "s$id").takeIf { synced })
 
     @BeforeEach
     fun setUp() {
@@ -45,6 +46,7 @@ class ContactWriterTest {
                 group(7),
                 group(8, name = "b@example.com"),
                 group(9, flag = "deleted"),
+                group(10, synced = false),
             ).whereIn("_id", it)
         }
         platform.on(ContactsQuery.RawContacts, "_id=?") { listOf(row("contact_id" to 42L)) }
@@ -98,6 +100,8 @@ class ContactWriterTest {
                 val notFound = assertInstanceOf(ContactsError.NotFound::class.java, missing)
                 assertEquals(ContactsError.IdKind.GROUP, notFound.kind)
             }
+            val unsynced = failureOf(NewContact(GOOGLE_ID, listOf(name), null, listOf(10)))
+            assertInstanceOf(ContactsError.GroupNotSynced::class.java, unsynced)
             val foreign = failureOf(NewContact(GOOGLE_ID, listOf(name), null, listOf(7, 8)))
             assertEquals("group_ids[1]", assertInstanceOf(ContactsError.Invalid::class.java, foreign).path)
             val readOnly = failureOf(NewContact("org.telegram.messenger/1", listOf(name), null, emptyList()))

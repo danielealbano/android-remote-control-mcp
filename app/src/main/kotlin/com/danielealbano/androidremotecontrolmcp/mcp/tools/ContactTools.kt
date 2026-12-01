@@ -12,6 +12,9 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
 
+/** A Google group not uploaded yet, which a contact cannot join (Google's sync would remove the contact). */
+private const val GROUP_NOT_SYNCED_MESSAGE = "The group is not synced yet: try again in a minute"
+
 /** What a contacts tool is, for the wording of its errors (R12). */
 internal enum class ContactToolKind(
     val read: Boolean = false,
@@ -105,6 +108,7 @@ internal fun contactToolError(
         is ContactsError.NotFound -> McpToolException.ActionFailed("${error.kind.argument} not found")
         is ContactsError.ReadOnly -> McpToolException.InvalidParams(readOnlyMessage(error.kind))
         is ContactsError.Invalid -> McpToolException.InvalidParams("${error.path}: ${error.rule}")
+        is ContactsError.GroupNotSynced -> McpToolException.ActionFailed(GROUP_NOT_SYNCED_MESSAGE)
         else -> McpToolException.ActionFailed("The contacts provider refused the change")
     }
 

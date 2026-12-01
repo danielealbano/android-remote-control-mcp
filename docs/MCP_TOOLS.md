@@ -4266,7 +4266,7 @@ Creates a contact in one account.
 | `starred` | boolean | No | Star the contact |
 | `group_ids` | array of integers | No | Groups of the same account to add the contact to |
 
-At least one name field, phone or e-mail address is required. The account's automatic group is added by Android. A favorites group in `group_ids` (of any account) means `starred: true`, and is refused together with `starred: false`. Android may merge the new contact with an existing one, so `contact_id` can be an existing contact.
+At least one name field, phone or e-mail address is required. The account's automatic group is added by Android. A favorites group in `group_ids` (of any account) means `starred: true`, and is refused together with `starred: false`. A group just created in a Google account can be used once Google has it, about a minute later: before that the call is refused. Android may merge the new contact with an existing one, so `contact_id` can be an existing contact.
 
 **Returns**: `contact_id` (`null` when it could not be read back after the change) and `raw_contact_id`.
 
@@ -4297,6 +4297,7 @@ Changes a contact with a list of operations, applied together or not at all.
 
 - **Target part** (the add operations, `set_name`, `set_note`, `add_to_group`): with `account_id` (a writable account), the contact's part in that account, or a new part created in it and kept together with the contact, as the Contacts app does to edit a contact it cannot write; without `account_id`, the contact's only writable part. With none, or several, writable parts, `account_id` is required (the error lists them).
 - The favorites group stars the contact: `add_to_group` of it is `set_starred: true` and `remove_from_group` of it `set_starred: false`, for the whole contact.
+- A group just created in a Google account can be joined once Google has it, about a minute later: before that `add_to_group` is refused. Google's sync would otherwise fail on the contact and remove it from the phone.
 - An operation repeated in one call is refused (`operations[i]: repeats an earlier operation`): a second `set_name`, `set_note` or starring, an entry removed twice, a group used twice, or removing a note of the part `set_note` replaces.
 - A read-only entry, name, note or group membership is refused.
 
@@ -4354,6 +4355,8 @@ Lists the contact groups (labels) not deleted.
 
 **Parameters**: `account_id` (string, required, a writable account), `title` (string, required, not blank), `idempotency_key` (string, required).
 
+In a Google account, contacts can join the new group once Google has it, about a minute later.
+
 **Returns**: `group_id`.
 
 ### `android_rename_contact_group`
@@ -4383,6 +4386,7 @@ Returned as `CallToolResult(isError = true)`. Messages never contain an argument
 | Too large (500 or more operations, or Android refused the size) | `Too many or too large changes in one call: …` (update), `Too many or too large entries in one contact: …` (create), `The title is too long: shorten it` (groups) |
 | Changed during the call | `The contact changed during this call: read it again with android_get_contact` (groups: `… with android_list_contact_groups`) |
 | Refused by the provider | `The contacts provider refused the change` (reads: `The contacts provider could not be read`) |
+| Group not synced yet (Google) | `The group is not synced yet: try again in a minute` |
 | Unknown outcome | `The outcome is unknown: check with android_get_contact or android_search_contacts before retrying` (groups: `… android_list_contact_groups …`); the keyed tools add ` with a new idempotency_key` |
 
 ### Privacy Mode

@@ -14,9 +14,13 @@ private val GROUP_COLUMNS =
         Groups.DELETED,
         Groups.FAVORITES,
         Groups.AUTO_ADD,
+        Groups.SOURCE_ID,
     )
 
-/** A group as the contacts logic checks it; [system] is a `SYSTEM_ID` or `GROUP_IS_READ_ONLY` group. */
+/**
+ * A group as the contacts logic checks it; [system] is a `SYSTEM_ID` or `GROUP_IS_READ_ONLY` group, and [synced] has
+ * the `SOURCE_ID` its account's sync adapter sets once it has uploaded the group.
+ */
 internal class GroupInfo(
     val groupId: Long,
     val key: AccountKey,
@@ -25,6 +29,7 @@ internal class GroupInfo(
     val deleted: Boolean,
     val favorites: Boolean,
     val autoAdd: Boolean,
+    val synced: Boolean,
 )
 
 /** The contact groups (labels): listing, the group tools' writes, and the checks of group memberships. */
@@ -100,6 +105,8 @@ internal class ContactGroups(
     /**
      * [info] as a group a part of [key] can join: unknown or deleted is `NotFound`, and a group of another account is
      * `Invalid` at [path]. A favorites group is accepted from any account, as joining it means starring the contact.
+     * A Google group not uploaded yet is `GroupNotSynced`: Google's sync adapter fails on a contact joining it, then
+     * removes the phone's copy of that contact.
      */
     fun requireMembershipGroup(
         info: GroupInfo?,
@@ -109,6 +116,9 @@ internal class ContactGroups(
         if (info == null || info.deleted) contactsFailure(ContactsError.NotFound(ContactsError.IdKind.GROUP))
         if (!info.favorites && info.key != key) {
             contactsFailure(ContactsError.Invalid(path, "belongs to another account"))
+        }
+        if (!info.favorites && info.key.type == GOOGLE_ACCOUNT_TYPE && !info.synced) {
+            contactsFailure(ContactsError.GroupNotSynced())
         }
         return info
     }
@@ -150,6 +160,7 @@ internal class ContactGroups(
                 deleted = row.flag(Groups.DELETED),
                 favorites = row.flag(Groups.FAVORITES),
                 autoAdd = row.flag(Groups.AUTO_ADD),
+                synced = row.string(Groups.SOURCE_ID) != null,
             )
         }
 }

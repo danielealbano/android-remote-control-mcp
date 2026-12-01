@@ -46,8 +46,9 @@ class ContactUpdatePlannerTest {
         id: Long,
         key: AccountKey = google,
         flag: String? = null,
+        synced: Boolean = true,
     ) = row("_id" to id, "account_type" to key.type, "account_name" to key.name) +
-        listOfNotNull(flag?.let { it to 1L })
+        listOfNotNull(flag?.let { it to 1L }, ("sourceid" to "s$id").takeIf { synced })
 
     @BeforeEach
     fun setUp() {
@@ -72,6 +73,8 @@ class ContactUpdatePlannerTest {
                 group(7),
                 group(8),
                 group(9, key = AccountKey("com.google", "b@example.com")),
+                group(10, synced = false),
+                group(11, key = AccountKey(null, null), synced = false),
             ).whereIn("_id", it)
         }
     }
@@ -236,7 +239,20 @@ class ContactUpdatePlannerTest {
 
             assertOperationRefusals(name)
             assertEquals(applied, platform.applied.size)
+            assertGoogleGroupsJoinedOnceSynced()
         }
+
+    /** A Google group not uploaded yet (10) cannot be joined; a group of another account (11) can, synced or not. */
+    private suspend fun assertGoogleGroupsJoinedOnceSynced() {
+        assertInstanceOf(ContactsError.GroupNotSynced::class.java, failure(ContactOperation.AddToGroup(10)))
+        parts = listOf(3L to AccountKey(null, null))
+        dataRows = emptyList()
+        update(ContactOperation.AddToGroup(11))
+        assertEquals(
+            mapOf("mimetype" to GROUP_MIME, "data1" to 11L, "raw_contact_id" to 3L),
+            lastBatch()[1].values,
+        )
+    }
 
     /** Adding or removing the favorites group (6) stars or unstars the contact, writing only on change. */
     private suspend fun assertFavoritesAsStarring() {
