@@ -5,6 +5,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -34,6 +35,7 @@ private const val DAY_MS = 24L * 60 * 60 * 1000
 private const val RACE_ROUNDS = 200
 private const val BARRIER_TIMEOUT_S = 10L
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("IdempotencyStore")
 class IdempotencyStoreTest {
     private var now = 0L
