@@ -69,6 +69,7 @@ sealed class ContactsError(
         NAME,
         NOTE,
         SYSTEM_GROUP,
+        MEMBERSHIP,
     }
 }
 

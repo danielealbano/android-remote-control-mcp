@@ -4298,7 +4298,7 @@ Changes a contact with a list of operations, applied together or not at all.
 - **Target part** (the add operations, `set_name`, `set_note`, `add_to_group`): with `account_id` (a writable account), the contact's part in that account, or a new part created in it and kept together with the contact, as the Contacts app does to edit a contact it cannot write; without `account_id`, the contact's only writable part. With none, or several, writable parts, `account_id` is required (the error lists them).
 - The favorites group stars the contact: `add_to_group` of it is `set_starred: true` and `remove_from_group` of it `set_starred: false`, for the whole contact.
 - An operation repeated in one call is refused (`operations[i]: repeats an earlier operation`): a second `set_name`, `set_note` or starring, an entry removed twice, a group used twice, or removing a note of the part `set_note` replaces.
-- A read-only entry, name or note is refused.
+- A read-only entry, name, note or group membership is refused.
 
 **Returns**: `contact_id` (`null` when it could not be read back), `raw_contact_id` (the target part, `null` without one) and `added_entry_ids` (one per add operation, in order).
 
@@ -4379,7 +4379,7 @@ Returned as `CallToolResult(isError = true)`. Messages never contain an argument
 | Permission missing | `Contacts permission is not granted` |
 | Invalid argument | `<path>: <rule>` (for example `operations[2].date: expected YYYY-MM-DD or --MM-DD`) |
 | Unknown or deleted id | `<contact_id\|raw_contact_id\|entry_id\|group_id\|account_id> not found` |
-| Read-only | `The account is read-only`, `entry_id belongs to a read-only entry`, `The name of this part is read-only`, `The note of this part is read-only`, `The group is a system group` |
+| Read-only | `The account is read-only`, `entry_id belongs to a read-only entry`, `The name of this part is read-only`, `The note of this part is read-only`, `The group is a system group`, `The membership of this group is read-only` |
 | Too large (500 or more operations, or Android refused the size) | `Too many or too large changes in one call: …` (update), `Too many or too large entries in one contact: …` (create), `The title is too long: shorten it` (groups) |
 | Changed during the call | `The contact changed during this call: read it again with android_get_contact` (groups: `… with android_list_contact_groups`) |
 | Refused by the provider | `The contacts provider refused the change` (reads: `The contacts provider could not be read`) |

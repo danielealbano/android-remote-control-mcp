@@ -155,8 +155,9 @@ class ContactUpdatePlannerTest {
                     data(11, 1, PHONE_MIME),
                     data(12, 1, NAME_MIME),
                     data(13, 1, NOTE_MIME),
+                    data(14, 1, GROUP_MIME, groupId = 7),
                 )
-            readOnlyRowIds = setOf(11, 12, 13)
+            readOnlyRowIds = setOf(11, 12, 13, 14)
             val name = ContactOperation.SetName(NewEntry(ContactEntryKind.NAME, mapOf("given" to "Bo")))
 
             listOf(
@@ -164,6 +165,7 @@ class ContactUpdatePlannerTest {
                 ContactOperation.RemoveEntry(11) to ContactsError.ReadOnlyKind.ENTRY,
                 name to ContactsError.ReadOnlyKind.NAME,
                 ContactOperation.SetNote("new") to ContactsError.ReadOnlyKind.NOTE,
+                ContactOperation.RemoveFromGroup(7) to ContactsError.ReadOnlyKind.MEMBERSHIP,
             ).forEach { (operation, kind) ->
                 assertEquals(kind, assertInstanceOf(ContactsError.ReadOnly::class.java, failure(operation)).kind)
             }
@@ -172,7 +174,9 @@ class ContactUpdatePlannerTest {
             val readOnlyQuery = platform.queries.last { it.selection.orEmpty().contains("is_read_only=1") }
             assertEquals(listOf("_id"), readOnlyQuery.projection)
             assertEquals(listOf("1"), readOnlyQuery.args)
-            assertFalse(platform.queries.any { query -> query.projection.any { it.contains("read_only") } })
+            // Groups' group_is_read_only is a real column; the provider rejects these two in projections
+            val rejected = setOf("is_read_only", "raw_contact_is_read_only")
+            assertFalse(platform.queries.any { query -> query.projection.any { it in rejected } })
         }
 
     @Test
@@ -220,9 +224,7 @@ class ContactUpdatePlannerTest {
             starred = 1
             update(ContactOperation.SetNote(""), ContactOperation.AddToGroup(6))
             assertEquals(listOf(rawContactAssert(1), dataDelete(22, 1)), lastBatch())
-            starred = 0
-            update(ContactOperation.AddToGroup(6))
-            assertEquals(mapOf("starred" to 1), lastBatch().single().values)
+            assertFavoritesAsStarring()
             update(ContactOperation.RemoveFromGroup(7))
             assertEquals(listOf(rawContactAssert(1), dataDelete(24, 1)), lastBatch())
             update(ContactOperation.AddToGroup(8))
@@ -235,6 +237,20 @@ class ContactUpdatePlannerTest {
             assertOperationRefusals(name)
             assertEquals(applied, platform.applied.size)
         }
+
+    /** Adding or removing the favorites group (6) stars or unstars the contact, writing only on change. */
+    private suspend fun assertFavoritesAsStarring() {
+        starred = 0
+        update(ContactOperation.AddToGroup(6))
+        assertEquals(mapOf("starred" to 1), lastBatch().single().values)
+        val unchanged = platform.applied.size
+        update(ContactOperation.RemoveFromGroup(6))
+        assertEquals(unchanged, platform.applied.size)
+        starred = 1
+        update(ContactOperation.RemoveFromGroup(6))
+        assertEquals(mapOf("starred" to 0), lastBatch().single().values)
+        starred = 0
+    }
 
     /** The refused operations of the `operations` test, on the same rows; [name] is its `set_name`. */
     private suspend fun assertOperationRefusals(name: ContactOperation.SetName) {

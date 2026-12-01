@@ -169,6 +169,7 @@ private fun readOnlyMessage(kind: ContactsError.ReadOnlyKind): String =
         ContactsError.ReadOnlyKind.NAME -> "The name of this part is read-only"
         ContactsError.ReadOnlyKind.NOTE -> "The note of this part is read-only"
         ContactsError.ReadOnlyKind.SYSTEM_GROUP -> "The group is a system group"
+        ContactsError.ReadOnlyKind.MEMBERSHIP -> "The membership of this group is read-only"
     }
 
 /** Registers every enabled contacts tool. Gating on the contacts permissions is in [perms] already (R2). */

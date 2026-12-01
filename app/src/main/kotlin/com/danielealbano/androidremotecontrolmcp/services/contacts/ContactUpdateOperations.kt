@@ -95,14 +95,21 @@ internal class ContactUpdateOperations(
         }
     }
 
-    /** Leaves the group from every writable part holding it; not a member is a no-op. */
+    /**
+     * Leaves the group from every writable part holding it; not a member is a no-op, and a read-only membership
+     * refuses the update.
+     */
     override fun removeFromGroup(operation: ContactOperation.RemoveFromGroup) {
         if (!usedGroupIds.add(operation.groupId)) repeats()
         val group = state.group(operation.groupId)
         if (group.favorites) {
             star(false)
         } else {
-            state.memberships(group.groupId).filter { state.part(it.rawContactId).writable }.forEach(writes::delete)
+            val rows = state.memberships(group.groupId).filter { state.part(it.rawContactId).writable }
+            if (rows.any { it.rowId in state.readOnlyRowIds }) {
+                contactsFailure(ContactsError.ReadOnly(ContactsError.ReadOnlyKind.MEMBERSHIP))
+            }
+            rows.forEach(writes::delete)
         }
     }
 

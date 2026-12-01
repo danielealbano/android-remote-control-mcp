@@ -143,6 +143,8 @@ class ContactWriteToolsTest {
                     ContactsError.ReadOnly(ContactsError.ReadOnlyKind.ENTRY) to "entry_id belongs to a read-only entry",
                     ContactsError.ReadOnly(ContactsError.ReadOnlyKind.NAME) to "The name of this part is read-only",
                     ContactsError.ReadOnly(ContactsError.ReadOnlyKind.NOTE) to "The note of this part is read-only",
+                    ContactsError.ReadOnly(ContactsError.ReadOnlyKind.MEMBERSHIP) to
+                        "The membership of this group is read-only",
                     ContactsError.NotFound(ContactsError.IdKind.ENTRY) to "entry_id not found",
                     ContactsError.Invalid("operations[0]", "repeats an earlier operation") to
                         "operations[0]: repeats an earlier operation",
