@@ -25,8 +25,8 @@ internal const val CONTACT_CONFIRM_SENTENCE =
 
 /** The keyed tools' `idempotency_key` (R6). */
 internal const val CONTACT_KEY_SENTENCE =
-    "idempotency_key: a unique value you make up for each change (for example a UUID), reused only to retry the " +
-        "same call."
+    "idempotency_key: a unique value the agent makes up for each change (for example a UUID), reused only to retry " +
+        "the same call."
 
 /** `create_contact` may land in an existing contact. */
 internal const val CONTACT_MERGE_SENTENCE =

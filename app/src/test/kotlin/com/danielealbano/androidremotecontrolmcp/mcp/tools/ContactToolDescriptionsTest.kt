@@ -30,7 +30,8 @@ class ContactToolDescriptionsTest {
         listOf("create_contact", "update_contact", "create_contact_group").forEach {
             assertSays(
                 writes.getValue(it),
-                "a unique value you make up for each change (for example a UUID), reused only to retry the same call",
+                "a unique value the agent makes up for each change (for example a UUID), reused only to retry the " +
+                    "same call",
             )
         }
         writes.values.forEach {
