@@ -19,6 +19,7 @@ class PrivacyPipelineImpl
     constructor(
         private val manager: PrivacyModeManager,
         private val engine: RedactionEngine,
+        private val redactor: Redactor,
     ) : PrivacyPipeline {
         override suspend fun processText(
             text: String,
@@ -33,6 +34,18 @@ class PrivacyPipelineImpl
         override suspend fun processTree(result: MultiWindowResult): ProcessedTree {
             val config = gatedConfigOrNull() ?: return ProcessedTree(result, emptyList())
             return failClosed { engine.redactTree(result, config) }
+        }
+
+        override suspend fun processFields(items: List<Pair<String, PiiCategory>>): List<String> {
+            val config = manager.currentConfig()
+            if (!config.enabled) return items.map { it.first }
+            return items.map { (value, category) ->
+                if (value.isBlank() || !config.isCategoryEnabled(category)) {
+                    value
+                } else {
+                    redactor.replacement(value, category, config)
+                }
+            }
         }
 
         /** Null when Privacy Mode is disabled. Throws when a model-backed category is on but not Ready. */

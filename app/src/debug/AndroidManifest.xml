@@ -20,6 +20,13 @@
             android:name=".debug.OAuthApprovalTestReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+
+        <!-- Debug-only: gives a raw contact a photo for the contacts E2E test. Absent from release. -->
+        <!-- Gated on DUMP (adb-shell-only) for the same reason as E2EConfigReceiver above. -->
+        <receiver
+            android:name=".debug.E2EContactPhotoReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 
 </manifest>

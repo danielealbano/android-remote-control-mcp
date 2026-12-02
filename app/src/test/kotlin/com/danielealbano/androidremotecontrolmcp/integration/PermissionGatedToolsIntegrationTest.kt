@@ -83,6 +83,25 @@ class PermissionGatedToolsIntegrationTest {
         }
 
     @Test
+    fun `contact tools absent when contacts not granted`() =
+        runTest {
+            val granted = ALL - OptionalToolPermission.CONTACTS
+
+            McpIntegrationTestHelper.withTestApplication(perms = permsFor(granted)) { client, _ ->
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
+                PREFIXED_CONTACT_TOOLS.forEach { name ->
+                    assertFalse(toolNames.contains(name), "$name should be hidden when contacts not granted")
+                }
+                assertTrue(toolNames.contains("android_get_location"), "the other optional tools stay")
+            }
+        }
+
+    @Test
     fun `all optional tools present when all granted`() =
         runTest {
             McpIntegrationTestHelper.withTestApplication(perms = permsFor(ALL)) { client, _ ->
@@ -92,7 +111,10 @@ class PermissionGatedToolsIntegrationTest {
                         .tools
                         .map { it.name }
                         .toSet()
-                (PREFIXED_CAMERA_TOOLS + "android_get_location" + PREFIXED_NOTIFICATION_TOOLS).forEach { name ->
+                val optional =
+                    PREFIXED_CAMERA_TOOLS + "android_get_location" + PREFIXED_NOTIFICATION_TOOLS +
+                        PREFIXED_CONTACT_TOOLS
+                optional.forEach { name ->
                     assertTrue(toolNames.contains(name), "$name should be present when all optional perms granted")
                 }
             }
@@ -142,6 +164,20 @@ class PermissionGatedToolsIntegrationTest {
                 "android_take_camera_photo",
                 "android_save_camera_photo",
                 "android_save_camera_video",
+            )
+
+        private val PREFIXED_CONTACT_TOOLS =
+            setOf(
+                "android_list_contact_accounts",
+                "android_search_contacts",
+                "android_get_contact",
+                "android_create_contact",
+                "android_update_contact",
+                "android_delete_contact",
+                "android_list_contact_groups",
+                "android_create_contact_group",
+                "android_rename_contact_group",
+                "android_delete_contact_group",
             )
 
         private val PREFIXED_NOTIFICATION_TOOLS =

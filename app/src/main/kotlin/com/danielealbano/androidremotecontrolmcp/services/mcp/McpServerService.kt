@@ -21,6 +21,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsReposit
 import com.danielealbano.androidremotecontrolmcp.geo.GeoIpResolver
 import com.danielealbano.androidremotecontrolmcp.mcp.CertificateManager
 import com.danielealbano.androidremotecontrolmcp.mcp.HttpsMaterial
+import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.McpServer
@@ -115,6 +116,8 @@ class McpServerService : Service() {
 
     @Inject lateinit var shellLifecycle: ShellLifecycle
 
+    @Inject lateinit var idempotencyStore: IdempotencyStore
+
     /** Config of the currently running server; used to build capability-link base URLs. */
     @Volatile
     private var activeConfig: ServerConfig? = null
@@ -189,6 +192,7 @@ class McpServerService : Service() {
             // Listener settings the UI refuses to start with fail every other start (ADB, boot) the same way
             listenerRules.check(config).startError?.let { throw IllegalStateException(it) }
             shellLifecycle.onServerStart()
+            idempotencyStore.onServerStart()
             val toolNamePrefix = McpToolUtils.buildToolNamePrefix(config.deviceSlug)
             Log.i(
                 TAG,
@@ -226,7 +230,7 @@ class McpServerService : Service() {
                                 ),
                         ),
                 )
-            // ALL four signals MUST come from PermissionUtils — the SAME source the UI uses
+            // ALL five signals MUST come from PermissionUtils — the SAME source the UI uses
             // (MainViewModel.refreshPermissionStatus) — so the server-start gate and the settings grey-out
             // never diverge. Do NOT use cameraProvider.isCameraPermissionGranted()/isMicrophonePermissionGranted()
             // or notificationProvider.isReady() here.
@@ -240,6 +244,7 @@ class McpServerService : Service() {
                             this@McpServerService,
                             McpNotificationListenerService::class.java,
                         ),
+                    contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                 )
             val effectivePerms =
                 OptionalToolPermissions.effectivePermissions(config.toolPermissionsConfig, grantedOptionalPermissions)
@@ -395,6 +400,7 @@ class McpServerService : Service() {
         approvalObserverJob = null
         OAuthApprovalNotifier.cancel(this)
         shellLifecycle.onServerStopping()
+        idempotencyStore.onServerStopping()
 
         // Stop tunnel first (with ANR-safe timeout).
         // Worst-case blocking time: START_JOIN_TIMEOUT_MS (5s) + the stop flag write (2s) + TUNNEL_STOP_TIMEOUT_MS

@@ -101,6 +101,17 @@ object PermissionUtils {
         ) == PackageManager.PERMISSION_GRANTED
 
     /**
+     * Checks whether both the `READ_CONTACTS` and `WRITE_CONTACTS` runtime permissions are granted.
+     *
+     * @param context Application context.
+     * @return `true` if both contacts permissions are granted, `false` otherwise.
+     */
+    fun isContactsPermissionGranted(context: Context): Boolean =
+        listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS).all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+
+    /**
      * Checks whether a specific notification listener service is currently enabled.
      *
      * Reads the `Settings.Secure` `enabled_notification_listeners` system setting

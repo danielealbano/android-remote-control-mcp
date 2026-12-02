@@ -25,7 +25,7 @@ class BioDecoderTest {
         val labelIds = intArrayOf(id("O"), id("B-CITY"), id("I-CITY"), id("O"))
         val offsets = listOf(null, 0..2, 3..7, null)
 
-        val result = decoder.decode(labelIds, offsets, id2label, ranges("k", 0, 8))
+        val result = decoder.decode("abcdefgh", labelIds, offsets, id2label, ranges("k", 0, 8))
 
         assertEquals(1, result.getValue("k").size)
         assertEquals(PiiCategory.ADDRESSES, result.getValue("k")[0].category)
@@ -38,7 +38,7 @@ class BioDecoderTest {
         val labelIds = intArrayOf(id("B-GIVENNAME"), id("O"), id("I-GIVENNAME"))
         val offsets = listOf(0..3, 4..4, 5..8)
 
-        val result = decoder.decode(labelIds, offsets, id2label, ranges("k", 0, 9))
+        val result = decoder.decode("abcd efgh", labelIds, offsets, id2label, ranges("k", 0, 9))
 
         assertEquals(2, result.getValue("k").size)
     }
@@ -48,7 +48,7 @@ class BioDecoderTest {
         val labelIds = intArrayOf(id("B-EMAIL"), id("I-EMAIL"))
         val offsets = listOf(null, null) // both treated as special (null offsets)
 
-        val result = decoder.decode(labelIds, offsets, id2label, ranges("k", 0, 10))
+        val result = decoder.decode("a".repeat(10), labelIds, offsets, id2label, ranges("k", 0, 10))
 
         assertTrue(result.isEmpty())
     }
@@ -58,7 +58,7 @@ class BioDecoderTest {
         val labelIds = intArrayOf(id("B-DATE"), id("I-DATE"))
         val offsets = listOf(0..3, 4..7)
 
-        val result = decoder.decode(labelIds, offsets, id2label, ranges("k", 0, 8))
+        val result = decoder.decode("abcdefgh", labelIds, offsets, id2label, ranges("k", 0, 8))
 
         assertTrue(result.isEmpty())
     }
@@ -69,7 +69,7 @@ class BioDecoderTest {
         val offsets = listOf(0..3, 4..19) // window span [0, 20)
 
         // Value region only covers [5, 10).
-        val result = decoder.decode(labelIds, offsets, id2label, ranges("k", 5, 10))
+        val result = decoder.decode("a".repeat(20), labelIds, offsets, id2label, ranges("k", 5, 10))
 
         val detection = result.getValue("k")[0]
         assertEquals(0, detection.start) // 5 - 5
@@ -81,11 +81,30 @@ class BioDecoderTest {
         val labelIds = intArrayOf(id("B-GIVENNAME"), id("B-SURNAME"))
         val offsets = listOf(0..4, 6..11)
 
-        val result = decoder.decode(labelIds, offsets, id2label, ranges("k", 0, 12))
+        val result = decoder.decode("Sarah Connor", labelIds, offsets, id2label, ranges("k", 0, 12))
 
         val detections = result.getValue("k")
         assertEquals(2, detections.size)
         assertTrue(detections[0].start != detections[1].start)
         detections.forEach { assertEquals(PiiCategory.NAMES, it.category) }
+    }
+
+    @Test
+    fun `spans drop the whitespace at their ends`() {
+        val text = "Met Giulia  at"
+        // A byte-level token carries the space before its word; here the span also ends on two spaces
+        val labelIds = intArrayOf(id("B-GIVENNAME"), id("I-GIVENNAME"))
+        val offsets = listOf(3..7, 8..11)
+
+        val detection = decoder.decode(text, labelIds, offsets, id2label, ranges("k", 0, 14)).getValue("k").single()
+
+        assertEquals("Giulia", text.substring(detection.start, detection.end))
+    }
+
+    @Test
+    fun `whitespace-only spans are dropped`() {
+        val result = decoder.decode("a  b", intArrayOf(id("B-CITY")), listOf(1..2), id2label, ranges("k", 0, 4))
+
+        assertTrue(result.isEmpty())
     }
 }

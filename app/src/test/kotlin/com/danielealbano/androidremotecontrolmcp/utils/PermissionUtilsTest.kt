@@ -286,6 +286,42 @@ class PermissionUtilsTest {
     }
 
     @Nested
+    @DisplayName("isContactsPermissionGranted")
+    inner class IsContactsPermissionGranted {
+        @BeforeEach
+        fun setUpPermission() {
+            mockkStatic(ContextCompat::class)
+        }
+
+        @AfterEach
+        fun tearDownPermission() {
+            unmockkStatic(ContextCompat::class)
+        }
+
+        private fun grant(
+            read: Boolean,
+            write: Boolean,
+        ) {
+            every {
+                ContextCompat.checkSelfPermission(mockContext, Manifest.permission.READ_CONTACTS)
+            } returns if (read) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+            every {
+                ContextCompat.checkSelfPermission(mockContext, Manifest.permission.WRITE_CONTACTS)
+            } returns if (write) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+        }
+
+        @Test
+        fun `contacts needs both permissions`() {
+            grant(read = true, write = false)
+            assertFalse(PermissionUtils.isContactsPermissionGranted(mockContext))
+            grant(read = false, write = true)
+            assertFalse(PermissionUtils.isContactsPermissionGranted(mockContext))
+            grant(read = true, write = true)
+            assertTrue(PermissionUtils.isContactsPermissionGranted(mockContext))
+        }
+    }
+
+    @Nested
     @DisplayName("openNotificationListenerSettings")
     inner class OpenNotificationListenerSettings {
         @Test

@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.privacy
 
+import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.PrivacyModelException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData
@@ -22,7 +24,7 @@ import org.junit.jupiter.api.Test
 class PrivacyPipelineImplTest {
     private val manager = mockk<PrivacyModeManager>()
     private val engine = mockk<RedactionEngine>()
-    private val pipeline = PrivacyPipelineImpl(manager, engine)
+    private val pipeline = PrivacyPipelineImpl(manager, engine, Redactor(PseudonymStore()))
 
     private fun configure(
         config: PrivacyModeConfig,
@@ -103,5 +105,37 @@ class PrivacyPipelineImplTest {
             assertEquals(input, processed.result)
             assertTrue(processed.flaggedBounds.isEmpty())
             coVerify(exactly = 0) { engine.redactTree(any(), any()) }
+        }
+
+    @Test
+    fun `processFields`() =
+        runTest {
+            val fields =
+                listOf(
+                    "Ann Lee" to PiiCategory.NAMES,
+                    "+15555550100" to PiiCategory.PHONE_NUMBERS,
+                    " " to PiiCategory.EMAILS,
+                    "ann@example.com" to PiiCategory.EMAILS,
+                )
+            configure(PrivacyModeConfig(enabled = false), PrivacyModeStatus.Disabled)
+            assertEquals(fields.map { it.first }, pipeline.processFields(fields))
+
+            // The model is unavailable: names are still replaced, nothing needs it
+            configure(
+                PrivacyModeConfig(
+                    enabled = true,
+                    disabledCategories = setOf(PiiCategory.PHONE_NUMBERS),
+                    placeholderFormat = PlaceholderFormat.NUMBERED,
+                ),
+                PrivacyModeStatus.Unavailable("no model"),
+            )
+            assertEquals(listOf("[NAME_1]", "+15555550100", " ", "[EMAIL_1]"), pipeline.processFields(fields))
+
+            configure(PrivacyModeConfig(enabled = true, redactionMode = RedactionMode.REDACT), PrivacyModeStatus.Ready)
+            assertEquals(
+                listOf("[REDACTED:NAME]", "[REDACTED:PHONE]", " ", "[REDACTED:EMAIL]"),
+                pipeline.processFields(fields),
+            )
+            coVerify(exactly = 0) { engine.redactTexts(any(), any()) }
         }
 }

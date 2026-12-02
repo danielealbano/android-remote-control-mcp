@@ -27,7 +27,8 @@ interface SettingsRepository :
     EventChannelSettings,
     ArcTunnelSettings,
     DownloadSettings,
-    ShellSettings {
+    ShellSettings,
+    ContactsSettings {
     /**
      * Observes the current server configuration. Emits a new [ServerConfig]
      * whenever any setting changes.

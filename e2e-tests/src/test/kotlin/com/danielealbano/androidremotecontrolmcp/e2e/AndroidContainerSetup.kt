@@ -281,6 +281,19 @@ object AndroidContainerSetup {
     }
 
     /**
+     * Grant the contacts runtime permissions (READ_CONTACTS and WRITE_CONTACTS) via adb, which the contacts MCP tools
+     * need both of to be registered.
+     *
+     * Must be called after APK installation and before the server starts, which registers the tools.
+     */
+    fun grantContactsPermissions() {
+        println("[E2E Setup] Granting contacts permissions...")
+        execAdb("shell", "pm", "grant", APP_PACKAGE, "android.permission.READ_CONTACTS")
+        execAdb("shell", "pm", "grant", APP_PACKAGE, "android.permission.WRITE_CONTACTS")
+        println("[E2E Setup] Contacts permissions granted")
+    }
+
+    /**
      * Enable the accessibility service via adb shell settings command.
      *
      * This sets the accessibility service as enabled in the secure settings,

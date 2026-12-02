@@ -11,6 +11,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepo
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepositoryImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.ClientIpSource
+import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.effectiveBaseUrl
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpBasePlugins
@@ -31,6 +32,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGestureTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerIntentTools
@@ -78,8 +80,11 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInpu
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppManager
 import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
+import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
@@ -107,6 +112,7 @@ import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.McpJson
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -213,6 +219,7 @@ object McpIntegrationTestHelper {
         // reads the LATEST value each call
         coEvery { manager.currentConfig() } answers { configFlow.value }
         every { manager.status } returns statusFlow
+        val redactor = Redactor(pseudonymStore)
         val pipeline =
             PrivacyPipelineImpl(
                 manager = manager,
@@ -228,8 +235,9 @@ object McpIntegrationTestHelper {
                         ),
                         NerEngine(piiModelInference, NerCache()),
                         ContextExtractor(),
-                        Redactor(pseudonymStore),
+                        redactor,
                     ),
+                redactor = redactor,
             )
         return MockDependencies(
             actionExecutor = mockk(relaxed = true),
@@ -394,6 +402,13 @@ object McpIntegrationTestHelper {
             perms,
         )
         registerShellTools(registrar, deps.shellToolContext, toolNamePrefix, perms)
+        registerContactTools(
+            registrar,
+            ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
+            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            toolNamePrefix,
+            perms,
+        )
     }
 
     /**
@@ -674,4 +689,7 @@ data class MockDependencies(
     val inFlightToolCalls: InFlightToolCalls = InFlightToolCalls(),
     val shellToolContext: ShellToolContext =
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
+    val contactsManager: ContactsManager = mockk(),
+    /** A real store, as the contacts tools' keyed writes run through it in production. */
+    val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),
 )

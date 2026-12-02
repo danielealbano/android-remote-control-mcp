@@ -26,6 +26,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,23 +51,23 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.theme.WarningAmber
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 
-private data class ParamEntry(
+internal data class ParamEntry(
     val paramName: String,
     @StringRes val displayName: Int,
 )
 
-private data class ToolEntry(
+internal data class ToolEntry(
     val toolName: String,
     @StringRes val displayName: Int,
     val params: List<ParamEntry> = emptyList(),
 )
 
-private data class ToolCategory(
+internal data class ToolCategory(
     @StringRes val header: Int,
     val tools: List<ToolEntry>,
 )
 
-private val ALL_TOOL_CATEGORIES: List<ToolCategory> =
+internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
     listOf(
         ToolCategory(
             R.string.mcp_tools_category_screen,
@@ -220,6 +221,21 @@ private val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("shell_list", R.string.mcp_tool_shell_list),
             ),
         ),
+        ToolCategory(
+            R.string.mcp_tools_category_contacts,
+            listOf(
+                ToolEntry("list_contact_accounts", R.string.mcp_tool_list_contact_accounts),
+                ToolEntry("search_contacts", R.string.mcp_tool_search_contacts),
+                ToolEntry("get_contact", R.string.mcp_tool_get_contact),
+                ToolEntry("create_contact", R.string.mcp_tool_create_contact),
+                ToolEntry("update_contact", R.string.mcp_tool_update_contact),
+                ToolEntry("delete_contact", R.string.mcp_tool_delete_contact),
+                ToolEntry("list_contact_groups", R.string.mcp_tool_list_contact_groups),
+                ToolEntry("create_contact_group", R.string.mcp_tool_create_contact_group),
+                ToolEntry("rename_contact_group", R.string.mcp_tool_rename_contact_group),
+                ToolEntry("delete_contact_group", R.string.mcp_tool_delete_contact_group),
+            ),
+        ),
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -238,6 +254,7 @@ fun McpToolsSettingsScreen(
     val locationGranted by viewModel.isLocationPermissionGranted.collectAsStateWithLifecycle()
     val notificationListenerGranted by viewModel.isNotificationListenerEnabled.collectAsStateWithLifecycle()
     val microphoneGranted by viewModel.isMicrophonePermissionGranted.collectAsStateWithLifecycle()
+    val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
 
     // Refresh permissions on ON_RESUME — SAME pattern as PermissionsSettingsScreen.
@@ -252,15 +269,17 @@ fun McpToolsSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val isGranted: (OptionalToolPermission) -> Boolean = { permission ->
-        isPermissionGranted(
-            permission = permission,
-            camera = cameraGranted,
-            location = locationGranted,
-            notificationListener = notificationListenerGranted,
-            microphone = microphoneGranted,
-        )
-    }
+    val granted =
+        remember(cameraGranted, microphoneGranted, locationGranted, notificationListenerGranted, contactsGranted) {
+            OptionalToolPermissions.grantedPermissions(
+                camera = cameraGranted,
+                microphone = microphoneGranted,
+                location = locationGranted,
+                notificationListener = notificationListenerGranted,
+                contacts = contactsGranted,
+            )
+        }
+    val isGranted: (OptionalToolPermission) -> Boolean = { permission -> isPermissionGranted(permission, granted) }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
@@ -304,20 +323,11 @@ fun McpToolsSettingsScreen(
     }
 }
 
-/** Resolves whether an optional permission is granted from the individual permission flags. */
-private fun isPermissionGranted(
+/** Whether [permission] is among [granted], built by [OptionalToolPermissions.grantedPermissions]. */
+internal fun isPermissionGranted(
     permission: OptionalToolPermission,
-    camera: Boolean,
-    location: Boolean,
-    notificationListener: Boolean,
-    microphone: Boolean,
-): Boolean =
-    when (permission) {
-        OptionalToolPermission.CAMERA -> camera
-        OptionalToolPermission.LOCATION -> location
-        OptionalToolPermission.NOTIFICATION_LISTENER -> notificationListener
-        OptionalToolPermission.MICROPHONE -> microphone
-    }
+    granted: Set<OptionalToolPermission>,
+): Boolean = permission in granted
 
 @Composable
 private fun ToolCategoryHeader(

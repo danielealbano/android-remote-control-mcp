@@ -97,6 +97,9 @@ object SharedAndroidContainer {
                 // Grant camera and microphone permissions for camera E2E tests
                 AndroidContainerSetup.grantCameraPermissions()
 
+                // Grant the contacts permissions for the contacts E2E tests (the tools register only with both)
+                AndroidContainerSetup.grantContactsPermissions()
+
                 // Configure server settings (binding 0.0.0.0, known bearer token)
                 // NOTE: This step force-stops the app to flush DataStore, which disconnects
                 // any accessibility service. Therefore, accessibility must be enabled AFTER

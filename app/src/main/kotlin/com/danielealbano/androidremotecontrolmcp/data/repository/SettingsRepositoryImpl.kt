@@ -312,11 +312,13 @@ class SettingsRepositoryImpl
         arcTunnelSettings: ArcTunnelSettings,
         downloadSettings: DownloadSettings,
         shellSettings: ShellSettings,
+        contactsSettings: ContactsSettings,
     ) : SettingsRepository,
         EventChannelSettings by eventChannelSettings,
         ArcTunnelSettings by arcTunnelSettings,
         DownloadSettings by downloadSettings,
-        ShellSettings by shellSettings {
+        ShellSettings by shellSettings,
+        ContactsSettings by contactsSettings {
         override val serverConfig: Flow<ServerConfig> =
             dataStore.data.map { prefs ->
                 mapPreferencesToServerConfig(prefs)
