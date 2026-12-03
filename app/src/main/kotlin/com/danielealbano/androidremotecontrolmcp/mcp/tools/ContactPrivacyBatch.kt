@@ -132,12 +132,12 @@ internal class ContactPrivacyBatch(
     }
 
     private fun categoryOf(
-        value: String?,
+        value: String,
         privacy: ContactValuePrivacy,
     ): PiiCategory? =
         when {
             privacy.category != null -> privacy.category
-            value == null || !privacy.detected -> null
+            !privacy.detected -> null
             detectsAll(EMAIL_DETECTOR, value) -> PiiCategory.EMAILS
             detectsAll(PHONE_DETECTOR, value) -> PiiCategory.PHONE_NUMBERS
             else -> null
