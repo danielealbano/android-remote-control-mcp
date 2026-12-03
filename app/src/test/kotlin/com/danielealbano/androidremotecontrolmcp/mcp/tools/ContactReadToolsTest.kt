@@ -1,8 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactAccount
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactDetail
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactGroup
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactPhoto
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchPage
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchRow
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsError
 import io.mockk.coEvery
@@ -88,6 +91,38 @@ class ContactReadToolsTest {
 
             val withoutFlag = tools.call(ContactToolNames.GET, buildJsonObject { put("contact_id", 9) })
             assertFalse("photo" in jsonOf(withoutFlag))
+        }
+
+    @Test
+    fun `read tools use the privacy gate only with Privacy Mode on`() =
+        runTest {
+            // Each tool returns one value: an e-mail account name, two display names (structured), a group title (text)
+            val reads =
+                listOf(
+                    Triple(ContactToolNames.LIST_ACCOUNTS, buildJsonObject { }, false),
+                    Triple(ContactToolNames.SEARCH, buildJsonObject { }, false),
+                    Triple(ContactToolNames.GET, buildJsonObject { put("contact_id", 7) }, false),
+                    Triple(ContactToolNames.LIST_GROUPS, buildJsonObject { }, true),
+                )
+            val row = ContactSearchRow(7, "Ann", 40, false, emptyList(), emptyList())
+            val page = ContactSearchPage(listOf(row), 1, 0, false)
+            listOf(false, true).forEach { privacyEnabled ->
+                reads.forEach { (name, arguments, freeText) ->
+                    val tools = ContactToolFixture(this, privacyEnabled)
+                    coEvery { tools.manager.listAccounts() } returns
+                        Result.success(listOf(ContactAccount("a1", "com.google", "ann@example.com", false, true)))
+                    coEvery { tools.manager.search(any(), any(), any(), any()) } returns Result.success(page)
+                    coEvery { tools.manager.getContact(7, false) } returns Result.success(detail(null))
+                    coEvery { tools.manager.listGroups(null) } returns
+                        Result.success(listOf(ContactGroup(5, "a1", "Friends", false, 1)))
+
+                    tools.call(name, arguments)
+
+                    val batches = if (privacyEnabled) 1 else 0
+                    coVerify(exactly = if (freeText) 0 else batches) { tools.gate.fields(any()) }
+                    coVerify(exactly = if (freeText) batches else 0) { tools.gate.texts(any()) }
+                }
+            }
         }
 
     @Test
