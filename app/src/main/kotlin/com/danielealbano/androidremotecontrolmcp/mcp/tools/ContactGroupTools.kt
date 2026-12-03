@@ -20,7 +20,7 @@ private fun listGroupsTool(context: ContactToolContext) =
         val reader = context.strict(arguments)
         val accountId = reader.optionalString("account_id")
         val groups = context.unwrap(context.manager.listGroups(accountId), ContactToolKind.READ_GROUPS)
-        val json = ContactToolJson.groups(groups, context.privacy.privacyToolGate)
+        val json = ContactToolJson.groups(groups, context.privacy.privacyToolGate, context.privacyEnabled())
         McpToolUtils.untrustedTextResult(json.toString())
     }
 

@@ -40,8 +40,8 @@ internal class ContactTool(
 )
 
 /**
- * What every contacts tool handler shares: step 1 (strict placeholder substitution, R8), step 2 (`confirm`, R5) and
- * step 5 (the error mapping, R12), and the keyed tools' run through the [IdempotencyStore] (R6).
+ * What every contacts tool handler shares: step 1 (placeholder substitution, strict with Privacy Mode on, R8), step 2
+ * (`confirm`, R5) and step 5 (the error mapping, R12), and the keyed tools' run through the [IdempotencyStore] (R6).
  */
 internal class ContactToolContext(
     val contacts: ContactsToolDeps,
@@ -50,10 +50,23 @@ internal class ContactToolContext(
 ) {
     val manager: ContactsManager get() = contacts.contactsManager
 
-    /** Step 1: the arguments with every placeholder resolved, or InvalidParams naming the paths of unresolved ones. */
-    fun strict(arguments: JsonObject?): ContactArgumentReader =
+    /**
+     * Whether Privacy Mode is on: when it is off, the contacts tools refuse no placeholder and detect or redact nothing
+     * (known placeholders still resolve, as in every other tool).
+     */
+    suspend fun privacyEnabled(): Boolean = contacts.privacyModeManager.currentConfig().enabled
+
+    /**
+     * Step 1: the arguments with every known placeholder resolved. With Privacy Mode on, a placeholder that does not
+     * resolve refuses the call with InvalidParams naming its paths; with it off, it stays as given.
+     */
+    suspend fun strict(arguments: JsonObject?): ContactArgumentReader =
         ContactArgumentReader(
-            StrictArguments.substitute(arguments ?: JsonObject(emptyMap()), privacy.placeholderSubstitutor),
+            StrictArguments.substitute(
+                arguments ?: JsonObject(emptyMap()),
+                privacy.placeholderSubstitutor,
+                refuseUnresolved = privacyEnabled(),
+            ),
         )
 
     /** Step 2: anything but the JSON boolean true (the string "true" included) refuses the deletion. */

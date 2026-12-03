@@ -59,8 +59,11 @@ internal val ENTRY_PRIVACY: Map<ContactEntryKind, Map<String, ContactValuePrivac
  * The values of one contacts tool result that Privacy Mode treats. Each [register] call registers one and returns a
  * getter for its processed value; [resolve] then sends every structured field in ONE `PrivacyToolGate.fields` batch
  * and every free text in ONE `PrivacyToolGate.texts` batch (which fails closed). Null and blank values pass unchanged.
+ * Without [privacyEnabled] (Privacy Mode off) every value passes unchanged: nothing is detected or sent to the gate.
  */
-internal class ContactPrivacyBatch {
+internal class ContactPrivacyBatch(
+    private val privacyEnabled: Boolean,
+) {
     private val fields = mutableListOf<Pair<String?, PiiCategory>>()
     private val texts = mutableListOf<Pair<String?, String>>()
     private var fieldResults: List<String?> = emptyList()
@@ -70,10 +73,10 @@ internal class ContactPrivacyBatch {
         value: String?,
         privacy: ContactValuePrivacy?,
     ): () -> String? {
-        val category = privacy?.let { categoryOf(value, it) }
-        val textField = privacy?.textField
+        if (!privacyEnabled || value.isNullOrBlank() || privacy == null) return { value }
+        val category = categoryOf(value, privacy)
+        val textField = privacy.textField
         return when {
-            value.isNullOrBlank() || privacy == null -> { -> value }
             category != null -> fieldSlot(value, category)
             textField != null -> textSlot(value, textField)
             else -> { -> value }
@@ -129,12 +132,12 @@ internal class ContactPrivacyBatch {
     }
 
     private fun categoryOf(
-        value: String?,
+        value: String,
         privacy: ContactValuePrivacy,
     ): PiiCategory? =
         when {
             privacy.category != null -> privacy.category
-            value == null || !privacy.detected -> null
+            !privacy.detected -> null
             detectsAll(EMAIL_DETECTOR, value) -> PiiCategory.EMAILS
             detectsAll(PHONE_DETECTOR, value) -> PiiCategory.PHONE_NUMBERS
             else -> null

@@ -2,13 +2,16 @@ package com.danielealbano.androidremotecontrolmcp.integration
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactAccount
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactDetail
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactEntryKind
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchPage
 import com.danielealbano.androidremotecontrolmcp.data.model.CreatedContact
 import com.danielealbano.androidremotecontrolmcp.data.model.NewContact
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
+import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.UpdatedContact
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
+import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeStatus
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -147,9 +150,14 @@ class ContactToolsIntegrationTest {
         }
 
     @Test
-    fun `placeholders in arguments`() =
+    fun `placeholders in arguments with Privacy Mode on`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
+            McpIntegrationTestHelper.setPrivacy(
+                deps,
+                PrivacyModeConfig(enabled = true),
+                PrivacyModeStatus.Unavailable("none"),
+            )
             val phone =
                 deps.pseudonymStore.placeholderFor("+15555550100", PiiCategory.PHONE_NUMBERS, PlaceholderFormat.HASHED)
             val request = slot<NewContact>()
@@ -188,6 +196,36 @@ class ContactToolsIntegrationTest {
                 val refusal = textOf(refused)
                 assertTrue(refusal.contains("name.given, emails[0].address: unknown placeholder"), refusal)
                 coVerify(exactly = 1) { deps.contactsManager.createContact(any(), any()) }
+            }
+        }
+
+    @Test
+    fun `placeholders in arguments with Privacy Mode off`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            val phone =
+                deps.pseudonymStore.placeholderFor("+15555550100", PiiCategory.PHONE_NUMBERS, PlaceholderFormat.HASHED)
+            val request = slot<NewContact>()
+            coEvery { deps.contactsManager.createContact(capture(request), any()) } returns
+                Result.success(CreatedContact(7, 1))
+
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                val created =
+                    client.callTool(
+                        name = "android_create_contact",
+                        arguments =
+                            keyed("p1") {
+                                put("account_id", "a1b2c3d4")
+                                putJsonObject("name") { put("given", "[NAME_9]") }
+                                putJsonArray("phones") { addJsonObject { put("number", phone) } }
+                                putJsonArray("emails") { addJsonObject { put("address", "[REDACTED:EMAIL]") } }
+                            },
+                    )
+                assertNotEquals(true, created.isError, textOf(created))
+                val fields = request.captured.entries.associate { it.kind to it.fields }
+                assertEquals("[NAME_9]", fields.getValue(ContactEntryKind.NAME)["given"])
+                assertEquals("+15555550100", fields.getValue(ContactEntryKind.PHONE)["number"])
+                assertEquals("[REDACTED:EMAIL]", fields.getValue(ContactEntryKind.EMAIL)["address"])
             }
         }
 }

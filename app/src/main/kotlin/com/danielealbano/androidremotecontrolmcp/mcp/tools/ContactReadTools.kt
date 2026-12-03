@@ -20,7 +20,7 @@ private fun listAccountsTool(context: ContactToolContext) =
     ) { arguments ->
         context.strict(arguments)
         val accounts = context.unwrap(context.manager.listAccounts(), ContactToolKind.READ_CONTACTS)
-        val json = ContactToolJson.accounts(accounts, context.privacy.privacyToolGate)
+        val json = ContactToolJson.accounts(accounts, context.privacy.privacyToolGate, context.privacyEnabled())
         McpToolUtils.untrustedTextResult(json.toString())
     }
 
@@ -32,13 +32,10 @@ private fun searchTool(context: ContactToolContext) =
         if (limit !in 1..MAX_LIMIT) ContactArgumentReader.invalid("limit", "must be 1 to $MAX_LIMIT")
         val offset = reader.optionalInt("offset", 0)
         if (offset < 0) ContactArgumentReader.invalid("offset", "must be 0 or more")
-        val privacyFilter =
-            context.contacts.privacyModeManager
-                .currentConfig()
-                .enabled
+        val privacyFilter = context.privacyEnabled()
         val page =
             context.unwrap(context.manager.search(query, limit, offset, privacyFilter), ContactToolKind.READ_CONTACTS)
-        val json = ContactToolJson.searchPage(page, context.privacy.privacyToolGate)
+        val json = ContactToolJson.searchPage(page, context.privacy.privacyToolGate, context.privacyEnabled())
         McpToolUtils.untrustedTextResult(json.toString())
     }
 
@@ -53,7 +50,7 @@ private fun getTool(context: ContactToolContext) =
         val contactId = reader.requireId("contact_id")
         val includePhoto = reader.optionalBoolean("include_photo") ?: false
         val detail = context.unwrap(context.manager.getContact(contactId, includePhoto), ContactToolKind.READ_CONTACTS)
-        val json = ContactToolJson.contact(detail, context.privacy.privacyToolGate)
+        val json = ContactToolJson.contact(detail, context.privacy.privacyToolGate, context.privacyEnabled())
         val photo = detail.photo
         when {
             !includePhoto -> {

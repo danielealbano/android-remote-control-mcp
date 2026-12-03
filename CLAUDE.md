@@ -377,6 +377,12 @@ This project uses **DataStore** (not Room database) for persisting settings. The
 - When adding a new MCP tool, you MUST classify it as device-content or action-only and use the appropriate result helper. If uncertain, use the untrusted variant.
 - **Limitation**: Image content (screenshots, camera photos) cannot carry an inline text warning. The `untrustedImageResult` and `untrustedTextAndImageResult` helpers add the warning as a `TextContent` item before the `ImageContent`, which is the best available mitigation.
 
+### Privacy Mode off means no privacy handling — ABSOLUTE RULE
+- When the user has NOT enabled Privacy Mode, tools and event listeners MUST NOT do any privacy handling: no redaction, no placeholder refusal, no omitted fields, no dropped events, no fail-closed errors, no detection work. The user decided.
+- Every privacy behavior MUST be gated on `PrivacyModeConfig.enabled`.
+- Resolving placeholders the agent already holds (`PlaceholderSubstitutor.substitute` on tool arguments) is NOT privacy handling: it stays active with Privacy Mode off, so a placeholder received before the user turned Privacy Mode off still becomes its value.
+- "Privacy Mode unavailable" (enabled, but the on-device model is not ready) is a different case and MUST always be named as such.
+
 ### Privacy detection effectiveness table — ABSOLUTE RULE
 - The Privacy Mode settings screen publishes measured per-category detection rates
   (`MEASURED_DETECTION_RATES` in `app/src/main/kotlin/.../ui/screens/settings/PrivacySettingsScreen.kt`).

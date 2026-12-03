@@ -10,17 +10,32 @@ import kotlinx.serialization.json.JsonPrimitive
 private const val CLEAR_TEXT_RULE = "unknown placeholder, the value must be in clear text"
 
 /**
- * The arguments of a tool that writes what it receives, with [PlaceholderSubstitutor.substituteStrict] applied to every
- * string at any depth: resolvable placeholders become their values, clear text passes unchanged.
+ * The arguments of a tool that writes what it receives, with every string at any depth substituted: resolvable
+ * placeholders become their values, clear text passes unchanged.
  */
 internal object StrictArguments {
-    /** [arguments] substituted; an unresolved placeholder throws InvalidParams naming its paths, never a value. */
+    /**
+     * [arguments] substituted. With [refuseUnresolved] (Privacy Mode on) each string goes through
+     * [PlaceholderSubstitutor.substituteStrict] and an unresolved placeholder throws InvalidParams naming its paths,
+     * never a value. Without it (Privacy Mode off) each string goes through [PlaceholderSubstitutor.substitute], as in
+     * every other tool, and an unresolved placeholder stays as given.
+     */
     fun substitute(
         arguments: JsonObject,
         substitutor: PlaceholderSubstitutor,
+        refuseUnresolved: Boolean,
     ): JsonObject {
         val refusedPaths = mutableListOf<String>()
-        val substituted = walk(arguments, "", substitutor, refusedPaths) as JsonObject
+        val substituted =
+            walk(arguments, "") { path, text ->
+                if (refuseUnresolved) {
+                    val result = substitutor.substituteStrict(text)
+                    if (result.refused.isNotEmpty()) refusedPaths += path
+                    result.text
+                } else {
+                    substitutor.substitute(text)
+                }
+            } as JsonObject
         if (refusedPaths.isNotEmpty()) {
             throw McpToolException.InvalidParams("${refusedPaths.joinToString(", ")}: $CLEAR_TEXT_RULE")
         }
@@ -30,32 +45,23 @@ internal object StrictArguments {
     private fun walk(
         element: JsonElement,
         path: String,
-        substitutor: PlaceholderSubstitutor,
-        refusedPaths: MutableList<String>,
+        substituteText: (path: String, text: String) -> String,
     ): JsonElement =
         when (element) {
             is JsonObject -> {
                 JsonObject(
                     element.mapValues { (key, value) ->
-                        walk(value, if (path.isEmpty()) key else "$path.$key", substitutor, refusedPaths)
+                        walk(value, if (path.isEmpty()) key else "$path.$key", substituteText)
                     },
                 )
             }
 
             is JsonArray -> {
-                JsonArray(
-                    element.mapIndexed { index, value -> walk(value, "$path[$index]", substitutor, refusedPaths) },
-                )
+                JsonArray(element.mapIndexed { index, value -> walk(value, "$path[$index]", substituteText) })
             }
 
             is JsonPrimitive -> {
-                if (element.isString) {
-                    val result = substitutor.substituteStrict(element.content)
-                    if (result.refused.isNotEmpty()) refusedPaths += path
-                    JsonPrimitive(result.text)
-                } else {
-                    element
-                }
+                if (element.isString) JsonPrimitive(substituteText(path, element.content)) else element
             }
         }
 }
