@@ -50,10 +50,20 @@ internal class ContactToolContext(
 ) {
     val manager: ContactsManager get() = contacts.contactsManager
 
-    /** Step 1: the arguments with every placeholder resolved, or InvalidParams naming the paths of unresolved ones. */
-    fun strict(arguments: JsonObject?): ContactArgumentReader =
+    /** Whether Privacy Mode is on: when it is off, the contacts tools do no privacy handling at all. */
+    suspend fun privacyEnabled(): Boolean = contacts.privacyModeManager.currentConfig().enabled
+
+    /**
+     * Step 1: the arguments with every placeholder resolved. With Privacy Mode on, an unresolved one refuses the call
+     * with InvalidParams naming its paths; with it off, it stays as given.
+     */
+    suspend fun strict(arguments: JsonObject?): ContactArgumentReader =
         ContactArgumentReader(
-            StrictArguments.substitute(arguments ?: JsonObject(emptyMap()), privacy.placeholderSubstitutor),
+            StrictArguments.substitute(
+                arguments ?: JsonObject(emptyMap()),
+                privacy.placeholderSubstitutor,
+                refuseUnresolved = privacyEnabled(),
+            ),
         )
 
     /** Step 2: anything but the JSON boolean true (the string "true" included) refuses the deletion. */
