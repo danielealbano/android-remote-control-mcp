@@ -138,11 +138,11 @@ class ContactToolJsonTest {
 
     /** The display name by its source: e-mail, phone, organization (free text), any other a name. */
     private suspend fun assertDisplayNameBySource(gate: PrivacyToolGate) {
-        val byEmail = ContactToolJson.contact(contact(source = 10, displayName = EMAIL), gate)
+        val byEmail = ContactToolJson.contact(contact(source = 10, displayName = EMAIL), gate, true)
         assertTrue(byEmail.text("display_name").startsWith("EMAIL#"))
-        val byPhone = ContactToolJson.contact(contact(source = 20, displayName = PHONE), gate)
+        val byPhone = ContactToolJson.contact(contact(source = 20, displayName = PHONE), gate, true)
         assertTrue(byPhone.text("display_name").startsWith("PHONE#"))
-        val byOrganization = ContactToolJson.contact(contact(source = 30, displayName = "Acme"), gate)
+        val byOrganization = ContactToolJson.contact(contact(source = 30, displayName = "Acme"), gate, true)
         assertEquals("Acme", byOrganization.text("display_name"))
     }
 
@@ -152,6 +152,7 @@ class ContactToolJsonTest {
             ContactToolJson.accounts(
                 listOf(EMAIL, PHONE, "Work Profile").map { ContactAccount("id", "t", it, false, true) },
                 gate,
+                true,
             )
         val accounts = json.getValue("accounts").jsonArray.map { it.jsonObject.text("account_name") }
         assertTrue(accounts[0].startsWith("EMAIL#"), accounts[0])
@@ -165,7 +166,7 @@ class ContactToolJsonTest {
             val gate = spyk(deps.privacyToolGate)
             McpIntegrationTestHelper.setPrivacy(deps, deterministic, PrivacyModeStatus.ReadyDeterministicOnly)
 
-            val json = ContactToolJson.contact(contact(), gate)
+            val json = ContactToolJson.contact(contact(), gate, true)
             val part = json.part()
 
             // One structured batch and one free-text batch for the whole result
@@ -193,16 +194,38 @@ class ContactToolJsonTest {
                 deterministic.copy(disabledCategories = deterministic.disabledCategories + PiiCategory.PHONE_NUMBERS),
                 PrivacyModeStatus.ReadyDeterministicOnly,
             )
-            assertEquals(PHONE, ContactToolJson.contact(contact(), gate).part().string("phones", field = "number"))
+            val unchanged = ContactToolJson.contact(contact(), gate, true).part()
+            assertEquals(PHONE, unchanged.string("phones", field = "number"))
             McpIntegrationTestHelper.setPrivacy(
                 deps,
                 deterministic.copy(redactionMode = RedactionMode.REDACT),
                 PrivacyModeStatus.ReadyDeterministicOnly,
             )
-            val redacted = ContactToolJson.contact(contact(), gate).part()
+            val redacted = ContactToolJson.contact(contact(), gate, true).part()
             assertEquals("[REDACTED:EMAIL]", redacted.string("emails", field = "address"))
 
             assertWithoutModel(gate)
+        }
+
+    @Test
+    fun `Privacy Mode off returns every value as read without the gate`() =
+        runTest {
+            val gate = spyk(deps.privacyToolGate)
+            McpIntegrationTestHelper.setPrivacy(deps, PrivacyModeConfig(), PrivacyModeStatus.Unavailable("none"))
+
+            val json = ContactToolJson.contact(contact(source = 30, displayName = "Acme"), gate, false)
+            val part = json.part()
+            assertEquals("Acme", json.text("display_name"))
+            assertEquals(PHONE, part.string("phones", field = "number"))
+            assertEquals(EMAIL, part.string("ims", field = "handle"))
+            assertEquals("met at the conference", part.getValue("note").jsonObject.text("text"))
+            assertEquals("Friends", part.string("groups", field = "title"))
+            val accounts = ContactToolJson.accounts(listOf(ContactAccount("id", "t", EMAIL, false, true)), gate, false)
+            val accountNames = accounts.getValue("accounts").jsonArray.map { it.jsonObject.text("account_name") }
+            assertEquals(listOf(EMAIL), accountNames)
+
+            coVerify(exactly = 0) { gate.fields(any()) }
+            coVerify(exactly = 0) { gate.texts(any()) }
         }
 
     /**
@@ -215,7 +238,7 @@ class ContactToolJsonTest {
             PrivacyModeConfig(enabled = true),
             PrivacyModeStatus.Unavailable("none"),
         )
-        val json = ContactToolJson.contact(structuredOnly(), gate)
+        val json = ContactToolJson.contact(structuredOnly(), gate, true)
         val part = json.part()
         listOf(
             json.text("display_name") to "NAME#",
@@ -227,7 +250,7 @@ class ContactToolJsonTest {
             part.string("addresses", field = "city") to "ADDRESS#",
         ).forEach { (value, prefix) -> assertTrue(value.startsWith(prefix), value) }
         listOf(structuredOnly(source = 30, displayName = "Acme"), contact()).forEach { detail ->
-            val failed = runCatching { ContactToolJson.contact(detail, gate) }.exceptionOrNull()
+            val failed = runCatching { ContactToolJson.contact(detail, gate, true) }.exceptionOrNull()
             assertInstanceOf(McpToolException.PrivacyModeUnavailable::class.java, failed)
         }
     }

@@ -21,14 +21,16 @@ private val SEARCH_EMAIL_FIELDS = setOf("address", "type")
 
 /**
  * The JSON of the contacts read tools, with Privacy Mode applied per the R7 table: every structured value of one
- * result in ONE `fields` batch and every free text in ONE `texts` batch (see [ContactPrivacyBatch]).
+ * result in ONE `fields` batch and every free text in ONE `texts` batch (see [ContactPrivacyBatch]). With Privacy Mode
+ * off (`privacyEnabled` false) every value is returned as read.
  */
 internal object ContactToolJson {
     suspend fun accounts(
         accounts: List<ContactAccount>,
         gate: PrivacyToolGate,
+        privacyEnabled: Boolean,
     ): JsonObject {
-        val batch = ContactPrivacyBatch()
+        val batch = ContactPrivacyBatch(privacyEnabled)
         val names = accounts.map { batch.accountName(it.accountName) }
         batch.resolve(gate)
         return buildJsonObject {
@@ -49,8 +51,9 @@ internal object ContactToolJson {
     suspend fun searchPage(
         page: ContactSearchPage,
         gate: PrivacyToolGate,
+        privacyEnabled: Boolean,
     ): JsonObject {
-        val batch = ContactPrivacyBatch()
+        val batch = ContactPrivacyBatch(privacyEnabled)
         val rows =
             page.contacts.map { row ->
                 val name = batch.displayName(row.displayName, row.displayNameSource)
@@ -80,8 +83,9 @@ internal object ContactToolJson {
     suspend fun contact(
         detail: ContactDetail,
         gate: PrivacyToolGate,
+        privacyEnabled: Boolean,
     ): JsonObject {
-        val batch = ContactPrivacyBatch()
+        val batch = ContactPrivacyBatch(privacyEnabled)
         val name = batch.displayName(detail.displayName, detail.displayNameSource)
         val parts = detail.parts.map { partJson(it, batch) }
         batch.resolve(gate)
@@ -96,8 +100,9 @@ internal object ContactToolJson {
     suspend fun groups(
         groups: List<ContactGroup>,
         gate: PrivacyToolGate,
+        privacyEnabled: Boolean,
     ): JsonObject {
-        val batch = ContactPrivacyBatch()
+        val batch = ContactPrivacyBatch(privacyEnabled)
         val titles = groups.map { batch.groupTitle(it.title) }
         batch.resolve(gate)
         return buildJsonObject {
