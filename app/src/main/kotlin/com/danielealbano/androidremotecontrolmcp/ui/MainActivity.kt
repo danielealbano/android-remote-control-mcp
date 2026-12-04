@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckSche
 import com.danielealbano.androidremotecontrolmcp.ui.screens.MainScreen
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.RecentsUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var microphonePermissionLauncher: ActivityResultLauncher<String>
     private lateinit var locationPermissionLauncher: ActivityResultLauncher<String>
-    private lateinit var contactsPermissionLauncher: ActivityResultLauncher<Array<String>>
+    private lateinit var multiplePermissionsLauncher: ActivityResultLauncher<Array<String>>
 
     // The device's addresses also change while the app is visible (a VPN toggled from the quick settings, a new
     // Wi-Fi lease): the listener check follows every network while the activity is started. On the main thread,
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
                 viewModel.refreshPermissionStatus(this)
             }
 
-        contactsPermissionLauncher =
+        multiplePermissionsLauncher =
             registerForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions(),
             ) { _ ->
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
                     onRequestMicrophonePermission = ::requestMicrophonePermission,
                     onRequestLocationPermission = ::requestLocationPermission,
                     onRequestContactsPermission = ::requestContactsPermission,
+                    onRequestCallsPermission = ::requestCallsPermission,
                 )
             }
         }
@@ -151,9 +153,16 @@ class MainActivity : ComponentActivity() {
      * Requests READ_CONTACTS and WRITE_CONTACTS together, which Android shows as one dialog.
      */
     private fun requestContactsPermission() {
-        contactsPermissionLauncher.launch(
+        multiplePermissionsLauncher.launch(
             arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
         )
+    }
+
+    /**
+     * Requests the five Calls permissions together; Android shows a Phone dialog and a Call logs dialog.
+     */
+    private fun requestCallsPermission() {
+        multiplePermissionsLauncher.launch(CallsPermissions.CALLS_PERMISSIONS.toTypedArray())
     }
 
     private fun updateExcludeFromRecents(hide: Boolean) {
