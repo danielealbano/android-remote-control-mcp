@@ -1382,6 +1382,7 @@ class MainViewModelTest {
                 every { CallsPermissions.isCallingSupported(context) } returns true
                 every { EventChannelService.serviceStatus } returns channelStatus
                 every { context.startService(any()) } returns null
+                every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
                 coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
 
                 viewModel.refreshPermissionStatus(context)

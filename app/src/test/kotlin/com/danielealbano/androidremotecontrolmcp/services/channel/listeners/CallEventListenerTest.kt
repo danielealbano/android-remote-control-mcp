@@ -24,7 +24,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
@@ -45,6 +45,9 @@ private const val NUMBER = "+15555550100"
 private const val OTHER = "+15555550199"
 private const val NAME = "Ann Lee"
 private const val LATEST_ID = 10L
+
+// Past the 1 s baseline timer and the 5 row reads 200 ms apart
+private const val SETTLE_MS = 2_000L
 private const val IDLE = TelephonyManager.CALL_STATE_IDLE
 private const val RINGING = TelephonyManager.CALL_STATE_RINGING
 private const val OFFHOOK = TelephonyManager.CALL_STATE_OFFHOOK
@@ -105,6 +108,15 @@ class CallEventListenerTest {
             runCurrent()
         }
 
+    /**
+     * Runs the listener for [SETTLE_MS] of virtual time. Its queue runs in `backgroundScope`, which `advanceUntilIdle`
+     * does not run once only background work is left.
+     */
+    private fun TestScope.settle() {
+        advanceTimeBy(SETTLE_MS)
+        runCurrent()
+    }
+
     /** Android reports [state] with [number]; [sim] is the only account in that state. */
     private fun TestScope.call(
         state: Int,
@@ -114,14 +126,14 @@ class CallEventListenerTest {
         platform.states.clear()
         sim?.let { platform.states[it] = state }
         checkNotNull(platform.listener).invoke(state, number)
-        advanceUntilIdle()
+        settle()
     }
 
     @Test
     fun `baseline emits nothing`() =
         runTest {
             started()
-            advanceUntilIdle()
+            settle()
             assertTrue(events.isEmpty())
 
             // A RINGING baseline, repeated, is a followed incoming call: answering it is `started`
@@ -228,7 +240,7 @@ class CallEventListenerTest {
         fun `a late first callback is a transition from IDLE`() =
             runTest {
                 started()
-                advanceUntilIdle()
+                settle()
                 call(RINGING, NUMBER, sim = 1)
                 assertEquals(listOf(listOf("ringing", "incoming", NUMBER, "1")), events.summary())
             }
@@ -338,7 +350,7 @@ class CallEventListenerTest {
             ).forEach { refusal ->
                 platform.failure = refusal
                 started()
-                advanceUntilIdle()
+                settle()
                 assertNull(platform.listener, refusal.javaClass.simpleName)
             }
             assertTrue(events.isEmpty())

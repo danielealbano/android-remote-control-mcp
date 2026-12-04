@@ -288,6 +288,8 @@ class ChannelViewModelTest {
             runTest {
                 mockkConstructor(Intent::class)
                 try {
+                    every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
+                    every { anyConstructed<Intent>().putExtra(any<String>(), any<Boolean>()) } answers { self as Intent }
                     viewModel.startChannel()
                     advanceUntilIdle()
 
