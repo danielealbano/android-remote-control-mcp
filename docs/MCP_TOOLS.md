@@ -4511,7 +4511,7 @@ Searches the call log, newest first.
 **Returns**: `calls[]` (`call_id`, `number` (`null` when the caller hid it), `type`, `date` (ISO-8601, UTC), `duration_seconds`, `account_id`, `sim_slot` (both `null` when the call's SIM is not one of the listed SIMs, and always on a device without calling), `contact`), then `offset` and `has_more`. A `type` Android adds later is `unknown`.
 
 - Voicemail entries are not available: Android hides them from apps without the voicemail permission, so `voicemail` is not accepted in `types`.
-- The number reaches the call log only through its filter URI, and the other filters only as fixed conditions with arguments.
+- The number reaches the call log only through its filter URI, and the other filters only as fixed conditions on numbers (type codes and dates), never as input text.
 
 **Example Response**:
 ```json

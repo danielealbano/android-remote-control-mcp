@@ -41,7 +41,6 @@ class AndroidCallLogPlatform
         override suspend fun rows(
             number: String?,
             selection: String?,
-            selectionArgs: List<String>,
             limit: Int,
             offset: Int,
         ): List<CallLogRow> =
@@ -52,12 +51,12 @@ class AndroidCallLogPlatform
                         .appendQueryParameter(Calls.LIMIT_PARAM_KEY, limit.toString())
                         .appendQueryParameter(Calls.OFFSET_PARAM_KEY, offset.toString())
                         .build()
-                query(uri, selection, selectionArgs, SEARCH_ORDER)
+                query(uri, selection, SEARCH_ORDER)
             }
 
         override suspend fun latestId(): Long =
             withContext(ioDispatcher) {
-                query(firstOf(Calls.CONTENT_URI), null, emptyList(), ID_ORDER).firstOrNull()?.long(Calls._ID) ?: 0L
+                query(firstOf(Calls.CONTENT_URI), null, ID_ORDER).firstOrNull()?.long(Calls._ID) ?: 0L
             }
 
         override suspend fun rowAfter(
@@ -65,16 +64,15 @@ class AndroidCallLogPlatform
             afterId: Long,
         ): CallLogRow? =
             withContext(ioDispatcher) {
-                query(firstOf(uriOf(number)), "${Calls._ID} > ?", listOf(afterId.toString()), ID_ORDER).firstOrNull()
+                query(firstOf(uriOf(number)), "${Calls._ID} > $afterId", ID_ORDER).firstOrNull()
             }
 
         private fun query(
             uri: Uri,
             selection: String?,
-            selectionArgs: List<String>,
             sortOrder: String,
         ): List<CallLogRow> {
-            val cursor = resolver.query(uri, PROJECTION, selection, selectionArgs.toTypedArray(), sortOrder)
+            val cursor = resolver.query(uri, PROJECTION, selection, null, sortOrder)
             return checkNotNull(cursor) { "The call log provider returned no cursor" }.use(::readRows)
         }
 

@@ -61,7 +61,6 @@ class CallLogSearchTest {
             val query = callLog.queries.single()
             assertEquals(number, query.number)
             assertNull(query.selection)
-            assertTrue(query.args.isEmpty())
         }
 
     @Test
@@ -76,8 +75,8 @@ class CallLogSearchTest {
                 )
 
             val query = callLog.queries.single()
-            assertEquals("${Calls.TYPE} IN (?,?) AND ${Calls.DATE} >= ? AND ${Calls.DATE} < ?", query.selection)
-            assertEquals(listOf("3", "5", "1000", "2000"), query.args)
+            // Literals only: the filter URI would bind selection arguments to the wrong placeholders
+            assertEquals("${Calls.TYPE} IN (3,5) AND ${Calls.DATE} >= 1000 AND ${Calls.DATE} < 2000", query.selection)
             assertEquals(3 to 4, query.limit to query.offset)
             assertEquals(2, page.calls.size)
             assertTrue(page.hasMore)

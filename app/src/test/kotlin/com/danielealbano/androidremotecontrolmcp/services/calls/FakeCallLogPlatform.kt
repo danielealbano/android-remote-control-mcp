@@ -4,7 +4,6 @@ package com.danielealbano.androidremotecontrolmcp.services.calls
 internal data class RowsQuery(
     val number: String?,
     val selection: String?,
-    val args: List<String>,
     val limit: Int,
     val offset: Int,
 )
@@ -23,12 +22,11 @@ internal class FakeCallLogPlatform : CallLogPlatform {
     override suspend fun rows(
         number: String?,
         selection: String?,
-        selectionArgs: List<String>,
         limit: Int,
         offset: Int,
     ): List<CallLogRow> {
         failure?.let { throw it }
-        queries += RowsQuery(number, selection, selectionArgs, limit, offset)
+        queries += RowsQuery(number, selection, limit, offset)
         return rows.take(limit)
     }
 

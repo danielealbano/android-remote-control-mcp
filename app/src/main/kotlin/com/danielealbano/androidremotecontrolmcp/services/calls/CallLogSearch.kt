@@ -6,7 +6,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.CallLogFilter
 import com.danielealbano.androidremotecontrolmcp.data.model.CallLogPage
 import com.danielealbano.androidremotecontrolmcp.data.model.CallType
 import com.danielealbano.androidremotecontrolmcp.data.model.SimAccount
-import com.danielealbano.androidremotecontrolmcp.services.contacts.inSelection
 import com.danielealbano.androidremotecontrolmcp.services.contacts.long
 import com.danielealbano.androidremotecontrolmcp.services.contacts.string
 
@@ -38,22 +37,15 @@ internal class CallLogSearch(
         limit: Int,
         offset: Int,
     ): CallLogPage {
+        // Numbers only, written as literals (see CallLogPlatform)
         val fragments = ArrayList<String>()
-        val args = ArrayList<String>()
         filter.types?.let { types ->
-            fragments += inSelection(Calls.TYPE, types.size)
-            types.mapTo(args) { TYPE_CODES.getValue(it).toString() }
+            fragments += "${Calls.TYPE} IN (${types.joinToString(",") { TYPE_CODES.getValue(it).toString() }})"
         }
-        filter.fromMillis?.let {
-            fragments += "${Calls.DATE} >= ?"
-            args += it.toString()
-        }
-        filter.toMillis?.let {
-            fragments += "${Calls.DATE} < ?"
-            args += it.toString()
-        }
+        filter.fromMillis?.let { fragments += "${Calls.DATE} >= $it" }
+        filter.toMillis?.let { fragments += "${Calls.DATE} < $it" }
         val selection = fragments.takeIf { it.isNotEmpty() }?.joinToString(" AND ")
-        val rows = callLog.rows(filter.number, selection, args, limit + 1, offset)
+        val rows = callLog.rows(filter.number, selection, limit + 1, offset)
         val sims = simsForRows()
         return CallLogPage(rows.take(limit).map { entryOf(it, sims) }, offset, rows.size > limit)
     }
