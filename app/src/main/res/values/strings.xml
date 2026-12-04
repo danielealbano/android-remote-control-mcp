@@ -467,7 +467,7 @@
     <string name="calls_monitor_notify_ended">Notify on ended</string>
     <string name="calls_monitor_notify_ended_description">A call ends, with its call log type and duration</string>
     <string name="calls_monitor_notify_missed">Notify on missed</string>
-    <string name="calls_monitor_notify_missed_description">An incoming call ends without being answered</string>
+    <string name="calls_monitor_notify_missed_description">An incoming call is missed (a rejected call is sent as ended)</string>
     <string name="channel_auth_token_show">Show auth token</string>
     <string name="channel_auth_token_hide">Hide auth token</string>
     <string name="channel_auth_token_copy">Copy auth token</string>

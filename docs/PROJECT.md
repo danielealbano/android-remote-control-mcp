@@ -452,7 +452,7 @@ The MCP server exposes 83 tools across 17 categories. For full JSON-RPC schemas,
 | `android_list_phone_accounts` | List the SIMs that can place calls: `account_id`, `sim_slot`, `display_name`, `carrier_name`, `default_for_calls` | — | — |
 | `android_get_sim_phone_numbers` | Each SIM's own number (`null` when Android does not expose it) | `confirm` (boolean `true`) | — |
 | `android_get_call_state` | `ringing`, `in_call` or `idle`, with the SIM, the caller's number while ringing and its contact | — | — |
-| `android_place_call` | Call a number as given; `dialing`, or `requested` with a hint when no call started within 3 s | `number` (string), `idempotency_key` (string), `confirm` (boolean `true`) | `account_id` (int), `speaker` (boolean, default false) |
+| `android_place_call` | Call a number as given; `dialing`, or `requested` with a hint when a call was already in progress (at once) or no call started within 3 s | `number` (string), `idempotency_key` (string), `confirm` (boolean `true`) | `account_id` (int), `speaker` (boolean, default false) |
 | `android_answer_call` | Answer the ringing call; `answered`, or `requested` with a hint | `confirm` (boolean `true`) | — |
 | `android_reject_call` | Reject the ringing call; refused while another call is in progress | `confirm` (boolean `true`) | — |
 | `android_end_call` | End the call in progress; refused while a call rings | `confirm` (boolean `true`) | — |

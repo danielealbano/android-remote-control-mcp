@@ -47,7 +47,10 @@ internal object CallToolSchemas {
                     putJsonObject("account_id") {
                         put("type", "integer")
                         put("minimum", 1)
-                        put("description", "The SIM to call from (list_phone_accounts); default SIM when absent")
+                        put(
+                            "description",
+                            "The SIM to call from; without it Android uses the default SIM or asks the user",
+                        )
                     }
                     property("speaker", "boolean", "Start the call on speakerphone (default false)")
                     putJsonObject("idempotency_key") {

@@ -14,8 +14,9 @@ import javax.inject.Singleton
 
 /**
  * [CallsManager] over the calls logic classes. Every action checks the call state first and refuses what Android would
- * do wrong; `place_call` and `answer_call` then wait up to 3 s for the call to start and report `requested` when it did
- * not, never an error, also when the wait itself fails.
+ * do wrong. `place_call` reports `requested` at once when a call was already in progress; otherwise `place_call` and
+ * `answer_call` wait up to 3 s for the call to start and report `requested` when it did not, never an error, also when
+ * the wait itself fails.
  */
 @Singleton
 class CallsManagerImpl

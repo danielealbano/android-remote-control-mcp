@@ -4430,7 +4430,7 @@ Calls tools place, answer, reject and end the phone's SIM calls, and read the SI
 - `account_id` names a SIM: its subscription id (a number), as `android_list_phone_accounts` returns it. `sim_slot` is the SIM's slot as Android reports it (0-based). Only active SIMs that can place calls are listed. An unknown `account_id` is refused.
 - The state is read from each SIM: `ringing` when one rings, `in_call` when one has a call (dialing, active or held), else `idle`. It covers SIM calls only, the calls the actions act on: calls of other apps (VoIP) are not seen.
 - Android reports no "connected" moment for an outgoing call, and a voicemail pickup looks like an answer. So results say `dialing` and `answered`, never "connected".
-- **`requested`**: Android accepted the request, but the expected state was not reached within 3 seconds. The `hint` says why that may be and to check with `android_get_call_state`. The result is final: a retry of `android_place_call` with the same key never dials again.
+- **`requested`**: Android accepted the request, but a call was already in progress (`android_place_call`, returned at once) or the expected state was not reached within 3 seconds. The `hint` says why that may be and to check with `android_get_call_state`. The result is final: a retry of `android_place_call` with the same key never dials again.
 - `contact` is `{contact_id, display_name}` of the contact with that number, or `null` when none matches or the Contacts permission is not granted.
 
 ### `confirm`, `idempotency_key` and placeholders
