@@ -11,7 +11,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit
 @DisplayName("CloudflareTunnelIntegrationTest")
 @Timeout(value = TUNNEL_TEST_TIMEOUT_SECONDS, unit = TimeUnit.SECONDS)
 class CloudflareTunnelIntegrationTest {
+    private lateinit var binaryResolver: CloudflaredBinaryResolver
     private lateinit var provider: CloudflareTunnelProvider
     private var testServer: ServerSocket? = null
     private var testServerThread: Thread? = null
@@ -55,13 +56,11 @@ class CloudflareTunnelIntegrationTest {
                         "cloudflare-one/connections/connect-networks/downloads/",
                 )
 
-        provider =
-            CloudflareTunnelProvider(
-                binaryResolver =
-                    object : CloudflaredBinaryResolver {
-                        override fun resolve(): String = binaryPath
-                    },
-            )
+        binaryResolver =
+            object : CloudflaredBinaryResolver {
+                override fun resolve(): String = binaryPath
+            }
+        provider = CloudflareTunnelProvider(binaryResolver = binaryResolver)
     }
 
     @AfterEach
@@ -104,17 +103,8 @@ class CloudflareTunnelIntegrationTest {
                     it.start()
                 }
 
-            // Start the tunnel
-            provider.start(localPort, ServerConfig())
-
-            // Wait for the tunnel to report Connected status
-            val connectedStatus =
-                withTimeout(TUNNEL_CONNECT_TIMEOUT_MS) {
-                    provider.status.first { it is TunnelStatus.Connected }
-                }
-
-            assertTrue(connectedStatus is TunnelStatus.Connected)
-            val connected = connectedStatus as TunnelStatus.Connected
+            // Start the tunnel and wait for it to report Connected status
+            val connected = startTunnelWithRetry(localPort)
             val tunnelUrl = connected.endpoints.single().url
             assertTrue(tunnelUrl.startsWith("https://"))
             assertTrue(tunnelUrl.contains(".trycloudflare.com"))
@@ -136,6 +126,39 @@ class CloudflareTunnelIntegrationTest {
             provider.stop()
             assertEquals(TunnelStatus.Disconnected, provider.status.value)
         }
+
+    /**
+     * Starts the tunnel and waits for [TunnelStatus.Connected], up to [TUNNEL_CONNECT_ATTEMPTS] times.
+     *
+     * cloudflared can exit without a quick tunnel (the trycloudflare request failed or was refused), or not
+     * report a URL within [TUNNEL_CONNECT_TIMEOUT_MS]. Each failed attempt is printed to stderr (it shows in
+     * the test report) and the tunnel is stopped; after the last one the test fails with every reason.
+     */
+    private suspend fun startTunnelWithRetry(localPort: Int): TunnelStatus.Connected {
+        val failures = mutableListOf<String>()
+        for (attempt in 1..TUNNEL_CONNECT_ATTEMPTS) {
+            provider.start(localPort, ServerConfig())
+            val status =
+                withTimeoutOrNull(TUNNEL_CONNECT_TIMEOUT_MS) {
+                    provider.status.first { it is TunnelStatus.Connected || it is TunnelStatus.Error }
+                }
+            if (status is TunnelStatus.Connected) {
+                return status
+            }
+            val reason =
+                (status as? TunnelStatus.Error)?.message
+                    ?: "not connected within $TUNNEL_CONNECT_TIMEOUT_MS ms"
+            failures += "attempt $attempt: $reason"
+            System.err.println("Cloudflare quick tunnel attempt $attempt failed: $reason")
+            provider.stop()
+            // A fresh provider, so a late write from the stopped attempt cannot reach the next one
+            provider = CloudflareTunnelProvider(binaryResolver = binaryResolver)
+            if (status is TunnelStatus.Error && attempt < TUNNEL_CONNECT_ATTEMPTS) {
+                delay(TUNNEL_RETRY_DELAY_MS)
+            }
+        }
+        return fail("Tunnel did not connect after $TUNNEL_CONNECT_ATTEMPTS attempts: ${failures.joinToString("; ")}")
+    }
 
     /**
      * Handles a single HTTP request on the test server.
@@ -222,7 +245,11 @@ class CloudflareTunnelIntegrationTest {
         @BeforeAll
         fun mockAndroidLog() {
             mockkStatic(Log::class)
-            every { Log.d(any(), any()) } returns 0
+            // cloudflared's output goes to Log.d: print it so a failed run shows why in the test report
+            every { Log.d(any(), any()) } answers {
+                System.err.println("${firstArg<String>()}: ${secondArg<String>()}")
+                0
+            }
             every { Log.i(any(), any()) } returns 0
             every { Log.w(any(), any<String>()) } returns 0
             every { Log.w(any(), any<String>(), any()) } returns 0
@@ -238,11 +265,17 @@ class CloudflareTunnelIntegrationTest {
     }
 }
 
-/** Timeout for the entire test class (seconds). */
-private const val TUNNEL_TEST_TIMEOUT_SECONDS = 120L
+/** Timeout for each test (seconds): every connect attempt, the DNS wait and the fetch retries. */
+private const val TUNNEL_TEST_TIMEOUT_SECONDS = 360L
 
-/** Timeout waiting for the tunnel to connect (milliseconds). */
+/** Times the tunnel is started before the test fails. */
+private const val TUNNEL_CONNECT_ATTEMPTS = 3
+
+/** Timeout waiting for each tunnel start to connect (milliseconds). */
 private const val TUNNEL_CONNECT_TIMEOUT_MS = 60_000L
+
+/** Wait before starting again after cloudflared exited without a quick tunnel (milliseconds). */
+private const val TUNNEL_RETRY_DELAY_MS = 20_000L
 
 /** Delay before first HTTP fetch to allow Cloudflare DNS propagation (milliseconds). */
 private const val DNS_PROPAGATION_DELAY_MS = 30_000L
