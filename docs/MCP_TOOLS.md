@@ -4435,7 +4435,7 @@ Calls tools place, answer, reject and end the phone's SIM calls, and read the SI
 
 ### `confirm`, `idempotency_key` and placeholders
 
-- **`confirm`** (`android_place_call`, `android_answer_call`, `android_reject_call`, `android_end_call`, `android_get_sim_phone_numbers`): required, and anything but the JSON boolean `true` refuses the call (`confirm: must be true, set ONLY after the user explicitly asked for this`). Set it to true ONLY when the user explicitly asked for this call action (for `android_get_sim_phone_numbers`: for the phone's own number).
+- **`confirm`** (`android_place_call`, `android_answer_call`, `android_reject_call`, `android_end_call`, `android_get_sim_phone_numbers`): required. `false` or a missing `confirm` refuses the call with `confirm: must be true, set ONLY after the user explicitly asked for this`; any other value is refused by its type (`confirm: expected a boolean`, `confirm: must not be null`). Set it to true ONLY when the user explicitly asked for this call action (for `android_get_sim_phone_numbers`: for the phone's own number).
 - **`idempotency_key`** (`android_place_call`): required, 1 to 200 characters, with the rules of the contacts writes (see [Writes](#writes-confirm-idempotency_key-and-placeholders)). A call that has not been handed to Android when the server stops is not placed: it ends with `The server stopped before the change was made: nothing was written`.
 - **Placeholders**: as in the contacts tools, a placeholder seen in this session becomes its value in every argument. So a placeholder number returned by `android_search_call_log` works in `android_place_call` and in `android_search_call_log`'s `number`.
 

@@ -24,7 +24,8 @@ private val TYPES_BY_CODE = TYPE_CODES.entries.associate { (type, code) -> code 
 
 /**
  * The call log search and the rows the call events read. No `LIKE` is ever built from input: the number only reaches
- * the platform's filter URI, and the selection is made of fixed fragments with arguments.
+ * the platform's filter URI, and the selection holds fixed conditions on numbers only (type codes, dates), never input
+ * text, with no arguments (see [CallLogPlatform]).
  */
 internal class CallLogSearch(
     private val callLog: CallLogPlatform,
