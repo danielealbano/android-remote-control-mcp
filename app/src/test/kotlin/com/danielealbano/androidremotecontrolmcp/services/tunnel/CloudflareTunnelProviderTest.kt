@@ -54,7 +54,7 @@ class CloudflareTunnelProviderTest {
             runTest {
                 val tempScript = File.createTempFile("fake-cloudflared", ".sh")
                 try {
-                    tempScript.writeText("#!/bin/sh\nsleep 60\n")
+                    tempScript.writeText("#!/bin/sh\nexec sleep 60\n")
                     tempScript.setExecutable(true)
                     every { mockBinaryResolver.resolve() } returns tempScript.absolutePath
 
@@ -243,7 +243,7 @@ class CloudflareTunnelProviderTest {
 
     private fun fakeBinaryEmitting(
         vararg stderrLines: String,
-        lastCommand: String = "sleep 60",
+        lastCommand: String = "exec sleep 60",
     ): String {
         val script = File.createTempFile("fake-cloudflared", ".sh")
         script.deleteOnExit()
@@ -273,7 +273,7 @@ class CloudflareTunnelProviderTest {
             "#!/bin/sh\n" +
                 "printf '%s\\n' \"\$@\" > \"$target.tmp\"\n" +
                 "mv \"$target.tmp\" \"$target\"\n" +
-                "sleep 60\n",
+                "exec sleep 60\n",
         )
         script.setExecutable(true)
         return script.absolutePath
