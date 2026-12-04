@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissi
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -25,7 +26,7 @@ class PermissionGatedToolsIntegrationTest {
 
     /** Effective config with only the given optional permissions granted (nothing disabled by the user). */
     private fun permsFor(granted: Set<OptionalToolPermission>): ToolPermissionsConfig =
-        OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), granted)
+        OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), granted, callingSupported = true)
 
     @Test
     fun `camera tools absent from tool list when camera not granted`() =
@@ -98,6 +99,32 @@ class PermissionGatedToolsIntegrationTest {
                     assertFalse(toolNames.contains(name), "$name should be hidden when contacts not granted")
                 }
                 assertTrue(toolNames.contains("android_get_location"), "the other optional tools stay")
+            }
+        }
+
+    @Test
+    fun `call tools absent without the calls permission, only the call log without calling`() =
+        runTest {
+            val noCallsPermission = permsFor(ALL - OptionalToolPermission.CALLS)
+            McpIntegrationTestHelper.withTestApplication(perms = noCallsPermission) { client, _ ->
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
+                PREFIXED_CALL_TOOLS.forEach { assertFalse(toolNames.contains(it), "$it should be hidden") }
+            }
+
+            val noCalling = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), ALL, false)
+            McpIntegrationTestHelper.withTestApplication(perms = noCalling) { client, _ ->
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
+                assertEquals(setOf("android_search_call_log"), PREFIXED_CALL_TOOLS.filter { it in toolNames }.toSet())
             }
         }
 
@@ -178,6 +205,18 @@ class PermissionGatedToolsIntegrationTest {
                 "android_create_contact_group",
                 "android_rename_contact_group",
                 "android_delete_contact_group",
+            )
+
+        private val PREFIXED_CALL_TOOLS =
+            setOf(
+                "android_list_phone_accounts",
+                "android_get_sim_phone_numbers",
+                "android_get_call_state",
+                "android_place_call",
+                "android_answer_call",
+                "android_reject_call",
+                "android_end_call",
+                "android_search_call_log",
             )
 
         private val PREFIXED_NOTIFICATION_TOOLS =

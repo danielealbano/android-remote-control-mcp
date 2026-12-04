@@ -347,6 +347,14 @@ class ToolPermissionsIntegrationTest {
                 "create_contact_group",
                 "rename_contact_group",
                 "delete_contact_group",
+                "list_phone_accounts",
+                "get_sim_phone_numbers",
+                "get_call_state",
+                "place_call",
+                "answer_call",
+                "reject_call",
+                "end_call",
+                "search_call_log",
             )
     }
 }

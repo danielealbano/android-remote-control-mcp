@@ -1,8 +1,8 @@
 {
   "name": "android-remote-control",
-  "description": "Channel plugin for Android Remote Control MCP — receives device events (notifications, WiFi, geofence) and pushes them into Claude Code sessions.",
+  "description": "Channel plugin for Android Remote Control MCP — receives device events (notifications, WiFi, geofence, calls) and pushes them into Claude Code sessions.",
   "version": "0.0.1",
-  "keywords": ["android", "remote-control", "channel", "notifications", "geofence", "wifi"],
+  "keywords": ["android", "remote-control", "channel", "notifications", "geofence", "wifi", "calls"],
   "mcpServers": {
     "android-remote-control": {
       "command": "bun",

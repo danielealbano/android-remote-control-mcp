@@ -65,6 +65,7 @@
     <string name="mcp_tools_category_sharing">Sharing</string>
     <string name="mcp_tools_category_shell">Shell</string>
     <string name="mcp_tools_category_contacts">Contacts</string>
+    <string name="mcp_tools_category_calls">Calls</string>
     <string name="mcp_tool_press_back">Press Back</string>
     <string name="mcp_tool_press_home">Press Home</string>
     <string name="mcp_tool_press_recents">Press Recents</string>
@@ -140,6 +141,14 @@
     <string name="mcp_tool_create_contact_group">Create Contact Group</string>
     <string name="mcp_tool_rename_contact_group">Rename Contact Group</string>
     <string name="mcp_tool_delete_contact_group">Delete Contact Group</string>
+    <string name="mcp_tool_list_phone_accounts">List Phone Accounts</string>
+    <string name="mcp_tool_get_sim_phone_numbers">Get SIM Phone Numbers</string>
+    <string name="mcp_tool_get_call_state">Get Call State</string>
+    <string name="mcp_tool_place_call">Place Call</string>
+    <string name="mcp_tool_answer_call">Answer Call</string>
+    <string name="mcp_tool_reject_call">Reject Call</string>
+    <string name="mcp_tool_end_call">End Call</string>
+    <string name="mcp_tool_search_call_log">Search Call Log</string>
     <string name="mcp_tool_param_include_screenshot">Include screenshot</string>
     <string name="mcp_tool_param_audio">Include audio</string>
     <string name="mcp_tool_param_fresh_fix">Allow fresh GPS fix</string>
@@ -237,6 +246,7 @@
     <string name="permission_notification_listener">Notification Listener</string>
     <string name="permission_location">Location</string>
     <string name="permission_contacts">Contacts</string>
+    <string name="permission_calls">Calls</string>
 
     <!-- Permissions screen: section headers -->
     <string name="permission_section_required_title">Required</string>
@@ -253,6 +263,7 @@
     <string name="permission_location_rationale">Read GPS position.</string>
     <string name="permission_microphone_rationale">Adds audio to recorded video.</string>
     <string name="permission_contacts_rationale">Read and change contacts and contact groups.</string>
+    <string name="permission_calls_rationale">Place, answer and end calls, and read the call log and the SIM numbers.</string>
 
     <!-- Permission Warning (main screen: accessibility is the one required permission) -->
     <string name="permission_warning_title">Accessibility permission required</string>
@@ -445,6 +456,18 @@
     <string name="wifi_monitor_throttling_note">WiFi scan events (discovered/lost) may be delayed up to 30 minutes in background due to Android scan throttling. Connection events are real-time.</string>
     <string name="channel_notification_events">Notification Events</string>
     <string name="channel_wifi_events">WiFi Events</string>
+    <string name="channel_call_events">Call Events</string>
+    <string name="channel_calls_needs_permission">Needs the Calls permission</string>
+    <string name="channel_calls_not_supported">This device cannot make calls</string>
+    <string name="calls_monitor_title">Calls Monitor</string>
+    <string name="calls_monitor_notify_ringing">Notify on ringing</string>
+    <string name="calls_monitor_notify_ringing_description">An incoming call rings, also while another call is in progress</string>
+    <string name="calls_monitor_notify_started">Notify on started</string>
+    <string name="calls_monitor_notify_started_description">An incoming call is answered, or an outgoing call starts dialing</string>
+    <string name="calls_monitor_notify_ended">Notify on ended</string>
+    <string name="calls_monitor_notify_ended_description">A call ends, with its call log type and duration</string>
+    <string name="calls_monitor_notify_missed">Notify on missed</string>
+    <string name="calls_monitor_notify_missed_description">An incoming call is missed (a rejected call is sent as ended)</string>
     <string name="channel_auth_token_show">Show auth token</string>
     <string name="channel_auth_token_hide">Hide auth token</string>
     <string name="channel_auth_token_copy">Copy auth token</string>
@@ -566,6 +589,7 @@
     <string name="privacy_disclaimer">Detection is best-effort mitigation, not a guarantee. No detector catches all personal data; screenshots are masked only where flagged screen elements have bounds.</string>
     <string name="privacy_shell_not_covered">Shell tools are not covered: commands and their output pass through unchanged.</string>
     <string name="privacy_contacts_disclosed">Contacts tools return event dates (such as birthdays) and contact photos unchanged.</string>
+    <string name="privacy_calls_disclosed">Calls tools return SIM names, carriers and the phone\'s own number unchanged.</string>
     <string name="privacy_card_title">Worried about personal data?</string>
     <string name="privacy_card_action">Set up Privacy Mode</string>
     <string name="privacy_card_dismiss">Dismiss</string>

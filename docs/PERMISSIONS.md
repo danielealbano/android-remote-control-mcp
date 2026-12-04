@@ -41,6 +41,13 @@ adb shell pm grant <app-id> android.permission.ACCESS_BACKGROUND_LOCATION
 adb shell pm grant <app-id> android.permission.READ_CONTACTS
 adb shell pm grant <app-id> android.permission.WRITE_CONTACTS
 
+# Calls (the calls tools and the call events need all five)
+adb shell pm grant <app-id> android.permission.READ_PHONE_STATE
+adb shell pm grant <app-id> android.permission.CALL_PHONE
+adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
+adb shell pm grant <app-id> android.permission.READ_CALL_LOG
+adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
+
 # Nearby WiFi devices (Android 13+)
 adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
 
@@ -115,6 +122,11 @@ for perm in \
   android.permission.ACCESS_BACKGROUND_LOCATION \
   android.permission.READ_CONTACTS \
   android.permission.WRITE_CONTACTS \
+  android.permission.READ_PHONE_STATE \
+  android.permission.CALL_PHONE \
+  android.permission.ANSWER_PHONE_CALLS \
+  android.permission.READ_CALL_LOG \
+  android.permission.READ_PHONE_NUMBERS \
   android.permission.NEARBY_WIFI_DEVICES \
   android.permission.READ_MEDIA_IMAGES \
   android.permission.READ_MEDIA_VIDEO \

@@ -100,6 +100,9 @@ object SharedAndroidContainer {
                 // Grant the contacts permissions for the contacts E2E tests (the tools register only with both)
                 AndroidContainerSetup.grantContactsPermissions()
 
+                // Grant the calls permissions for the calls E2E tests (the tools register only with all five)
+                AndroidContainerSetup.grantCallsPermissions()
+
                 // Configure server settings (binding 0.0.0.0, known bearer token)
                 // NOTE: This step force-stops the app to flush DataStore, which disconnects
                 // any accessibility service. Therefore, accessibility must be enabled AFTER

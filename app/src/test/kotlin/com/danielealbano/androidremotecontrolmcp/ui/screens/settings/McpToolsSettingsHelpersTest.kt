@@ -27,9 +27,32 @@ class McpToolsSettingsHelpersTest {
                 location = false,
                 notificationListener = false,
                 contacts = true,
+                calls = false,
             )
         assertTrue(isPermissionGranted(OptionalToolPermission.CONTACTS, granted))
         assertFalse(isPermissionGranted(OptionalToolPermission.LOCATION, granted))
         assertFalse(isPermissionGranted(OptionalToolPermission.CONTACTS, granted - OptionalToolPermission.CONTACTS))
+    }
+
+    @Test
+    fun `the calls category lists the calls tools, follows the calls permission and the calling feature`() {
+        val calls = ALL_TOOL_CATEGORIES.single { it.header == R.string.mcp_tools_category_calls }
+        val names = calls.tools.map { it.toolName }
+
+        assertEquals(OptionalToolPermissions.TOOLS_BY_PERMISSION.getValue(OptionalToolPermission.CALLS), names.toSet())
+        assertEquals(8, names.size)
+        val granted =
+            OptionalToolPermissions.grantedPermissions(
+                camera = false,
+                microphone = false,
+                location = false,
+                notificationListener = false,
+                contacts = false,
+                calls = true,
+            )
+        assertTrue(isPermissionGranted(OptionalToolPermission.CALLS, granted))
+        assertFalse(isPermissionGranted(OptionalToolPermission.CALLS, granted - OptionalToolPermission.CALLS))
+        assertEquals(listOf("search_call_log"), names.filter { OptionalToolPermissions.isToolSupported(it, false) })
+        assertEquals(names, names.filter { OptionalToolPermissions.isToolSupported(it, true) })
     }
 }

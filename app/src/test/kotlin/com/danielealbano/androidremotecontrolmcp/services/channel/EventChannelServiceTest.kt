@@ -6,6 +6,8 @@ package com.danielealbano.androidremotecontrolmcp.services.channel
 
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.CallsChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationChannelConfig
@@ -13,9 +15,22 @@ import com.danielealbano.androidremotecontrolmcp.data.model.WifiChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsPlatform
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -184,6 +199,70 @@ class EventChannelServiceTest {
 
             verify { geofenceController.handleGeofenceIntent(intent) }
             assertEquals(Service.START_STICKY, result)
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `ACTION_REFRESH_SOURCES starts the calls listener only once the listeners started`() {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            mockkObject(CallsPermissions)
+            try {
+                every { CallsPermissions.isCallsPermissionGranted(any()) } returns true
+                every { CallsPermissions.isCallingSupported(any()) } returns true
+                val settings = mockk<SettingsRepository>(relaxed = true)
+                coEvery { settings.getEventChannelConfig() } returns
+                    EventChannelConfig(enabled = true, calls = CallsChannelConfig(enabled = true))
+                val platform = mockk<CallsPlatform>(relaxed = true)
+                val service =
+                    EventChannelService().apply {
+                        settingsRepository = settings
+                        eventDispatcher = mockk<EventDispatcher>(relaxed = true)
+                        geofenceController = mockk<GeofenceChannelController>(relaxed = true)
+                        serverLogRepository = mockk<ServerLogRepository>(relaxed = true)
+                        privacyToolGate = mockk<PrivacyToolGate>(relaxed = true)
+                        callsPlatform = platform
+                        callsManager = mockk<CallsManager>(relaxed = true)
+                        callPartyResolver = mockk<CallPartyResolver>(relaxed = true)
+                        // The mockable android.jar grants every permission: the location type stays
+                        foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    }
+                val intent = mockk<Intent> { every { action } returns EventChannelService.ACTION_REFRESH_SOURCES }
+
+                service.onStartCommand(intent, 0, 1)
+                coVerify(exactly = 0) { settings.getEventChannelConfig() }
+                verify(exactly = 0) { platform.registerCallStateListener(any()) }
+
+                service.listenersStarted = true
+                service.onStartCommand(intent, 0, 2)
+                verify(exactly = 1) { platform.registerCallStateListener(any()) }
+
+                service.onDestroy()
+                assertFalse(service.listenersStarted)
+            } finally {
+                unmockkObject(CallsPermissions)
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("foreground service type")
+    inner class ForegroundServiceType {
+        @Test
+        fun `foreground service type`() {
+            val location = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            val specialUse = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            // Special use without fine location
+            assertEquals(specialUse, channelServiceType(fineLocation = false, backgroundLocation = true, fromUi = true))
+            // Location from the UI, with or without background location
+            assertEquals(location, channelServiceType(fineLocation = true, backgroundLocation = false, fromUi = true))
+            assertEquals(location, channelServiceType(fineLocation = true, backgroundLocation = true, fromUi = true))
+            // At boot, location only with background location
+            assertEquals(
+                specialUse,
+                channelServiceType(fineLocation = true, backgroundLocation = false, fromUi = false),
+            )
+            assertEquals(location, channelServiceType(fineLocation = true, backgroundLocation = true, fromUi = false))
         }
     }
 }

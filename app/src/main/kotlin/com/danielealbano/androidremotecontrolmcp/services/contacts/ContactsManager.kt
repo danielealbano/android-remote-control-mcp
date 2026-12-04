@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.contacts
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactAccount
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactDetail
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactGroup
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactMatch
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactOperation
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchPage
 import com.danielealbano.androidremotecontrolmcp.data.model.CreatedContact
@@ -60,4 +61,7 @@ interface ContactsManager {
     ): Result<Unit>
 
     suspend fun deleteGroup(groupId: Long): Result<Unit>
+
+    /** The contact [number] belongs to, or null when none does. */
+    suspend fun findByNumber(number: String): Result<ContactMatch?>
 }

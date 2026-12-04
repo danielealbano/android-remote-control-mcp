@@ -70,9 +70,9 @@ To reach the phone from anywhere, the free end-to-end encrypted HTTPS tunnel giv
 - Auto-start on boot
 - Remote access tunnels via the free end-to-end encrypted tunnel (no account), Cloudflare Quick Tunnels or ngrok (public HTTPS URL)
 
-### 75 MCP Tools across 16 Categories
+### 83 MCP Tools across 17 Categories
 
-Screen introspection, system actions, touch actions, gestures, node actions, text input, utilities, file operations, app management, camera, intents, notifications, location, sharing, shell, and contacts.
+Screen introspection, system actions, touch actions, gestures, node actions, text input, utilities, file operations, app management, camera, intents, notifications, location, sharing, shell, contacts, and calls.
 
 All tool names use the `android_` prefix by default (e.g., `android_tap`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`).
 
@@ -83,7 +83,7 @@ See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the full tool reference with inpu
 - Server status monitoring (running/stopped) with permission warning banner
 - Connection info display (IP, port, token, tunnel URL)
 - Per-tool and per-parameter permissions (enable/disable individual MCP tools)
-- Permission management (Accessibility, Notifications, Camera, Microphone, Contacts)
+- Permission management (Accessibility, Notifications, Camera, Microphone, Contacts, Calls)
 - Remote access tunnel configuration (free E2E tunnel / Cloudflare / ngrok)
 - Storage location management (automatic locations + SAF authorization for file tools)
 - Server log viewer (MCP tool calls, tunnel events)
@@ -93,7 +93,7 @@ See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the full tool reference with inpu
 
 | Feature | This project | [mobile-mcp] | [Android-MCP] | [android-mcp-server] | [adb-mcp] | [droidrun-mcp] |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
-| MCP tools | 75 | 21 | 11 | 5 | 10 | 11 |
+| MCP tools | 83 | 21 | 11 | 5 | 10 | 11 |
 | Runs on the phone (no ADB) | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
 | Action latency | 10-100 ms | 1-4 s | 1-4 s | 1-4 s | 1-4 s | 1-4 s |
 | Works over the internet | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
@@ -165,7 +165,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full build requirements and instructi
    - **Accessibility Service** — **required.** Powers UI introspection, action execution, and screenshots; nothing works without it.
      - **If the toggle is greyed out** (Android 13+, common on Samsung/One UI for apps installed from an APK): this is Android's "Restricted settings" protection. A dialog reads *"Restricted setting — For your security, this setting is currently unavailable."* To unblock it, go to **Settings → Apps → Android Remote Control MCP → App info**, tap the **⋮ menu** (top-right), choose **Allow restricted settings**, confirm with your PIN/pattern/biometric, then enable the Accessibility Service. (Play Store / F-Droid installs are not affected.)
    - **Notifications** — **optional** (recommended for OAuth). OAuth sign-in approvals (Claude.ai / Claude Desktop, ChatGPT, Gemini, Kimi, or any third-party OAuth client) arrive as heads-up notifications you tap to confirm the 2-digit code and approve. It is **no longer required** for OAuth login, though: if you don't grant this permission, pending requests still appear as a **card on the app's Server screen** that you tap to review and approve/deny. The **Event Channel** push feature — e.g. pushing device events to Claude Code — runs as a foreground service that posts its status notification through this permission on Android 13+.
-   - **Other permissions** (optional) — Camera, Microphone, Location, and Contacts enable their corresponding MCP tools. The app works without them; only the dependent features are disabled until granted. See the [Permissions Reference](#permissions-reference) below for the complete list.
+   - **Other permissions** (optional) — Camera, Microphone, Location, Contacts, and Calls enable their corresponding MCP tools. The app works without them; only the dependent features are disabled until granted. See the [Permissions Reference](#permissions-reference) below for the complete list.
    - **Storage locations** — configure in Settings > Storage if you plan to use the file tools (automatic locations like Downloads, plus custom locations via SAF).
 
 3. **Start the server.** Go back to the **Server tab** and tap **Start**.
@@ -189,6 +189,8 @@ is best-effort mitigation, not a guarantee.
 Shell tools are not covered: commands and their output pass through unchanged.
 
 Contacts tools are covered. Names, phone numbers, e-mail addresses and postal addresses are replaced by their category without the model, and notes and other free text go through detection. Event dates, such as birthdays, and contact photos are returned unchanged.
+
+Calls tools are covered. Phone numbers and contact names are replaced as in the contacts tools. SIM names, carriers and the phone's own number are returned unchanged.
 
 The model is the [Ai4Privacy multilingual anonymiser](https://huggingface.co/ai4privacy/llama-ai4privacy-multilingual-categorical-anonymiser-openpii)
 (MIT license, Built with Llama), downloaded once on first enable (~150 MB) directly from the pinned
@@ -470,6 +472,13 @@ adb shell pm grant <app-id> android.permission.ACCESS_BACKGROUND_LOCATION
 adb shell pm grant <app-id> android.permission.READ_CONTACTS
 adb shell pm grant <app-id> android.permission.WRITE_CONTACTS
 
+# Grant calls permissions (the calls tools and the call events need all five)
+adb shell pm grant <app-id> android.permission.READ_PHONE_STATE
+adb shell pm grant <app-id> android.permission.CALL_PHONE
+adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
+adb shell pm grant <app-id> android.permission.READ_CALL_LOG
+adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
+
 # Grant nearby WiFi devices permission (Android 13+)
 adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
 
@@ -622,8 +631,8 @@ The app declares the permissions below. **Normal** permissions are granted autom
 | `INTERNET` | Normal | HTTP/HTTPS server and remote access tunnels |
 | `ACCESS_NETWORK_STATE` | Normal | Detect network connectivity |
 | `FOREGROUND_SERVICE` | Normal | Run the MCP server as a foreground service |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | Normal | Foreground service type for the MCP server |
-| `FOREGROUND_SERVICE_LOCATION` | Normal | Foreground service type for the Event Channel (geofence/WiFi) |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | Normal | Foreground service type for the MCP server, and for the Event Channel when it cannot run as a location service |
+| `FOREGROUND_SERVICE_LOCATION` | Normal | Foreground service type for the Event Channel (geofence/WiFi): used only with fine location and, after a boot start, only with background location (otherwise the channel runs as `specialUse`); a channel started at boot moves to location once the app is opened |
 | `FOREGROUND_SERVICE_DATA_SYNC` | Normal | Foreground service type for the free E2E tunnel enrollment (name + certificate) |
 | `RECEIVE_BOOT_COMPLETED` | Normal | Auto-start the server on device boot |
 | `QUERY_ALL_PACKAGES` | Normal | Enumerate installed apps for app-management tools |
@@ -635,9 +644,14 @@ The app declares the permissions below. **Normal** permissions are granted autom
 | `RECORD_AUDIO` | Runtime | Audio capture for camera video tools |
 | `ACCESS_FINE_LOCATION` | Runtime | Location tools and geofence events |
 | `ACCESS_COARSE_LOCATION` | Runtime | Approximate location |
-| `ACCESS_BACKGROUND_LOCATION` | Runtime | Location/geofence events while the app is in the background |
+| `ACCESS_BACKGROUND_LOCATION` | Runtime | Location/geofence events while the app is in the background; lets an Event Channel started at boot run as a location service |
 | `READ_CONTACTS` | Runtime | Contacts tools (needed together with `WRITE_CONTACTS`) |
 | `WRITE_CONTACTS` | Runtime | Contacts tools (needed together with `READ_CONTACTS`) |
+| `READ_PHONE_STATE` | Runtime | Calls tools and the Event Channel's call events (the five calls permissions are needed together) |
+| `CALL_PHONE` | Runtime | Calls tools: placing calls (needed with the other calls permissions) |
+| `ANSWER_PHONE_CALLS` | Runtime | Calls tools: answering, rejecting and ending calls (needed with the other calls permissions) |
+| `READ_CALL_LOG` | Runtime | Calls tools and call events: the call log and the caller's number (needed with the other calls permissions) |
+| `READ_PHONE_NUMBERS` | Runtime | Calls tools: the SIMs' own numbers (needed with the other calls permissions) |
 | `NEARBY_WIFI_DEVICES` | Runtime | WiFi scanning for the Event Channel (Android 13+) |
 | `READ_MEDIA_IMAGES` | Runtime | "All files" mode for built-in image storage locations (Android 13+) |
 | `READ_MEDIA_VIDEO` | Runtime | "All files" mode for built-in video storage locations (Android 13+) |

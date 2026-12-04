@@ -12,6 +12,7 @@ data class EventChannelConfig(
     val authToken: String = "",
     val notifications: NotificationChannelConfig = NotificationChannelConfig(),
     val wifi: WifiChannelConfig = WifiChannelConfig(),
+    val calls: CallsChannelConfig = CallsChannelConfig(),
 ) {
     companion object {
         const val DEFAULT_ENDPOINT_URL = "http://localhost:9090"
@@ -51,4 +52,14 @@ data class WifiChannelConfig(
     val notifyOnLost: Boolean = true,
     val notifyOnConnected: Boolean = true,
     val notifyOnDisconnected: Boolean = true,
+)
+
+/** The Calls event source: off by default, each event kind on once it is enabled. */
+@Serializable
+data class CallsChannelConfig(
+    val enabled: Boolean = false,
+    val notifyOnRinging: Boolean = true,
+    val notifyOnStarted: Boolean = true,
+    val notifyOnEnded: Boolean = true,
+    val notifyOnMissed: Boolean = true,
 )

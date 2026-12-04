@@ -38,6 +38,10 @@ class ContactsManagerImplTest {
 
             val denied = assertInstanceOf(ContactsError.PermissionDenied::class.java, readFailure(security))
             assertSame(security, denied.cause)
+            assertInstanceOf(
+                ContactsError.PermissionDenied::class.java,
+                manager.findByNumber("+15555550100").exceptionOrNull(),
+            )
             assertInstanceOf(ContactsError.TooLarge::class.java, readFailure(TransactionTooLargeException()))
             assertEquals(ContactsError.Failed.Reason.REFUSED, reasonOf(readFailure(RemoteException())))
             listOf(

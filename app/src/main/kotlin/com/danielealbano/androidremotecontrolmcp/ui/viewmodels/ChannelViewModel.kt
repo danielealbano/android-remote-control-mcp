@@ -15,6 +15,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsReposit
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -65,6 +66,11 @@ class ChannelViewModel
         private val _authTokenInput = MutableStateFlow("")
         val authTokenInput: StateFlow<String> = _authTokenInput.asStateFlow()
 
+        private val _isCallsPermissionGranted = MutableStateFlow(false)
+        val isCallsPermissionGranted: StateFlow<Boolean> = _isCallsPermissionGranted.asStateFlow()
+        private val _isCallingSupported = MutableStateFlow(false)
+        val isCallingSupported: StateFlow<Boolean> = _isCallingSupported.asStateFlow()
+
         init {
             viewModelScope.launch {
                 eventChannelConfig.collect { config ->
@@ -72,6 +78,13 @@ class ChannelViewModel
                     _authTokenInput.value = config.authToken
                 }
             }
+            refreshCallsPermission()
+        }
+
+        /** Re-reads the Calls permission and the calling feature: the user may have granted Calls meanwhile. */
+        fun refreshCallsPermission() {
+            _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(appContext)
+            _isCallingSupported.value = CallsPermissions.isCallingSupported(appContext)
         }
 
         fun updateChannelEnabled(enabled: Boolean) {
@@ -189,6 +202,37 @@ class ChannelViewModel
             }
         }
 
+        // Calls settings
+        fun updateCallsChannelEnabled(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsChannelEnabled(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnRinging(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnRinging(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnStarted(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnStarted(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnEnded(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnEnded(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnMissed(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnMissed(enabled)
+            }
+        }
+
         fun loadInstalledApps() {
             // Show cached list immediately (preloaded at app start)
             _installedApps.value = toAppInfoList(appIconCache.getLaunchableApps())
@@ -216,6 +260,7 @@ class ChannelViewModel
             val intent =
                 Intent(appContext, EventChannelService::class.java).apply {
                     action = EventChannelService.ACTION_START
+                    putExtra(EventChannelService.EXTRA_FROM_UI, true)
                 }
             appContext.startForegroundService(intent)
         }

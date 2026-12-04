@@ -8,6 +8,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 object ChannelEventFactory {
+    /** The call events that carry the call's log row. */
+    const val CALL_ENDED = "ended"
+    const val CALL_MISSED = "missed"
+
     private fun nowIso8601(): String =
         java.time.Instant
             .now()
@@ -66,6 +70,44 @@ object ChannelEventFactory {
                     put("ssid", ssid)
                     put("eventType", eventType)
                     put("bssid", bssid?.let { JsonPrimitive(it) } ?: JsonNull)
+                },
+        )
+
+    /**
+     * A call event: [eventType] `ringing`, `started`, `ended` or `missed`; [direction] `incoming`, `outgoing` or null
+     * (a call already in progress when the listener started). `ended` and `missed` also carry the type and duration
+     * of the call's log row ([row]), null when none was found.
+     */
+    fun call(
+        eventType: String,
+        direction: String?,
+        party: CallParty,
+        account: SimAccount?,
+        row: CallLogEntry?,
+    ): ChannelEvent =
+        ChannelEvent(
+            type = "call",
+            timestamp = nowIso8601(),
+            data =
+                buildJsonObject {
+                    put("eventType", eventType)
+                    put("direction", direction)
+                    put("number", party.number)
+                    put("accountId", account?.accountId)
+                    put("simSlot", account?.simSlot)
+                    put(
+                        "contact",
+                        party.contact?.let { contact ->
+                            buildJsonObject {
+                                put("contactId", contact.contactId)
+                                put("displayName", contact.displayName)
+                            }
+                        } ?: JsonNull,
+                    )
+                    if (eventType == CALL_ENDED || eventType == CALL_MISSED) {
+                        put("callType", row?.type?.key)
+                        put("durationSeconds", row?.durationSeconds)
+                    }
                 },
         )
 }

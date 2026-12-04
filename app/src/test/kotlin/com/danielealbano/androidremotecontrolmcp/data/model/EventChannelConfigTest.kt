@@ -41,6 +41,15 @@ class EventChannelConfigTest {
             val config = EventChannelConfig()
             assertTrue(config.wifi.ssids.isEmpty())
         }
+
+        @Test
+        fun `default calls config`() {
+            assertEquals(CallsChannelConfig(false, true, true, true, true), EventChannelConfig().calls)
+            // A config saved before the Calls source existed reads the defaults
+            val old = """{"enabled":true,"endpointUrl":"http://localhost:9090","wifi":{"enabled":true}}"""
+            assertEquals(CallsChannelConfig(), EventChannelConfig.fromJson(old).calls)
+            assertTrue(EventChannelConfig.fromJson(old).enabled)
+        }
     }
 
     @Nested

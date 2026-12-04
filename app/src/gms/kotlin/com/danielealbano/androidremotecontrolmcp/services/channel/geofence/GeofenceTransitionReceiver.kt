@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.channel.geofence
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.google.android.gms.location.Geofence
@@ -41,7 +42,10 @@ class GeofenceTransitionReceiver : BroadcastReceiver() {
                     putExtra(EventChannelService.EXTRA_GEOFENCE_ZONE_ID, geofence.requestId)
                     putExtra(EventChannelService.EXTRA_GEOFENCE_TRANSITION, transition)
                 }
-            context.startForegroundService(serviceIntent)
+            // An idle channel would never call startForeground for this start: the event is dropped
+            if (EventChannelService.serviceStatus.value != ChannelConnectionStatus.Idle) {
+                context.startForegroundService(serviceIntent)
+            }
         }
     }
 

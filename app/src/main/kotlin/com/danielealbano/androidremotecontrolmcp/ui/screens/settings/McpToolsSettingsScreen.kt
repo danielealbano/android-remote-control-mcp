@@ -236,6 +236,19 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("delete_contact_group", R.string.mcp_tool_delete_contact_group),
             ),
         ),
+        ToolCategory(
+            R.string.mcp_tools_category_calls,
+            listOf(
+                ToolEntry("list_phone_accounts", R.string.mcp_tool_list_phone_accounts),
+                ToolEntry("get_sim_phone_numbers", R.string.mcp_tool_get_sim_phone_numbers),
+                ToolEntry("get_call_state", R.string.mcp_tool_get_call_state),
+                ToolEntry("place_call", R.string.mcp_tool_place_call),
+                ToolEntry("answer_call", R.string.mcp_tool_answer_call),
+                ToolEntry("reject_call", R.string.mcp_tool_reject_call),
+                ToolEntry("end_call", R.string.mcp_tool_end_call),
+                ToolEntry("search_call_log", R.string.mcp_tool_search_call_log),
+            ),
+        ),
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -255,6 +268,8 @@ fun McpToolsSettingsScreen(
     val notificationListenerGranted by viewModel.isNotificationListenerEnabled.collectAsStateWithLifecycle()
     val microphoneGranted by viewModel.isMicrophonePermissionGranted.collectAsStateWithLifecycle()
     val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
+    val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
+    val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
 
     // Refresh permissions on ON_RESUME — SAME pattern as PermissionsSettingsScreen.
@@ -270,13 +285,21 @@ fun McpToolsSettingsScreen(
     }
 
     val granted =
-        remember(cameraGranted, microphoneGranted, locationGranted, notificationListenerGranted, contactsGranted) {
+        remember(
+            cameraGranted,
+            microphoneGranted,
+            locationGranted,
+            notificationListenerGranted,
+            contactsGranted,
+            callsGranted,
+        ) {
             OptionalToolPermissions.grantedPermissions(
                 camera = cameraGranted,
                 microphone = microphoneGranted,
                 location = locationGranted,
                 notificationListener = notificationListenerGranted,
                 contacts = contactsGranted,
+                calls = callsGranted,
             )
         }
     val isGranted: (OptionalToolPermission) -> Boolean = { permission -> isPermissionGranted(permission, granted) }
@@ -297,8 +320,11 @@ fun McpToolsSettingsScreen(
                 )
             }
             ALL_TOOL_CATEGORIES.forEach { category ->
+                // Without calling, the calling tools are never registered, so they are not listed
+                val tools =
+                    category.tools.filter { OptionalToolPermissions.isToolSupported(it.toolName, callingSupported) }
                 val categoryPermissions =
-                    category.tools.mapNotNull { OptionalToolPermissions.permissionForTool(it.toolName) }.distinct()
+                    tools.mapNotNull { OptionalToolPermissions.permissionForTool(it.toolName) }.distinct()
                 item(key = "header_${category.header}") {
                     ToolCategoryHeader(
                         header = stringResource(category.header),
@@ -306,7 +332,7 @@ fun McpToolsSettingsScreen(
                         onNavigateToPermissions = onNavigateToPermissions,
                     )
                 }
-                items(category.tools, key = { it.toolName }) { tool ->
+                items(tools, key = { it.toolName }) { tool ->
                     ToolRow(
                         tool = tool,
                         perms = perms,

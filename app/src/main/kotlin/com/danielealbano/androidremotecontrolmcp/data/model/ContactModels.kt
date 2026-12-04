@@ -86,6 +86,13 @@ data class ContactSearchPage(
     val hasMore: Boolean,
 )
 
+/** The contact a phone number belongs to, with its display name and `Contacts.DISPLAY_NAME_SOURCE`. */
+data class ContactMatch(
+    val contactId: Long,
+    val displayName: String?,
+    val displayNameSource: Int,
+)
+
 /** An entry to write: its validated fields by JSON name (`type` holds a type name). */
 data class NewEntry(
     val kind: ContactEntryKind,

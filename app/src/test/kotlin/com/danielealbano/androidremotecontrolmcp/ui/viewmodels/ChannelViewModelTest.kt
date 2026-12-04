@@ -1,13 +1,21 @@
 package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 
 import android.content.Context
+import android.content.Intent
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.mockkObject
+import io.mockk.unmockkConstructor
+import io.mockk.unmockkObject
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -213,6 +221,44 @@ class ChannelViewModelTest {
     }
 
     @Nested
+    @DisplayName("calls settings")
+    inner class CallsSettings {
+        @Test
+        fun `calls settings`() =
+            runTest {
+                advanceUntilIdle()
+                viewModel.updateCallsChannelEnabled(true)
+                viewModel.updateCallsNotifyOnRinging(false)
+                viewModel.updateCallsNotifyOnStarted(false)
+                viewModel.updateCallsNotifyOnEnded(false)
+                viewModel.updateCallsNotifyOnMissed(false)
+                advanceUntilIdle()
+                coVerify { settingsRepository.updateCallsChannelEnabled(true) }
+                coVerify { settingsRepository.updateCallsNotifyOnRinging(false) }
+                coVerify { settingsRepository.updateCallsNotifyOnStarted(false) }
+                coVerify { settingsRepository.updateCallsNotifyOnEnded(false) }
+                coVerify { settingsRepository.updateCallsNotifyOnMissed(false) }
+
+                mockkObject(CallsPermissions)
+                try {
+                    every { CallsPermissions.isCallsPermissionGranted(appContext) } returns true
+                    every { CallsPermissions.isCallingSupported(appContext) } returns true
+                    viewModel.refreshCallsPermission()
+                    assertEquals(true, viewModel.isCallsPermissionGranted.value)
+                    assertEquals(true, viewModel.isCallingSupported.value)
+
+                    every { CallsPermissions.isCallsPermissionGranted(appContext) } returns false
+                    every { CallsPermissions.isCallingSupported(appContext) } returns false
+                    viewModel.refreshCallsPermission()
+                    assertEquals(false, viewModel.isCallsPermissionGranted.value)
+                    assertEquals(false, viewModel.isCallingSupported.value)
+                } finally {
+                    unmockkObject(CallsPermissions)
+                }
+            }
+    }
+
+    @Nested
     @DisplayName("installed apps")
     inner class InstalledApps {
         @Test
@@ -231,6 +277,29 @@ class ChannelViewModelTest {
 
                 assertEquals("Alpha", viewModel.installedApps.value[0].name)
                 assertEquals("Bravo", viewModel.installedApps.value[1].name)
+            }
+    }
+
+    @Nested
+    @DisplayName("service intents")
+    inner class ServiceIntents {
+        @Test
+        fun `start intent`() =
+            runTest {
+                mockkConstructor(Intent::class)
+                try {
+                    every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
+                    every {
+                        anyConstructed<Intent>().putExtra(any<String>(), any<Boolean>())
+                    } answers { self as Intent }
+                    viewModel.startChannel()
+                    advanceUntilIdle()
+
+                    verify { anyConstructed<Intent>().putExtra(EventChannelService.EXTRA_FROM_UI, true) }
+                    verify { appContext.startForegroundService(any()) }
+                } finally {
+                    unmockkConstructor(Intent::class)
+                }
             }
     }
 }

@@ -9,6 +9,9 @@ enum class OptionalToolPermission {
 
     /** READ_CONTACTS and WRITE_CONTACTS, both needed. */
     CONTACTS,
+
+    /** READ_PHONE_STATE, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG and READ_PHONE_NUMBERS, all needed. */
+    CALLS,
 }
 
 /** Single source of truth mapping each optional permission to the tools (or params) it gates. */
@@ -48,7 +51,36 @@ object OptionalToolPermissions {
                     "rename_contact_group",
                     "delete_contact_group",
                 ),
+            OptionalToolPermission.CALLS to
+                setOf(
+                    "list_phone_accounts",
+                    "get_sim_phone_numbers",
+                    "get_call_state",
+                    "place_call",
+                    "answer_call",
+                    "reject_call",
+                    "end_call",
+                    "search_call_log",
+                ),
         )
+
+    /** The calls tools that need a device able to place calls (`FEATURE_TELEPHONY_CALLING`). */
+    val CALLING_TOOLS: Set<String> =
+        setOf(
+            "list_phone_accounts",
+            "get_sim_phone_numbers",
+            "get_call_state",
+            "place_call",
+            "answer_call",
+            "reject_call",
+            "end_call",
+        )
+
+    /** Whether [toolName] can run on a device where calling is [callingSupported] or not. */
+    fun isToolSupported(
+        toolName: String,
+        callingSupported: Boolean,
+    ): Boolean = callingSupported || toolName !in CALLING_TOOLS
 
     /** Param-level gates: permission -> (toolName -> paramNames). */
     val PARAMS_BY_PERMISSION: Map<OptionalToolPermission, Map<String, Set<String>>> =
@@ -100,6 +132,7 @@ object OptionalToolPermissions {
         location: Boolean,
         notificationListener: Boolean,
         contacts: Boolean,
+        calls: Boolean,
     ): Set<OptionalToolPermission> =
         buildSet {
             if (camera) add(OptionalToolPermission.CAMERA)
@@ -107,23 +140,27 @@ object OptionalToolPermissions {
             if (location) add(OptionalToolPermission.LOCATION)
             if (notificationListener) add(OptionalToolPermission.NOTIFICATION_LISTENER)
             if (contacts) add(OptionalToolPermission.CONTACTS)
+            if (calls) add(OptionalToolPermission.CALLS)
         }
 
     /**
      * Effective config for registration: stored denylist plus the tools/params whose optional
-     * permission is not in [granted]. The stored [stored] instance is NOT mutated.
+     * permission is not in [granted], plus [CALLING_TOOLS] when calling is not [callingSupported].
+     * The stored [stored] instance is NOT mutated.
      */
     fun effectivePermissions(
         stored: ToolPermissionsConfig,
         granted: Set<OptionalToolPermission>,
+        callingSupported: Boolean,
     ): ToolPermissionsConfig {
         val missingParams = paramsMissingPermission(granted)
         val mergedParams =
             (stored.disabledParams.keys + missingParams.keys).associateWith { tool ->
                 stored.disabledParams[tool].orEmpty() + missingParams[tool].orEmpty()
             }
+        val unsupported = if (callingSupported) emptySet() else CALLING_TOOLS
         return stored.copy(
-            disabledTools = stored.disabledTools + toolsMissingPermission(granted),
+            disabledTools = stored.disabledTools + toolsMissingPermission(granted) + unsupported,
             disabledParams = mergedParams,
         )
     }

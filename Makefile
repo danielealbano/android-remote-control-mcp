@@ -194,7 +194,7 @@ uninstall: ## Uninstall app from connected device/emulator
 	$(ADB) uninstall $(APP_ID) 2>/dev/null || true
 	$(ADB) uninstall $(APP_ID_DEBUG) 2>/dev/null || true
 
-grant-permissions: ## Grant permissions via adb (accessibility + notification listener + notifications + camera + microphone + location + media + contacts)
+grant-permissions: ## Grant permissions via adb (accessibility + notification listener + notifications + camera + microphone + location + media + contacts + calls)
 	@echo "=== Granting permissions via adb ==="
 	@echo ""
 	@echo "1. Enabling Accessibility Service..."
@@ -246,6 +246,14 @@ grant-permissions: ## Grant permissions via adb (accessibility + notification li
 	@echo "12. Granting READ_CONTACTS and WRITE_CONTACTS permissions..."
 	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_CONTACTS
 	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.WRITE_CONTACTS
+	@echo "   Done."
+	@echo ""
+	@echo "13. Granting the calls permissions (READ_PHONE_STATE, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG, READ_PHONE_NUMBERS)..."
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_PHONE_STATE
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.CALL_PHONE
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.ANSWER_PHONE_CALLS
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_CALL_LOG
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_PHONE_NUMBERS
 	@echo "   Done."
 	@echo ""
 
