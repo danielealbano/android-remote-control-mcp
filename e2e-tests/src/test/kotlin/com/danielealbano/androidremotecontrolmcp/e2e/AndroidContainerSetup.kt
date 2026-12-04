@@ -294,6 +294,20 @@ object AndroidContainerSetup {
     }
 
     /**
+     * Grant the five Calls runtime permissions via adb, which the calls MCP tools need all of to be registered (on
+     * redroid, which has no telephony, only `search_call_log` is).
+     *
+     * Must be called after APK installation and before the server starts, which registers the tools.
+     */
+    fun grantCallsPermissions() {
+        println("[E2E Setup] Granting calls permissions...")
+        listOf("READ_PHONE_STATE", "CALL_PHONE", "ANSWER_PHONE_CALLS", "READ_CALL_LOG", "READ_PHONE_NUMBERS").forEach {
+            execAdb("shell", "pm", "grant", APP_PACKAGE, "android.permission.$it")
+        }
+        println("[E2E Setup] Calls permissions granted")
+    }
+
+    /**
      * Enable the accessibility service via adb shell settings command.
      *
      * This sets the accessibility service as enabled in the secure settings,
