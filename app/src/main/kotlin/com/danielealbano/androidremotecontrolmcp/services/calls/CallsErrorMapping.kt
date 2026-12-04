@@ -10,7 +10,10 @@ internal suspend fun <T> callsRead(block: suspend () -> T): Result<T> = mapped({
 
 /** Runs a call action: an Android refusal is [CallsError.Refused]. */
 internal suspend fun <T> callsAction(block: suspend () -> T): Result<T> =
-    mapped({ CallsError.Refused(false, it) }, block)
+    mapped(
+        { CallsError.Refused(false, it) },
+        block,
+    )
 
 /** Reads the call log: every refusal, from the provider or from Telecom and Telephony, is unreadable. */
 internal suspend fun <T> callLogRead(block: suspend () -> T): Result<T> = mapped(CallsError::CallLogUnreadable, block)

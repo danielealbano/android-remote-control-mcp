@@ -37,7 +37,9 @@ class CallReadToolsTest {
     private fun search(build: JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject(build)
 
     private fun types(vararg names: String): JsonObject =
-        buildJsonObject { putJsonArray("types") { names.forEach { add(it) } } }
+        buildJsonObject {
+            putJsonArray("types") { names.forEach { add(it) } }
+        }
 
     @Test
     fun params() =

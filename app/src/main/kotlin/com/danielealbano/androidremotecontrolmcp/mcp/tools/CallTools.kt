@@ -75,9 +75,18 @@ internal fun callToolError(
     prefix: String,
 ): Exception =
     when (error) {
-        is CallsError.PermissionDenied -> McpToolException.PermissionDenied("Calls permission is not granted")
-        is CallsError.AccountNotFound -> McpToolException.ActionFailed("account_id not found")
-        is CallsError.NoRingingCall -> McpToolException.ActionFailed("No call is ringing")
+        is CallsError.PermissionDenied -> {
+            McpToolException.PermissionDenied("Calls permission is not granted")
+        }
+
+        is CallsError.AccountNotFound -> {
+            McpToolException.ActionFailed("account_id not found")
+        }
+
+        is CallsError.NoRingingCall -> {
+            McpToolException.ActionFailed("No call is ringing")
+        }
+
         is CallsError.AnotherCallInProgress -> {
             McpToolException.ActionFailed(
                 "Another call is in progress: Android would end it, not the ringing call. Use " +
@@ -92,11 +101,25 @@ internal fun callToolError(
             )
         }
 
-        is CallsError.NoCall -> McpToolException.ActionFailed("No call in progress")
-        is CallsError.NotEnded -> McpToolException.ActionFailed(notEndedMessage(error.rejecting))
-        is CallsError.Refused -> McpToolException.ActionFailed(refusedMessage(error.read))
-        is CallsError.CallLogUnreadable -> McpToolException.ActionFailed("The call log could not be read")
-        else -> McpToolException.ActionFailed("Android refused the call action")
+        is CallsError.NoCall -> {
+            McpToolException.ActionFailed("No call in progress")
+        }
+
+        is CallsError.NotEnded -> {
+            McpToolException.ActionFailed(notEndedMessage(error.rejecting))
+        }
+
+        is CallsError.Refused -> {
+            McpToolException.ActionFailed(refusedMessage(error.read))
+        }
+
+        is CallsError.CallLogUnreadable -> {
+            McpToolException.ActionFailed("The call log could not be read")
+        }
+
+        else -> {
+            McpToolException.ActionFailed("Android refused the call action")
+        }
     }
 
 private fun notEndedMessage(rejecting: Boolean): String =
@@ -107,7 +130,11 @@ private fun notEndedMessage(rejecting: Boolean): String =
     }
 
 private fun refusedMessage(read: Boolean): String =
-    if (read) "The phone state could not be read" else "Android refused the call action"
+    if (read) {
+        "The phone state could not be read"
+    } else {
+        "Android refused the call action"
+    }
 
 /** Registers every enabled calls tool. Gating on the calls permissions and the calling feature is in [perms]. */
 fun registerCallTools(

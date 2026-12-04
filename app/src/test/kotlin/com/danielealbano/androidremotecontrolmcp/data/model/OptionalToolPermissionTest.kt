@@ -180,7 +180,14 @@ class OptionalToolPermissionTest {
         contacts: Boolean = false,
         calls: Boolean = false,
     ): Set<OptionalToolPermission> =
-        grantedPermissions(camera, microphone, location, notificationListener, contacts, calls)
+        grantedPermissions(
+            camera = camera,
+            microphone = microphone,
+            location = location,
+            notificationListener = notificationListener,
+            contacts = contacts,
+            calls = calls,
+        )
 
     @Test
     fun `grantedPermissions maps booleans to enum set`() {

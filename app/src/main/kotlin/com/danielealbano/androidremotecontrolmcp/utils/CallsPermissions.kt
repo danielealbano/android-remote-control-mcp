@@ -32,6 +32,8 @@ object CallsPermissions {
      * @param context Application context.
      * @return `true` on a device with calling, `false` otherwise.
      */
-    fun isCallingSupported(context: Context): Boolean =
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+    fun isCallingSupported(context: Context): Boolean {
+        val packageManager = context.packageManager
+        return packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+    }
 }

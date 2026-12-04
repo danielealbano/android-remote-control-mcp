@@ -32,7 +32,8 @@ internal class SimAccounts(
         accounts: List<SimAccount>,
         accountId: Long,
     ): SimAccount =
-        accounts.firstOrNull { it.accountId.toLong() == accountId } ?: callsFailure(CallsError.AccountNotFound())
+        accounts.firstOrNull { it.accountId.toLong() == accountId }
+            ?: callsFailure(CallsError.AccountNotFound())
 
     /** The account a call log row's handle id and component belong to, or null. */
     fun forHandle(

@@ -107,13 +107,23 @@ class PermissionGatedToolsIntegrationTest {
         runTest {
             val noCallsPermission = permsFor(ALL - OptionalToolPermission.CALLS)
             McpIntegrationTestHelper.withTestApplication(perms = noCallsPermission) { client, _ ->
-                val toolNames = client.listTools().tools.map { it.name }.toSet()
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
                 PREFIXED_CALL_TOOLS.forEach { assertFalse(toolNames.contains(it), "$it should be hidden") }
             }
 
             val noCalling = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), ALL, false)
             McpIntegrationTestHelper.withTestApplication(perms = noCalling) { client, _ ->
-                val toolNames = client.listTools().tools.map { it.name }.toSet()
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
                 assertEquals(setOf("android_search_call_log"), PREFIXED_CALL_TOOLS.filter { it in toolNames }.toSet())
             }
         }

@@ -167,7 +167,11 @@ class CallEventListenerTest {
                 events.summary(),
             )
             assertEquals("incoming", events[3].str("callType"))
-            val contact = events[0].data.jsonObject.getValue("contact").jsonObject
+            val contact =
+                events[0]
+                    .data.jsonObject
+                    .getValue("contact")
+                    .jsonObject
             assertEquals(NAME, contact["displayName"]?.jsonPrimitive?.content)
             coVerifyOrder {
                 callsManager.listAccounts()

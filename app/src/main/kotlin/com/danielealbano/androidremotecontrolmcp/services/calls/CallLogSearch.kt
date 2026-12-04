@@ -68,7 +68,11 @@ internal class CallLogSearch(
 
     // Without the calling feature nothing touches Subscription or Telecom, so no row maps to an account
     private suspend fun simsForRows(): List<SimAccount> =
-        if (platform.callingSupported()) accounts.list() else emptyList()
+        if (platform.callingSupported()) {
+            accounts.list()
+        } else {
+            emptyList()
+        }
 
     private fun entryOf(
         row: CallLogRow,

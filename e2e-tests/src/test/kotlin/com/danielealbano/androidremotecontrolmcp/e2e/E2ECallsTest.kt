@@ -64,8 +64,7 @@ class E2ECallsTest {
         return Json.parseToJsonElement(stripUntrustedWarning(text)).jsonObject
     }
 
-    private suspend fun search(build: JsonObjectBuilder.() -> Unit): JsonObject =
-        call("search_call_log", buildJsonObject(build))
+    private suspend fun search(build: JsonObjectBuilder.() -> Unit) = call("search_call_log", buildJsonObject(build))
 
     private fun at(hours: Long): Instant = BASE.plus(Duration.ofHours(hours))
 
@@ -188,7 +187,13 @@ class E2ECallsTest {
         runBlocking {
             val known = "+15550144"
             val unknown = "+15550145"
-            val name = "Zq" + UUID.randomUUID().toString().filter { it.isLetter() }.take(8)
+            val name =
+                "Zq" +
+                    UUID
+                        .randomUUID()
+                        .toString()
+                        .filter { it.isLetter() }
+                        .take(8)
             val accountId =
                 call("list_contact_accounts", buildJsonObject { })
                     .getValue("accounts")
@@ -210,7 +215,12 @@ class E2ECallsTest {
                 insertCall(known, TYPE_INCOMING, at(0))
                 insertCall(unknown, TYPE_INCOMING, at(0))
 
-                val contact = search { put("number", known) }.calls().single().getValue("contact").jsonObject
+                val contact =
+                    search { put("number", known) }
+                        .calls()
+                        .single()
+                        .getValue("contact")
+                        .jsonObject
                 assertEquals(contactId, contact.getValue("contact_id").jsonPrimitive.long)
                 assertEquals(name, contact.text("display_name"))
                 assertEquals(JsonNull, search { put("number", unknown) }.calls().single().getValue("contact"))

@@ -24,7 +24,8 @@ data class SimData(
 
 /**
  * The seam over Telecom, Telephony, Subscription and the audio mode, returning plain Kotlin data so the calls logic is
- * unit-testable. Every function but [registerCallStateListener] runs on the IO dispatcher; all throw the raw exceptions.
+ * unit-testable. Every function but [registerCallStateListener] runs on the IO dispatcher; all throw the raw
+ * exceptions.
  */
 interface CallsPlatform {
     /** Whether the device can place calls (`FEATURE_TELEPHONY_CALLING`). */

@@ -59,7 +59,9 @@ class CallToolsIntegrationTest {
     private fun textOf(result: CallToolResult) = (result.content.first() as TextContent).text
 
     private fun jsonOf(result: CallToolResult): JsonObject =
-        Json.parseToJsonElement(textOf(result).substringAfter('\n')).jsonObject
+        Json
+            .parseToJsonElement(textOf(result).substringAfter('\n'))
+            .jsonObject
 
     private fun confirmed(): JsonObject = buildJsonObject { put("confirm", true) }
 
@@ -180,8 +182,19 @@ class CallToolsIntegrationTest {
                 )
                 val hidden = jsonOf(client.callTool(name = "android_search_call_log", arguments = buildJsonObject { }))
                 val call = hidden.getValue("calls").jsonArray[0].jsonObject
-                assertTrue(call.getValue("number").jsonPrimitive.content.startsWith("PHONE#"), "$call")
-                val name = call.getValue("contact").jsonObject.getValue("display_name").jsonPrimitive.content
+                assertTrue(
+                    call
+                        .getValue("number")
+                        .jsonPrimitive.content
+                        .startsWith("PHONE#"),
+                    "$call",
+                )
+                val name =
+                    call
+                        .getValue("contact")
+                        .jsonObject
+                        .getValue("display_name")
+                        .jsonPrimitive.content
                 assertTrue(name.startsWith("NAME#"), name)
                 assertEquals("1", call.getValue("account_id").jsonPrimitive.content)
                 assertEquals("0", call.getValue("sim_slot").jsonPrimitive.content)
@@ -208,7 +221,12 @@ class CallToolsIntegrationTest {
                 val sims = jsonOf(client.callTool(name = "android_get_sim_phone_numbers", arguments = confirmed()))
                 assertEquals(
                     ANN,
-                    sims.getValue("sims").jsonArray[0].jsonObject.getValue("phone_number").jsonPrimitive.content,
+                    sims
+                        .getValue("sims")
+                        .jsonArray[0]
+                        .jsonObject
+                        .getValue("phone_number")
+                        .jsonPrimitive.content,
                 )
             }
         }

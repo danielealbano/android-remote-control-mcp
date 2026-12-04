@@ -68,11 +68,23 @@ class CallPartyResolverTest {
             )
             val ann = resolver.resolve(listOf(ANN), omitModelNames = false).single()
             assertTrue(ann.number.orEmpty().startsWith("PHONE#"), ann.number)
-            assertTrue(ann.contact?.displayName.orEmpty().startsWith("NAME#"), ann.contact?.displayName)
+            assertTrue(
+                ann.contact
+                    ?.displayName
+                    .orEmpty()
+                    .startsWith("NAME#"),
+                ann.contact?.displayName,
+            )
             val acme = resolver.resolve(listOf(ACME, ANN), omitModelNames = true)
             assertEquals(8L, acme[0].contact?.contactId)
             assertNull(acme[0].contact?.displayName)
-            assertTrue(acme[1].contact?.displayName.orEmpty().startsWith("NAME#"))
+            assertTrue(
+                acme[1]
+                    .contact
+                    ?.displayName
+                    .orEmpty()
+                    .startsWith("NAME#"),
+            )
             coVerify(exactly = 2) { contacts.findByNumber(ACME) }
             assertInstanceOf(
                 McpToolException.PrivacyModeUnavailable::class.java,

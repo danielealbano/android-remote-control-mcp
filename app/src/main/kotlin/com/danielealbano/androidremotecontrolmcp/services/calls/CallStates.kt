@@ -17,7 +17,7 @@ internal class CallStates(
 ) {
     /** Each of [accounts] with its `CALL_STATE_*`, in order. */
     suspend fun snapshot(accounts: List<SimAccount>): List<Pair<SimAccount, Int>> =
-        accounts.map { it to platform.callState(it.accountId) }
+        accounts.map { account -> account to platform.callState(account.accountId) }
 
     suspend fun kind(accounts: List<SimAccount>): CallStateKind = kindOf(snapshot(accounts))
 
