@@ -25,7 +25,7 @@ class PermissionGatedToolsIntegrationTest {
 
     /** Effective config with only the given optional permissions granted (nothing disabled by the user). */
     private fun permsFor(granted: Set<OptionalToolPermission>): ToolPermissionsConfig =
-        OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), granted)
+        OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), granted, callingSupported = true)
 
     @Test
     fun `camera tools absent from tool list when camera not granted`() =

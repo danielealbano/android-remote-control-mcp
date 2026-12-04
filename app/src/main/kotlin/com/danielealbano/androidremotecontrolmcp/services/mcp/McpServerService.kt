@@ -41,6 +41,7 @@ import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileL
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellLifecycle
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.ui.MainActivity
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -230,7 +231,7 @@ class McpServerService : Service() {
                                 ),
                         ),
                 )
-            // ALL five signals MUST come from PermissionUtils — the SAME source the UI uses
+            // ALL signals MUST come from PermissionUtils and CallsPermissions — the SAME sources the UI uses
             // (MainViewModel.refreshPermissionStatus) — so the server-start gate and the settings grey-out
             // never diverge. Do NOT use cameraProvider.isCameraPermissionGranted()/isMicrophonePermissionGranted()
             // or notificationProvider.isReady() here.
@@ -245,9 +246,14 @@ class McpServerService : Service() {
                             McpNotificationListenerService::class.java,
                         ),
                     contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
+                    calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
                 )
             val effectivePerms =
-                OptionalToolPermissions.effectivePermissions(config.toolPermissionsConfig, grantedOptionalPermissions)
+                OptionalToolPermissions.effectivePermissions(
+                    config.toolPermissionsConfig,
+                    grantedOptionalPermissions,
+                    callingSupported = CallsPermissions.isCallingSupported(this@McpServerService),
+                )
             toolRegistration.registerAll(
                 sdkServer,
                 toolNamePrefix,

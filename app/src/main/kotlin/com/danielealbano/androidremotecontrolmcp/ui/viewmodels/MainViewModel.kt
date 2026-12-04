@@ -27,6 +27,7 @@ import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotif
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -109,6 +110,12 @@ class MainViewModel
 
         private val _isContactsPermissionGranted = MutableStateFlow(false)
         val isContactsPermissionGranted: StateFlow<Boolean> = _isContactsPermissionGranted.asStateFlow()
+
+        private val _isCallsPermissionGranted = MutableStateFlow(false)
+        val isCallsPermissionGranted: StateFlow<Boolean> = _isCallsPermissionGranted.asStateFlow()
+
+        private val _isCallingSupported = MutableStateFlow(false)
+        val isCallingSupported: StateFlow<Boolean> = _isCallingSupported.asStateFlow()
 
         private val _isBatteryOptimizationIgnored = MutableStateFlow(false)
         val isBatteryOptimizationIgnored: StateFlow<Boolean> = _isBatteryOptimizationIgnored.asStateFlow()
@@ -355,6 +362,8 @@ class MainViewModel
                 PermissionUtils.isLocationPermissionGranted(context)
             _isContactsPermissionGranted.value =
                 PermissionUtils.isContactsPermissionGranted(context)
+            _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(context)
+            _isCallingSupported.value = CallsPermissions.isCallingSupported(context)
             _isNotificationListenerEnabled.value =
                 PermissionUtils.isNotificationListenerEnabled(
                     context,

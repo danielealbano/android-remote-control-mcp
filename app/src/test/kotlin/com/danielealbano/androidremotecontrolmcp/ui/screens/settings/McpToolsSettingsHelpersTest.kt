@@ -27,6 +27,7 @@ class McpToolsSettingsHelpersTest {
                 location = false,
                 notificationListener = false,
                 contacts = true,
+                calls = false,
             )
         assertTrue(isPermissionGranted(OptionalToolPermission.CONTACTS, granted))
         assertFalse(isPermissionGranted(OptionalToolPermission.LOCATION, granted))

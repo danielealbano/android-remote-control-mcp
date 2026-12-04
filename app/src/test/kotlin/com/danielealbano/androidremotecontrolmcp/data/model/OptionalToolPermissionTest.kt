@@ -41,13 +41,24 @@ class OptionalToolPermissionTest {
             "rename_contact_group",
             "delete_contact_group",
         )
+    private val callingTools =
+        setOf(
+            "list_phone_accounts",
+            "get_sim_phone_numbers",
+            "get_call_state",
+            "place_call",
+            "answer_call",
+            "reject_call",
+            "end_call",
+        )
+    private val callTools = callingTools + "search_call_log"
     private val all: Set<OptionalToolPermission> = OptionalToolPermission.entries.toSet()
 
     @Test
     fun `toolsMissingPermission returns all gated tools when none granted`() {
         val missing = OptionalToolPermissions.toolsMissingPermission(emptySet())
-        assertEquals(cameraTools + setOf("get_location") + notificationTools + contactTools, missing)
-        assertEquals(23, missing.size)
+        assertEquals(cameraTools + setOf("get_location") + notificationTools + contactTools + callTools, missing)
+        assertEquals(31, missing.size)
     }
 
     @Test
@@ -100,6 +111,31 @@ class OptionalToolPermissionTest {
     }
 
     @Test
+    fun `calls gates exactly the eight tools`() {
+        val missing = OptionalToolPermissions.toolsMissingPermission(all - OptionalToolPermission.CALLS)
+
+        assertEquals(callTools, missing)
+        assertEquals(callTools, OptionalToolPermissions.TOOLS_BY_PERMISSION[OptionalToolPermission.CALLS])
+        callTools.forEach { assertEquals(OptionalToolPermission.CALLS, OptionalToolPermissions.permissionForTool(it)) }
+        assertTrue(OptionalToolPermission.CALLS in granted(calls = true))
+        assertFalse(OptionalToolPermission.CALLS in granted(contacts = true))
+    }
+
+    @Test
+    fun `no calling feature hides the seven calling tools`() {
+        val unsupported = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, false)
+        val supported = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, true)
+
+        assertEquals(callingTools, OptionalToolPermissions.CALLING_TOOLS)
+        assertEquals(callingTools, unsupported.disabledTools)
+        assertTrue(unsupported.isToolEnabled("search_call_log"))
+        assertTrue(supported.disabledTools.isEmpty())
+        assertFalse(OptionalToolPermissions.isToolSupported("place_call", callingSupported = false))
+        assertTrue(OptionalToolPermissions.isToolSupported("search_call_log", callingSupported = false))
+        assertTrue(OptionalToolPermissions.isToolSupported("place_call", callingSupported = true))
+    }
+
+    @Test
     fun `tool names are unique across permissions`() {
         val flattened = OptionalToolPermissions.TOOLS_BY_PERMISSION.values.flatten()
         assertEquals(flattened.size, flattened.toSet().size, "No tool name may appear under two permissions")
@@ -142,7 +178,9 @@ class OptionalToolPermissionTest {
         location: Boolean = false,
         notificationListener: Boolean = false,
         contacts: Boolean = false,
-    ): Set<OptionalToolPermission> = grantedPermissions(camera, microphone, location, notificationListener, contacts)
+        calls: Boolean = false,
+    ): Set<OptionalToolPermission> =
+        grantedPermissions(camera, microphone, location, notificationListener, contacts, calls)
 
     @Test
     fun `grantedPermissions maps booleans to enum set`() {
@@ -151,9 +189,17 @@ class OptionalToolPermissionTest {
         assertEquals(setOf(OptionalToolPermission.LOCATION), granted(location = true))
         assertEquals(setOf(OptionalToolPermission.NOTIFICATION_LISTENER), granted(notificationListener = true))
         assertEquals(setOf(OptionalToolPermission.CONTACTS), granted(contacts = true))
+        assertEquals(setOf(OptionalToolPermission.CALLS), granted(calls = true))
         assertEquals(
             all,
-            granted(camera = true, microphone = true, location = true, notificationListener = true, contacts = true),
+            granted(
+                camera = true,
+                microphone = true,
+                location = true,
+                notificationListener = true,
+                contacts = true,
+                calls = true,
+            ),
         )
         assertTrue(granted().isEmpty())
     }
@@ -167,7 +213,7 @@ class OptionalToolPermissionTest {
             )
         val granted = all - OptionalToolPermission.CAMERA - OptionalToolPermission.MICROPHONE
 
-        val effective = OptionalToolPermissions.effectivePermissions(stored, granted)
+        val effective = OptionalToolPermissions.effectivePermissions(stored, granted, callingSupported = true)
 
         assertTrue(effective.disabledTools.contains("tap"))
         assertTrue(effective.disabledTools.containsAll(cameraTools))
@@ -183,7 +229,7 @@ class OptionalToolPermissionTest {
                 disabledParams = mapOf("get_screen_state" to setOf("include_screenshot")),
             )
 
-        OptionalToolPermissions.effectivePermissions(stored, emptySet())
+        OptionalToolPermissions.effectivePermissions(stored, emptySet(), callingSupported = true)
 
         assertEquals(setOf("tap"), stored.disabledTools)
         assertEquals(mapOf("get_screen_state" to setOf("include_screenshot")), stored.disabledParams)
