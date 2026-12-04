@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.danielealbano.androidremotecontrolmcp.ui.navigation.SettingsRoute
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.AccessSettingsScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.CallsMonitorScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ChannelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.GeneralSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.McpToolsSettingsScreen
@@ -122,6 +123,9 @@ fun SettingsScreen(
                 onNavigateToWifiMonitor = {
                     navController.navigate(SettingsRoute.WifiMonitor.route)
                 },
+                onNavigateToCallsMonitor = {
+                    navController.navigate(SettingsRoute.CallsMonitor.route)
+                },
                 onNavigateBack = { navController.popBackStack() },
             )
         }
@@ -133,6 +137,12 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.WifiMonitor.route) {
             WifiMonitorScreen(
+                viewModel = channelViewModel,
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+        composable(SettingsRoute.CallsMonitor.route) {
+            CallsMonitorScreen(
                 viewModel = channelViewModel,
                 onNavigateBack = { navController.popBackStack() },
             )

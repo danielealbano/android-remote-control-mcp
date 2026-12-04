@@ -6,12 +6,15 @@ import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
+import io.mockk.mockkObject
 import io.mockk.unmockkConstructor
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -214,6 +217,44 @@ class ChannelViewModelTest {
                 advanceUntilIdle()
 
                 coVerify { settingsRepository.updateWifiSsids(setOf("Network2")) }
+            }
+    }
+
+    @Nested
+    @DisplayName("calls settings")
+    inner class CallsSettings {
+        @Test
+        fun `calls settings`() =
+            runTest {
+                advanceUntilIdle()
+                viewModel.updateCallsChannelEnabled(true)
+                viewModel.updateCallsNotifyOnRinging(false)
+                viewModel.updateCallsNotifyOnStarted(false)
+                viewModel.updateCallsNotifyOnEnded(false)
+                viewModel.updateCallsNotifyOnMissed(false)
+                advanceUntilIdle()
+                coVerify { settingsRepository.updateCallsChannelEnabled(true) }
+                coVerify { settingsRepository.updateCallsNotifyOnRinging(false) }
+                coVerify { settingsRepository.updateCallsNotifyOnStarted(false) }
+                coVerify { settingsRepository.updateCallsNotifyOnEnded(false) }
+                coVerify { settingsRepository.updateCallsNotifyOnMissed(false) }
+
+                mockkObject(CallsPermissions)
+                try {
+                    every { CallsPermissions.isCallsPermissionGranted(appContext) } returns true
+                    every { CallsPermissions.isCallingSupported(appContext) } returns true
+                    viewModel.refreshCallsPermission()
+                    assertEquals(true, viewModel.isCallsPermissionGranted.value)
+                    assertEquals(true, viewModel.isCallingSupported.value)
+
+                    every { CallsPermissions.isCallsPermissionGranted(appContext) } returns false
+                    every { CallsPermissions.isCallingSupported(appContext) } returns false
+                    viewModel.refreshCallsPermission()
+                    assertEquals(false, viewModel.isCallsPermissionGranted.value)
+                    assertEquals(false, viewModel.isCallingSupported.value)
+                } finally {
+                    unmockkObject(CallsPermissions)
+                }
             }
     }
 
