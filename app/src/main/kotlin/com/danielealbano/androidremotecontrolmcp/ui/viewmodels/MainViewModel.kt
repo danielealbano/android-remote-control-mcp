@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
+import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
@@ -22,6 +23,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinator
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
+import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
@@ -371,6 +373,14 @@ class MainViewModel
                 )
             _isBatteryOptimizationIgnored.value = batteryOptimizationManager.isIgnoringBatteryOptimizations()
             refreshStorageLocations()
+            // A running channel re-reads its sources (a permission granted meanwhile); idempotent
+            if (EventChannelService.serviceStatus.value != ChannelConnectionStatus.Idle) {
+                val intent =
+                    Intent(context, EventChannelService::class.java).apply {
+                        action = EventChannelService.ACTION_REFRESH_SOURCES
+                    }
+                context.startService(intent)
+            }
         }
 
         fun requestBatteryOptimizationExemption() {

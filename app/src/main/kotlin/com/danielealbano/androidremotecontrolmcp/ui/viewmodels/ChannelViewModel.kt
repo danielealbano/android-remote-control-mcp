@@ -216,6 +216,7 @@ class ChannelViewModel
             val intent =
                 Intent(appContext, EventChannelService::class.java).apply {
                     action = EventChannelService.ACTION_START
+                    putExtra(EventChannelService.EXTRA_FROM_UI, true)
                 }
             appContext.startForegroundService(intent)
         }

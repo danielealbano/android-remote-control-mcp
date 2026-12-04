@@ -182,7 +182,11 @@
         <service
             android:name=".services.channel.EventChannelService"
             android:exported="false"
-            android:foregroundServiceType="location" />
+            android:foregroundServiceType="location|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Event channel pushing device events to the MCP client" />
+        </service>
 
         <!-- ADB Service Trampoline (headless start/stop via adb shell am start) -->
         <!-- Gated on DUMP (adb-shell-only) for the same reason as AdbConfigReceiver above. -->

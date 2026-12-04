@@ -1,13 +1,18 @@
 package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 
 import android.content.Context
+import android.content.Intent
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.unmockkConstructor
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -231,6 +236,25 @@ class ChannelViewModelTest {
 
                 assertEquals("Alpha", viewModel.installedApps.value[0].name)
                 assertEquals("Bravo", viewModel.installedApps.value[1].name)
+            }
+    }
+
+    @Nested
+    @DisplayName("service intents")
+    inner class ServiceIntents {
+        @Test
+        fun `start intent`() =
+            runTest {
+                mockkConstructor(Intent::class)
+                try {
+                    viewModel.startChannel()
+                    advanceUntilIdle()
+
+                    verify { anyConstructed<Intent>().putExtra(EventChannelService.EXTRA_FROM_UI, true) }
+                    verify { appContext.startForegroundService(any()) }
+                } finally {
+                    unmockkConstructor(Intent::class)
+                }
             }
     }
 }

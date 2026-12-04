@@ -41,6 +41,7 @@ internal class FakeCallsPlatform : CallsPlatform {
     var accepted = 0
     var ended = 0
     var listener: ((Int, String?) -> Unit)? = null
+    var duringRegister: () -> Unit = {}
     var closed = 0
 
     private fun check() = failure?.let { throw it }
@@ -86,6 +87,7 @@ internal class FakeCallsPlatform : CallsPlatform {
     override fun registerCallStateListener(callback: (state: Int, number: String?) -> Unit): AutoCloseable {
         check()
         listener = callback
+        duringRegister()
         return AutoCloseable { closed++ }
     }
 }
