@@ -128,17 +128,25 @@ Each release provides two flavors of the APK — pick the one that matches your 
 
 If unsure, the GMS build is the right choice for a typical phone with the Play Store.
 
-### Option A: Download on your phone (easiest)
+### Option A: Download on your phone
 
-1. Open the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page on your phone's browser
-2. Download the APK from the latest release
-3. Open the downloaded APK and follow the prompts to install it (you may need to allow installation from unknown sources)
+Google Play Protect can block this install. The app has an accessibility service. In some regions, Play Protect blocks apps with one when they come from a browser, a messaging app or a file manager. The block reads *"App blocked to protect your device"* and has only a **Got it** button. Pause Play Protect app scanning for the install, then turn it back on. [Option B](#option-b-download-on-your-pc-and-install-via-adb) avoids the block.
+
+1. If your phone has the Play Store, pause Play Protect app scanning. Open the **Play Store**, tap your profile picture (top right), then **Play Protect**, then the **⚙ settings** icon. Turn off **Scan apps with Play Protect**, choose **Pause** and confirm with your PIN, pattern or biometric. Scanning turns itself back on the next day.
+2. Open the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page on your phone's browser and download the GMS or FOSS APK from the latest release. If the browser asks *"Download from this site?"*, tap **Download**.
+3. Open the downloaded APK from the browser or from your file manager. If Android says *"your phone currently isn't allowed to install unknown apps from this source"*, tap **Settings**, turn on **Allow apps from this source**, go back and tap **Install**.
+4. If you paused it, turn Play Protect app scanning back on: **Play Store** → profile picture → **Play Protect** → **Turn on**.
+5. Android restricts the Accessibility Service and the Notification Listener of apps installed this way. [Setup](#setup) shows how to allow them.
 
 ### Option B: Download on your PC and install via ADB
 
-1. Download the APK from the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page
-2. Connect your phone via USB (with USB Debugging enabled)
-3. Install the APK (use the GMS or FOSS file you downloaded):
+Play Protect does not block this app when it is installed with ADB, and Android does not restrict its Accessibility Service or Notification Listener.
+
+1. Install the [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) on your PC. They include `adb`.
+2. Turn on [Developer options and USB debugging](https://developer.android.com/studio/debug/dev-options) on your phone.
+3. Connect your phone via USB and run `adb devices` on your PC. Accept the *"Allow USB debugging?"* prompt on the phone. Run `adb devices` again. It must list the phone as `device`.
+4. Download the APK from the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page.
+5. Install the APK (use the GMS or FOSS file you downloaded). The same command updates an installed app:
 ```bash
 adb install android-remote-control-mcp-<version>-gms-release.apk
 ```
@@ -163,7 +171,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full build requirements and instructi
 2. **Grant permissions:**
 
    - **Accessibility Service** — **required.** Powers UI introspection, action execution, and screenshots; nothing works without it.
-     - **If the toggle is greyed out** (Android 13+, common on Samsung/One UI for apps installed from an APK): this is Android's "Restricted settings" protection. A dialog reads *"Restricted setting — For your security, this setting is currently unavailable."* To unblock it, go to **Settings → Apps → Android Remote Control MCP → App info**, tap the **⋮ menu** (top-right), choose **Allow restricted settings**, confirm with your PIN/pattern/biometric, then enable the Accessibility Service. (Play Store / F-Droid installs are not affected.)
+     - **If the toggle is greyed out** (Android 13+, for apps installed from a browser or a file manager): this is Android's "Restricted settings" protection. The entry reads *"Controlled by Restricted Setting"*. Tapping it shows a dialog such as *"Restricted setting — For your security, this setting is currently unavailable."* or *"App was denied access"*. To unblock it, first tap the greyed-out entry once. The ⋮ menu offers the option only after that first tap. Then go to **Settings → Apps → Android Remote Control MCP → App info**, tap the **⋮ menu** (top-right) and choose **Allow restricted settings**. Confirm with your PIN/pattern/biometric, then enable the Accessibility Service. The Notification Listener is restricted the same way. **Allow restricted settings** unblocks both at once. (ADB, Play Store and F-Droid installs are not affected.)
    - **Notifications** — **optional** (recommended for OAuth). OAuth sign-in approvals (Claude.ai / Claude Desktop, ChatGPT, Gemini, Kimi, or any third-party OAuth client) arrive as heads-up notifications you tap to confirm the 2-digit code and approve. It is **no longer required** for OAuth login, though: if you don't grant this permission, pending requests still appear as a **card on the app's Server screen** that you tap to review and approve/deny. The **Event Channel** push feature — e.g. pushing device events to Claude Code — runs as a foreground service that posts its status notification through this permission on Android 13+.
    - **Other permissions** (optional) — Camera, Microphone, Location, Contacts, and Calls enable their corresponding MCP tools. The app works without them; only the dependent features are disabled until granted. See the [Permissions Reference](#permissions-reference) below for the complete list.
    - **Storage locations** — configure in Settings > Storage if you plan to use the file tools (automatic locations like Downloads, plus custom locations via SAF).
