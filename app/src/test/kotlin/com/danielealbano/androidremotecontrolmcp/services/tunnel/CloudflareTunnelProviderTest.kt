@@ -72,6 +72,19 @@ class CloudflareTunnelProviderTest {
                     tempScript.delete()
                 }
             }
+
+        @Test
+        fun `free mode request failure ends in Error without Connected`() =
+            runBlocking {
+                every { mockBinaryResolver.resolve() } returns
+                    fakeBinaryEmitting(quickTunnelRequestFailedLine, lastCommand = "exit 1")
+                val provider = createProvider()
+
+                provider.start(8080, ServerConfig())
+                val status = provider.awaitStatus { it is TunnelStatus.Connected || it is TunnelStatus.Error }
+
+                assertEquals(TunnelStatus.Error("cloudflared process exited unexpectedly (code 1)"), status)
+            }
     }
 
     @Nested
@@ -151,6 +164,19 @@ class CloudflareTunnelProviderTest {
             val match = CloudflareTunnelProvider.TUNNEL_URL_REGEX.find(url)
             assertFalse(match != null)
         }
+
+        @Test
+        fun `does not match the quick tunnel request endpoint`() {
+            val match = CloudflareTunnelProvider.TUNNEL_URL_REGEX.find(quickTunnelRequestFailedLine)
+            assertFalse(match != null)
+        }
+
+        @Test
+        fun `matches a tunnel name that starts with api`() {
+            val url = "https://api-rapid-ocean-tree.trycloudflare.com"
+            val match = CloudflareTunnelProvider.TUNNEL_URL_REGEX.find(url)
+            assertEquals(url, match?.value)
+        }
     }
 
     @Nested
@@ -172,6 +198,12 @@ class CloudflareTunnelProviderTest {
                 )
             }
     }
+
+    // --- Free-mode fixtures (real captured shapes) ---
+
+    private val quickTunnelRequestFailedLine =
+        "failed to request quick Tunnel: Post \"https://api.trycloudflare.com/tunnel\": " +
+            "context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
 
     // --- Token-mode fixtures (real captured shapes) ---
 
@@ -209,14 +241,17 @@ class CloudflareTunnelProviderTest {
             cloudflareTunnelToken = "fake-token",
         )
 
-    private fun fakeBinaryEmitting(vararg stderrLines: String): String {
+    private fun fakeBinaryEmitting(
+        vararg stderrLines: String,
+        lastCommand: String = "sleep 60",
+    ): String {
         val script = File.createTempFile("fake-cloudflared", ".sh")
         script.deleteOnExit()
         val sb = StringBuilder("#!/bin/sh\n")
         for (logLine in stderrLines) {
             sb.append("printf '%s\\n' '").append(logLine).append("' >&2\n")
         }
-        sb.append("sleep 60\n")
+        sb.append(lastCommand).append("\n")
         script.writeText(sb.toString())
         script.setExecutable(true)
         return script.absolutePath
