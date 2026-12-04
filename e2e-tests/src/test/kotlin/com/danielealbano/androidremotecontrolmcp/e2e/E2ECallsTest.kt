@@ -21,7 +21,9 @@ import kotlinx.serialization.json.putJsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -51,7 +53,14 @@ private val BASE = Instant.parse("2026-01-01T10:00:00Z")
  * last 7 digits, so every test uses its own made-up `+1 555-01xx` numbers; it deletes what it created and does not
  * depend on the order of the tests.
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class E2ECallsTest {
+    @BeforeAll
+    fun setUp() {
+        // The shared container boots on first use, and the rows are inserted with adb before any tool call
+        SharedAndroidContainer.mcpClient
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────
 
     private suspend fun call(
