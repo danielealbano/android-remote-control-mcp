@@ -31,6 +31,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCallTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
@@ -79,10 +80,13 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenSt
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInputController
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppManager
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
+import com.danielealbano.androidremotecontrolmcp.services.mcp.CallsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
@@ -409,7 +413,23 @@ object McpIntegrationTestHelper {
             toolNamePrefix,
             perms,
         )
+        registerCallTools(
+            registrar,
+            callsToolDeps(deps),
+            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            toolNamePrefix,
+            perms,
+        )
     }
+
+    /** The calls tools' deps over [deps]: a real [CallPartyResolver] over the mocked contacts and privacy wiring. */
+    fun callsToolDeps(deps: MockDependencies): CallsToolDeps =
+        CallsToolDeps(
+            deps.callsManager,
+            deps.idempotencyStore,
+            deps.privacyModeManager,
+            CallPartyResolver(deps.contactsManager, deps.privacyModeManager, deps.privacyToolGate),
+        )
 
     /**
      * Mocks [android.util.Log] static methods to prevent crashes in JVM unit tests.
@@ -690,6 +710,7 @@ data class MockDependencies(
     val shellToolContext: ShellToolContext =
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
     val contactsManager: ContactsManager = mockk(),
-    /** A real store, as the contacts tools' keyed writes run through it in production. */
+    val callsManager: CallsManager = mockk(),
+    /** A real store, as the contacts tools' keyed writes and place_call run through it in production. */
     val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),
 )
