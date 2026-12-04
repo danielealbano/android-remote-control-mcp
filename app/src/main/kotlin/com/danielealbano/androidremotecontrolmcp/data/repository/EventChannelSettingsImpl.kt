@@ -171,6 +171,46 @@ class EventChannelSettingsImpl
             )
         }
 
+        override suspend fun updateCallsChannelEnabled(enabled: Boolean) {
+            val (old, new) = updateConfig { it.copy(calls = it.calls.copy(enabled = enabled)) }
+            logToggle("channel_calls", old.calls.enabled, new.calls.enabled, "Call events")
+        }
+
+        override suspend fun updateCallsNotifyOnRinging(enabled: Boolean) {
+            val (old, new) = updateConfig { it.copy(calls = it.calls.copy(notifyOnRinging = enabled)) }
+            logToggle(
+                "channel_calls_ringing",
+                old.calls.notifyOnRinging,
+                new.calls.notifyOnRinging,
+                "Calls notify-on-ringing",
+            )
+        }
+
+        override suspend fun updateCallsNotifyOnStarted(enabled: Boolean) {
+            val (old, new) = updateConfig { it.copy(calls = it.calls.copy(notifyOnStarted = enabled)) }
+            logToggle(
+                "channel_calls_started",
+                old.calls.notifyOnStarted,
+                new.calls.notifyOnStarted,
+                "Calls notify-on-started",
+            )
+        }
+
+        override suspend fun updateCallsNotifyOnEnded(enabled: Boolean) {
+            val (old, new) = updateConfig { it.copy(calls = it.calls.copy(notifyOnEnded = enabled)) }
+            logToggle("channel_calls_ended", old.calls.notifyOnEnded, new.calls.notifyOnEnded, "Calls notify-on-ended")
+        }
+
+        override suspend fun updateCallsNotifyOnMissed(enabled: Boolean) {
+            val (old, new) = updateConfig { it.copy(calls = it.calls.copy(notifyOnMissed = enabled)) }
+            logToggle(
+                "channel_calls_missed",
+                old.calls.notifyOnMissed,
+                new.calls.notifyOnMissed,
+                "Calls notify-on-missed",
+            )
+        }
+
         /**
          * Submits a set-valued change: the old/new values are the LOSSLESS serialized sets (so a
          * count-preserving membership swap is not dropped as a no-op), while the rendered message

@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
 
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationActionData
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationData
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -90,6 +91,43 @@ class ChannelEventFactoryTest {
             assertEquals("MyNetwork", data["ssid"]?.jsonPrimitive?.content)
             assertEquals("connected", data["eventType"]?.jsonPrimitive?.content)
             assertEquals("00:11:22:33:44:55", data["bssid"]?.jsonPrimitive?.content)
+        }
+    }
+
+    @Nested
+    @DisplayName("call events")
+    inner class CallEvents {
+        private val party = CallParty("+15555550100", CallContact(7, "Ann Lee"))
+        private val account = SimAccount(1, 0, "Home", "Carrier A", true, "1", "pkg/Service")
+        private val row = CallLogEntry(3, "+15555550100", CallType.REJECTED, 0L, 0L, account)
+
+        @Test
+        fun `call events`() {
+            listOf("ringing", "started", "ended", "missed").forEach { eventType ->
+                val event = ChannelEventFactory.call(eventType, "incoming", party, account, row)
+                assertEquals("call", event.type)
+                val data = event.data.jsonObject
+                assertEquals(eventType, data["eventType"]?.jsonPrimitive?.content)
+                assertEquals("incoming", data["direction"]?.jsonPrimitive?.content)
+                assertEquals("+15555550100", data["number"]?.jsonPrimitive?.content)
+                assertEquals("1", data["accountId"]?.jsonPrimitive?.content)
+                assertEquals("0", data["simSlot"]?.jsonPrimitive?.content)
+                val contact = data.getValue("contact").jsonObject
+                assertEquals("7", contact["contactId"]?.jsonPrimitive?.content)
+                assertEquals("Ann Lee", contact["displayName"]?.jsonPrimitive?.content)
+                val withRow = eventType == "ended" || eventType == "missed"
+                assertEquals(withRow, "callType" in data, eventType)
+                assertEquals(withRow, "durationSeconds" in data, eventType)
+            }
+            val ended = ChannelEventFactory.call("ended", null, party, null, row).data.jsonObject
+            assertEquals("rejected", ended["callType"]?.jsonPrimitive?.content)
+
+            // No row found: the keys are there, null
+            val noRow = ChannelEventFactory.call("missed", null, CallParty(null, null), null, null).data.jsonObject
+            assertEquals(JsonNull, noRow["callType"])
+            assertEquals(JsonNull, noRow["durationSeconds"])
+            assertEquals(JsonNull, noRow["direction"])
+            assertEquals(JsonNull, noRow["contact"])
         }
     }
 
