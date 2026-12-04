@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.contacts
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactAccount
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactDetail
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactGroup
+import com.danielealbano.androidremotecontrolmcp.data.model.ContactMatch
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactOperation
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchPage
 import com.danielealbano.androidremotecontrolmcp.data.model.CreatedContact
@@ -34,6 +35,7 @@ class ContactsManagerImpl internal constructor(
     private val groups = ContactGroups(platform, accounts)
     private val writer = ContactWriter(platform, accounts, groups)
     private val planner = ContactUpdatePlanner(platform, accounts, groups)
+    private val numberLookup = ContactNumberLookup(platform)
 
     override suspend fun listAccounts(): Result<List<ContactAccount>> = read { accounts.list() }
 
@@ -83,4 +85,6 @@ class ContactsManagerImpl internal constructor(
     ): Result<Unit> = write { started -> groups.rename(groupId, title, started) }
 
     override suspend fun deleteGroup(groupId: Long): Result<Unit> = write { started -> groups.delete(groupId, started) }
+
+    override suspend fun findByNumber(number: String): Result<ContactMatch?> = read { numberLookup.find(number) }
 }

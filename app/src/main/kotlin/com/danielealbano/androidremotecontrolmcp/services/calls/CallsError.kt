@@ -44,3 +44,6 @@ sealed class CallsError(
         cause: Throwable?,
     ) : CallsError("call log unreadable", cause)
 }
+
+/** Fails the current calls call with [error]: every check of the calls logic goes through here. */
+internal fun callsFailure(error: CallsError): Nothing = throw error

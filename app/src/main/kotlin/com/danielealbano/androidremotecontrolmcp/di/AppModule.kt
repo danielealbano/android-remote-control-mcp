@@ -51,6 +51,12 @@ import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
 import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventDispatcherImpl
+import com.danielealbano.androidremotecontrolmcp.services.calls.AndroidCallLogPlatform
+import com.danielealbano.androidremotecontrolmcp.services.calls.AndroidCallsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallLogPlatform
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManagerImpl
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.contacts.AndroidContactsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManagerImpl
@@ -305,6 +311,18 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindContactsManager(impl: ContactsManagerImpl): ContactsManager
+
+    @Binds
+    @Singleton
+    abstract fun bindCallsPlatform(impl: AndroidCallsPlatform): CallsPlatform
+
+    @Binds
+    @Singleton
+    abstract fun bindCallLogPlatform(impl: AndroidCallLogPlatform): CallLogPlatform
+
+    @Binds
+    @Singleton
+    abstract fun bindCallsManager(impl: CallsManagerImpl): CallsManager
 
     @Binds
     @Singleton
