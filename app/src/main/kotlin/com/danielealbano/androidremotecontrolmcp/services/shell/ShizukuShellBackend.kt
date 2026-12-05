@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "MCP:ShizukuShellBackend"
 private const val PROCESS_SUFFIX = "shell"
 private const val SERVICE_TAG = "shell"
-private val BIND_TIMEOUT = 10.seconds
+private val BIND_TIMEOUT = 35.seconds
 
 internal class ShellServiceBinding(
     val args: Shizuku.UserServiceArgs,
@@ -34,23 +34,61 @@ internal class ShellServiceBinding(
 ) : ServiceConnection {
     val connected = CompletableDeferred<IShellService>()
 
+    private val stateLock = Any()
+    private var dropped = false
+
     @Volatile
     var service: IShellService? = null
+
+    fun markDropped(): Boolean =
+        synchronized(stateLock) {
+            if (dropped) return@synchronized false
+            dropped = true
+            service = null
+            connected.completeExceptionally(
+                ShellServiceBindingStoppedException(),
+            )
+            true
+        }
 
     override fun onServiceConnected(
         name: ComponentName?,
         binder: IBinder?,
     ) {
-        val bound = binder?.takeIf { it.pingBinder() }?.let(IShellService.Stub::asInterface) ?: return
-        service = bound
-        connected.complete(bound)
+        val bound = binder?.takeIf { it.pingBinder() }?.let(IShellService.Stub::asInterface)
+        if (bound == null) {
+            val error = IllegalStateException("Shizuku returned an invalid shell helper binder")
+            Log.w(TAG, error.message ?: "Invalid shell helper binder")
+            synchronized(stateLock) {
+                if (!dropped) connected.completeExceptionally(error)
+            }
+            return
+        }
+        synchronized(stateLock) {
+            if (dropped) return
+            service = bound
+            connected.complete(bound)
+        }
     }
 
     override fun onServiceDisconnected(name: ComponentName?) {
-        service = null
-        onLost(this)
+        val shouldNotify = synchronized(stateLock) {
+            if (dropped) {
+                false
+            } else {
+                service = null
+                connected.completeExceptionally(
+                    IllegalStateException("Shizuku disconnected before the shell helper became ready"),
+                )
+                true
+            }
+        }
+        if (shouldNotify) onLost(this)
     }
 }
+
+internal class ShellServiceBindingStoppedException :
+    IllegalStateException("The shell helper binding was stopped")
 
 private inline fun useShizuku(
     action: String,
@@ -128,7 +166,18 @@ class ShizukuShellBackend internal constructor(
             binding = null
             throw IllegalStateException("Shizuku could not start the shell helper")
         }
-        val service = withTimeoutOrNull(bindTimeout) { fresh.connected.await() }
+        val service =
+            try {
+                withTimeoutOrNull(bindTimeout) { fresh.connected.await() }
+            } catch (e: java.util.concurrent.CancellationException) {
+                drop(fresh)
+                throw e
+            } catch (e: ShellServiceBindingStoppedException) {
+                throw IllegalStateException("The shell helper was stopped while it was starting", e)
+            } catch (e: Exception) {
+                drop(fresh)
+                throw IllegalStateException("Shizuku shell helper failed while connecting: ${e.message}", e)
+            }
         if (service == null || binding !== fresh) {
             drop(fresh)
             val reason =
@@ -160,6 +209,7 @@ class ShizukuShellBackend internal constructor(
     }
 
     private fun drop(stale: ShellServiceBinding) {
+        if (!stale.markDropped()) return
         if (binding === stale) binding = null
         useShizuku("unbind") { api.unbindUserService(stale.args, stale) }
     }

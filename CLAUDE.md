@@ -577,6 +577,17 @@ fun `tap with valid coordinates calls actionExecutor and returns success`() = ru
 
 Local development requires Android SDK, emulator/device, and standard Android development tools.
 
+### Termux ARM64 Gradle entry point
+
+- On Termux ARM64, invoke Gradle through `scripts/termux-arm64-gradle.sh`.
+- The wrapper validates the Termux ARM64 environment and the Termux AAPT2
+  executable, then supplies `android.aapt2FromMavenOverride` exactly once.
+- Termux-specific scripts must delegate to this wrapper rather than adding
+  their own AAPT2 override.
+- Desktop Linux, macOS, and Windows workflows must continue using the normal
+  repository `./gradlew` and Makefile targets. Do not route desktop builds
+  through the Termux wrapper.
+
 ### Required tools
 - **Android SDK**: API 34 (Android 14), installed via Android Studio or sdkmanager.
 - **Java JDK**: Version 17 (standard for Android development).

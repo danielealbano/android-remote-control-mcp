@@ -674,6 +674,41 @@ class FileOperationProviderTest {
             }
 
         @Test
+        fun `appendFile propagates cancellation without converting it to ActionFailed`() =
+            runTest {
+                coEvery { mockSettingsRepository.getServerConfig() } returns
+                    ServerConfig(fileSizeLimitMb = DEFAULT_FILE_SIZE_LIMIT_MB)
+                setupAuthorizedLocation("loc1")
+                val mockRootDoc = mockk<DocumentFile>()
+                setupRootDocument(mockRootDoc)
+
+                val mockFile = mockk<DocumentFile>()
+                val mockFileUri = mockk<Uri>()
+                every { mockRootDoc.findFile("file.txt") } returns mockFile
+                every { mockFile.isFile } returns true
+                every { mockFile.length() } returns 100L
+                every { mockFile.uri } returns mockFileUri
+
+                val cancellation = CancellationException("append cancelled")
+                val outputStream =
+                    object : ByteArrayOutputStream() {
+                        override fun write(b: ByteArray, off: Int, len: Int) {
+                            throw cancellation
+                        }
+                    }
+                every {
+                    mockContentResolver.openOutputStream(mockFileUri, "wa")
+                } returns outputStream
+
+                val thrown =
+                    assertThrows<CancellationException> {
+                        provider.appendFile("loc1", "file.txt", "more data")
+                    }
+
+                assertEquals("append cancelled", thrown.message)
+            }
+
+        @Test
         fun `appendFile throws ActionFailed when resulting size exceeds limit`() =
             runTest {
                 // Arrange — file already at 1 MB limit, appending 1 more byte exceeds it

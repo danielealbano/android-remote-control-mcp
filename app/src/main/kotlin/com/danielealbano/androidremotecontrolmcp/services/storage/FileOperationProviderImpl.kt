@@ -250,6 +250,8 @@ class FileOperationProviderImpl
                     } ?: throw McpToolException.ActionFailed(
                         "Failed to open file for appending: $path in location '$locationId'",
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     throw appendFailure(e)
                 }
