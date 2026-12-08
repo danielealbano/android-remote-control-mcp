@@ -1,6 +1,6 @@
 # Documentation
 
-This folder holds the documentation of ARC MCP, which is published at [arc.danielealbano.me](https://arc.danielealbano.me) from the latest release, while `agents/` and `plans/` hold the rules and the implementation plans for the agents that work on the code, which are not published.
+This folder holds the documentation of Android Remote Control MCP, which is published at [arc.danielealbano.me](https://arc.danielealbano.me) from the latest release, while `agents/` and `plans/` hold the rules and the implementation plans for the agents that work on the code, which are not published.
 
 ## Getting started
 
