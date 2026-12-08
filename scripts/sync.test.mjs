@@ -135,6 +135,8 @@ test('parseSyncArgs refuses a missing docs folder, a flag without a value and ex
   assert.throws(() => parseSyncArgs(['docs', '--edit-docs'], '/work'), /--edit-docs needs a value/);
   assert.throws(() => parseSyncArgs(['docs', '--ref', '--edit-docs', 'x'], '/work'), /--ref needs a value/);
   assert.throws(() => parseSyncArgs(['docs', 'other'], '/work'), /unexpected argument "other"/);
+  assert.throws(() => parseSyncArgs(['docs', '--ref', ''], '/work'), /--ref needs a value/);
+  assert.throws(() => parseSyncArgs(['docs', '--edit-docs', ''], '/work'), /--edit-docs needs a value/);
 });
 
 test('syncDocs refuses a page missing from the table of contents', () => {
