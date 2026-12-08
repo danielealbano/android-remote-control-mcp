@@ -1,6 +1,6 @@
 # Install the app
 
-The simplest way to install the app is to download it on the phone from the Releases page of the project and open the file, which takes a couple of minutes and needs no computer, while installing it from a computer with adb or building it yourself are the other two ways, described after it, and [the two builds](../guides/builds.md) explains the difference between the GMS and the FOSS files of each release.
+The simplest way to install the app is to download it on the phone from the Releases page of the project and open the file, which takes a couple of minutes and needs no computer, while installing it from a computer with adb is the other way, described after it, and [the two builds](../guides/builds.md) explains the difference between the GMS and the FOSS files of each release, while [building from source](../guides/build-from-source.md) covers making the app yourself.
 
 ## On the phone
 
@@ -31,15 +31,4 @@ If you don't have `adb` on the computer yet, the quickest way to get it is the p
 
 ```bash
 adb install android-remote-control-mcp-<version>-gms-release.apk
-```
-
-## From the sources
-
-The build needs JDK 17, the Android SDK and NDK and a few more tools, which [CONTRIBUTING.md](../../CONTRIBUTING.md) lists in full, and `make install` installs the debug build on the phone or emulator connected with adb, keeping in mind that the free tunnel works only with the builds of the Releases page.
-
-```bash
-git clone https://github.com/danielealbano/android-remote-control-mcp.git
-cd android-remote-control-mcp
-make build
-make install
 ```

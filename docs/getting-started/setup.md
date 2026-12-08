@@ -4,9 +4,9 @@ Once the app is installed, it needs the accessibility service before it can do a
 
 ## The accessibility service
 
-The accessibility service is the one permission the app cannot work without, since it powers reading the screen, every action and the screenshots, and you turn it on in Android's accessibility settings, where the app appears among the installed services.
+The app cannot work without its accessibility service, which reads the screen, performs the actions and takes the screenshots, so turn it on in Android's accessibility settings, where the app is listed among the installed services.
 
-On Android 13 and later, an app installed from a browser or a file manager finds this switch greyed out, with the entry reading "Controlled by Restricted Setting" and a tap on it showing a dialog such as "Restricted setting" or "App was denied access", which is Android's protection for such apps. To lift it, tap the greyed-out entry once, since the menu offers the option only after that first tap, then open Android's Settings, Apps, Android Remote Control MCP, App info, tap the menu at the top right, choose Allow restricted settings and confirm with your PIN, pattern or biometric, after which the accessibility service can be turned on, and the notification listener, restricted the same way, is unblocked by the same step, while installs through adb, the Play Store or F-Droid are not affected.
+If the switch is greyed out, which happens on Android 13 and later when the app was downloaded on the phone, tap it once, then open Android's Settings, Apps, Android Remote Control MCP, tap the menu at the top right, choose Allow restricted settings and confirm, and the switch works, the notification listener included.
 
 ## Optional permissions
 

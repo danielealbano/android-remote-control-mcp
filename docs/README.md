@@ -16,6 +16,7 @@ This folder holds the documentation of Android Remote Control MCP, which is publ
 - [Permissions](guides/permissions.md)
 - [Security](guides/security.md)
 - [GMS and FOSS builds](guides/builds.md)
+- [Build from source](guides/build-from-source.md)
 - [Headless setup with adb](guides/headless-setup.md)
 - [Testing by hand](guides/testing-by-hand.md)
 
