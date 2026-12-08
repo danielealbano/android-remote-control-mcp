@@ -5,26 +5,23 @@
   gap: 1rem;
 }
 
+/* Each clip is a Material 3 filled card. */
 .demo-clips figure {
   margin: 0;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background-color: var(--arc-surface-container);
 }
 
 .demo-clips img {
   width: 100%;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
 }
 
 .demo-clips figcaption {
   font-size: var(--sl-text-sm);
   color: var(--sl-color-gray-3);
   margin-top: 0.5rem;
-}
-
-/* The logo of the home page, 640 pixels wide, shrinks to the width of the hero column, which is narrower at every
-   screen width, instead of running past it. */
-.hero-html img {
-  max-width: 100%;
-  height: auto;
 }
 
 /* Between 50rem and 66rem the header links show only their icons, and the items at the right of the header sit
@@ -39,9 +36,9 @@
 /* The screenshot walkthroughs made by src/lib/rehype-step-carousel.mjs: a list that scrolls sideways one step at a
    time, each step its text above its screenshot, every step as tall as the tallest, and the controls below. */
 .step-carousel {
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.75rem;
-  padding: 1rem;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  background-color: var(--arc-surface-container);
 }
 
 .sl-markdown-content .step-carousel-track {
@@ -92,9 +89,23 @@
   justify-content: center;
 }
 
+/* The number of the step, in a badge of the primary colour. */
 .sl-markdown-content .step-carousel-track > li > p:first-child::before {
-  content: counter(step-carousel) '. ';
+  content: counter(step-carousel);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  margin-inline-end: 0.6rem;
+  padding-inline: 0.45rem;
+  border-radius: 999px;
+  background-color: var(--arc-primary);
+  color: var(--arc-on-primary);
+  font-size: var(--sl-text-sm);
   font-weight: 600;
+  line-height: 1;
 }
 
 /* Screenshots keep their own size at most and leave room for the text and the controls of their step on the
@@ -106,8 +117,8 @@
   max-width: 100%;
   max-height: min(36rem, 52svh);
   margin-inline: auto;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.5rem;
+  border: 1px solid var(--arc-outline-variant);
+  border-radius: 0.75rem;
 }
 
 .sl-markdown-content .step-carousel-controls {
@@ -135,17 +146,24 @@
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid var(--sl-color-gray-4);
+  border: none;
   border-radius: 50%;
-  background: var(--sl-color-bg);
-  color: var(--sl-color-text);
+  background-color: var(--arc-secondary-container);
+  color: var(--arc-on-secondary-container);
   cursor: pointer;
 }
 
-/* At either end the button stays focusable, so the keyboard focus is not lost, and only looks and acts disabled. */
+.step-carousel-prev:not([aria-disabled='true']):hover,
+.step-carousel-next:not([aria-disabled='true']):hover {
+  background-color: color-mix(in srgb, var(--arc-on-secondary-container) 8%, var(--arc-secondary-container));
+}
+
+/* At either end the button stays focusable, so the keyboard focus is not lost, and only looks and acts disabled, in
+   the disabled colours of Material 3. */
 .step-carousel-prev[aria-disabled='true'],
 .step-carousel-next[aria-disabled='true'] {
-  opacity: 0.35;
+  background-color: color-mix(in srgb, var(--sl-color-white) 12%, transparent);
+  color: color-mix(in srgb, var(--sl-color-white) 38%, transparent);
   cursor: default;
 }
 
@@ -179,23 +197,22 @@
 
 .step-carousel-dot::before {
   content: '';
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 0.3rem;
-  background: var(--sl-color-gray-3);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background-color: var(--arc-outline);
 }
 
 .step-carousel-dot[aria-current='step']::before {
-  width: 1.2rem;
-  background: var(--sl-color-accent);
+  width: 1.5rem;
+  background-color: var(--arc-primary);
 }
 
-/* The ways to do the same thing, such as from a computer and from the phone, as tabs that show one at a time. */
+/* The ways to do the same thing, such as from a computer and from the phone, as tabs that show one at a time,
+   drawn as a Material 3 segmented button: a pill split in equal parts, the selected one filled and checked. */
 .sl-markdown-content .step-tabs-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  border-bottom: 1px solid var(--sl-color-gray-5);
+  max-width: 28rem;
 }
 
 .sl-markdown-content .step-tabs-list[hidden] {
@@ -207,21 +224,53 @@
 }
 
 .step-tabs-tab {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  margin-bottom: -1px;
-  border: none;
-  border-bottom: 2px solid transparent;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--arc-outline);
   background: none;
-  color: var(--sl-color-gray-2);
+  color: var(--sl-color-white);
   font: inherit;
+  font-size: var(--sl-text-sm);
+  font-weight: 500;
   cursor: pointer;
 }
 
+.step-tabs-tab + .step-tabs-tab {
+  border-inline-start: none;
+}
+
+.step-tabs-tab:first-child {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.step-tabs-tab:last-child {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+.step-tabs-tab:hover {
+  background-color: var(--arc-hover);
+}
+
 .step-tabs-tab[aria-selected='true'] {
-  border-bottom-color: var(--sl-color-accent);
-  color: var(--sl-color-white);
+  background-color: var(--arc-secondary-container);
+  color: var(--arc-on-secondary-container);
   font-weight: 600;
+}
+
+.step-tabs-tab[aria-selected='true']::before {
+  content: '';
+  flex-shrink: 0;
+  width: 1.1em;
+  height: 1.1em;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* With the tabs working, the heading of a panel only repeats its tab, so it stays for screen readers and links. */
@@ -267,5 +316,15 @@
 
   .sl-markdown-content .step-carousel-track img {
     max-height: 18rem;
+  }
+
+  /* Browsers leave backgrounds out of print, so the number of a step prints as plain text. */
+  .sl-markdown-content .step-carousel-track > li > p:first-child::before {
+    content: counter(step-carousel) '. ';
+    display: inline;
+    padding: 0;
+    margin: 0;
+    background: none;
+    color: inherit;
   }
 }

@@ -33,7 +33,17 @@ export default defineConfig({
       // No editLink here: sync-docs.mjs gives every page its own editUrl, or none, pointing to its file in docs/ of
       // main, since Starlight would append the path of the page inside this project instead.
       sidebar: JSON.parse(fs.readFileSync(sidebarFile, 'utf8')),
-      customCss: ['./src/styles/custom.css'],
+      // The icon of the app before the title, which stays as text.
+      logo: { src: './src/assets/arc-mcp-icon.png' },
+      // Roboto, the font of the app, served by the site, then its theme and the styles of its own components.
+      customCss: [
+        '@fontsource-variable/roboto',
+        '@fontsource-variable/roboto/wght-italic.css',
+        '@fontsource-variable/roboto-mono',
+        './src/styles/theme.css',
+        './src/styles/custom.css',
+      ],
+      expressiveCode: { styleOverrides: { borderRadius: '0.75rem' } },
       // src/pages/404.astro renders the 404 page, so it is not a docs entry that clashes with this route.
       disable404Route: true,
       plugins: [starlightLinksValidator({ exclude: ['/assets/**'] })],

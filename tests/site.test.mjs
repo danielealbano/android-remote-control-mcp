@@ -275,6 +275,23 @@ for (const font of [null, 'Liberation Sans', 'DejaVu Sans']) {
   }
 }
 
+for (const width of [360, 412, 799]) {
+  test(`on a phone ${width}px wide the header shows only the icon of the app, its link still named by the title`, async () => {
+    const { context, page } = await openPage(sidebarPage(), width);
+    const state = await page.evaluate(() => {
+      const link = document.querySelector('header.header .site-title');
+      const title = link.querySelector('span').getBoundingClientRect();
+      const icon = link.querySelector('img').getBoundingClientRect();
+      return { titleShown: title.width > 1 && title.height > 1, icon: [icon.width, icon.height] };
+    });
+    const named = await page.locator('header.header').getByRole('link', { name: 'Android Remote Control MCP', exact: true }).count();
+    await context.close();
+    assert.equal(state.titleShown, false, 'the title shows next to the icon');
+    assert.deepEqual(state.icon, [32, 32]);
+    assert.equal(named, 1, 'the link of the icon is not named by the title');
+  });
+}
+
 test('the header links keep their accessible names without words', async () => {
   const { context, page } = await openPage(sidebarPage(), 800, { font: 'DejaVu Sans' });
   await countsShown(page, WIDEST_LABEL);
@@ -594,7 +611,7 @@ carouselTest('on a 360 by 640 phone the text of a step, its screenshot and the n
 });
 
 for (const colorScheme of ['light', 'dark']) {
-  carouselTest(`the dots stand out from the page in the ${colorScheme} theme, the current one by its shape too`, async () => {
+  carouselTest(`the dots stand out from their card in the ${colorScheme} theme, the current one by its shape too`, async () => {
     const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280, { colorScheme });
     const dots = await page.evaluate((selector) => {
       const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
@@ -605,7 +622,9 @@ for (const colorScheme of ['light', 'dark']) {
         return (high + 0.05) / (low + 0.05);
       };
       const carousel = document.querySelector(selector);
-      const background = rgb(getComputedStyle(document.body).backgroundColor);
+      // The dots sit on the card of the carousel, or on the page if the card has no background of its own.
+      const card = getComputedStyle(carousel).backgroundColor;
+      const background = rgb(card === 'transparent' || card.endsWith(', 0)') ? getComputedStyle(document.body).backgroundColor : card);
       const all = [...carousel.querySelectorAll('.step-carousel-dot')].map((dot) => getComputedStyle(dot, '::before'));
       const current = carousel.querySelector('.step-carousel-dot[aria-current="step"]');
       const currentMark = getComputedStyle(current, '::before');

@@ -1,0 +1,206 @@
+/* The theme of the site, from the Material 3 colour scheme of the app (app/src/main/kotlin/.../ui/theme/Color.kt
+   on main), the one it uses where the phone gives it no dynamic colours. The tones the app does not list, the surface
+   containers, take the hue and chroma of its neutral colours at their Material 3 lightness. */
+:root,
+::backdrop {
+  --arc-primary: #bac3ff;
+  --arc-on-primary: #0f2391;
+  --arc-primary-container: #2d43c7;
+  --arc-on-primary-container: #dee0ff;
+  --arc-secondary-container: #434559;
+  --arc-on-secondary-container: #e0e0f9;
+  --arc-surface-container-low: #1b1b21;
+  --arc-surface-container: #1f1f25;
+  --arc-surface-container-high: #292930;
+  --arc-surface-container-highest: #34343b;
+  --arc-on-surface: #e4e1e9;
+  --arc-outline: #90909a;
+  --arc-outline-variant: #46464f;
+
+  --sl-color-white: var(--arc-on-surface);
+  --sl-color-gray-1: #e3e1ec;
+  --sl-color-gray-2: #c7c5d0;
+  --sl-color-gray-3: var(--arc-outline);
+  --sl-color-gray-4: #5e5e67;
+  --sl-color-gray-5: var(--arc-outline-variant);
+  --sl-color-gray-6: var(--arc-surface-container);
+  --sl-color-black: #131318;
+
+  --sl-color-accent-low: var(--arc-on-primary);
+  --sl-color-accent: #9aa4ff;
+  --sl-color-accent-high: var(--arc-primary);
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --arc-primary: #4a5fe0;
+  --arc-on-primary: #ffffff;
+  --arc-primary-container: #dee0ff;
+  --arc-on-primary-container: #00105c;
+  --arc-secondary-container: #e0e0f9;
+  --arc-on-secondary-container: #181a2c;
+  --arc-surface-container-low: #f3f3fb;
+  --arc-surface-container: #ededf6;
+  --arc-surface-container-high: #e8e7f0;
+  --arc-surface-container-highest: #e4e1e9;
+  --arc-on-surface: #1b1b21;
+  --arc-outline: #767680;
+  --arc-outline-variant: #c7c5d0;
+
+  --sl-color-white: var(--arc-on-surface);
+  --sl-color-gray-1: #303036;
+  --sl-color-gray-2: #46464f;
+  --sl-color-gray-3: #5e5e67;
+  --sl-color-gray-4: var(--arc-outline);
+  --sl-color-gray-5: var(--arc-outline-variant);
+  --sl-color-gray-6: var(--arc-surface-container);
+  --sl-color-gray-7: var(--arc-surface-container-low);
+  --sl-color-black: #fbf8ff;
+
+  --sl-color-accent-low: var(--arc-primary-container);
+  --sl-color-accent: var(--arc-primary);
+  --sl-color-accent-high: #2d43c7;
+  --sl-color-text-invert: var(--arc-on-primary);
+}
+
+/* Roboto, the font of the app, served by the site itself, on the Material 3 type scale: headings in medium weight
+   rather than bold, and a body a little less spaced than Starlight's. */
+:root {
+  --sl-font: 'Roboto Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'Roboto Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --sl-line-height: 1.65;
+  --sl-line-height-headings: 1.25;
+  /* The state layers of Material 3: the colour of the content over the surface, at 8% on hover. */
+  --arc-hover: color-mix(in srgb, var(--sl-color-white) 8%, transparent);
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
+h1#_top {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.sl-markdown-content :is(strong, b) {
+  font-weight: 600;
+}
+
+/* The header: the icon of the app and the title in the colour of the text, on the surface of the header. */
+.site-title {
+  color: var(--sl-color-white);
+  font-weight: 500;
+  gap: 0.6rem;
+}
+
+.site-title img {
+  height: 2rem;
+  width: 2rem;
+  border-radius: 0.55rem;
+}
+
+/* On phones, where the title does not fit next to the search and menu buttons, the header shows only the icon, and
+   the title stays as the accessible name of its link. */
+@media (width < 50rem) {
+  .site-title span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+site-search button[data-open-modal] {
+  border-color: transparent;
+  border-radius: 999px;
+  background-color: var(--arc-surface-container-high);
+}
+
+site-search button[data-open-modal]:hover {
+  border-color: var(--arc-outline-variant);
+}
+
+/* The sidebar as a Material 3 navigation drawer: the current page in a pill of the secondary container, the others
+   with a state layer on hover, and the groups without the lines of Starlight. */
+#starlight__sidebar a {
+  border-radius: 999px;
+  padding-inline: 0.75rem;
+}
+
+#starlight__sidebar a:hover {
+  background-color: var(--arc-hover);
+}
+
+#starlight__sidebar a[aria-current='page'],
+#starlight__sidebar a[aria-current='page']:hover,
+#starlight__sidebar a[aria-current='page']:focus {
+  background-color: var(--arc-secondary-container);
+  color: var(--arc-on-secondary-container);
+}
+
+#starlight__sidebar ul ul li {
+  border-inline-start: none;
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+#starlight__sidebar summary {
+  padding-inline: 0.75rem;
+}
+
+#starlight__sidebar .large {
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* The buttons of the hero: Install the app as a filled button, Star on GitHub as an outlined one. */
+.sl-link-button {
+  font-weight: 500;
+}
+
+.sl-link-button.minimal {
+  border: 1px solid var(--arc-outline);
+  border-radius: 999px;
+  padding: 0.6rem 1.25rem;
+}
+
+.sl-link-button.minimal:hover {
+  background-color: var(--arc-hover);
+}
+
+.hero h1#_top {
+  letter-spacing: -0.02em;
+}
+
+/* The icon of the app, as on a launcher: a rounded tile with a soft shadow. */
+.hero > img {
+  width: min(15rem, 60vw);
+  height: auto;
+  border-radius: 22%;
+  /* A faint edge, so the dark tile stands out from the dark page too. */
+  outline: 1px solid color-mix(in srgb, var(--sl-color-white) 14%, transparent);
+  outline-offset: -1px;
+  box-shadow:
+    0 0.25rem 0.75rem rgb(0 0 0 / 0.15),
+    0 1.25rem 3rem rgb(0 0 0 / 0.2);
+}
+
+/* The cards of the home page as Material 3 filled cards, their icons all in the primary container. */
+.card {
+  border: none;
+  border-radius: 1rem;
+  background-color: var(--arc-surface-container);
+}
+
+.card .icon {
+  border: none;
+  border-radius: 0.75rem;
+  background-color: var(--arc-primary-container);
+  color: var(--arc-on-primary-container);
+  padding: 0.3em;
+}
+
+.card .title {
+  font-weight: 500;
+}
