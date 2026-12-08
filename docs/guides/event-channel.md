@@ -1,12 +1,20 @@
 # Event Channel
 
-The Event Channel pushes events from the phone to an HTTP endpoint as they happen, such as a notification arriving, a WiFi network appearing, the phone entering a zone or a call ringing, so an agent learns about them without polling, and the repository includes a Claude Code channel plugin that receives these events and delivers them into a Claude Code session. It is separate from the MCP server, runs as a foreground service of its own and stays off until you configure it, so nothing leaves the phone through it unless you set it up.
+> ⚠️ The Event Channel and its Claude Code plugin have not been tested against recent versions of the app and of Claude Code, so treat this page as a starting point that may need adjusting rather than a verified recipe.
 
-## Setting it up
+The Event Channel pushes events from the phone to an HTTP endpoint as they happen, such as a notification arriving, a WiFi network appearing, the phone entering a zone or a call ringing, so an agent learns about them without polling, and the repository includes a Claude Code channel plugin, a small MCP server that runs on your computer, receives these events and delivers them into a Claude Code session. It is separate from the MCP server of the phone, runs as a foreground service of its own and stays off until you configure it, so nothing leaves the phone through it unless you set it up.
 
-Open Settings, Event Channel, set the Endpoint URL, which starts empty, to the address of your endpoint, `http://localhost:9090` for the Claude Code plugin described below, and set an Auth Token, which can be generated there and is sent as a bearer token with every event, then turn on the event sources you want and start the channel from the Server screen, which also shows whether the endpoint answers, while Auto-start at boot starts the channel when the phone boots.
+## Setting it up with Claude Code
 
-The channel posts every event to `<endpoint>/event` and checks `<endpoint>/health` every 30 seconds, giving each request 5 seconds, and when the endpoint fails it marks the channel in error on the Server screen and writes the error to the server log, once per distinct error, together with a line when it recovers.
+Claude Code delivers events from channel plugins only to an interactive session logged in with claude.ai or a Claude Console API key, and on Team and Enterprise plans only once an admin has turned channels on, while the plugin itself runs with [Bun](https://bun.sh), so `bun --version` has to work on the computer before you start.
+
+1. In Claude Code, add the marketplace of this repository with `/plugin marketplace add danielealbano/android-remote-control-mcp` and install the plugin with `/plugin install android-remote-control@android-remote-control-mcp`, choosing the user scope, and run `/reload-plugins` if Claude Code asks for it.
+2. Pick a token, or generate one in the app under Settings, Event Channel, Auth Token, and give it to the plugin with `/android-remote-control:configure <auth_token>`, which also takes an optional port, 9090 by default, and an optional prompt that precedes every event.
+3. Quit Claude Code and start it again with `claude --dangerously-load-development-channels plugin:android-remote-control@android-remote-control-mcp`, confirming the development channels warning, since channel plugins outside Anthropic's allowlist need this flag during the research preview of channels, and the flag works only in an interactive session.
+4. Connect the phone to the computer with a USB cable and run `adb reverse tcp:9090 tcp:9090`, so the address `http://localhost:9090` on the phone reaches the plugin, which listens only on the computer's own `127.0.0.1`.
+5. In the app, open Settings, Event Channel, set the Endpoint URL, which starts empty, to `http://localhost:9090` and the Auth Token to the same token, turn on the event sources you want and start the channel from the Server screen, which shows whether the plugin answers, while Auto-start at boot starts the channel when the phone boots.
+
+The channel posts every event to `<endpoint>/event` and checks `<endpoint>/health` every 30 seconds, giving each request 5 seconds, and when the endpoint fails it marks the channel in error on the Server screen and writes the error to the server log, once per distinct error, together with a line when it recovers, so any HTTP endpoint that answers those two paths, and not only the plugin, can receive the events.
 
 ## Event sources
 
@@ -57,9 +65,9 @@ Every event is a JSON object with a `type`, a `timestamp` in ISO 8601 and the `d
 
 ## The Claude Code plugin
 
-The [`channel-plugin`](../../channel-plugin) folder of the repository is a Claude Code channel plugin, run with Bun, that listens on `127.0.0.1:9090`, checks the bearer token of every event and pushes each one into the Claude Code session as a channel message, preceded by a prompt that tells Claude not to act on the event unless you said what to do.
+The plugin lives in the [`channel-plugin`](../../channel-plugin) folder of the repository, and Claude Code starts it as a local MCP server that also listens on `127.0.0.1:9090`, checks the bearer token of every event and pushes each one into the session as a channel message, preceded by a prompt that tells Claude not to act on the event unless you said what to do.
 
-The `/android-remote-control:configure <auth_token> [listen_port] [prompt_template]` command of the plugin writes its settings to `~/.claude/channels/android-remote-control/.env`, readable only by you, and Claude Code has to be started with its channels flag for the plugin to deliver events. Since the plugin listens on the computer's own `127.0.0.1`, the phone reaches it at the default `http://localhost:9090` through a reverse forward over USB, `adb reverse tcp:9090 tcp:9090`, or through an address of the computer that the phone can reach, which needs a `LISTEN_HOST=<address>` line added by hand to that `.env` file, since the configure command does not write it.
+Its configure command writes the settings to `~/.claude/channels/android-remote-control/.env`, readable only by you, and to reach the plugin over the network instead of the USB cable, a `LISTEN_HOST=<address>` line added by hand to that file, since the command does not write it, makes the plugin listen on an address of the computer that the phone can reach, which then goes in the Endpoint URL of the app.
 
 ## Permissions
 

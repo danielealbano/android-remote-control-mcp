@@ -27,8 +27,16 @@ If you don't have `adb` on the computer yet, the quickest way to get it is the p
 
 1. Turn on [Developer options and USB debugging](https://developer.android.com/studio/debug/dev-options) on the phone, which is what allows the computer to talk to it, and connect the phone to the computer with a USB cable.
 2. Run `adb devices` on the computer, accept the "Allow USB debugging?" prompt that appears on the phone and run `adb devices` again, which must now list the phone as `device`.
-3. Download the GMS or the FOSS APK from the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page and install it with the command below, which also updates an app that is already installed.
+3. Download the latest release and install it with the commands below for your system, which also update an app that is already installed, and on a phone without Google services replace `gms` with `foss` to get the FOSS build.
 
 ```bash
-adb install android-remote-control-mcp-<version>-gms-release.apk
+# macOS and Linux
+url=$(curl -fsSL https://api.github.com/repos/danielealbano/android-remote-control-mcp/releases/latest | grep -o 'https://[^"]*-gms-release\.apk' | head -n 1)
+curl -fL -o android-remote-control-mcp.apk "$url" && adb install android-remote-control-mcp.apk
+```
+
+```powershell
+# Windows, in PowerShell
+$url = ((Invoke-RestMethod https://api.github.com/repos/danielealbano/android-remote-control-mcp/releases/latest).assets | Where-Object name -like "*-gms-release.apk" | Select-Object -First 1).browser_download_url
+Invoke-WebRequest $url -OutFile android-remote-control-mcp.apk; if ($?) { adb install android-remote-control-mcp.apk }
 ```
