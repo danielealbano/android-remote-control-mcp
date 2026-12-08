@@ -549,17 +549,18 @@ class E2ECalendarTest {
                     spring(),
                 )
 
-                // all: every occurrence of the later series moves
+                // all, from the later series' first occurrence: every occurrence moves
                 val moveAll = op("set_time") { timed("2026-03-16T13:00:00Z", "2026-03-16T14:00:00Z") }
-                update(laterId, listOf(moveAll), scope = "all")
+                update(laterId, listOf(moveAll), scope = "all", occurrenceId = ms("2026-03-16T11:00:00Z"))
                 val laterStarts = spring().filter { it.first == laterId }.map { it.second }
                 assertEquals(mondays.drop(2).map { Instant.parse("${it}T13:00:00Z") }, laterStarts)
 
-                // Stop repeating: one event in its place
+                // Stop repeating from its second occurrence: one event there, in its place
                 val stop = op("set_recurrence") { put("recurrence", JsonNull) }
-                val singleId = update(laterId, listOf(stop), scope = "all").id("event_id")
+                val second = ms("2026-03-23T13:00:00Z")
+                val singleId = update(laterId, listOf(stop), scope = "all", occurrenceId = second).id("event_id")
                 assertEquals(JsonNull, event(singleId).getValue("recurrence"))
-                val single = listOf(singleId to Instant.parse("2026-03-16T13:00:00Z"))
+                val single = listOf(singleId to Instant.parse("2026-03-23T13:00:00Z"))
                 assertEquals(single, spring().filter { it.first != seriesId })
 
                 // Delete all: the earlier series goes

@@ -1,23 +1,12 @@
 package com.danielealbano.androidremotecontrolmcp.services.calendar
 
 import android.provider.CalendarContract.Attendees
-import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
-import android.provider.CalendarContract.Reminders
 import com.danielealbano.androidremotecontrolmcp.data.model.AttendeeInput
-import com.danielealbano.androidremotecontrolmcp.data.model.DeletedEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.EventOperation
-import com.danielealbano.androidremotecontrolmcp.data.model.EventScope
 import com.danielealbano.androidremotecontrolmcp.data.model.EventTarget
 import com.danielealbano.androidremotecontrolmcp.data.model.EventTimeInput
-import com.danielealbano.androidremotecontrolmcp.data.model.ReminderInput
-import com.danielealbano.androidremotecontrolmcp.data.model.UpdatedEvent
-import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.DisplayName
-import org.junit.jupiter.api.Test
 
 /**
  * The planner scenario every [EventUpdatePlannerTest] test starts from: series 7 on a synced calendar and its LOCAL

@@ -107,7 +107,7 @@ class EventReaderTest {
     }
 
     private suspend fun assertSeries() {
-        // A series: its first occurrence from DURATION, its rule; also a series of RDATE values only
+        // A series: its start and DURATION, its rule; also a series of RDATE values only
         platform.event(eventRow(6, start, duration = "PT1H30M", rrule = "FREQ=DAILY"))
         val series = reader.load(6)
         assertEquals(EventKind.SERIES, series.kind)
@@ -117,9 +117,8 @@ class EventReaderTest {
         assertNull(seriesDetail.selfStatus)
         platform.event(eventRow(7, start, duration = "P3600S", rdate = "20261210T080000Z"))
         assertEquals(EventKind.SERIES, reader.load(7).kind)
-        // Without an RRULE its first occurrence is its first RDATE value, not DTSTART
-        val firstValue = EventTime.Timed(ms("2026-12-10T08:00Z"), ms("2026-12-10T09:00Z"))
-        assertEquals(firstValue, reader.detail(reader.load(7)).time)
+        // Without an RRULE it still shows its start, which the RDATE values do not change
+        assertEquals(EventTime.Timed(start, start + HOUR_MS), reader.detail(reader.load(7)).time)
         // An empty RRULE, RDATE or original sync id is none, as for the provider
         platform.event(eventRow(14, start, dtend = start + HOUR_MS, rrule = ""))
         assertEquals(EventKind.SINGLE, reader.load(14).kind)

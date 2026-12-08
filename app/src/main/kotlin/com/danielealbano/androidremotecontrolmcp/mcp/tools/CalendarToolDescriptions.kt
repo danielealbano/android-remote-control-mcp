@@ -21,8 +21,8 @@ private const val CALENDAR_TIMES =
 /** R10: the scope rule and where `occurrence_id` comes from. */
 private fun scopeSentence(prefix: String): String =
     "For a repeating event 'scope' is required: this (one occurrence), this_and_following (that occurrence and the " +
-        "later ones) or all; this and this_and_following need 'occurrence_id', and all takes one optionally (the " +
-        "occurrence set_time refers to, the first by default). occurrence_id comes from " +
+        "later ones) or all; this and this_and_following need 'occurrence_id', and all needs one with set_time or " +
+        "set_recurrence null (the occurrence they refer to). occurrence_id comes from " +
         "${prefix}${CalendarToolNames.SEARCH}. A single event, or a changed occurrence (its own event_id), takes no " +
         "scope."
 
@@ -58,7 +58,7 @@ internal object CalendarToolDescriptions {
     fun get(): String =
         "Returns an event: event_id, calendar_id, title, description, location, all_day, start and end (or " +
             "start_date and end_date, inclusive) and time_zone, recurrence (the RRULE of a repeating event, whose " +
-            "times are its first occurrence's), original_event_id and occurrence_id (for a changed occurrence of a " +
+            "times are the series start's), original_event_id and occurrence_id (for a changed occurrence of a " +
             "repeating event), status, availability, access, organizer, self_status (your answer), attendees " +
             "(attendee_id, name, email, relationship, type, status) and reminders (reminder_id, minutes, method)."
 

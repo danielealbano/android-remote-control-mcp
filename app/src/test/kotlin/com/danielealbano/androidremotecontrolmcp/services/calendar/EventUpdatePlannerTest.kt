@@ -9,13 +9,11 @@ import com.danielealbano.androidremotecontrolmcp.data.model.DeletedEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.EventOperation
 import com.danielealbano.androidremotecontrolmcp.data.model.EventScope
 import com.danielealbano.androidremotecontrolmcp.data.model.EventTarget
-import com.danielealbano.androidremotecontrolmcp.data.model.EventTimeInput
 import com.danielealbano.androidremotecontrolmcp.data.model.ReminderInput
 import com.danielealbano.androidremotecontrolmcp.data.model.UpdatedEvent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -225,7 +223,7 @@ internal class EventUpdatePlannerTest : EventPlannerScenario() {
             assertEquals(listOf(seriesAssert, cut, insert(newSeries)) + copiedRows(2), logic.batch)
             assertTrue(platform.queries.none { it.selection == "original_id=7 AND deleted=0" })
 
-            // From the first occurrence it is all
+            // From the series start it is all
             update(EventTarget(7, EventScope.THIS_AND_FOLLOWING, start), EventOperation.SetTitle("All"))
             val whole = mapOf(Events.TITLE to "All") + seriesTime(start, "FREQ=DAILY;COUNT=10", seriesExdate)
             assertEquals(listOf(seriesAssert, update(7, whole)), platform.applied.last())
@@ -286,13 +284,14 @@ internal class EventUpdatePlannerTest : EventPlannerScenario() {
     }
 
     private suspend fun assertDatesOnlySeries() {
-        // Series 86 (LOCAL, RDATE values only, from assertSplitRules): its first occurrence is its first value, so
-        // all moves from there and stopping puts the single event there
-        update(EventTarget(86, EventScope.ALL), timed(day(2) + HOUR_MS, day(2) + 2 * HOUR_MS))
+        // Series 86 (LOCAL, RDATE values only, from assertSplitRules): all from its first value moves every value by
+        // the same shift, and stopping puts the single event on that value
+        val fromFirst = EventTarget(86, EventScope.ALL, day(2))
+        update(fromFirst, timed(day(2) + HOUR_MS, day(2) + 2 * HOUR_MS))
         val moved = platform.applied.last()[1].values
         assertEquals(start + HOUR_MS, moved[Events.DTSTART])
         assertEquals("20261209T090000Z,20261211T090000Z", moved[Events.RDATE])
-        update(EventTarget(86, EventScope.ALL), EventOperation.SetRecurrence(null))
+        update(fromFirst, EventOperation.SetRecurrence(null))
         assertEquals(day(2), platform.applied.last()[2].values[Events.DTSTART])
 
         // On a synced calendar the same split deletes the row without reading or deleting exceptions
@@ -420,10 +419,11 @@ internal class EventUpdatePlannerTest : EventPlannerScenario() {
                     exdate = "20270405T070000Z",
                 )
             platform.event(springRow)
+            platform.occurrences(60, listOf(spring to spring + HOUR_MS))
             val newStart = ms("2027-03-29T09:00+02:00")
             assertEquals(
                 UpdatedEvent(60, emptyList(), emptyList()),
-                update(EventTarget(60, EventScope.ALL), timed(newStart, newStart + 90 * 60_000L)),
+                update(EventTarget(60, EventScope.ALL, spring), timed(newStart, newStart + 90 * 60_000L)),
             )
             val shifted =
                 seriesTime(
@@ -463,12 +463,18 @@ internal class EventUpdatePlannerTest : EventPlannerScenario() {
     }
 
     private suspend fun assertStopRepeating() {
-        // Stop repeating: the series replaced by a single event, its exceptions left to the provider
+        // set_time and stopping to repeat need the occurrence they refer to
+        val needsOccurrence = "occurrence_id: required with scope all to change the time or to stop repeating"
+        val noOccurrence = EventTarget(7, EventScope.ALL)
+        assertEquals(needsOccurrence, invalidOf { update(noOccurrence, EventOperation.SetRecurrence(null)) })
+        assertEquals(needsOccurrence, invalidOf { update(noOccurrence, timed(day(3), day(3) + HOUR_MS)) })
+
+        // Stop repeating: the series replaced by a single event on that occurrence, its exceptions left to the provider
         val exceptionQueries = platform.queries.size
-        val single = update(EventTarget(7, EventScope.ALL), EventOperation.SetRecurrence(null))
+        val single = update(EventTarget(7, EventScope.ALL, day(3)), EventOperation.SetRecurrence(null))
         assertEquals(UpdatedEvent(902, emptyList(), emptyList()), single)
         val replacement =
-            copiedRowValues() + singleTime(start, start + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
+            copiedRowValues() + singleTime(day(3), day(3) + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
         assertEquals(
             listOf(seriesAssert, delete(7), insert(replacement)) + copiedRows(2),
             platform.applied.last(),
@@ -476,22 +482,23 @@ internal class EventUpdatePlannerTest : EventPlannerScenario() {
         val laterQueries = platform.queries.drop(exceptionQueries)
         assertTrue(laterQueries.none { it.selection == "original_id=7 AND deleted=0" })
 
-        // With set_time from a given occurrence, the single event is the first occurrence moved by the same shift
+        // With set_time, the single event is that occurrence moved
         update(
             EventTarget(7, EventScope.ALL, day(3)),
             timed(day(3) + HOUR_MS, day(3) + 2 * HOUR_MS),
             EventOperation.SetRecurrence(null),
         )
         val moved =
-            copiedRowValues() + singleTime(start + HOUR_MS, start + 2 * HOUR_MS) +
+            copiedRowValues() + singleTime(day(3) + HOUR_MS, day(3) + 2 * HOUR_MS) +
                 (Events.STATUS to Events.STATUS_CONFIRMED)
         assertEquals(insert(moved), platform.applied.last()[2])
 
         // A set_time under an unchanged rule still needs the start day (R9)
         platform.event(eventRow(88, start, duration = "P3600S", rrule = "FREQ=WEEKLY;BYDAY=MO"))
+        platform.occurrences(88, listOf(start to start + HOUR_MS))
         assertEquals(
             "operations[0]: not a valid RRULE (BYDAY must include the start day)",
-            invalidOf { update(EventTarget(88, EventScope.ALL), timed(day(1), day(1) + HOUR_MS)) },
+            invalidOf { update(EventTarget(88, EventScope.ALL, start), timed(day(1), day(1) + HOUR_MS)) },
         )
     }
 

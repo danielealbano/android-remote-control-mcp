@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.calendar
 import android.provider.CalendarContract.Events
 
 private const val CANNOT_SPLIT = "this series cannot be split, change this or all occurrences"
+private const val NEEDS_OCCURRENCE = "required with scope all to change the time or to stop repeating"
 
 /**
  * Where a series goes after `set_time` from the occurrence at [referenceMs] (R9, R10): the wall-clock [shift] in the
@@ -87,17 +88,21 @@ internal class SeriesPlans(
         cut(state, fromMs, plan)
     }
 
-    /** `all`: the series row updated in place, or, to stop repeating, replaced by a single event. */
+    /**
+     * `all`: the series row updated in place, or, to stop repeating, replaced by a single event. `set_time` and
+     * stopping to repeat need [referenceMs], the occurrence they refer to.
+     */
     suspend fun all(
         state: EventState,
-        referenceMs: Long,
+        referenceMs: Long?,
         changes: EventChanges,
         related: RelatedRows,
         plan: WritePlan,
     ): Pair<EventRef, AddedRows> {
-        if (stopsRepeating(changes)) return replaceBySingle(state, referenceMs, changes, related, plan)
+        val reference = referenceOf(state, referenceMs, changes)
+        if (stopsRepeating(changes)) return replaceBySingle(state, reference, changes, related, plan)
         val newTime = changes.time?.value?.let(::storedTimeOf)
-        val moved = Moved(state, referenceMs, newTime)
+        val moved = Moved(state, reference, newTime)
         val time = moved.timeFrom(moved.shift(state.startMs))
         val stored = state.rrule?.let(::storedRuleOf)
         val base = if (newTime != null) stored?.let { shiftedRule(it, moved.shift, moved.allDay) } else stored
@@ -121,8 +126,8 @@ internal class SeriesPlans(
     }
 
     /**
-     * R10: stop repeating, like the AOSP Calendar app: the series deleted, a single event inserted in its place, its
-     * first occurrence moved by the shift `set_time` gives the occurrence at [referenceMs].
+     * R10: stop repeating, like the AOSP Calendar app: the series deleted, a single event inserted in its place, on the
+     * occurrence at [referenceMs], or where `set_time` moves it.
      */
     private fun replaceBySingle(
         state: EventState,
@@ -132,7 +137,7 @@ internal class SeriesPlans(
         plan: WritePlan,
     ): Pair<EventRef, AddedRows> {
         val moved = Moved(state, referenceMs, changes.time?.value?.let(::storedTimeOf))
-        val time = moved.timeFrom(moved.shift(state.firstOccurrenceMs))
+        val time = moved.timeFrom(moved.shift(referenceMs))
         plan.add(seriesAssert(state))
         plan.add(eventDelete(state.id))
         val index = plan.add(eventInsert(copyValuesOf(state, changes) + singleTimeValues(time)))
@@ -198,6 +203,21 @@ internal class SeriesPlans(
     }
 
     private fun stopsRepeating(changes: EventChanges) = changes.recurrence?.let { it.value.rule == null } == true
+
+    /**
+     * The occurrence an `all` change refers to: `occurrence_id`, required with `set_time` or to stop repeating.
+     * Otherwise nothing moves, and the series start serves.
+     */
+    private fun referenceOf(
+        state: EventState,
+        referenceMs: Long?,
+        changes: EventChanges,
+    ): Long {
+        if (referenceMs == null && (changes.time != null || stopsRepeating(changes))) {
+            calendarInvalid("occurrence_id", NEEDS_OCCURRENCE)
+        }
+        return referenceMs ?: state.startMs
+    }
 
     private fun shiftedText(
         dates: List<RecurrenceDate>,

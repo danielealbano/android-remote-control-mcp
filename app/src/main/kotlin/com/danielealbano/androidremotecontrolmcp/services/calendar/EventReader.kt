@@ -33,17 +33,14 @@ internal class EventReader(
     fun detail(state: EventState): CalendarEventDetail {
         val row = state.row
         val exception = state.kind == EventKind.EXCEPTION
-        // A series shows its first occurrence; a single event or an exception its own span
-        val series = state.kind == EventKind.SERIES
-        val startMs = if (series) state.firstOccurrenceMs else state.startMs
-        val endMs = if (series) startMs + state.durationMs else row.long(Events.DTEND)
+        val endMs = if (state.kind == EventKind.SERIES) state.startMs + state.durationMs else row.long(Events.DTEND)
         return CalendarEventDetail(
             eventId = state.id,
             calendarId = state.calendar.id,
             title = row.string(Events.TITLE),
             description = row.string(Events.DESCRIPTION),
             location = row.string(Events.EVENT_LOCATION),
-            time = eventTimeOf(startMs, endMs ?: (startMs + state.durationMs), state.allDay),
+            time = eventTimeOf(state.startMs, endMs ?: (state.startMs + state.durationMs), state.allDay),
             timeZone = row.string(Events.EVENT_TIMEZONE),
             recurrence = state.rrule,
             originalEventId = row.long(Events.ORIGINAL_ID).takeIf { exception },

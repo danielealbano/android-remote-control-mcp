@@ -18,16 +18,16 @@ internal sealed interface ScopedTarget {
         val occurrence: OccurrenceSpan,
     ) : ScopedTarget
 
-    /** A series, `this_and_following`, from [fromMs], which is not the first occurrence. */
+    /** A series, `this_and_following`, from [fromMs], which is not the series start. */
     data class Following(
         override val state: EventState,
         val fromMs: Long,
     ) : ScopedTarget
 
-    /** A series, `all`; [referenceMs] is the occurrence `set_time` refers to (the first by default). */
+    /** A series, `all`; [referenceMs] is the occurrence `set_time` and stopping to repeat refer to, when given. */
     data class All(
         override val state: EventState,
-        val referenceMs: Long,
+        val referenceMs: Long?,
     ) : ScopedTarget
 }
 
@@ -70,7 +70,7 @@ internal class EventScopes(
 
             EventScope.ALL -> {
                 occurrence?.let { requireOccurrence(state, it) }
-                ScopedTarget.All(state, occurrence ?: state.firstOccurrenceMs)
+                ScopedTarget.All(state, occurrence)
             }
         }
     }
