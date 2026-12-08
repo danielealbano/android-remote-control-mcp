@@ -224,7 +224,7 @@ Attached APKs follow this naming convention:
 2. **Build**: APKs are built with `VERSION_NAME` injected from the tag; the `versionCode` is derived by Gradle from git history (not from the tag).
 3. **Release Notes**: GitHub's native auto-generated notes (`gh release create --generate-notes`) — merged PR list + full changelog link. Finalize the draft body manually before publishing.
 4. **Draft Release**: Created as draft — you must manually review and publish.
-5. **Docs site**: publishing a stable release (or promoting a pre-release) starts `docs-site.yml`, which publishes the docs of the highest released version to https://arc.danielealbano.me. Pre-releases never publish.
+5. **Docs site**: publishing a stable release (or promoting a pre-release) starts `docs-site.yml`, which publishes the docs of the release GitHub marks as latest to https://arc.danielealbano.me. Pre-releases never publish. A backport of an older version MUST be published as not latest (`gh release edit <tag> --latest=false`, or untick "Set as the latest release"), otherwise the site, the install page and the app's update check all move back to it.
 
 ### Prerequisites and Limitations
 

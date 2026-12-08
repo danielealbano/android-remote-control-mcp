@@ -1,6 +1,6 @@
 # Connect a client
 
-With the free tunnel on and the server running, as in [setting up the phone](setup.md), you add the phone to Claude.ai or ChatGPT by pasting its address and approving the login on the phone, which also brings it to Claude Desktop, while Claude Code and any client with a config file use the address and the bearer token shown on the Server tab.
+With the free tunnel on and the server running, as in [setting up the phone](setup.md), you add the phone to Claude.ai, which also brings it to Claude Desktop, or to ChatGPT by pasting its address and approving the login on the phone, while Claude Code and any client with a config file use the address and the bearer token shown on the Server tab.
 
 ## Approving a login
 

@@ -14,7 +14,7 @@ The server and the tools use the permissions below, where normal permissions are
 | `RECEIVE_BOOT_COMPLETED` | Normal | Starting the server when the phone boots |
 | `QUERY_ALL_PACKAGES` | Normal | Listing the installed apps for the app tools |
 | `KILL_BACKGROUND_PROCESSES` | Normal | Stopping apps in the background with the app tools |
-| `POST_NOTIFICATIONS` | Runtime | On Android 13 and later, the notification of the foreground service, the OAuth approvals and the approvals of elevated shell commands, which are refused at once without it |
+| `POST_NOTIFICATIONS` | Runtime | On Android 13 and later, the notifications of the foreground services, the OAuth approvals, the approvals of elevated shell commands, which are refused at once without it, and the alerts about app updates, Certificate Transparency and the status of the free tunnel |
 | `CAMERA` | Runtime | The camera tools |
 | `RECORD_AUDIO` | Runtime | The sound of the videos of the camera tools |
 | `ACCESS_FINE_LOCATION` | Runtime | The location tool |

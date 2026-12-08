@@ -712,10 +712,10 @@ debug builds get a per-flavor suffix so both can be installed side by side.
 
 ### Docs site (GitHub Pages)
 
-- **Publishing** (`docs-site.yml`): a release event of type `released` (published, or promoted from a pre-release) or a manual run from `main` publishes the docs of the highest released version (`vMAJOR.MINOR.PATCH[-alpha|-beta|-rcN]`, compared with `sort -V`), or of `main` with the `from_main` input. It checks out only fixed refs, never a ref chosen at run time. The `github-pages` environment allows `main` and `v*` tags.
+- **Publishing** (`docs-site.yml`): a release event of type `released` (published, or promoted from a pre-release) or a manual run from `main` publishes the docs of the release GitHub marks as latest (the one the install page and the app's update check download; its tag MUST follow `vMAJOR.MINOR.PATCH[-alpha|-beta|-rcN]`), or of `main` with the `from_main` input. It never checks out a ref given as input, only the latest release found through the API or `main`, and accepts a manual run only from `main`. The `github-pages` environment allows `main` and `v*` tags.
 - **Previews** (`docs-site-preview.yml`): pull requests touching `docs/` or the docs workflows build the site and upload the `docs-site-preview` artifact; nothing is published.
 - **gh-pages branch**: holds the Starlight project; a push to it dispatches `docs-site.yml` on `main`, and its pull requests build with the docs of `main`.
-- **Checks the build enforces** (a failure fails the build): every published page of `docs/` is listed exactly once in `docs/README.md`; every link resolves to a page, an anchor, a file of `docs/assets` or a file of the repository; the "exposes N tools in M categories" sentence of `docs/tools/overview.md` matches its table; `docs/index.md` and `docs/404.md` are reserved; Mermaid diagrams render at build time.
+- **Checks the build enforces** (a failure fails the build): every published page of `docs/` is listed exactly once in `docs/README.md`; every link to a page or an anchor resolves, and every link to `docs/assets` (in pages and in the site's home page) names an existing file, while links to other files of the repository become GitHub links that are NOT checked; the "exposes N tools in M categories" sentence of `docs/tools/overview.md` matches its table; `docs/index.md` and `docs/404.md` are reserved; Mermaid diagrams render at build time.
 - **Domain**: `arc.danielealbano.me`, a DNS-only CNAME to `danielealbano.github.io`, verified on the GitHub account.
 
 ### Deployment
