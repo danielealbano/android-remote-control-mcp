@@ -9,7 +9,8 @@ export const UNPUBLISHED_DIRS = ['agents/', 'plans/', 'assets/'];
 
 export const DESCRIPTION_MAX_LENGTH = 160;
 
-// The "Edit this page" link of every page points to its file on main, where changes are made.
+// The "Edit this page" link of a page points to its file on main, where changes are made, and a page that no
+// longer exists on main gets none.
 export const EDIT_BASE_URL = `${REPO_URL}/edit/main/docs/`;
 
 export function splitLines(text) {
@@ -100,21 +101,22 @@ function plainText(text) {
   return splitCodeSpans(text)
     .map((part) => {
       if (part.code) return part.content.trim();
+      // Escaped characters are set aside first, so an escaped bracket or asterisk is never read as markup.
+      const escaped = [];
       return part.text
+        .replace(/\\([!-/:-@[-`{-~])/g, (_, char) => `\u0000${escaped.push(char) - 1}\u0000`)
         .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
         .replace(/!\[[^\]]*\]\[[^\]]*\]/g, '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
         .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
-        .replace(/\\\*/g, '\u0001')
-        .replace(/\\_/g, '\u0002')
+        .replace(/\[\^[^\]]+\]/g, '')
+        .replace(/\[([^\]]+)\]/g, '$1')
         .replace(/\*\*([^*]+)\*\*/g, '$1')
         .replace(/\*([^*\s][^*]*?)\*/g, '$1')
         .replace(/(^|\W)__?([^_\s][^_]*?)__?(?=\W|$)/g, '$1$2')
         .replace(/<[^>]+>/g, '')
-        .replace(/\\([!-/:-@[-`{-~])/g, '$1')
-        .replace(/\u0001/g, '*')
-        .replace(/\u0002/g, '_')
-        .replace(/&(amp|lt|gt|quot|apos|#39|nbsp);/g, (_, name) => HTML_ENTITIES[name]);
+        .replace(/&(amp|lt|gt|quot|apos|#39|nbsp);/g, (_, name) => HTML_ENTITIES[name])
+        .replace(/\u0000(\d+)\u0000/g, (_, index) => escaped[Number(index)]);
     })
     .join('')
     .replace(/\s+/g, ' ')

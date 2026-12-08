@@ -3,6 +3,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isPublishedPage, parseToc, toolStats, toSidebar, toStarlightPage, validateToc } from './sync-lib.mjs';
 
+export const USAGE = 'usage: node scripts/sync-docs.mjs <path-to-docs> [--ref <git-ref>] [--edit-docs <path-to-docs-of-main>]';
+
+// Reads the command line of sync-docs.mjs, resolving the paths against cwd.
+export function parseSyncArgs(argv, cwd = process.cwd()) {
+  const args = { docsDir: null, ref: 'main', editDocsDir: null };
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--ref' || argv[i] === '--edit-docs') {
+      const value = argv[i + 1];
+      if (value === undefined || value.startsWith('--')) throw new Error(`${argv[i]} needs a value\n${USAGE}`);
+      if (argv[i] === '--ref') args.ref = value;
+      else args.editDocsDir = path.resolve(cwd, value);
+      i += 1;
+    } else if (args.docsDir === null) {
+      args.docsDir = path.resolve(cwd, argv[i]);
+    } else {
+      throw new Error(`unexpected argument "${argv[i]}"\n${USAGE}`);
+    }
+  }
+  if (args.docsDir === null) throw new Error(USAGE);
+  return args;
+}
+
 // Pages that belong to the site itself and are kept when the synced content is replaced.
 export const SITE_PAGES = ['index.mdx'];
 // Pages of docs/ that would replace a page of the site itself.
@@ -32,7 +54,8 @@ function checkSitePageAssets(contentDir, assets) {
   for (const page of SITE_PAGES) {
     const file = path.join(contentDir, page);
     if (!fs.existsSync(file)) continue;
-    for (const match of fs.readFileSync(file, 'utf8').matchAll(/\/(assets\/[^"')\s]+)/g)) {
+    // A site path starts right after a quote, a parenthesis or a space, so /assets/ inside another URL is not one.
+    for (const match of fs.readFileSync(file, 'utf8').matchAll(/(?<=["'(\s])\/(assets\/[^"'()\s#?<>{}`]+)/g)) {
       if (!assets.has(match[1])) errors.push(`${page} refers to /${match[1]}, which docs/assets does not have`);
     }
   }
@@ -44,6 +67,9 @@ function checkSitePageAssets(contentDir, assets) {
 // the docs/ folder of main, only the pages that exist there get an "Edit this page" link.
 export function syncDocs({ docsDir, ref, siteRoot, editDocsDir = null }) {
   const out = paths(siteRoot);
+  if (editDocsDir !== null && !fs.statSync(editDocsDir, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`${editDocsDir} is not a folder: --edit-docs needs the docs/ folder of main`);
+  }
   const tocPath = path.join(docsDir, 'README.md');
   if (!fs.existsSync(tocPath)) throw new Error(`${tocPath} not found: the docs folder needs a README.md table of contents`);
 

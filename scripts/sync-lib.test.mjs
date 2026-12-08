@@ -224,6 +224,11 @@ test('extractDescription turns reference links, entities and escapes into plain 
   assert.equal(extractDescription(body), 'The app keeps data & files *safe* on the phone.');
 });
 
+test('extractDescription drops footnote references, keeps shortcut references and escaped brackets as text', () => {
+  const body = 'The [app] keeps data on the phone[^1], and \\[a\\](b) stays as it is, with nothing else around it.';
+  assert.equal(extractDescription(body), 'The app keeps data on the phone, and [a](b) stays as it is, with nothing else around it.');
+});
+
 test('toStarlightPage leaves out the description of a page with no prose and can drop the edit link', () => {
   const page = toStarlightPage('# Reference\n\n| a | b |\n|---|---|\n', { ...options, editable: false });
   assert.equal(page, '---\ntitle: "Reference"\neditUrl: false\n---\n\n| a | b |\n|---|---|\n');
