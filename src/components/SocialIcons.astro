@@ -1,0 +1,80 @@
+---
+// The links at the right of the header, and at the bottom of the mobile menu, each with an icon and a word:
+// the website of the author, a link to star the project with its star count, and the repository on GitHub.
+import { Icon } from '@astrojs/starlight/components';
+import { REPO_API_URL, REPO_URL, fetchStarCount, formatStars } from '../lib/github-stars.mjs';
+
+const stars = await fetchStarCount();
+---
+
+<a href="https://danielealbano.me" class="header-link" title="The website of Daniele Salvatore Albano">
+  <Icon name="laptop" />
+  <span>danielealbano.me</span>
+</a>
+<a href={REPO_URL} class="header-link star-link" title="Star the project on GitHub" data-repo-api={REPO_API_URL}>
+  <Icon name="star" />
+  <span>Star</span>
+  <span class="star-count" data-star-count hidden={stars === null}>{formatStars(stars ?? -1)}</span>
+</a>
+<a href={REPO_URL} class="header-link" rel="me" title="The source code on GitHub">
+  <Icon name="github" />
+  <span>GitHub</span>
+</a>
+
+<script>
+  import { formatStars } from '../lib/github-stars.mjs';
+
+  // The count of the build can be weeks old, since the site is published with each release, so the page
+  // reads the current one from GitHub once per visit and keeps the build's count when that fails.
+  const KEY = 'arc-mcp-stars';
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.star-link')) {
+    const counter = link.querySelector<HTMLElement>('[data-star-count]');
+    const show = (count: number) => {
+      if (!counter || !Number.isInteger(count)) return;
+      counter.textContent = formatStars(count);
+      counter.hidden = false;
+    };
+    const saved = sessionStorage.getItem(KEY);
+    if (saved !== null && Number.isInteger(Number(saved))) {
+      show(Number(saved));
+    } else if (link.dataset.repoApi) {
+      fetch(link.dataset.repoApi, { headers: { Accept: 'application/vnd.github+json' } })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((repo) => {
+          if (Number.isInteger(repo?.stargazers_count)) {
+            sessionStorage.setItem(KEY, String(repo.stargazers_count));
+            show(repo.stargazers_count);
+          }
+        })
+        .catch(() => {});
+    }
+  }
+</script>
+
+<style>
+  .header-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .header-link:hover {
+    color: var(--sl-color-white);
+  }
+  .star-link {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    padding: 0.15rem 0.5rem;
+  }
+  .star-count {
+    font-weight: 600;
+    border-inline-start: 1px solid var(--sl-color-gray-5);
+    padding-inline-start: 0.4rem;
+  }
+  .star-count[hidden] {
+    display: none;
+  }
+</style>
