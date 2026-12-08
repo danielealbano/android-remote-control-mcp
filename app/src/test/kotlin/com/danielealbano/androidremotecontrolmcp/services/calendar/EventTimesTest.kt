@@ -9,13 +9,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
-import java.time.OffsetDateTime
 import java.time.ZoneId
 
 @DisplayName("EventTimes")
 class EventTimesTest {
-    private fun ms(text: String) = OffsetDateTime.parse(text).toInstant().toEpochMilli()
-
     @Test
     fun `timed and all-day`() {
         val input = EventTimeInput.Timed(ms("2026-12-09T10:00+01:00"), ms("2026-12-09T11:00+01:00"), "Europe/Zurich")

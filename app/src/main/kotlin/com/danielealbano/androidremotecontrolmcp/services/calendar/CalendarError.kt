@@ -51,6 +51,9 @@ sealed class CalendarError(
     /** The calendar owner is not an attendee of the event. */
     class NotAttendee : CalendarError("not an attendee")
 
+    /** `occurrence_id` is not an occurrence of the series (the tools name the search tool in their message). */
+    class NotAnOccurrence : CalendarError("not an occurrence")
+
     /** The argument at [path] breaks [rule]. */
     class Invalid(
         val path: String,

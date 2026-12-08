@@ -4,14 +4,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
 @DisplayName("Recurrence")
 class RecurrenceTest {
-    private fun ms(text: String) = OffsetDateTime.parse(text).toInstant().toEpochMilli()
-
     private fun refusal(block: () -> Unit): String = assertThrows<CalendarError.Invalid> { block() }.rule
 
     @Test

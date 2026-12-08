@@ -47,6 +47,10 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInpu
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInputControllerImpl
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppManager
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppManagerImpl
+import com.danielealbano.androidremotecontrolmcp.services.calendar.AndroidCalendarPlatform
+import com.danielealbano.androidremotecontrolmcp.services.calendar.CalendarManager
+import com.danielealbano.androidremotecontrolmcp.services.calendar.CalendarManagerImpl
+import com.danielealbano.androidremotecontrolmcp.services.calendar.CalendarPlatform
 import com.danielealbano.androidremotecontrolmcp.services.calls.AndroidCallLogPlatform
 import com.danielealbano.androidremotecontrolmcp.services.calls.AndroidCallsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallLogPlatform
@@ -323,6 +327,14 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindCallsManager(impl: CallsManagerImpl): CallsManager
+
+    @Binds
+    @Singleton
+    abstract fun bindCalendarPlatform(impl: AndroidCalendarPlatform): CalendarPlatform
+
+    @Binds
+    @Singleton
+    abstract fun bindCalendarManager(impl: CalendarManagerImpl): CalendarManager
 
     @Binds
     @Singleton
