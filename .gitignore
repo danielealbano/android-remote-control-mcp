@@ -7,3 +7,4 @@ src/content/docs/*
 !src/content/docs/index.mdx
 src/generated/
 public/assets/
+.sync-staging/

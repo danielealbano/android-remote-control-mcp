@@ -9,6 +9,13 @@ export const UNPUBLISHED_DIRS = ['agents/', 'plans/', 'assets/'];
 
 export const DESCRIPTION_MAX_LENGTH = 160;
 
+// The "Edit this page" link of every page points to its file on main, where changes are made.
+export const EDIT_BASE_URL = `${REPO_URL}/edit/main/docs/`;
+
+export function splitLines(text) {
+  return text.replace(/^﻿/, '').split(/\r?\n/);
+}
+
 export function isPublishedPage(rel) {
   return rel.endsWith('.md') && rel !== 'README.md' && !UNPUBLISHED_DIRS.some((dir) => rel.startsWith(dir));
 }
@@ -21,18 +28,34 @@ export function toRoute(rel) {
   return `/${toSlug(rel)}/`;
 }
 
+// Tracks fenced code blocks the way CommonMark does: a fence of 3 or more backticks or tildes opens a
+// block, which only a fence of the same character and at least the same length closes.
+export function createFenceTracker() {
+  let open = null;
+  return (line) => {
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (open === null) {
+      if (fence) {
+        open = fence[1];
+        return true;
+      }
+      return false;
+    }
+    if (fence && fence[1][0] === open[0] && fence[1].length >= open.length && line.trim() === fence[1]) {
+      open = null;
+    }
+    return true;
+  };
+}
+
 // The table of contents is docs/README.md: every "## " heading is a sidebar group and every
 // "- [Label](page.md)" list item below it is a page of that group, in order, shown in the sidebar
 // with the text of its link.
 export function parseToc(markdown) {
   const groups = [];
-  let inFence = false;
-  for (const line of markdown.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
+  const inFence = createFenceTracker();
+  for (const line of splitLines(markdown)) {
+    if (inFence(line)) continue;
     const heading = line.match(/^##\s+(.+?)\s*$/);
     if (heading) {
       groups.push({ label: heading[1], pages: [], labels: [] });
@@ -49,20 +72,40 @@ export function parseToc(markdown) {
 }
 
 export function extractTitle(markdown, rel) {
-  const lines = markdown.replace(/^﻿/, '').split('\n');
+  const lines = splitLines(markdown);
   const first = lines.findIndex((line) => line.trim() !== '');
   const match = first === -1 ? null : lines[first].match(/^#\s+(.+?)\s*$/);
   if (!match) throw new Error(`${rel}: the first line must be the page title as a "# " heading`);
   return { title: match[1], body: lines.slice(first + 1).join('\n').replace(/^\n+/, '') };
 }
 
+// Splits a line into code spans and the text around them, so code is never treated as markdown.
+function splitCodeSpans(line) {
+  const parts = [];
+  const pattern = /(`+)([\s\S]*?[^`])\1(?!`)/g;
+  let last = 0;
+  for (const match of line.matchAll(pattern)) {
+    if (match.index > last) parts.push({ code: false, text: line.slice(last, match.index) });
+    parts.push({ code: true, text: match[0], content: match[2] });
+    last = match.index + match[0].length;
+  }
+  if (last < line.length) parts.push({ code: false, text: line.slice(last) });
+  return parts;
+}
+
 function plainText(text) {
-  return text
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g, '$1')
-    .replace(/<[^>]+>/g, '')
+  return splitCodeSpans(text)
+    .map((part) => {
+      if (part.code) return part.content.trim();
+      return part.text
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/\*([^*\s][^*]*?)\*/g, '$1')
+        .replace(/(^|\W)__?([^_\s][^_]*?)__?(?=\W|$)/g, '$1$2')
+        .replace(/<[^>]+>/g, '');
+    })
+    .join('')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -71,15 +114,9 @@ function plainText(text) {
 export function extractDescription(body) {
   const blocks = [];
   let current = [];
-  let inFence = false;
-  for (const line of body.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
-    if (inFence || /^\s*(```|~~~)/.test(line)) {
-      if (current.length) blocks.push(current);
-      current = [];
-      continue;
-    }
-    if (line.trim() === '') {
+  const inFence = createFenceTracker();
+  for (const line of splitLines(body)) {
+    if (inFence(line) || line.trim() === '') {
       if (current.length) blocks.push(current);
       current = [];
     } else {
@@ -87,12 +124,13 @@ export function extractDescription(body) {
     }
   }
   if (current.length) blocks.push(current);
-  const prose = blocks.find((block) => !/^\s*([|#>!<*-]|\d+\.)/.test(block[0]));
+  const prose = blocks.find((block) => !/^\s*([|#>!<*-]|\d+\.|\[[^\]]+\]:)/.test(block[0]));
   if (!prose) return '';
   const text = plainText(prose.join(' '));
   if (text.length <= DESCRIPTION_MAX_LENGTH) return text;
   const cut = text.slice(0, DESCRIPTION_MAX_LENGTH - 3);
-  return `${cut.slice(0, cut.lastIndexOf(' '))}...`;
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:.!?-]+$/, '')}...`;
 }
 
 // Maps a link found in docs/<fileRel> to where it lives on the site: published pages become site
@@ -104,33 +142,46 @@ export function resolveLink(target, { fileRel, published, ref }) {
   const anchor = hashIndex === -1 ? '' : target.slice(hashIndex);
   if (pathPart === '') return target;
   const joined = path.posix.normalize(path.posix.join(path.posix.dirname(fileRel), pathPart));
-  if (joined.startsWith('../')) {
-    const repoPath = path.posix.normalize(path.posix.join('docs', joined));
-    if (repoPath.startsWith('../')) throw new Error(`${fileRel}: link "${target}" points outside the repository`);
-    return `${REPO_URL}/blob/${ref}/${repoPath}${anchor}`;
+  if (joined === '..' || joined.startsWith('../') || joined === '.' || joined === './') {
+    const repoPath = path.posix.normalize(path.posix.join('docs', joined)).replace(/\/$/, '');
+    if (repoPath === '..' || repoPath.startsWith('../')) {
+      throw new Error(`${fileRel}: link "${target}" points outside the repository`);
+    }
+    return repoPath === '.' ? `${REPO_URL}/tree/${ref}${anchor}` : `${REPO_URL}/blob/${ref}/${repoPath}${anchor}`;
   }
-  if (joined === 'README.md') return `/${anchor}`;
+  // The table of contents is the sidebar of the site, so a link to it goes to the home page.
+  if (joined === 'README.md') return '/';
   if (joined.startsWith('assets/')) return `/${joined}${anchor}`;
   if (isPublishedPage(joined)) {
     if (!published.has(joined)) throw new Error(`${fileRel}: link "${target}" points to a page that does not exist`);
     return `${toRoute(joined)}${anchor}`;
   }
+  if (published.has(`${joined.replace(/\/$/, '')}.md`)) {
+    throw new Error(`${fileRel}: link "${target}" names a page without its .md extension, which GitHub cannot follow`);
+  }
   return `${REPO_URL}/blob/${ref}/docs/${joined}${anchor}`;
 }
 
+function rewriteInlineLinks(text, options) {
+  return splitCodeSpans(text)
+    .map((part) =>
+      part.code
+        ? part.text
+        : part.text
+            .replace(/(\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`)
+            .replace(/(\s(?:src|href)=")([^"]+)(")/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`),
+    )
+    .join('');
+}
+
 export function rewriteLinks(body, options) {
-  let inFence = false;
-  return body
-    .split('\n')
+  const inFence = createFenceTracker();
+  return splitLines(body)
     .map((line) => {
-      if (/^\s*(```|~~~)/.test(line)) {
-        inFence = !inFence;
-        return line;
-      }
-      if (inFence) return line;
-      return line
-        .replace(/(\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`)
-        .replace(/(\s(?:src|href)=")([^"]+)(")/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`);
+      if (inFence(line)) return line;
+      const definition = line.match(/^( {0,3}\[[^\]]+\]:\s*)(\S+)(.*)$/);
+      if (definition) return `${definition[1]}${resolveLink(definition[2], options)}${definition[3]}`;
+      return rewriteInlineLinks(line, options);
     })
     .join('\n');
 }
@@ -140,6 +191,7 @@ export function toStarlightPage(markdown, options) {
   const description = extractDescription(body);
   const frontmatter = ['---', `title: ${JSON.stringify(title)}`];
   if (description) frontmatter.push(`description: ${JSON.stringify(description)}`);
+  frontmatter.push(`editUrl: ${JSON.stringify(`${EDIT_BASE_URL}${options.fileRel}`)}`);
   frontmatter.push('---', '');
   return `${frontmatter.join('\n')}\n${rewriteLinks(body, options)}`;
 }
@@ -166,4 +218,26 @@ export function toSidebar(groups) {
     label: group.label,
     items: group.pages.map((page, i) => ({ label: group.labels[i], slug: toSlug(page) })),
   }));
+}
+
+// Counts the tools and the categories in the table of docs/tools/overview.md, one row per category with
+// its tools as code spans, and checks them against the "exposes N tools in M categories" sentence of the
+// page, so the numbers the site shows never drift from the reference.
+export function toolStats(overview) {
+  let categories = 0;
+  let tools = 0;
+  for (const line of splitLines(overview)) {
+    if (!/^\|\s*\[[^\]]+\]\([^)]+\.md\)\s*\|/.test(line)) continue;
+    categories += 1;
+    tools += (line.split('|')[2].match(/`[^`]+`/g) ?? []).length;
+  }
+  if (categories === 0) throw new Error('tools/overview.md has no table of tool categories');
+  const stated = overview.match(/exposes (\d+) tools in (\d+) categories/);
+  if (!stated) throw new Error('tools/overview.md does not say how many tools it exposes, as "exposes N tools in M categories"');
+  if (Number(stated[1]) !== tools || Number(stated[2]) !== categories) {
+    throw new Error(
+      `tools/overview.md says ${stated[1]} tools in ${stated[2]} categories, but its table lists ${tools} tools in ${categories} categories`,
+    );
+  }
+  return { tools, categories };
 }

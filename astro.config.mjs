@@ -24,7 +24,8 @@ export default defineConfig({
       description:
         'Android Remote Control MCP, ARC MCP in short, runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
-      editLink: { baseUrl: `${REPO_URL}/edit/main/docs/` },
+      // No editLink here: sync-docs.mjs gives every page its own editUrl, pointing to its file in docs/ of
+      // main, since Starlight would append the path of the page inside this project instead.
       sidebar: JSON.parse(fs.readFileSync(sidebarFile, 'utf8')),
       customCss: ['./src/styles/custom.css'],
       // src/pages/404.astro renders the 404 page, so it is not a docs entry that clashes with this route.

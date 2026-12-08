@@ -17,6 +17,7 @@ hero:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import stats from '../../generated/stats.json';
 
 <div class="demo-clips">
   <figure>
@@ -43,7 +44,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
   <Card title="Privacy Mode" icon="approve-check">
     When you turn it on, the phone itself detects personal data such as emails, card numbers, credentials and names and hides it from what the tools return, before anything reaches the AI provider.
   </Card>
-  <Card title="83 tools in 17 categories" icon="list-format">
+  <Card title={`${stats.tools} tools in ${stats.categories} categories`} icon="list-format">
     Besides reading the screen and touching it, a model can work with files, the camera, notifications, contacts, calls and a shell, and every tool can be turned off when you do not want it used.
   </Card>
 </CardGrid>
