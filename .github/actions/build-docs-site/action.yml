@@ -63,4 +63,8 @@ runs:
     - name: Build the site
       shell: bash
       working-directory: ${{ inputs.site-path }}
+      env:
+        # The header shows the star count of the repository, read at build time with the token of the workflow,
+        # since unauthenticated requests from the runners share a small rate limit.
+        GITHUB_TOKEN: ${{ github.token }}
       run: npm run build
