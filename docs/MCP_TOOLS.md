@@ -4729,7 +4729,7 @@ Changes an event with `operations`, applied together or not at all.
 | `set_title` | `title` (not blank) |
 | `set_description`, `set_location` | `text` (empty removes it) |
 | `set_time` | the times of the occurrence the scope starts from |
-| `set_recurrence` | `recurrence`: an RRULE, or `null` to stop repeating |
+| `set_recurrence` | `recurrence`: an RRULE, or `null` to stop repeating (`all`: a single event at the first occurrence, moved with `set_time`; `this_and_following`: the series ends there and that occurrence stays as a single event; a single event: no change) |
 | `set_availability` | `availability` |
 | `set_access` | `access` |
 | `add_attendee` | `email`, `name`, `type` |

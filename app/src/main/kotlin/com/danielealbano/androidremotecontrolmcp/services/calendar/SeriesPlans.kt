@@ -4,6 +4,10 @@ import android.provider.CalendarContract.Events
 
 private const val CANNOT_SPLIT = "this series cannot be split, change this or all occurrences"
 
+/** The recurrence columns of a row that no longer repeats. */
+private val NO_RECURRENCE: Map<String, Any?> =
+    mapOf(Events.RRULE to null, Events.RDATE to null, Events.EXRULE to null, Events.EXDATE to null)
+
 /**
  * Where a series goes after `set_time` from the occurrence at [referenceMs] (R9, R10): the wall-clock [shift] in the
  * `EVENT_TIMEZONE` read before the change, and the new zone, all-day flag and length. Without `set_time` nothing moves.
@@ -80,7 +84,7 @@ internal class SeriesPlans(
         related: RelatedRows,
         plan: WritePlan,
     ): Pair<EventRef, AddedRows> {
-        if (stopsRepeating(changes)) return replaceBySingle(state, changes, related, plan)
+        if (stopsRepeating(changes)) return replaceBySingle(state, referenceMs, changes, related, plan)
         val newTime = changes.time?.value?.let(::storedTimeOf)
         val moved = Moved(state, referenceMs, newTime)
         val time = moved.timeFrom(moved.shift(state.startMs))
@@ -104,14 +108,19 @@ internal class SeriesPlans(
         return EventRef.Existing(state.id) to related.inPlace(state.id, plan)
     }
 
-    /** R10: stop repeating, like the AOSP Calendar app: the series deleted, a single event inserted in its place. */
+    /**
+     * R10: stop repeating, like the AOSP Calendar app: the series deleted, a single event inserted in its place, its
+     * first occurrence moved by the shift `set_time` gives the occurrence at [referenceMs].
+     */
     private fun replaceBySingle(
         state: EventState,
+        referenceMs: Long,
         changes: EventChanges,
         related: RelatedRows,
         plan: WritePlan,
     ): Pair<EventRef, AddedRows> {
-        val time = changes.time?.value?.let(::storedTimeOf) ?: state.seriesTime
+        val moved = Moved(state, referenceMs, changes.time?.value?.let(::storedTimeOf))
+        val time = moved.timeFrom(moved.shift(state.startMs))
         plan.add(seriesAssert(state))
         plan.add(eventDelete(state.id))
         val index = plan.add(eventInsert(copyValuesOf(state, changes) + singleTimeValues(time)))
@@ -129,8 +138,15 @@ internal class SeriesPlans(
         val rule = state.rrule?.let { cutRule(storedRuleOf(it), fromMs, state.allDay).toString() }
         val rdate = recurrenceDatesText(recurrenceDatesOf(state.rdate).filter { it.ms < fromMs }, state.allDay)
         val exdate = recurrenceDatesText(recurrenceDatesOf(state.exdate).filter { it.ms < fromMs }, state.allDay)
+        val kept =
+            if (rule == null && rdate == null) {
+                // Nothing repeats before the split: the row becomes a single event (R8)
+                singleTimeValues(state.seriesTime) + NO_RECURRENCE
+            } else {
+                seriesTimeValues(state.seriesTime, rule, rdate, state.exrule, exdate)
+            }
         plan.add(seriesAssert(state))
-        plan.add(eventUpdate(state.id, seriesTimeValues(state.seriesTime, rule, rdate, state.exrule, exdate)))
+        plan.add(eventUpdate(state.id, kept))
         val exceptions = reader.exceptionsOf(state.id).filter { it.originalInstanceMs >= fromMs }
         exceptions.forEach { plan.add(eventDelete(it.id)) }
         return exceptions

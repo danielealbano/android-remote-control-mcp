@@ -92,8 +92,9 @@ internal class EventSearch(
 
     private fun occurrenceOf(row: CalendarRow): CalendarOccurrence {
         val begin = row.long(Instances.BEGIN) ?: 0L
-        val exception = row[Events.ORIGINAL_ID] != null || row[Events.ORIGINAL_SYNC_ID] != null
-        val series = row.string(Events.RRULE) != null || row.string(Events.RDATE) != null
+        // An empty value is none, as the provider decides whether a row repeats (`isRecurrenceEvent`)
+        val exception = row[Events.ORIGINAL_ID] != null || !row.string(Events.ORIGINAL_SYNC_ID).isNullOrEmpty()
+        val series = !row.string(Events.RRULE).isNullOrEmpty() || !row.string(Events.RDATE).isNullOrEmpty()
         return CalendarOccurrence(
             eventId = row.long(Instances.EVENT_ID) ?: 0L,
             occurrenceId =

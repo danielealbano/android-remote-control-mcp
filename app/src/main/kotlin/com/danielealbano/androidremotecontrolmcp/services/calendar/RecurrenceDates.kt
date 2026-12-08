@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.calendar
 
+import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -37,21 +38,28 @@ internal fun recurrenceDatesOf(text: String?): List<RecurrenceDate> =
                 .mapNotNull { value -> zone?.let { instantOf(value.trim(), it) }?.let(::RecurrenceDate) }
         }
 
-private fun zoneOfLine(line: String): ZoneId? =
-    if (';' in line) runCatching { ZoneId.of(line.substringBefore(';').trim()) }.getOrNull() else ZoneOffset.UTC
+/** The zone of a `<TZID>;` line, UTC without one; null when the zone is unknown. */
+private fun zoneOfLine(line: String): ZoneId? {
+    if (';' !in line) return ZoneOffset.UTC
+    return zoneOrNull(line.substringBefore(';').trim())
+}
 
 private fun instantOf(
     value: String,
     zone: ZoneId,
 ): Long? =
-    runCatching {
+    try {
         when {
             UTC_VALUE.matches(value) -> LocalDateTime.parse(value.dropLast(1), COMPACT_LOCAL).toInstant(ZoneOffset.UTC)
             LOCAL_VALUE.matches(value) -> LocalDateTime.parse(value, COMPACT_LOCAL).atZone(zone).toInstant()
             DATE_VALUE.matches(value) -> LocalDate.parse(value, COMPACT_DATE).atStartOfDay(zone).toInstant()
             else -> null
         }?.toEpochMilli()
-    }.getOrNull()
+    } catch (_: DateTimeException) {
+        null
+    } catch (_: ArithmeticException) {
+        null
+    }
 
 /** [dates] as one UTC line (`yyyyMMddTHHmmssZ`, all-day `yyyyMMdd`), or null when there are none. */
 internal fun recurrenceDatesText(
@@ -95,4 +103,11 @@ private fun localOf(
 ): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(ms), zone)
 
 /** The zone of an `EVENT_TIMEZONE` value, UTC when it is missing or unknown. */
-internal fun zoneOf(id: String?): ZoneId = id?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
+internal fun zoneOf(id: String?): ZoneId = id?.let(::zoneOrNull) ?: ZoneOffset.UTC
+
+private fun zoneOrNull(id: String): ZoneId? =
+    try {
+        ZoneId.of(id)
+    } catch (_: DateTimeException) {
+        null
+    }

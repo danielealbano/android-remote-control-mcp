@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.calendar
 
+import java.time.DateTimeException
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -105,7 +106,7 @@ internal class RecurrenceRule(
             val key = part.substringBefore('=', "").trim()
             val value = part.substringAfter('=', "").trim()
             if (key.isEmpty() || value.isEmpty()) invalidRule(path, "each part must be KEY=VALUE")
-            if (key !in KNOWN_PARTS) invalidRule(path, "unknown part $key")
+            if (key !in KNOWN_PARTS) invalidRule(path, "unknown part, the parts are ${KNOWN_PARTS.joinToString()}")
             return key to value
         }
     }
@@ -160,13 +161,17 @@ internal fun requireStartDay(
 
 /** The instant of an `UNTIL` value: a date at UTC midnight, a date-time in UTC (with or without `Z`). */
 internal fun untilMsOf(text: String): Long? =
-    runCatching {
+    try {
         if (UNTIL_DATE.matches(text)) {
             utcMidnightOf(LocalDate.parse(text, COMPACT_DATE))
         } else {
             LocalDateTime.parse(text.removeSuffix("Z"), COMPACT_LOCAL).toInstant(ZoneOffset.UTC).toEpochMilli()
         }
-    }.getOrNull()
+    } catch (_: DateTimeException) {
+        null
+    } catch (_: ArithmeticException) {
+        null
+    }
 
 /** An `UNTIL` value for [ms]: the date for an all-day event, else UTC `yyyyMMddTHHmmssZ`. */
 internal fun untilTextOf(

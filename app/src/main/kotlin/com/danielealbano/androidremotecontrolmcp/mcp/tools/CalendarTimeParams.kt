@@ -59,8 +59,12 @@ internal object CalendarTimeParams {
         text: String,
         path: String,
     ): LocalDate {
-        val date = if (DATE_SHAPE.matches(text)) runCatching { LocalDate.parse(text) }.getOrNull() else null
-        return date ?: ContactArgumentReader.invalid(path, "expected YYYY-MM-DD")
+        if (!DATE_SHAPE.matches(text)) ContactArgumentReader.invalid(path, "expected YYYY-MM-DD")
+        return try {
+            LocalDate.parse(text)
+        } catch (_: DateTimeParseException) {
+            ContactArgumentReader.invalid(path, "expected YYYY-MM-DD")
+        }
     }
 
     /** The fields of the other kind of time are refused, not ignored. */

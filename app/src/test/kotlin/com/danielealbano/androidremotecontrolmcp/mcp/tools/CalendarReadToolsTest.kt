@@ -14,6 +14,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -163,6 +166,25 @@ class CalendarReadToolsTest {
                 """"status":null}],"total":3,"offset":0,"has_more":true}""",
             jsonOf(found).toString(),
         )
+
+        // West of UTC the same instants carry that zone's offset, and all-day dates stay the same
+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
+        val west = jsonOf(tools.call(CalendarToolNames.SEARCH, calendarArgs())).getValue("events").jsonArray
+        assertEquals(
+            "2026-12-08T03:00:00-05:00",
+            west[0]
+                .jsonObject
+                .getValue("start")
+                .jsonPrimitive.content,
+        )
+        assertEquals(
+            "2026-12-09",
+            west[1]
+                .jsonObject
+                .getValue("start_date")
+                .jsonPrimitive.content,
+        )
+        TimeZone.setDefault(TimeZone.getTimeZone(ZONE))
     }
 
     private suspend fun assertEventResult(tools: CalendarToolFixture) {

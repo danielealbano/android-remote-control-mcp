@@ -41,13 +41,15 @@ internal class EventState(
     val startMs: Long get() = row.long(Events.DTSTART) ?: 0L
     val allDay: Boolean get() = (row.long(Events.ALL_DAY) ?: 0L) != 0L
     val zoneId: String get() = row.string(Events.EVENT_TIMEZONE) ?: UTC_ZONE_ID
-    val rrule: String? get() = row.string(Events.RRULE)?.takeIf { it.isNotBlank() }
-    val rdate: String? get() = row.string(Events.RDATE)?.takeIf { it.isNotBlank() }
-    val exrule: String? get() = row.string(Events.EXRULE)?.takeIf { it.isNotBlank() }
-    val exdate: String? get() = row.string(Events.EXDATE)?.takeIf { it.isNotBlank() }
+
+    // An empty value is none, as the provider decides whether a row repeats (`isRecurrenceEvent`)
+    val rrule: String? get() = row.string(Events.RRULE)?.takeIf { it.isNotEmpty() }
+    val rdate: String? get() = row.string(Events.RDATE)?.takeIf { it.isNotEmpty() }
+    val exrule: String? get() = row.string(Events.EXRULE)?.takeIf { it.isNotEmpty() }
+    val exdate: String? get() = row.string(Events.EXDATE)?.takeIf { it.isNotEmpty() }
     val lastDateMs: Long? get() = row.long(Events.LAST_DATE)
-    val syncId: String? get() = row.string(Events._SYNC_ID)?.takeIf { it.isNotBlank() }
-    val originalSyncId: String? get() = row.string(Events.ORIGINAL_SYNC_ID)?.takeIf { it.isNotBlank() }
+    val syncId: String? get() = row.string(Events._SYNC_ID)?.takeIf { it.isNotEmpty() }
+    val originalSyncId: String? get() = row.string(Events.ORIGINAL_SYNC_ID)?.takeIf { it.isNotEmpty() }
     val status: Int? get() = row.int(Events.STATUS)
 
     /** A series' first occurrence (its time set as read). */
@@ -60,7 +62,7 @@ internal class EventState(
     val kind: EventKind
         get() =
             when {
-                row[Events.ORIGINAL_ID] != null || row[Events.ORIGINAL_SYNC_ID] != null -> EventKind.EXCEPTION
+                row[Events.ORIGINAL_ID] != null || originalSyncId != null -> EventKind.EXCEPTION
                 rrule != null || rdate != null -> EventKind.SERIES
                 else -> EventKind.SINGLE
             }

@@ -10,9 +10,11 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ReminderInput
 import com.danielealbano.androidremotecontrolmcp.services.calendar.RecurrenceRule
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val OPERATIONS = "operations"
 private const val RECURRENCE = "recurrence"
+private const val OCCURRENCE_ID = "occurrence_id"
 
 /** The code of the name [name] holds, among [names]; null when absent. */
 private fun ContactArgumentReader.code(
@@ -36,6 +38,14 @@ private fun recurrenceOf(
     text: String,
     path: String,
 ): String = text.also { calendarParams { RecurrenceRule.parse(it, path) } }
+
+/** R10: `occurrence_id`, an original start in epoch milliseconds: any JSON integer (before 1970 it is negative). */
+private fun occurrenceIdOf(values: JsonObject): Long? {
+    val value = values[OCCURRENCE_ID] ?: return null
+    if (value is JsonNull) ContactArgumentReader.invalid(OCCURRENCE_ID, "must not be null")
+    return (value as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toLongOrNull()
+        ?: ContactArgumentReader.invalid(OCCURRENCE_ID, "expected an integer")
+}
 
 /** `set_recurrence`'s `recurrence`: an RRULE, or JSON null to stop repeating, read before the reader refuses nulls. */
 private fun recurrenceArgument(
@@ -113,7 +123,7 @@ internal object CalendarEventParams {
                     CalendarToolCodes.SCOPES[it]
                         ?: ContactArgumentReader.invalid("scope", "expected one of this|this_and_following|all")
                 },
-            occurrenceId = if ("occurrence_id" in values) reader.requireId("occurrence_id") else null,
+            occurrenceId = occurrenceIdOf(values),
         )
 
     /** R12: the answer's status code. */

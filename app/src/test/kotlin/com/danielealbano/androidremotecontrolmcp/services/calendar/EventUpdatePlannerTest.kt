@@ -192,6 +192,11 @@ class EventUpdatePlannerTest {
 
             update(EventTarget(5), timed(begin + HOUR_MS, begin + 3 * HOUR_MS))
             assertEquals(listOf(update(5, singleTime(begin + HOUR_MS, begin + 3 * HOUR_MS))), platform.applied.last())
+            // Stopping a single event from repeating changes nothing
+            val batches = platform.applied.size
+            val unchanged = update(EventTarget(5), EventOperation.SetRecurrence(null))
+            assertEquals(UpdatedEvent(5, emptyList(), emptyList()), unchanged)
+            assertEquals(batches, platform.applied.size)
             update(EventTarget(5), EventOperation.SetRecurrence("FREQ=WEEKLY;BYDAY=TU"))
             val repeating = seriesTime(begin, "FREQ=WEEKLY;BYDAY=TU", null)
             assertEquals(listOf(update(5, repeating)), platform.applied.last())
@@ -378,8 +383,28 @@ class EventUpdatePlannerTest {
             assertEquals(day(4), split[4].values[Events.DTSTART])
             assertEquals("20261212T080000Z,20261211T080000Z", split[4].values[Events.EXDATE])
             assertUnsplittable(from)
+            assertSplitRules(from)
             assertSplitEnds(from, cut)
         }
+
+    private suspend fun assertSplitRules(from: Long) {
+        // set_recurrence gives the new series its rule; null keeps the occurrence as a single event
+        val following = EventTarget(7, EventScope.THIS_AND_FOLLOWING, from)
+        update(following, EventOperation.SetRecurrence("FREQ=WEEKLY;BYDAY=TH"))
+        assertEquals("FREQ=WEEKLY;BYDAY=TH", platform.applied.last()[4].values[Events.RRULE])
+        update(following, EventOperation.SetRecurrence(null))
+        val single = copiedRowValues() + singleTime(from, from + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
+        assertEquals(insert(single), platform.applied.last()[4])
+
+        // A series of RDATE values split at its first one keeps no repetition: its row becomes a single event (R8)
+        platform.event(eventRow(86, start, duration = "P3600S", rdate = "20261209T080000Z,20261211T080000Z"))
+        platform.occurrences(86, listOf(day(2) to day(2) + HOUR_MS))
+        update(EventTarget(86, EventScope.THIS_AND_FOLLOWING, day(2)), EventOperation.SetTitle("Later"))
+        val noRecurrence =
+            mapOf(Events.RRULE to null, Events.RDATE to null, Events.EXRULE to null, Events.EXDATE to null)
+        assertEquals(update(86, singleTime(start, start + HOUR_MS) + noRecurrence), platform.applied.last()[1])
+        assertEquals("20261209T080000Z,20261211T080000Z", platform.applied.last()[2].values[Events.RDATE])
+    }
 
     private suspend fun assertUnsplittable(from: Long) {
         val cannotSplit = "scope: this series cannot be split, change this or all occurrences"
@@ -492,23 +517,45 @@ class EventUpdatePlannerTest {
                 platform.applied.last(),
             )
 
-            // Stop repeating: the series replaced by a single event, its exceptions left to the provider
-            val exceptionQueries = platform.queries.size
-            val single = update(EventTarget(7, EventScope.ALL), EventOperation.SetRecurrence(null))
-            assertEquals(UpdatedEvent(902, emptyList(), emptyList()), single)
-            val replacement =
-                copiedRowValues() + singleTime(start, start + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
-            assertEquals(
-                listOf(seriesAssert, delete(7), insert(replacement)) + copiedRows(2),
-                platform.applied.last(),
-            )
-            val laterQueries = platform.queries.drop(exceptionQueries)
-            assertTrue(laterQueries.none { it.selection == "original_id=7 AND deleted=0" })
+            assertStopRepeating()
 
             assertEquals(DeletedEvent(7, null), delete(EventTarget(7, EventScope.ALL)))
             assertEquals(listOf(delete(7)), platform.applied.last())
             platform.assertIdTargetsOnly()
         }
+
+    private suspend fun assertStopRepeating() {
+        // Stop repeating: the series replaced by a single event, its exceptions left to the provider
+        val exceptionQueries = platform.queries.size
+        val single = update(EventTarget(7, EventScope.ALL), EventOperation.SetRecurrence(null))
+        assertEquals(UpdatedEvent(902, emptyList(), emptyList()), single)
+        val replacement =
+            copiedRowValues() + singleTime(start, start + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
+        assertEquals(
+            listOf(seriesAssert, delete(7), insert(replacement)) + copiedRows(2),
+            platform.applied.last(),
+        )
+        val laterQueries = platform.queries.drop(exceptionQueries)
+        assertTrue(laterQueries.none { it.selection == "original_id=7 AND deleted=0" })
+
+        // With set_time from a given occurrence, the single event is the first occurrence moved by the same shift
+        update(
+            EventTarget(7, EventScope.ALL, day(3)),
+            timed(day(3) + HOUR_MS, day(3) + 2 * HOUR_MS),
+            EventOperation.SetRecurrence(null),
+        )
+        val moved =
+            copiedRowValues() + singleTime(start + HOUR_MS, start + 2 * HOUR_MS) +
+                (Events.STATUS to Events.STATUS_CONFIRMED)
+        assertEquals(insert(moved), platform.applied.last()[2])
+
+        // A set_time under an unchanged rule still needs the start day (R9)
+        platform.event(eventRow(88, start, duration = "P3600S", rrule = "FREQ=WEEKLY;BYDAY=MO"))
+        assertEquals(
+            "operations[0]: not a valid RRULE (BYDAY must include the start day)",
+            invalidOf { update(EventTarget(88, EventScope.ALL), timed(day(1), day(1) + HOUR_MS)) },
+        )
+    }
 
     @Test
     fun `operations`() =

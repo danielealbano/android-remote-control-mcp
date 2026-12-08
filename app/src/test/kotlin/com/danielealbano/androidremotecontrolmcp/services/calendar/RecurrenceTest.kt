@@ -17,7 +17,10 @@ class RecurrenceTest {
         assertEquals("FREQ=WEEKLY;BYDAY=MO", lowercase.toString())
         listOf(
             "FREQ" to "each part must be KEY=VALUE",
-            "FREQ=DAILY;FOO=1" to "unknown part FOO",
+            // The refusal never repeats the agent's text
+            "FREQ=DAILY;FOO=1" to
+                "unknown part, the parts are FREQ, UNTIL, COUNT, INTERVAL, BYSECOND, BYMINUTE, BYHOUR, BYDAY, " +
+                "BYMONTHDAY, BYYEARDAY, BYWEEKNO, BYMONTH, BYSETPOS, WKST",
             "FREQ=DAILY;FREQ=WEEKLY" to "repeated part FREQ",
             "INTERVAL=2" to "FREQ must be one of SECONDLY, MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY, YEARLY",
             "FREQ=DAILY;COUNT=0" to "COUNT must be an integer of 1 or more",

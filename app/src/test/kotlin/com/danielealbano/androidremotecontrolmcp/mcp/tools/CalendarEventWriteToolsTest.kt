@@ -247,9 +247,15 @@ class CalendarEventWriteToolsTest {
         assertEquals(EventTarget(7, EventScope.THIS_AND_FOLLOWING, 9), target.captured)
         tools.call(CalendarToolNames.DELETE, delete())
         assertEquals(EventTarget(7), target.captured)
+        // An occurrence_id is an epoch-ms start: 1970 itself and the years before reach the manager
+        listOf(0L, -86_400_000L).forEach { occurrence ->
+            tools.call(CalendarToolNames.DELETE, delete("scope" to "this", "occurrence_id" to occurrence))
+            assertEquals(EventTarget(7, EventScope.THIS, occurrence), target.captured)
+        }
         listOf(
             delete("scope" to "some") to "scope: expected one of this|this_and_following|all",
-            delete("occurrence_id" to 0) to "occurrence_id: expected an integer greater than 0",
+            delete("occurrence_id" to "123") to "occurrence_id: expected an integer",
+            delete("occurrence_id" to 1.5) to "occurrence_id: expected an integer",
             delete("occurrence_id" to null) to "occurrence_id: must not be null",
             delete("event_id" to 0) to "event_id: expected an integer greater than 0",
         ).forEach { (arguments, message) ->

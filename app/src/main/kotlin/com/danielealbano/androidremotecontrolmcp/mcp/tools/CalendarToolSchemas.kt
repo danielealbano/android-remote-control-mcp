@@ -97,7 +97,7 @@ private fun objectArray(
 private fun JsonObjectBuilder.targetProperties(scopes: Collection<String>) {
     idProperty("event_id", "The event")
     enumProperty("scope", scopes, "Which occurrences of a repeating event: required for one, refused otherwise")
-    idProperty("occurrence_id", "The occurrence of a repeating event")
+    property("occurrence_id", "integer", "The occurrence of a repeating event: its original start, epoch ms")
 }
 
 /** The input schemas of the calendar tools (plan 73). */

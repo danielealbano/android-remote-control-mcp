@@ -200,7 +200,7 @@ Contacts tools are covered. Names, phone numbers, e-mail addresses and postal ad
 
 Calls tools are covered. Phone numbers and contact names are replaced as in the contacts tools. SIM names, carriers and the phone's own number are returned unchanged.
 
-Calendar tools are covered. Titles, descriptions and locations go through detection, so only the names, e-mail addresses and phone numbers it finds are replaced. Guest names and e-mail addresses are replaced by their category. Event times, repeat rules and calendar colors are returned unchanged. A calendar search finds the same events as with Privacy Mode off, so it can confirm a hidden value.
+Calendar tools are covered. Titles, descriptions and locations go through detection, so only the personal data it finds (names, e-mail addresses, phone numbers, addresses and more) is replaced and the rest stays readable. Guest names and e-mail addresses are replaced by their category. Event times, repeat rules and calendar colors are returned unchanged. A calendar search finds the same events as with Privacy Mode off, so it can confirm a hidden value.
 
 The model is the [Ai4Privacy multilingual anonymiser](https://huggingface.co/ai4privacy/llama-ai4privacy-multilingual-categorical-anonymiser-openpii)
 (MIT license, Built with Llama), downloaded once on first enable (~150 MB) directly from the pinned

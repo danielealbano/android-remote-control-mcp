@@ -255,42 +255,54 @@ class E2ECalendarTest {
                         put("idempotency_key", key())
                     },
                 ).id("calendar_id")
-            val created = calendars(false).single { it.id("calendar_id") == calendarId }
-            assertEquals(name, created.text("display_name"))
-            assertTrue(created.getValue("local").jsonPrimitive.boolean)
-            assertTrue(created.getValue("writable").jsonPrimitive.boolean)
-            assertEquals("#112233", created.text("color"))
+            try {
+                val created = calendars(false).single { it.id("calendar_id") == calendarId }
+                assertEquals(name, created.text("display_name"))
+                assertTrue(created.getValue("local").jsonPrimitive.boolean)
+                assertTrue(created.getValue("writable").jsonPrimitive.boolean)
+                assertEquals("#112233", created.text("color"))
 
-            val renamed =
-                buildJsonObject {
-                    put("calendar_id", calendarId)
-                    put("display_name", "$name 2")
-                    put("color", "#445566")
-                }
-            call("update_calendar", renamed)
-            val changed = calendars(false).single { it.id("calendar_id") == calendarId }
-            assertEquals("$name 2", changed.text("display_name"))
-            assertEquals("#445566", changed.text("color"))
+                val renamed =
+                    buildJsonObject {
+                        put("calendar_id", calendarId)
+                        put("display_name", "$name 2")
+                        put("color", "#445566")
+                    }
+                call("update_calendar", renamed)
+                val changed = calendars(false).single { it.id("calendar_id") == calendarId }
+                assertEquals("$name 2", changed.text("display_name"))
+                assertEquals("#445566", changed.text("color"))
 
-            val hide =
-                buildJsonObject {
-                    put("calendar_id", calendarId)
-                    put("visible", false)
-                }
-            call("update_calendar", hide)
-            assertTrue(calendars(false).none { it.id("calendar_id") == calendarId })
-            val hidden = calendars(true).single { it.id("calendar_id") == calendarId }
-            assertFalse(hidden.getValue("visible").jsonPrimitive.boolean)
+                val hide =
+                    buildJsonObject {
+                        put("calendar_id", calendarId)
+                        put("visible", false)
+                    }
+                call("update_calendar", hide)
+                assertTrue(calendars(false).none { it.id("calendar_id") == calendarId })
+                val hidden = calendars(true).single { it.id("calendar_id") == calendarId }
+                assertFalse(hidden.getValue("visible").jsonPrimitive.boolean)
 
-            val unconfirmed = failure("delete_calendar", buildJsonObject { put("calendar_id", calendarId) })
-            assertTrue(unconfirmed.contains("confirm: must be true"), unconfirmed)
-            val confirmed =
-                buildJsonObject {
-                    put("calendar_id", calendarId)
-                    put("confirm", true)
+                val unconfirmed = failure("delete_calendar", buildJsonObject { put("calendar_id", calendarId) })
+                assertTrue(unconfirmed.contains("confirm: must be true"), unconfirmed)
+                val confirmed =
+                    buildJsonObject {
+                        put("calendar_id", calendarId)
+                        put("confirm", true)
+                    }
+                call("delete_calendar", confirmed)
+                assertTrue(calendars(true).none { it.id("calendar_id") == calendarId })
+            } finally {
+                // A failure before the delete step leaves the calendar: remove it
+                if (calendars(true).any { it.id("calendar_id") == calendarId }) {
+                    val cleanup =
+                        buildJsonObject {
+                            put("calendar_id", calendarId)
+                            put("confirm", true)
+                        }
+                    call("delete_calendar", cleanup)
                 }
-            call("delete_calendar", confirmed)
-            assertTrue(calendars(true).none { it.id("calendar_id") == calendarId })
+            }
 
             assertReadOnlyCalendar()
         }
