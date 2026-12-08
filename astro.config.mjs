@@ -1,6 +1,7 @@
 // @ts-check
 import fs from 'node:fs';
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import rehypeMermaid from 'rehype-mermaid';
 import starlightLinksValidator from 'starlight-links-validator';
@@ -15,7 +16,7 @@ export default defineConfig({
   markdown: {
     // Mermaid diagrams become SVG images at build time, a light and a dark one, so pages ship no
     // mermaid JavaScript.
-    rehypePlugins: [[rehypeMermaid, { strategy: 'img-svg', dark: true }]],
+    processor: unified({ rehypePlugins: [[rehypeMermaid, { strategy: 'img-svg', dark: true }]] }),
   },
   integrations: [
     starlight({
