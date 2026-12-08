@@ -112,8 +112,8 @@ class EventSearchTest {
             val exceptionOf = nine - DAY_MS
             platform.on({ it is CalendarQuery.Instances }) {
                 listOf(
-                    // An empty RRULE is none, as for the provider: a single event
-                    instance(15, nine, nine + HOUR_MS, rrule = ""),
+                    // An empty RRULE or original sync id is none, as for the provider: a single event
+                    instance(15, nine, nine + HOUR_MS, rrule = "") + (Events.ORIGINAL_SYNC_ID to ""),
                     instance(14, nine, nine + HOUR_MS, rrule = "FREQ=DAILY", status = 0),
                     instance(12, nine + HOUR_MS, nine + 2 * HOUR_MS, false, null, 11, exceptionOf),
                     instance(13, ms("2026-12-08T00:00Z"), ms("2026-12-10T00:00Z"), allDay = true, status = 1),

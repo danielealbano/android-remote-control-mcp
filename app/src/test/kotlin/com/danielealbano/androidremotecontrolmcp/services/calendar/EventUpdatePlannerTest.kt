@@ -298,6 +298,11 @@ class EventUpdatePlannerTest {
         platform.occurrences(8, listOf(occurrence to occurrence + HOUR_MS))
         failureOf<CalendarError.NotSynced> { update(EventTarget(8, EventScope.THIS, occurrence), title) }
         failureOf<CalendarError.NotSynced> { delete(EventTarget(8, EventScope.THIS, occurrence)) }
+        // An empty sync id is none
+        platform.event(eventRow(18, start, duration = "P3600S", rrule = "FREQ=DAILY", syncId = ""))
+        platform.occurrences(18, listOf(occurrence to occurrence + HOUR_MS))
+        failureOf<CalendarError.NotSynced> { update(EventTarget(18, EventScope.THIS, occurrence), title) }
+        failureOf<CalendarError.NotSynced> { delete(EventTarget(18, EventScope.THIS, occurrence)) }
     }
 
     private suspend fun assertLocalOccurrence(occurrence: Long) {
@@ -396,14 +401,29 @@ class EventUpdatePlannerTest {
         val single = copiedRowValues() + singleTime(from, from + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
         assertEquals(insert(single), platform.applied.last()[4])
 
-        // A series of RDATE values split at its first one keeps no repetition: its row becomes a single event (R8)
-        platform.event(eventRow(86, start, duration = "P3600S", rdate = "20261209T080000Z,20261211T080000Z"))
+        // A series of RDATE values only (its start is no occurrence) split at its first value keeps nothing before
+        // the split: the row is deleted, after its exceptions from there, and the new series holds every value
+        val rdates = "20261209T080000Z,20261211T080000Z"
+        val onlyDates = eventRow(86, start, duration = "P3600S", rdate = rdates, syncId = "sid86")
+        val changed = eventRow(87, day(4), dtend = day(4) + HOUR_MS, originalId = 86, originalInstanceTime = day(4))
+        platform.event(onlyDates)
+        platform.exceptions(86, listOf(changed))
         platform.occurrences(86, listOf(day(2) to day(2) + HOUR_MS))
-        update(EventTarget(86, EventScope.THIS_AND_FOLLOWING, day(2)), EventOperation.SetTitle("Later"))
-        val noRecurrence =
-            mapOf(Events.RRULE to null, Events.RDATE to null, Events.EXRULE to null, Events.EXDATE to null)
-        assertEquals(update(86, singleTime(start, start + HOUR_MS) + noRecurrence), platform.applied.last()[1])
-        assertEquals("20261209T080000Z,20261211T080000Z", platform.applied.last()[2].values[Events.RDATE])
+        val firstValue = EventTarget(86, EventScope.THIS_AND_FOLLOWING, day(2))
+        update(firstValue, EventOperation.SetTitle("Later"))
+        val kinds = platform.applied.last().map { it.kind to it.target }
+        assertEquals(
+            listOf(
+                CalendarWrite.Kind.ASSERT to CalendarQuery.Events(86),
+                CalendarWrite.Kind.DELETE to CalendarQuery.Events(87),
+                CalendarWrite.Kind.DELETE to CalendarQuery.Events(86),
+                CalendarWrite.Kind.INSERT to CalendarQuery.Events(),
+            ),
+            kinds,
+        )
+        assertEquals(rdates, platform.applied.last()[3].values[Events.RDATE])
+        assertEquals(DeletedEvent(86, null), delete(firstValue))
+        assertEquals(listOf(delete(87), delete(86)), platform.applied.last().drop(1))
     }
 
     private suspend fun assertUnsplittable(from: Long) {

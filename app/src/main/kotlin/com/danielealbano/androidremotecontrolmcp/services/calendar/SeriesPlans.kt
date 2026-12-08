@@ -4,10 +4,6 @@ import android.provider.CalendarContract.Events
 
 private const val CANNOT_SPLIT = "this series cannot be split, change this or all occurrences"
 
-/** The recurrence columns of a row that no longer repeats. */
-private val NO_RECURRENCE: Map<String, Any?> =
-    mapOf(Events.RRULE to null, Events.RDATE to null, Events.EXRULE to null, Events.EXDATE to null)
-
 /**
  * Where a series goes after `set_time` from the occurrence at [referenceMs] (R9, R10): the wall-clock [shift] in the
  * `EVENT_TIMEZONE` read before the change, and the new zone, all-day flag and length. Without `set_time` nothing moves.
@@ -128,7 +124,10 @@ internal class SeriesPlans(
         return event to related.copy(event, plan)
     }
 
-    /** R10: the series cut before [fromMs] and its exceptions from there deleted, which it returns. */
+    /**
+     * R10: the series cut before [fromMs] (deleted when nothing of it stays before) and its exceptions from there
+     * deleted, which it returns.
+     */
     private suspend fun cut(
         state: EventState,
         fromMs: Long,
@@ -138,17 +137,17 @@ internal class SeriesPlans(
         val rule = state.rrule?.let { cutRule(storedRuleOf(it), fromMs, state.allDay).toString() }
         val rdate = recurrenceDatesText(recurrenceDatesOf(state.rdate).filter { it.ms < fromMs }, state.allDay)
         val exdate = recurrenceDatesText(recurrenceDatesOf(state.exdate).filter { it.ms < fromMs }, state.allDay)
-        val kept =
-            if (rule == null && rdate == null) {
-                // Nothing repeats before the split: the row becomes a single event (R8)
-                singleTimeValues(state.seriesTime) + NO_RECURRENCE
-            } else {
-                seriesTimeValues(state.seriesTime, rule, rdate, state.exrule, exdate)
-            }
-        plan.add(seriesAssert(state))
-        plan.add(eventUpdate(state.id, kept))
         val exceptions = reader.exceptionsOf(state.id).filter { it.originalInstanceMs >= fromMs }
-        exceptions.forEach { plan.add(eventDelete(it.id)) }
+        plan.add(seriesAssert(state))
+        if (rule == null && rdate == null) {
+            // Without an RRULE the start is no occurrence: none stays before the split, so the row goes, after its
+            // exceptions (deleting an unsynced row deletes them, and their own deletes would then fail)
+            exceptions.forEach { plan.add(eventDelete(it.id)) }
+            plan.add(eventDelete(state.id))
+        } else {
+            plan.add(eventUpdate(state.id, seriesTimeValues(state.seriesTime, rule, rdate, state.exrule, exdate)))
+            exceptions.forEach { plan.add(eventDelete(it.id)) }
+        }
         return exceptions
     }
 

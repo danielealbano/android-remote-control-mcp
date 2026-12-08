@@ -117,9 +117,13 @@ class EventReaderTest {
         assertNull(seriesDetail.selfStatus)
         platform.event(eventRow(7, start, duration = "P3600S", rdate = "20261210T080000Z"))
         assertEquals(EventKind.SERIES, reader.load(7).kind)
-        // An empty RRULE is none, as for the provider
+        // An empty RRULE, RDATE or original sync id is none, as for the provider
         platform.event(eventRow(14, start, dtend = start + HOUR_MS, rrule = ""))
         assertEquals(EventKind.SINGLE, reader.load(14).kind)
+        platform.event(eventRow(15, start, dtend = start + HOUR_MS, rdate = ""))
+        assertEquals(EventKind.SINGLE, reader.load(15).kind)
+        platform.event(eventRow(16, start, dtend = start + HOUR_MS, originalSyncId = ""))
+        assertEquals(EventKind.SINGLE, reader.load(16).kind)
     }
 
     private suspend fun assertExceptions() {
