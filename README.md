@@ -40,24 +40,20 @@ The [documentation](https://arc.danielealbano.me) covers the guides, the configu
 
 ## What it can do
 
-The table groups the tools by what they let a model do on the phone, with what each group needs from you, and every tool can also be turned off in Settings, MCP Tools, while the [tool reference](https://arc.danielealbano.me/tools/overview/) describes each one with its parameters and results.
+The table groups the tools by what they let a model do on the phone, and every tool can also be turned off in Settings, MCP Tools, while the [tool reference](https://arc.danielealbano.me/tools/overview/) describes each one with its parameters, its results and what it needs.
 
-| Area | What a model can do | What it needs |
-|---|---|---|
-| [See the screen](https://arc.danielealbano.me/tools/screen-introspection/) | Read what is on screen as compact text, with an optional screenshot, and look at close-ups of single elements | The accessibility service |
-| [Touch](https://arc.danielealbano.me/tools/touch-actions/) and [gestures](https://arc.danielealbano.me/tools/gestures/) | Tap, long press, double tap, swipe and scroll anywhere on the screen, pinch to zoom and draw gestures with several fingers | The accessibility service |
-| [Screen elements](https://arc.danielealbano.me/tools/node-actions/) | Find the buttons, fields and lists of any app and click, long press or scroll them, which keeps working when the layout moves | The accessibility service |
-| [Typing](https://arc.danielealbano.me/tools/text-input/) | Type, insert, replace and clear text in any field the way a keyboard does, and press keys | The accessibility service |
-| [System](https://arc.danielealbano.me/tools/system-actions/) and [utilities](https://arc.danielealbano.me/tools/utilities/) | Press Back, Home and Recents, open the notifications and the quick settings, read and set the clipboard and wait for the screen to settle | The accessibility service |
-| [Apps](https://arc.danielealbano.me/tools/apps/) and [intents](https://arc.danielealbano.me/tools/intents/) | Open, list and stop apps, and go straight to a settings page, a deep link or an action of an app | Nothing |
-| [Files](https://arc.danielealbano.me/tools/files/) and [sharing](https://arc.danielealbano.me/tools/sharing/) | Read, write, edit, download and delete files, receive what you share to the app and turn a file into a temporary download link | Nothing for the media folders, and a folder you pick for any other |
-| [Camera](https://arc.danielealbano.me/tools/camera/) | Take photos, returned to the model or saved, and record videos | The Camera permission, and the Microphone one for videos with sound |
-| [Notifications](https://arc.danielealbano.me/tools/notifications/) | Read the notifications, open, dismiss and snooze them, press their buttons and reply to messages | Notification access |
-| [Contacts](https://arc.danielealbano.me/tools/contacts/) | Search, create, change and delete contacts and their groups | The Contacts permission |
-| [Calls](https://arc.danielealbano.me/tools/calls/) | Place, answer, reject and end SIM calls, and search the call log | The Calls permissions |
-| [Calendar](https://arc.danielealbano.me/tools/calendar/) | Search, create, change and delete events, repeating ones included, answer invitations and create calendars on the phone | The Calendar permission |
-| [Location](https://arc.danielealbano.me/tools/location/) | Tell where the phone is, with the street address when Android can look it up | The Location permission |
-| [Shell](https://arc.danielealbano.me/tools/shell/) | Run shell commands, in the foreground or in the background, and elevated ones through Shizuku or `su` when you allow them | Nothing, and Shizuku or root for elevated commands |
+| Area | What a model can do |
+|---|---|
+| Control the phone | [Read the screen](https://arc.danielealbano.me/tools/screen-introspection/) as compact text with an optional screenshot, [tap, swipe and scroll](https://arc.danielealbano.me/tools/touch-actions/) anywhere, [pinch and draw gestures](https://arc.danielealbano.me/tools/gestures/) with several fingers, [find the buttons, fields and lists of any app and use them](https://arc.danielealbano.me/tools/node-actions/), [type](https://arc.danielealbano.me/tools/text-input/) the way a keyboard does, [press Back, Home and Recents](https://arc.danielealbano.me/tools/system-actions/), and [use the clipboard and wait for the screen to settle](https://arc.danielealbano.me/tools/utilities/) |
+| [Apps](https://arc.danielealbano.me/tools/apps/) and [intents](https://arc.danielealbano.me/tools/intents/) | Open, list and stop apps, and go straight to a settings page, a deep link or an action of an app |
+| [Files](https://arc.danielealbano.me/tools/files/) and [sharing](https://arc.danielealbano.me/tools/sharing/) | Read, write, edit, download and delete files, receive what you share to the app and turn a file into a temporary download link |
+| [Camera](https://arc.danielealbano.me/tools/camera/) | Take photos, returned to the model or saved, and record videos |
+| [Notifications](https://arc.danielealbano.me/tools/notifications/) | Read the notifications, open, dismiss and snooze them, press their buttons and reply to messages |
+| [Contacts](https://arc.danielealbano.me/tools/contacts/) | Search, create, change and delete contacts and their groups |
+| [Calls](https://arc.danielealbano.me/tools/calls/) | Place, answer, reject and end SIM calls, and search the call log |
+| [Calendar](https://arc.danielealbano.me/tools/calendar/) | Search, create, change and delete events, repeating ones included, answer invitations and create calendars on the phone |
+| [Location](https://arc.danielealbano.me/tools/location/) | Tell where the phone is, with the street address when Android can look it up |
+| [Shell](https://arc.danielealbano.me/tools/shell/) | Run shell commands, in the foreground or in the background, and elevated ones through Shizuku or `su` when you allow them |
 
 ## How it compares
 
