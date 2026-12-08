@@ -68,3 +68,8 @@ runs:
         # since unauthenticated requests from the runners share a small rate limit.
         GITHUB_TOKEN: ${{ github.token }}
       run: npm run build
+
+    - name: Test the built site in a browser
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      run: npm run test:site
