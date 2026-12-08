@@ -52,8 +52,15 @@ internal class EventState(
     val originalSyncId: String? get() = row.string(Events.ORIGINAL_SYNC_ID)?.takeIf { it.isNotEmpty() }
     val status: Int? get() = row.int(Events.STATUS)
 
-    /** A series' first occurrence (its time set as read). */
+    /** A series' time set as read: `DTSTART` and its length. */
     val seriesTime: StoredTime get() = StoredTime(startMs, startMs + durationMs, zoneId, allDay)
+
+    /**
+     * A series' first occurrence: `DTSTART` with an RRULE; without one, its earliest `RDATE` value, as Android counts
+     * `DTSTART` only in an RRULE's expansion (`DTSTART` when no value parses).
+     */
+    val firstOccurrenceMs: Long
+        get() = if (rrule != null) startMs else recurrenceDatesOf(rdate).minOfOrNull { it.ms } ?: startMs
 
     /** A single event's or exception's own span. */
     val ownTime: StoredTime

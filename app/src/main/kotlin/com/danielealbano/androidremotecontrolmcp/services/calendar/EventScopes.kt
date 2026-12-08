@@ -70,7 +70,7 @@ internal class EventScopes(
 
             EventScope.ALL -> {
                 occurrence?.let { requireOccurrence(state, it) }
-                ScopedTarget.All(state, occurrence ?: state.startMs)
+                ScopedTarget.All(state, occurrence ?: state.firstOccurrenceMs)
             }
         }
     }

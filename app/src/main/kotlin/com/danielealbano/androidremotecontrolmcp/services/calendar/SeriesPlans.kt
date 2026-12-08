@@ -75,7 +75,10 @@ internal class SeriesPlans(
         return event to related.copy(event, plan)
     }
 
-    /** A delete with `this_and_following` from [fromMs]: the series cut and its exceptions from there deleted. */
+    /**
+     * A delete with `this_and_following` from [fromMs]: the series cut and, on a LOCAL calendar, its exceptions from
+     * there deleted (none are read on a synced calendar).
+     */
     suspend fun followingDelete(
         state: EventState,
         fromMs: Long,
@@ -129,7 +132,7 @@ internal class SeriesPlans(
         plan: WritePlan,
     ): Pair<EventRef, AddedRows> {
         val moved = Moved(state, referenceMs, changes.time?.value?.let(::storedTimeOf))
-        val time = moved.timeFrom(moved.shift(state.startMs))
+        val time = moved.timeFrom(moved.shift(state.firstOccurrenceMs))
         plan.add(seriesAssert(state))
         plan.add(eventDelete(state.id))
         val index = plan.add(eventInsert(copyValuesOf(state, changes) + singleTimeValues(time)))
@@ -138,8 +141,8 @@ internal class SeriesPlans(
     }
 
     /**
-     * R10: the series cut before [fromMs] (deleted when nothing of it stays before) and its exceptions from there
-     * deleted, which it returns.
+     * R10: the series cut before [fromMs] (deleted when nothing of it stays before) and, on a LOCAL calendar, its
+     * exceptions from there deleted, which it returns (none on a synced calendar).
      */
     private suspend fun cut(
         state: EventState,
