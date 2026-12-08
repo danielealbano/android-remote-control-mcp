@@ -1,0 +1,152 @@
+name: Docs site
+
+# Builds the docs site at https://arc.danielealbano.me from the docs/ folder of this branch and the
+# Starlight project of the gh-pages branch, and publishes it to GitHub Pages.
+#
+# - A published release publishes the docs of its tag, so the site always matches the APK users get.
+# - A manual run publishes the docs of the latest published release, or of the ref it is given.
+#   A push to the gh-pages branch starts one, so a change of the site itself is published too.
+# - A pull request that touches the docs only builds the site, and uploads it as an artifact to preview.
+# - The gh-pages branch calls this workflow to build its own pull requests with the docs of main.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ref of the docs to publish (empty for the latest published release)
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/docs-site.yml'
+  workflow_call:
+    inputs:
+      content_ref:
+        description: Ref of this repository whose docs/ folder is built
+        required: true
+        type: string
+      site_ref:
+        description: Ref of the gh-pages branch, or of a pull request to it, with the site to build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && 'deploy' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # Pre-releases, such as the rolling edge build, never publish the docs.
+    if: github.event_name != 'release' || (!github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve the refs to build
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          IS_CALL: ${{ inputs.content_ref != '' && inputs.site_ref != '' }}
+          CALL_CONTENT_REF: ${{ inputs.content_ref }}
+          CALL_SITE_REF: ${{ inputs.site_ref }}
+          DISPATCH_REF: ${{ inputs.ref }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PR_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          site_ref="gh-pages"
+          if [ "$IS_CALL" = "true" ]; then
+            content_ref="$CALL_CONTENT_REF"
+            site_ref="$CALL_SITE_REF"
+          elif [ "$EVENT" = "release" ]; then
+            content_ref="$RELEASE_TAG"
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            content_ref="$DISPATCH_REF"
+            if [ -z "$content_ref" ]; then
+              content_ref="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+            fi
+          else
+            content_ref="$PR_SHA"
+          fi
+          echo "content_ref=$content_ref" >> "$GITHUB_OUTPUT"
+          echo "site_ref=$site_ref" >> "$GITHUB_OUTPUT"
+          echo "Docs from \`$content_ref\`, site from \`$site_ref\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the docs
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.refs.outputs.content_ref }}
+          path: content
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Check out the site
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.refs.outputs.site_ref }}
+          path: site
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install the site dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Install the browser that renders the diagrams
+        working-directory: site
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Test the sync script
+        working-directory: site
+        run: npm test
+
+      - name: Copy the docs into the site
+        working-directory: site
+        env:
+          CONTENT_REF: ${{ steps.refs.outputs.content_ref }}
+        run: npm run sync -- ../content/docs --ref "$CONTENT_REF"
+
+      - name: Build the site
+        working-directory: site
+        run: npm run build
+
+      - name: Upload the preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site-preview
+          path: site/dist
+          retention-days: 7
+
+      - name: Upload the site for GitHub Pages
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
