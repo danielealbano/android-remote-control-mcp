@@ -12,7 +12,13 @@ A request to `/mcp` is accepted when it carries the static bearer token or a val
 
 ## Network exposure
 
-The server listens on `127.0.0.1` by default, where only adb port forwarding and tunnels reach it, which is the safest choice, while binding it to `0.0.0.0` exposes it to every device of the networks of the phone and binding it to a specific IP exposes it to the network of that address, plus `127.0.0.1` when a tunnel is on, and the app shows a warning when you choose either. HTTPS is optional and off by default, and when on it uses a self-signed certificate generated for a hostname you choose, or a certificate you upload, kept in the private storage of the app, while the [free tunnel](remote-access.md#the-free-end-to-end-encrypted-tunnel) gives the phone a public certificate and ends TLS on the phone itself.
+The server listens on `127.0.0.1` by default, where only the tunnels and, for local testing, adb port forwarding reach it, which is the safest choice, while binding it to `0.0.0.0` exposes it to every device of the networks of the phone and binding it to a specific IP exposes it to the network of that address, plus `127.0.0.1` when a tunnel is on, and the app shows a warning when you choose either. HTTPS is optional and off by default, and when on it uses a self-signed certificate generated for a hostname you choose, or a certificate you upload, kept in the private storage of the app, while the [free tunnel](remote-access.md#the-free-end-to-end-encrypted-tunnel) gives the phone a public certificate and ends TLS on the phone itself.
+
+## The free tunnel
+
+The phone enrolls in the free tunnel with hardware key attestation and gets a name under `d.arc-tunnel.io` and a public certificate, from Let's Encrypt, Google Trust Services or ZeroSSL, issued to its own key, and with the enrollment and every renewal it sends the brand, device, product, manufacturer and model of the phone, inside the attestation when the phone supports it, together with what Android reports about the phone, build fingerprint included, which the service keeps with the name of the phone and its last 10 attestations.
+
+A Certificate Transparency check, on by default, warns you if a certificate for your name is ever issued to another key, and a status check, also on by default, reads the [public status page](https://status.arc-tunnel.io/) at most every 30 minutes while the server runs or the Server screen is open and warns you when the service reports a problem, while you can run the tunnel service yourself, with `tunneld` 0.8.0 or later, by changing the base address of the tunnel in the settings.
 
 ## Elevated shell commands
 

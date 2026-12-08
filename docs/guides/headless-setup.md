@@ -25,21 +25,17 @@ adb shell pm grant <app-id> android.permission.RECORD_AUDIO
 # Location
 adb shell pm grant <app-id> android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant <app-id> android.permission.ACCESS_COARSE_LOCATION
-adb shell pm grant <app-id> android.permission.ACCESS_BACKGROUND_LOCATION
 
 # Contacts (the contacts tools need both)
 adb shell pm grant <app-id> android.permission.READ_CONTACTS
 adb shell pm grant <app-id> android.permission.WRITE_CONTACTS
 
-# Calls (the calls tools and the call events need all five)
+# Calls (the calls tools need all five)
 adb shell pm grant <app-id> android.permission.READ_PHONE_STATE
 adb shell pm grant <app-id> android.permission.CALL_PHONE
 adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
 adb shell pm grant <app-id> android.permission.READ_CALL_LOG
 adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
-
-# Nearby WiFi devices (Android 13+)
-adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
 
 # Media read access (Android 13+), which shows all files in the built-in storage locations
 adb shell pm grant <app-id> android.permission.READ_MEDIA_IMAGES
@@ -67,7 +63,7 @@ Shizuku access is needed only for elevated shell commands through Shizuku, and b
 
 ### Everything in one script
 
-The script below grants every runtime permission and turns on both special accesses, with `APP_ID` set to the build you installed, and the commands after it check that the grants took effect.
+The script below grants the runtime permissions of every tool and turns on both special accesses, with `APP_ID` set to the build you installed, and the commands after it check that the grants took effect.
 
 ```bash
 #!/usr/bin/env bash
@@ -86,7 +82,6 @@ for perm in \
   android.permission.RECORD_AUDIO \
   android.permission.ACCESS_FINE_LOCATION \
   android.permission.ACCESS_COARSE_LOCATION \
-  android.permission.ACCESS_BACKGROUND_LOCATION \
   android.permission.READ_CONTACTS \
   android.permission.WRITE_CONTACTS \
   android.permission.READ_PHONE_STATE \
@@ -94,7 +89,6 @@ for perm in \
   android.permission.ANSWER_PHONE_CALLS \
   android.permission.READ_CALL_LOG \
   android.permission.READ_PHONE_NUMBERS \
-  android.permission.NEARBY_WIFI_DEVICES \
   android.permission.READ_MEDIA_IMAGES \
   android.permission.READ_MEDIA_VIDEO \
   android.permission.READ_MEDIA_AUDIO; do

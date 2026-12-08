@@ -7,7 +7,7 @@ Every setting lives in the app, grouped by screen under Settings, and most of th
 | Setting | Default | Description |
 |---|---|---|
 | Port | `8080` | The port of the HTTP or HTTPS server |
-| Binding Address | `127.0.0.1` | `127.0.0.1` for the phone alone, to use with adb port forwarding or a tunnel, `0.0.0.0` for every network, or one IP address of the phone, as [reaching the server](remote-access.md) explains |
+| Binding Address | `127.0.0.1` | `127.0.0.1` for the phone alone, to use with a tunnel or, for local testing, adb port forwarding, `0.0.0.0` for every network, or one IP address of the phone, as [reaching the server](remote-access.md) explains |
 | Bearer Token | On, with a generated UUID | The static token every `/mcp` request must carry while its switch in Settings, Access is on, since clearing the value does not turn authentication off |
 | OAuth | On | The OAuth 2.1 server of the app, which Claude.ai, Claude Desktop, ChatGPT, Gemini and Kimi use, in Settings, Access |
 | Public URL override | Empty, so detected from each request | A fixed public host for the OAuth metadata and the links |

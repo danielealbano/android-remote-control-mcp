@@ -32,9 +32,9 @@ If Android Remote Control MCP is useful to you, a ⭐ on the repo helps others f
 
 ## Quick start
 
-1. [Install the app](https://arc.danielealbano.me/getting-started/install/) from the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page, picking the GMS build for a phone with the Play Store or the FOSS build for a phone without Google services.
-2. [Set up the phone](https://arc.danielealbano.me/getting-started/setup/) by turning on the accessibility service of the app, granting the optional permissions you need and tapping Start on the Server tab.
-3. [Connect a client](https://arc.danielealbano.me/getting-started/connect-a-client/), either Claude Code or another client with a config file and the bearer token, or Claude.ai, ChatGPT, Gemini and Kimi through the free tunnel and OAuth.
+1. [Install the app](https://arc.danielealbano.me/getting-started/install/) by downloading it on the phone from the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page and opening the file, which takes a couple of minutes and needs no computer.
+2. [Set up the phone](https://arc.danielealbano.me/getting-started/setup/) by turning on the accessibility service of the app and the free tunnel, granting the optional permissions you need and tapping Start on the Server tab.
+3. [Connect a client](https://arc.danielealbano.me/getting-started/connect-a-client/) by adding the phone to Claude.ai, ChatGPT, Gemini or Kimi and approving the login on the phone, or by giving Claude Code or another client the address and the token.
 
 The [documentation](https://arc.danielealbano.me) covers the guides, the configuration, the security model and the reference of all 83 tools, and its sources are in [docs/](docs/README.md), where GitHub shows the same pages.
 

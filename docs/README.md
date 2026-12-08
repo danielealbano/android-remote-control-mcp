@@ -13,9 +13,12 @@ This folder holds the documentation of Android Remote Control MCP, which is publ
 - [Reach the server](guides/remote-access.md)
 - [Privacy Mode](guides/privacy-mode.md)
 - [Configuration](guides/configuration.md)
-- [Headless setup with adb](guides/headless-setup.md)
 - [Permissions](guides/permissions.md)
 - [Security](guides/security.md)
+- [GMS and FOSS builds](guides/builds.md)
+- [Install from a computer](guides/install-from-a-computer.md)
+- [Headless setup with adb](guides/headless-setup.md)
+- [Testing by hand](guides/testing-by-hand.md)
 
 ## Tool reference
 
@@ -40,4 +43,5 @@ This folder holds the documentation of Android Remote Control MCP, which is publ
 
 ## More
 
+- [Event Channel](guides/event-channel.md)
 - [Articles](articles.md)
