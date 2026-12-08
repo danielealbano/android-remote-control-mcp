@@ -26,6 +26,8 @@ The server and the tools use the permissions below, where normal permissions are
 | `ANSWER_PHONE_CALLS` | Runtime | Answering, rejecting and ending calls with the calls tools |
 | `READ_CALL_LOG` | Runtime | The call log and the number of the caller, for the calls tools |
 | `READ_PHONE_NUMBERS` | Runtime | The numbers of the SIMs themselves, for the calls tools |
+| `READ_CALENDAR` | Runtime | The calendar tools, together with `WRITE_CALENDAR` |
+| `WRITE_CALENDAR` | Runtime | The calendar tools, together with `READ_CALENDAR` |
 | `READ_MEDIA_IMAGES` | Runtime | All the images in the built-in storage locations, on Android 13 and later |
 | `READ_MEDIA_VIDEO` | Runtime | All the videos in the built-in storage locations, on Android 13 and later |
 | `READ_MEDIA_AUDIO` | Runtime | All the audio in the built-in storage locations, on Android 13 and later |

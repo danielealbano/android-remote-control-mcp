@@ -37,6 +37,10 @@ adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
 adb shell pm grant <app-id> android.permission.READ_CALL_LOG
 adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
 
+# Calendar (the calendar tools need both)
+adb shell pm grant <app-id> android.permission.READ_CALENDAR
+adb shell pm grant <app-id> android.permission.WRITE_CALENDAR
+
 # Media read access (Android 13+), which shows all files in the built-in storage locations
 adb shell pm grant <app-id> android.permission.READ_MEDIA_IMAGES
 adb shell pm grant <app-id> android.permission.READ_MEDIA_VIDEO
@@ -89,6 +93,8 @@ for perm in \
   android.permission.ANSWER_PHONE_CALLS \
   android.permission.READ_CALL_LOG \
   android.permission.READ_PHONE_NUMBERS \
+  android.permission.READ_CALENDAR \
+  android.permission.WRITE_CALENDAR \
   android.permission.READ_MEDIA_IMAGES \
   android.permission.READ_MEDIA_VIDEO \
   android.permission.READ_MEDIA_AUDIO; do

@@ -516,7 +516,7 @@ fun `findByText returns matching nodes`() {
 
 **What to integration test**:
 - Full HTTP stack: authentication (bearer token), Streamable HTTP transport, SDK protocol handling, tool dispatch,
-- All 17 tool categories (screen introspection, touch actions, node actions, text input, system actions, gestures, utility, files, app management, camera, intents, notifications, location, sharing, shell, contacts, calls),
+- All 18 tool categories (screen introspection, touch actions, node actions, text input, system actions, gestures, utility, files, app management, camera, intents, notifications, location, sharing, shell, contacts, calls, calendar),
 - Error handling (tool exceptions returned as `CallToolResult(isError=true)`).
 
 **Mocking strategy**:
