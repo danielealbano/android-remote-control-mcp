@@ -61,7 +61,7 @@ class ContactToolsIntegrationTest {
     private fun stubSuccesses(manager: ContactsManager) {
         coEvery { manager.listAccounts() } returns
             Result.success(listOf(ContactAccount("a1b2c3d4", "com.google", "a@example.com", false, true)))
-        coEvery { manager.search(any(), any(), any(), any()) } returns
+        coEvery { manager.search(any(), any(), any()) } returns
             Result.success(ContactSearchPage(emptyList(), 0, 0, false))
         coEvery { manager.getContact(7, false) } returns
             Result.success(ContactDetail(7, "Ann", 40, false, emptyList(), null))

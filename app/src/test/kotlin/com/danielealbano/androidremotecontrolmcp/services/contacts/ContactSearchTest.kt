@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 
 private const val PHONE_MIME = "vnd.android.cursor.item/phone_v2"
 private const val EMAIL_MIME = "vnd.android.cursor.item/email_v2"
-private const val NOTE_MIME = "vnd.android.cursor.item/note"
 
 @DisplayName("ContactSearch")
 class ContactSearchTest {
@@ -19,12 +18,10 @@ class ContactSearchTest {
     private fun candidate(
         id: Long,
         sortKey: String?,
-        displayName: String? = "Contact $id",
         inDefaultDirectory: Int = 1,
     ) = row(
         "_id" to id,
         "sort_key" to sortKey,
-        "display_name" to displayName,
         "in_default_directory" to inDefaultDirectory.toLong(),
     )
 
@@ -33,7 +30,7 @@ class ContactSearchTest {
         runTest {
             val query = "50%_'x"
 
-            search.search("  $query  ", 50, 0, privacyFilter = true)
+            search.search("  $query  ", 50, 0)
 
             assertEquals(ContactsQuery.Filter(query), platform.queries.first().target)
             platform.queries.forEach { received ->
@@ -69,7 +66,7 @@ class ContactSearchTest {
                 ).whereIn("contact_id", it)
             }
 
-            val page = search.search(query, limit = 2, offset = 1, privacyFilter = false)
+            val page = search.search(query, limit = 2, offset = 1)
 
             // alpha(3), alpha(4) (ties by id), beta(1), then no sort key (2); 5 is not in the default directory
             assertEquals(listOf(4L, 1L), page.contacts.map { it.contactId })
@@ -80,49 +77,49 @@ class ContactSearchTest {
                 page.contacts[0].phones.map { it.fields["number"] to it.fields["type"] },
             )
             assertEquals(listOf("d@example.com"), page.contacts[0].emails.map { it.fields["address"] })
-            assertFalse(search.search(query, limit = 2, offset = 2, privacyFilter = false).hasMore)
+            assertFalse(search.search(query, limit = 2, offset = 2).hasMore)
 
-            search.search("  ", 50, 0, privacyFilter = true)
+            search.search("  ", 50, 0)
             val listing = platform.queries.last { it.target == ContactsQuery.Contacts() }
             assertEquals("in_default_directory=1", listing.selection)
         }
 
     @Test
-    fun `privacy filter`() =
+    fun `every provider match is kept`() =
         runTest {
-            platform.on(ContactsQuery.Filter("Иван")) {
-                listOf(candidate(1, "a", "Иван Петров"), candidate(2, "b", "Bob"))
+            // Contact 2 matches only through its note: the provider's match is kept as it is
+            platform.on(ContactsQuery.Filter("Иван")) { listOf(candidate(1, "a"), candidate(2, "b")) }
+            platform.on(ContactsQuery.Contacts(), "_id IN") {
+                listOf(row("_id" to 1L), row("_id" to 2L)).whereIn("_id", it)
             }
-            // The provider returns only the MIME types asked for: the note never counts as a clear value
-            platform.on(ContactsQuery.Data, "mimetype IN") { query ->
-                listOf(row("contact_id" to 2L, "mimetype" to NOTE_MIME, "data1" to "met Иван"))
-                    .whereIn("contact_id", query)
-                    .filter { it["mimetype"] in query.args }
-            }
-            platform.on(ContactsQuery.Contacts(), "_id IN") { listOf(row("_id" to 1L)).whereIn("_id", it) }
 
-            val kept = search.search("Иван", 50, 0, privacyFilter = true)
-            assertEquals(listOf(1L), kept.contacts.map { it.contactId })
-            assertEquals(2, search.search("Иван", 50, 0, privacyFilter = false).total)
+            val page = search.search("Иван", 50, 0)
 
-            val jose = ContactClearValues(listOf("José García", "jose.g@example.com"), listOf("+1 555-555-0123"))
-            assertTrue(matchesClearValues("jose", jose))
-            assertTrue(matchesClearValues("GAR jo", jose))
-            assertTrue(matchesClearValues("jose.g@example.com", jose))
-            assertFalse(matchesClearValues("arc", jose))
-            assertTrue(matchesClearValues("ИВАН", ContactClearValues(listOf("Иван Петров"), emptyList())))
-            assertTrue(matchesClearValues("+1 555-555-0123", ContactClearValues(emptyList(), listOf("5555550123"))))
-            assertTrue(matchesClearValues("555 0123", jose))
-            assertTrue(matchesClearValues("jose 0123", jose))
-            assertFalse(matchesClearValues("jose 01", jose))
-            assertFalse(matchesClearValues("...", jose))
+            assertEquals(listOf(1L, 2L), page.contacts.map { it.contactId })
+            assertEquals(2, page.total)
+            // The only Data query reads the page's phones and e-mail addresses
+            val dataQueries = platform.queries.filter { it.target == ContactsQuery.Data }
+            assertEquals(listOf(listOf(PHONE_MIME, EMAIL_MIME)), dataQueries.map { it.args.takeLast(2) })
+            assertFalse(platform.queries.any { it.target is ContactsQuery.PhoneLookup })
+        }
 
-            // The clear values are read in chunks of 500 contacts
-            platform.on(ContactsQuery.Filter("many")) { (1L..600L).map { candidate(it, "k$it") } }
-            val before = platform.queries.size
-            search.search("many", 50, 0, privacyFilter = true)
-            val clearValueQueries =
-                platform.queries.drop(before).filter { it.target == ContactsQuery.Data && "data6" in it.projection }
-            assertEquals(listOf(504, 104), clearValueQueries.map { it.args.size })
+    @Test
+    fun `phone-shaped queries`() {
+        listOf("+1 (650) 555-0123", "555", "1.2.3").forEach { assertTrue(isPhoneShaped(it), it) }
+        listOf("55", "...", "ann 555", "50%", "Иван").forEach { assertFalse(isPhoneShaped(it), it) }
+    }
+
+    @Test
+    fun `ids are queried in lists of at most 500`() =
+        runTest {
+            val ids = (1L..600L) + listOf(1L, 2L)
+
+            val filter = RowFilter("x IN (?,?)", listOf("a", "b"))
+            platform.rowsIn(ContactsQuery.Data, listOf("_id"), "contact_id", ids, filter)
+
+            val received = platform.queries.map { it.args }
+            assertEquals(listOf(502, 102), received.map { it.size })
+            received.forEach { assertEquals(listOf("a", "b"), it.takeLast(2)) }
+            assertEquals((1L..600L).map(Long::toString), received.flatMap { it.dropLast(2) })
         }
 }

@@ -196,7 +196,7 @@ is best-effort mitigation, not a guarantee.
 
 Shell tools are not covered: commands and their output pass through unchanged.
 
-Contacts tools are covered. Names, phone numbers, e-mail addresses and postal addresses are replaced by their category without the model, and notes and other free text go through detection. Event dates, such as birthdays, and contact photos are returned unchanged.
+Contacts tools are covered. Names, phone numbers, e-mail addresses and postal addresses are replaced by their category without the model, and notes and other free text go through detection. Event dates, such as birthdays, and contact photos are returned unchanged. A contacts search finds the same contacts as with Privacy Mode off, so it can confirm a hidden value.
 
 Calls tools are covered. Phone numbers and contact names are replaced as in the contacts tools. SIM names, carriers and the phone's own number are returned unchanged.
 

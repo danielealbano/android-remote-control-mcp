@@ -55,8 +55,7 @@ internal object ContactToolDescriptions {
         "Finds contacts whose name, nickname, e-mail address, phone number, organization, address, note or IM " +
             "handle matches 'query' (missing or blank: everyone), sorted by name. Returns contact_id, display_name, " +
             "starred, phones (number, normalized, type) and emails (address, type) of each, then total, offset and " +
-            "has_more for paging: 'limit' 1 to 200 (default 50), 'offset' from 0. With Privacy Mode on, only names, " +
-            "nicknames, e-mail addresses and phone numbers are matched."
+            "has_more for paging: 'limit' 1 to 200 (default 50), 'offset' from 0."
 
     fun get(prefix: String): String =
         "Returns a contact with all its parts. Each part (raw_contact_id) is one account's copy of the contact, with " +

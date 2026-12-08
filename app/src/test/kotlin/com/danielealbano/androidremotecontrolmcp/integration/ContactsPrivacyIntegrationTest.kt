@@ -80,7 +80,7 @@ class ContactsPrivacyIntegrationTest {
                     phones = listOf(ContactEntry(ContactEntryKind.PHONE, 2, mapOf("number" to "+1 650-253-0000"))),
                     emails = listOf(ContactEntry(ContactEntryKind.EMAIL, 3, mapOf("address" to "ann@example.com"))),
                 )
-            coEvery { deps.contactsManager.search("Ann", 50, 0, true) } returns
+            coEvery { deps.contactsManager.search("Ann", 50, 0) } returns
                 Result.success(ContactSearchPage(listOf(row), 1, 0, false))
             val operations = slot<List<ContactOperation>>()
             coEvery { deps.contactsManager.updateContact(7, null, capture(operations), any()) } returns

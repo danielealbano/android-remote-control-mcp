@@ -40,7 +40,7 @@ class ContactReadToolsTest {
     fun `search params`() =
         runTest {
             val tools = ContactToolFixture(this)
-            coEvery { tools.manager.search(any(), any(), any(), any()) } returns Result.success(emptyPage)
+            coEvery { tools.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
 
             tools.call(ContactToolNames.SEARCH, buildJsonObject { })
             tools.call(
@@ -51,8 +51,8 @@ class ContactReadToolsTest {
                     put("offset", 3)
                 },
             )
-            coVerify { tools.manager.search(null, 50, 0, false) }
-            coVerify { tools.manager.search("ann", 200, 3, false) }
+            coVerify { tools.manager.search(null, 50, 0) }
+            coVerify { tools.manager.search("ann", 200, 3) }
 
             listOf(
                 buildJsonObject { put("limit", 0) } to "limit: must be 1 to 200",
@@ -63,10 +63,10 @@ class ContactReadToolsTest {
                 assertEquals(message, assertInstanceOf(McpToolException.InvalidParams::class.java, error).message)
             }
 
-            val filtered = ContactToolFixture(this, privacyEnabled = true)
-            coEvery { filtered.manager.search(any(), any(), any(), any()) } returns Result.success(emptyPage)
-            filtered.call(ContactToolNames.SEARCH, buildJsonObject { put("query", "ann") })
-            coVerify { filtered.manager.search("ann", 50, 0, true) }
+            val privacyOn = ContactToolFixture(this, privacyEnabled = true)
+            coEvery { privacyOn.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
+            privacyOn.call(ContactToolNames.SEARCH, buildJsonObject { put("query", "ann") })
+            coVerify { privacyOn.manager.search("ann", 50, 0) }
         }
 
     @Test
@@ -111,7 +111,7 @@ class ContactReadToolsTest {
                     val tools = ContactToolFixture(this, privacyEnabled)
                     coEvery { tools.manager.listAccounts() } returns
                         Result.success(listOf(ContactAccount("a1", "com.google", "ann@example.com", false, true)))
-                    coEvery { tools.manager.search(any(), any(), any(), any()) } returns Result.success(page)
+                    coEvery { tools.manager.search(any(), any(), any()) } returns Result.success(page)
                     coEvery { tools.manager.getContact(7, false) } returns Result.success(detail(null))
                     coEvery { tools.manager.listGroups(null) } returns
                         Result.success(listOf(ContactGroup(5, "a1", "Friends", false, 1)))

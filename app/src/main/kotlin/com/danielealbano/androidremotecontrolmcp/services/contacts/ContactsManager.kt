@@ -19,12 +19,11 @@ import com.danielealbano.androidremotecontrolmcp.data.model.UpdatedContact
 interface ContactsManager {
     suspend fun listAccounts(): Result<List<ContactAccount>>
 
-    /** Contacts matching [query] (everyone when blank), by sort key; [privacyFilter] keeps clear-value matches only. */
+    /** Contacts matching [query] (everyone when blank), by sort key. */
     suspend fun search(
         query: String?,
         limit: Int,
         offset: Int,
-        privacyFilter: Boolean,
     ): Result<ContactSearchPage>
 
     suspend fun getContact(
