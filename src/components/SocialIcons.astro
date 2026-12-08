@@ -79,7 +79,8 @@ const stars = await fetchStarCount();
     align-items: center;
     gap: 0.5rem;
   }
-  /* Every button is at least 1.5rem wide, the smallest target WCAG 2.5.8 allows, even with only its icon. */
+  /* Material 3 tonal buttons, each at least 1.5rem wide, the smallest target WCAG 2.5.8 allows, even with only its
+     icon. */
   .header-button {
     position: relative;
     min-width: 1.5rem;
@@ -88,24 +89,24 @@ const stars = await fetchStarCount();
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    color: var(--sl-color-text-accent);
+    color: var(--arc-on-secondary-container);
+    background-color: var(--arc-secondary-container);
     font-size: var(--sl-text-sm);
+    font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.4rem;
-    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    padding: 0.15rem 0.7rem;
   }
   .header-button:hover {
-    color: var(--sl-color-white);
-    border-color: var(--sl-color-gray-3);
+    background-color: color-mix(in srgb, var(--arc-on-secondary-container) 8%, var(--arc-secondary-container));
   }
   .header-button img {
     border-radius: 0.2rem;
   }
   .star-count {
     font-weight: 600;
-    border-inline-start: 1px solid var(--sl-color-gray-5);
+    border-inline-start: 1px solid color-mix(in srgb, var(--arc-on-secondary-container) 35%, transparent);
     padding-inline-start: 0.4rem;
   }
   .star-count[hidden] {
