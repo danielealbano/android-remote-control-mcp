@@ -25,3 +25,151 @@
   max-width: 100%;
   height: auto;
 }
+
+/* The screenshot walkthroughs made by src/lib/rehype-step-carousel.mjs: a list that scrolls sideways one step at a
+   time, each step its text above its screenshot, every step as tall as the tallest, and the controls below. */
+.step-carousel {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.sl-markdown-content .step-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: step-carousel;
+}
+
+.sl-markdown-content .step-carousel-track > li {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.25rem;
+  scroll-snap-align: start;
+  counter-increment: step-carousel;
+}
+
+.sl-markdown-content .step-carousel-track > li > * {
+  width: 100%;
+  margin: 0;
+}
+
+/* Once the controls work the scrollbar only repeats them, while without JavaScript it is the way to scroll. */
+.sl-markdown-content .step-carousel[data-enhanced] .step-carousel-track {
+  scrollbar-width: none;
+}
+
+.sl-markdown-content .step-carousel[data-enhanced] .step-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* The screenshot fills the rest of the step and sits in its middle, so short ones do not leave a gap below. */
+.sl-markdown-content .step-carousel-track > li > p:has(> img:only-child) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sl-markdown-content .step-carousel-track > li > p:first-child::before {
+  content: counter(step-carousel) '. ';
+  font-weight: 600;
+}
+
+.sl-markdown-content .step-carousel-track img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(36rem, 70vh);
+  margin-inline: auto;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+}
+
+.sl-markdown-content .step-carousel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1rem;
+}
+
+.sl-markdown-content .step-carousel-controls[hidden] {
+  display: none;
+}
+
+.sl-markdown-content .step-carousel-controls > *,
+.sl-markdown-content .step-carousel-dots > * {
+  margin: 0;
+}
+
+.step-carousel-prev,
+.step-carousel-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 50%;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  cursor: pointer;
+}
+
+.step-carousel-prev:disabled,
+.step-carousel-next:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step-carousel-counter {
+  min-width: 8ch;
+  text-align: center;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+
+.sl-markdown-content .step-carousel-dots {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Each dot is a 1.5rem target around a small circle. */
+.step-carousel-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.step-carousel-dot::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--sl-color-gray-4);
+}
+
+.step-carousel-dot[aria-current='step']::before {
+  background: var(--sl-color-accent);
+}
