@@ -1,6 +1,6 @@
 # Location
 
-`android_get_location` returns where the phone is, with the coordinates, the accuracy and, when Android can look it up, the street address, and it needs the precise location permission, `ACCESS_FINE_LOCATION`, and the Google Play services location API on the phone.
+`android_get_location` returns where the phone is, with the coordinates, the accuracy and, when Android can look it up, the street address, and it needs the precise location permission, `ACCESS_FINE_LOCATION`, while the GMS build reads the position through the location API of Google Play services and the FOSS build through Android's own location manager.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -22,4 +22,4 @@ You can turn `fresh_fix` off in Settings, MCP Tools, and the tool then always re
 | `accuracy_meters` | The radius around the position that holds the real one with 68% confidence |
 | `street` | The street address, or `null` when the lookup is not available |
 
-The call fails with permission denied when the precise location permission is not granted, and with an action failed error when Google Play services are missing, there is no last known position, as happens with the GPS off, or a fresh position does not arrive within 10 seconds. The precise position of the phone is about as personal as data gets, so this tool belongs only on a server with authentication on, and turning it off in Settings, MCP Tools keeps every client away from it.
+The call fails with permission denied when the precise location permission is not granted, and with an action failed error when Google Play services are missing from a phone running the GMS build, no location provider is enabled for the FOSS build, there is no last known position, as happens with the GPS off, or a fresh position does not arrive within 10 seconds. The precise position of the phone is about as personal as data gets, so this tool belongs only on a server with authentication on, and turning it off in Settings, MCP Tools keeps every client away from it.

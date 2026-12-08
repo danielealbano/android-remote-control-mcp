@@ -14,7 +14,7 @@ Returns the screen size and a compact, tab-separated list of the UI nodes of eve
 | `include_offscreen` | boolean | `true` | Lists the nodes that are not on screen, flagged `off` |
 | `include_hierarchy` | boolean | `true` | Adds each window's `hierarchy:` section, which shows how the nodes nest |
 
-`include_screenshot` and `annotate` are offered only while the `include_screenshot` parameter is enabled in Settings, MCP Tools, and `include_offscreen` and `include_hierarchy` are fixed by the capture that starts without a `cursor`, so the pages read with its cursor keep them and ignore the values passed with it.
+`include_screenshot` and `annotate` are offered only while the `include_screenshot` parameter is enabled in Settings, MCP Tools, and `include_offscreen` and `include_hierarchy` are fixed by the capture that starts without a `cursor`, so the pages read with its cursor keep them, and the values passed with a cursor are checked for their type and otherwise ignored.
 
 ```json
 { "include_screenshot": true }
@@ -41,7 +41,7 @@ The result starts with the note lines and the `screen:` line, and then every win
 
 A node is left out when it has no text, no description, no resource id, no labelled action and is neither clickable, long-clickable, scrollable nor editable, which drops the bare layout containers that tell a model nothing, and the class shows only the simple name, such as `Button` for `android.widget.Button`, or `-` when there is none, while the text and the description are cut at 100 characters and end with `...truncated` when cut, so `android_get_node_details` is the way to read them whole.
 
-Node ids such as `node_a1b2` are hashes that also depend on the window, so the same node in two windows gets two ids, and with `include_offscreen=false` the nodes that are off screen get no row while their on-screen children stay listed under the nearest listed parent, as happens with the children of the nodes that are left out, and the page counts and the `nodes:` ranges then count only the listed nodes.
+Node ids such as `node_a1b2` are hashes that also depend on the window, so the same node in two windows gets two ids, and with `include_offscreen=false` the nodes that are off screen get no row while their on-screen children stay listed under the nearest listed parent, as happens with the children of the nodes that are left out, and the page counts and the `nodes:` ranges then count only the listed nodes, while the note about offscreen items becomes `note:offscreen nodes are not listed (include_offscreen=false); call without it, or scroll, to see them`.
 
 The `hierarchy:` section has one line per listed node, indented by two spaces for each level of nesting, and the children of a node that was left out move up to its level.
 
@@ -76,7 +76,7 @@ hierarchy:
 node_36ac293b
 ```
 
-An action is listed when its label is not blank, which covers the custom actions and the standard ones the app labelled, such as a click labelled Open post, in the order the node gives them, while the standard actions that take arguments, such as setting text or a selection, scrolling to a position or in a direction, moving a window and pressing and holding, are left out even when labelled because one run by its label gets no arguments. Tabs, line breaks and `¦` inside a label become spaces, the action ids are never shown, a page lists only the actions of its own nodes, Privacy Mode redacts the labels as it does text, and [`android_perform_node_action`](node-actions.md#android_perform_node_action) runs an action by its label on the node itself, with no tap, since an action has no position on screen.
+An action is listed when its label is not blank, which covers the custom actions and the standard ones the app labelled, such as a click labelled Open post, in the order the node gives them, while the standard actions that take arguments, which are set text, set selection, set extended selection, set progress, scroll to position, scroll in a direction, move window, press and hold, and movement and HTML element navigation, are left out even when labelled because one run by its label gets no arguments. Tabs, line breaks and `¦` inside a label become spaces, the action ids are never shown, a page lists only the actions of its own nodes, Privacy Mode redacts the labels as it does text, and [`android_perform_node_action`](node-actions.md#android_perform_node_action) runs an action by its label on the node itself, with no tap, since an action has no position on screen.
 
 ### The screenshot
 

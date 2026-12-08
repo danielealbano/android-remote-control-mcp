@@ -30,7 +30,7 @@ Every tool name starts with `android_`, and when a device slug such as `pixel7` 
 
 ## Requests and results
 
-All the traffic goes through `POST /mcp`, which is stateless, so every request stands alone and no `Mcp-Session-Id` is issued, while `GET` and `DELETE` are refused with `405 Method Not Allowed`. The examples in these pages show only the `arguments` of a call and the text of its result, since the JSON-RPC envelope around them is the same for every tool, as in this call of `android_tap`:
+All the traffic goes through `POST /mcp`, which is stateless, so every request stands alone and no `Mcp-Session-Id` is issued, while `GET` and `DELETE` are refused with `405 Method Not Allowed` and an `Allow: POST` header. The examples in these pages show only the `arguments` of a call and the text of its result, since the JSON-RPC envelope around them is the same for every tool, as in this call of `android_tap`:
 
 ```json
 {

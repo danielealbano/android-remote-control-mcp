@@ -232,7 +232,7 @@ Tool errors are returned as `CallToolResult(isError = true)` with an error messa
 
 ## MCP Tools Specification
 
-The MCP server exposes 83 tools across 17 categories. For full JSON-RPC schemas, detailed usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
+The MCP server exposes 83 tools across 17 categories. For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
 
 > **Tool Naming Convention**: All tool names are prefixed with `android_` by default (e.g., `android_tap`, `android_find_nodes`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`). See [the tool reference](../tools/overview.md) for details.
 
@@ -949,7 +949,7 @@ All common development tasks are accessible via `make <target>`. Run `make help`
 
 - **[TOOLS.md](TOOLS.md)** — Git branching conventions, commit format, PR creation, GitHub CLI commands, and local CI testing with `act`
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Detailed application architecture: component interactions, service lifecycle diagrams, threading model, inter-service communication patterns
-- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation with JSON-RPC schemas, usage examples, error codes, and implementation notes for all 83 tools
+- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 83 tools
 
 ---
 

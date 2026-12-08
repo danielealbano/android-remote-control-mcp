@@ -12,7 +12,7 @@ Debug builds add their suffix to the application id while the class names stay t
 
 ## Grant the permissions
 
-Normal permissions are granted at install and need no command, runtime permissions are granted with `pm grant`, and the special accesses, the accessibility service and the notification listener, are turned on with `settings put secure` and `cmd notification`, which on a standard production phone some adb shells are not allowed to run, so there they are turned on in the app, under Settings, Permissions, while emulators and phones that allow it take the commands below as they are.
+Normal permissions are granted at install and need no command, runtime permissions are granted with `pm grant`, and the special accesses, the accessibility service and the notification listener, are turned on with `settings put secure` and `cmd notification`, although the special accesses and some runtime permissions need a privileged shell, such as an emulator or a phone that allows `pm grant` and `settings put secure` from adb, so on a standard production phone you grant those in the app, under Settings, Permissions, while emulators and phones that allow it take the commands below as they are.
 
 ```bash
 # Notifications (Android 13+)
@@ -146,7 +146,7 @@ adb shell am broadcast \
   --ez block_local_network_downloads false \
   --ei download_timeout_seconds 60 \
   --es device_slug "pixel8" \
-  --es tool_permissions '{"disabled_tools":["tap"],"disabled_params":{"swipe":["duration_ms"]}}'
+  --es tool_permissions '{"disabledTools":["tap"],"disabledParams":{"get_screen_state":["include_screenshot"]}}'
 ```
 
 Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oauth_enabled <bool>` and never by the value of the token, so clearing the token with `--es bearer_token ""` while the bearer token is enabled makes every `/mcp` request fail with 401 instead of opening the server, and the server accepts requests without authentication only when both switches are false, which fits only a network you trust.
@@ -182,7 +182,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `block_local_network_downloads` | boolean | Refuses downloads from the phone, the local network and VPN addresses |
 | `download_timeout_seconds` | int | The download timeout, from 10 to 300 |
 | `device_slug` | string | The id added to the tool names |
-| `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabled_tools":["tool_name"],"disabled_params":{"tool_name":["param"]}}` |
+| `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video` and `fresh_fix` of `get_location` |
 | `storage_location_id` | string | An existing storage location, from `android_list_storage_locations` or Settings, Storage, required by the two extras below, where unknown ids are ignored |
 | `storage_allow_write` | boolean | Allows writing to that location |
 | `storage_allow_delete` | boolean | Allows deleting from that location |

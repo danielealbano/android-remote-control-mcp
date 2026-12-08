@@ -46,7 +46,7 @@ Every shell setting is in Settings, Shell and applies at once, also while the se
 | Allow Elevated Commands | Off | Lets clients ask to run single commands through Shizuku, as the adb shell user or as root when Shizuku runs as root, or through `su` as root |
 | Auto-allow Elevation | Off | Runs every elevated command without asking, while the blocklist still applies |
 | Blocklist | Empty | Patterns of commands that are always refused, elevated or not, where a pattern matches the whole command and `*` matches anything, as in `*reboot*` |
-| Allowlist | Empty | Patterns of elevated commands that run without asking while auto-allow is off, where `*` never matches `;`, `&`, a pipe, a backquote, `$`, parentheses, `<`, `>` or a line break |
+| Allowlist | Empty | Patterns of elevated commands that run without asking while auto-allow is off, where a pattern matches the whole command, trimmed and case-sensitive, and `*` never matches `;`, `&`, a pipe, a backquote, `$`, parentheses, `<`, `>` or a line break |
 | Maximum Running Processes | 16 | From 1 to 64, keeping in mind that Android can stop the child processes of apps when more than 32 run on the device |
 | Finished Processes Kept | 32 | From 0 to 256 |
 | Background Timeout, Default | 30 minutes | From 1 minute up to the maximum |

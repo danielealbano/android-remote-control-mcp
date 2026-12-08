@@ -1,10 +1,10 @@
 # Utilities
 
-These tools read and set the clipboard, wait for the screen to reach a state, and read the full details of nodes, and they all need the accessibility service, which also lets the app read the clipboard from the background, something Android has refused to ordinary apps since Android 10.
+These tools read and set the clipboard, wait for the screen to reach a state, and read the full details of nodes, and they all need the accessibility service, which also lets the app read the clipboard from the background, something Android has refused to ordinary apps since Android 10, while every tool of this page except `android_set_clipboard` returns its result after the untrusted content warning.
 
 ## `android_get_clipboard`
 
-Returns the text of the clipboard as a JSON object, `{ "text": "clipboard content" }`, with `null` as the text when the clipboard is empty, and it takes no arguments.
+Returns the text of the clipboard as a JSON object, `{ "text": "clipboard content" }`, with `null` as the text when the clipboard is empty, and it takes no arguments, while it fails with permission denied when the accessibility service is not enabled and with an action failed error when the clipboard cannot be read.
 
 ## `android_set_clipboard`
 

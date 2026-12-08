@@ -3,19 +3,22 @@ name: Docs site
 # Publishes the docs site at https://arc.danielealbano.me to GitHub Pages, built from the docs/ folder of this
 # repository and the Starlight project of the gh-pages branch.
 #
-# - A published release publishes the docs of the latest published release, which is that release unless an
-#   older one was published after a newer one, so the site matches the APK users download.
-# - A manual run publishes the docs of the latest published release, or of main when asked to. A push to the
-#   gh-pages branch starts one, so a change of the site itself is published too.
+# - A release, published as such or promoted from a pre-release, publishes the docs of the release GitHub
+#   marks as latest, so the site matches the APK users download, and a backport published after a newer
+#   release does not take the site back to older docs, since GitHub keeps the newer one as latest.
+# - A manual run publishes the docs of the latest release, or of main when asked to. A push to the gh-pages
+#   branch starts one, so a change of the site itself is published too.
 # - Pre-releases, such as the rolling edge build, never publish.
 #
-# Only fixed refs are checked out here (the release tag, the latest release or main), never a ref chosen when
-# the workflow runs, since this workflow runs with the permissions of the default branch. Pull requests are
-# built by docs-site-preview.yml.
+# Only fixed refs are checked out here (the latest release or main), never a ref chosen when the workflow
+# runs, since this workflow runs with the permissions of the default branch. Pull requests are built by
+# docs-site-preview.yml.
 
 on:
   release:
-    types: [published]
+    # "released" fires when a release is published and when a pre-release becomes a release, never for a
+    # pre-release itself.
+    types: [released]
   workflow_dispatch:
     inputs:
       from_main:
@@ -44,6 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           tag="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The latest release has the unexpected tag '$tag', expected vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Publishing the docs of \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
 

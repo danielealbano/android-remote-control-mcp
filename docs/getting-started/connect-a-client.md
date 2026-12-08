@@ -8,7 +8,7 @@ When you add the phone to Claude.ai, ChatGPT, Gemini or Kimi, the browser shows 
 
 ## Claude.ai
 
-Claude.ai adds the phone as a custom connector, which Claude Desktop then shares, and which every plan offers, the Free plan with one connector.
+Claude.ai adds the phone as a custom connector, which Claude Desktop then shares, and which every plan offers, the Free plan with one connector, as a feature that is currently in beta.
 
 1. On the Server tab, tap Claude on the Register with card, which opens the Add custom connector form of Claude already filled in, or open [Customize, Connectors, Add custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector) and paste the address of the phone yourself.
 2. Leave the OAuth Client ID and Client Secret empty, click Add and approve the login on the phone, after which the tools of the phone are available in your chats.

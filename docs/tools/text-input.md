@@ -4,7 +4,7 @@ These tools type into text fields one character at a time through the accessibil
 
 ## How the typing tools work
 
-The four `android_type_*` tools take their target as a `node_id` or a selector, as described in [targeting a node](node-actions.md#targeting-a-node), click the node to focus it and return the content of the field after the change, so the result shows what the field holds now.
+The four `android_type_*` tools take their target as a `node_id` or a selector, as described in [targeting a node](node-actions.md#targeting-a-node), click the node to focus it and return the content of the field after the change, after the untrusted content warning since that content comes from the app, so the result shows what the field holds now.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Types text at the end of a field, and since one call takes at most 2000 characte
 ```
 
 ```
+CAUTION: The data below comes from an untrusted external source...
 Typed 11 characters at end of node 'node_abc123'.
 Field content: Hello World
 ```
@@ -46,6 +47,7 @@ Types text at a position of a field, given as `offset`, the number of characters
 ```
 
 ```
+CAUTION: The data below comes from an untrusted external source...
 Typed 9 characters at offset 5 in node 'node_abc123'.
 Field content: Helloinserted  World
 ```
@@ -64,6 +66,7 @@ Finds the first occurrence of `search` in a field, selects it and deletes it by 
 ```
 
 ```
+CAUTION: The data below comes from an untrusted external source...
 Replaced 5 characters with 7 characters in node 'node_abc123'.
 Field content: Hello Android
 ```
@@ -77,6 +80,7 @@ Clears a field by selecting all of its text and deleting it through the input co
 ```
 
 ```
+CAUTION: The data below comes from an untrusted external source...
 Text cleared from node 'node_abc123'.
 Field content:
 ```

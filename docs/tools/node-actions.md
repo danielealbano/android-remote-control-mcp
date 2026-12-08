@@ -1,6 +1,6 @@
 # Node actions
 
-These tools find the nodes of the screen and act on them through accessibility, which is more reliable than touching coordinates since a node keeps working when the layout moves, and they need the accessibility service, while only `android_find_nodes` and the errors that list candidates return content with the untrusted content warning.
+These tools find the nodes of the screen and act on them through accessibility, which is more reliable than touching coordinates since a node keeps working when the layout moves, and they need the accessibility service, while `android_find_nodes`, the errors that list candidates and the error of `android_perform_node_action` that lists the actions of a node return content with the untrusted content warning.
 
 ## Targeting a node
 

@@ -6,7 +6,7 @@ These ten tools read and change the contacts of the phone and their groups, the 
 
 A contact, with its `contact_id`, is made of parts, each with its `raw_contact_id`, where a part is the copy of the contact kept by one account, such as a Google account, the phone itself, an app like a messaging app or the SIM, and an `account_id` names an account with 8 hexadecimal characters that stay the same on this install, since they come from an HMAC-SHA256 of the type and name of the account with a secret of the install, while an id that matches more than one account is refused.
 
-The writable accounts are the local accounts of the phone and, for account types with both an authenticator and a contacts sync adapter, Google, Exchange, Samsung when its app has no contacts XML, and any type whose app has a contacts XML with an `EditSchema`, which is the rule the Contacts app follows, so every other account is read-only, and so is a part that belongs to a plug-in of another app. The tools never change a read-only part, except for the two actions on a whole contact that the Contacts app also performs on such parts, deleting the contact and starring it.
+The writable accounts are the local accounts of the phone and, for account types with both an authenticator and a contacts sync adapter, Google, as `com.google`, Exchange, as `com.android.exchange`, `com.google.android.exchange` or `com.google.android.gm.exchange`, Samsung, as `com.osp.app.signin`, when its app has no contacts XML, and any type whose app has a contacts XML with an `EditSchema`, which is the rule the Contacts app follows, so every other account is read-only, and so is a part that belongs to a plug-in of another app. The tools never change a read-only part, except for the two actions on a whole contact that the Contacts app also performs on such parts, deleting the contact and starring it.
 
 ## Entries
 
@@ -52,7 +52,7 @@ In every string argument of every contacts tool, at any depth, a placeholder see
 
 ## `android_list_contact_accounts`
 
-Lists the accounts that hold contacts, starting with the local account Android reports, then the unnamed local account when it holds contacts, then every account with a contacts sync adapter and then every other account with contacts, each with `account_id`, `account_type`, `account_name`, `local`, true for the account of the phone itself, and `writable`.
+Lists the contacts accounts, starting with the local account Android reports, then the unnamed local account when it holds contacts, then every account with a contacts sync adapter and then every other account with contacts, each with `account_id`, `account_type`, `account_name`, `local`, true for the account of the phone itself, and `writable`.
 
 ## `android_search_contacts`
 
@@ -76,7 +76,7 @@ The search index of the provider matches names, nicknames, email addresses, phon
 
 ## `android_get_contact`
 
-Returns a contact with `contact_id`, `display_name`, `starred` and its `parts`, each with `raw_contact_id`, `account_id`, `writable`, its entries as described above and its `groups`, and with `include_photo` the result gets `photo` set to `"attached"` and the image after it, the display photo or else the thumbnail, as JPEG or PNG, or `photo` set to `null` when the contact has none.
+Returns a contact with `contact_id`, `display_name`, `starred` and its `parts`, each with `raw_contact_id`, `account_id`, `writable`, its entries as described above and its `groups`, and with `include_photo` the result gets `photo` set to `"attached"` and the image after it, the display photo or else the thumbnail, as JPEG or PNG, or `photo` set to `null` when the contact has none, while without `include_photo` the result has no `photo` field at all.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -149,7 +149,7 @@ Deletes a whole contact, every part included, as the Contacts app does, given it
 |---|---|---|---|
 | `android_list_contact_groups` | `account_id`, optional | Lists the groups that are not deleted, with `group_id`, `account_id`, `title`, `system` for groups you cannot rename or delete, and `member_count` | `groups` |
 | `android_create_contact_group` | `account_id`, `title`, `idempotency_key` | Creates a group in a writable account with a title that is not blank | `group_id` |
-| `android_rename_contact_group` | `group_id`, `title` | Renames a group | `group_id` |
+| `android_rename_contact_group` | `group_id`, `title` | Renames a group, with a title that is not blank | `group_id` |
 | `android_delete_contact_group` | `group_id`, `confirm` | Deletes a group, so the label goes while its contacts stay | `deleted_group_id` |
 
 `member_count` counts membership rows, which include parts deleted but not synced yet, and not contacts, contacts can join a new group of a Google account once Google has it, usually within a minute, and system groups and the groups of read-only accounts cannot be renamed or deleted.
