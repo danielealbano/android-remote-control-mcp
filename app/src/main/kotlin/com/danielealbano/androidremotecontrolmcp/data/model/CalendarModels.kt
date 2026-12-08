@@ -96,8 +96,9 @@ data class CalendarReminder(
 )
 
 /**
- * An event as `get_calendar_event` returns it. For a series, [time] is its first occurrence. [originalEventId] and
- * [occurrenceId] are set for an exception only; [selfStatus] is the status of the calendar owner's attendee row.
+ * An event as `get_calendar_event` returns it. For a series, [time] is the series start (`DTSTART` and its length),
+ * which need not be an occurrence. [originalEventId] and [occurrenceId] are set for an exception only; [selfStatus] is
+ * the status of the calendar owner's attendee row.
  */
 data class CalendarEventDetail(
     val eventId: Long,
