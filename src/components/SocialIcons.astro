@@ -1,7 +1,9 @@
 ---
-// The links at the right of the header, and at the bottom of the mobile menu, as buttons with an icon and a word,
-// where the header has no room for the words only the icons: the website of the author, a link to star the project
-// with its star count, and the repository on GitHub.
+// The links at the right of the header, and at the bottom of the mobile menu, as buttons with an icon and a word:
+// the website of the author, a link to star the project with its star count, and the repository on GitHub. In the
+// header, where they share the row with the site title and the search box, they give up their words only as far as
+// the site title needs to fit, measured with the fonts the visitor has (src/lib/header-fit.mjs): first the words and
+// the count of Star and GitHub, then the word of the website.
 import { Icon } from '@astrojs/starlight/components';
 import { REPO_URL, fetchStarCount, formatStars } from '../lib/github-stars.mjs';
 
@@ -9,23 +11,45 @@ const stars = await fetchStarCount();
 ---
 
 <div class="header-links">
-  <a href="https://danielealbano.me" class="header-button" title="The website of Daniele Salvatore Albano">
+  <a href="https://danielealbano.me" class="header-button website-link" title="The website of Daniele Salvatore Albano">
     <img src="/icons/danielealbano-me.svg" alt="" width="16" height="16" />
     <span class="label">danielealbano.me</span>
   </a>
-  <a href={REPO_URL} class="header-button" title="Star the project on GitHub">
+  <a href={REPO_URL} class="header-button star-link" title="Star the project on GitHub">
     <Icon name="star" />
     <span class="label">Star</span>
     <span class="star-count" data-star-count hidden={stars === null}>{formatStars(stars ?? -1)}</span>
   </a>
-  <a href={REPO_URL} class="header-button" rel="me" title="The source code on GitHub">
+  <a href={REPO_URL} class="header-button github-link" rel="me" title="The source code on GitHub">
     <Icon name="github" />
     <span class="label">GitHub</span>
   </a>
 </div>
 
 <script>
+  import { fitHeader } from '../lib/header-fit.mjs';
   import { formatStars, refreshStarCount } from '../lib/github-stars.mjs';
+
+  // Only the copy in the header has to share its row; the copy in the mobile menu wraps instead.
+  const header = document.querySelector<HTMLElement>('header.header');
+  const links = header?.querySelector<HTMLElement>('.header-links');
+  const group = header?.querySelector<HTMLElement>('.right-group');
+  const title = header?.querySelector<HTMLElement>('.site-title span') ?? header?.querySelector<HTMLElement>('.site-title');
+  const fit = () => {
+    if (!header || !links || !group || !title || getComputedStyle(group).display === 'none') return;
+    const right = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight);
+    fitHeader({
+      setLevel: (level) => {
+        links.dataset.fit = level;
+      },
+      overflows: () => title.scrollWidth > title.clientWidth + 0.5 || group.getBoundingClientRect().right > right + 0.5,
+    });
+  };
+  if (header) {
+    new ResizeObserver(fit).observe(header);
+    document.fonts?.ready.then(fit);
+  }
+  fit();
 
   // Starlight renders this component in the header and in the mobile menu, so one request updates both.
   const counters = [...document.querySelectorAll<HTMLElement>('[data-star-count]')];
@@ -39,6 +63,8 @@ const stars = await fetchStarCount();
           counter.textContent = formatStars(count);
           counter.hidden = false;
         }
+        // A longer count can take the room the title needs.
+        fit();
       },
     });
   }
@@ -87,9 +113,7 @@ const stars = await fetchStarCount();
       flex-wrap: nowrap;
     }
   }
-  /* From 50rem the header links share the row with the title and the search box, where with a classic scrollbar
-     and a five-character star count their words fit only from about 64.5rem, so up to 66rem the buttons keep only
-     their icons and the star count, a little tighter, with the words as their accessible names. */
+  /* From 50rem to 66rem the header is tight, so the buttons sit closer together. */
   @media (min-width: 50rem) and (max-width: 66rem) {
     .header-links {
       gap: 0.25rem;
@@ -101,7 +125,12 @@ const stars = await fetchStarCount();
     .star-count {
       padding-inline-start: 0.3rem;
     }
-    .label {
+  }
+  /* Without JavaScript, up to 66rem the buttons keep only their icons and the star count, which fits the common
+     fonts; with it, the script sets data-fit on the copy in the header from what really fits. Either way the words
+     that are not shown stay as the accessible names of their buttons. */
+  @media (min-width: 50rem) and (max-width: 66rem) {
+    .header-links:not([data-fit]) .label {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -109,5 +138,29 @@ const stars = await fetchStarCount();
       clip-path: inset(50%);
       white-space: nowrap;
     }
+  }
+  .header-links[data-fit='1'] :is(.star-link, .github-link) .label,
+  .header-links[data-fit='2'] .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header-links:is([data-fit='1'], [data-fit='2']) .star-count {
+    display: none;
+  }
+  /* At the last level the buttons are only icons, so they can be tighter still for the widest fonts. */
+  .header-links[data-fit='2'] {
+    gap: 0.15rem;
+  }
+  .header-links[data-fit='2'] .header-button {
+    padding-inline: 0.15rem;
+  }
+  /* The gaps of Starlight around the buttons, in the header that holds them at that level. */
+  :global(.header .right-group:has([data-fit='2'])),
+  :global(.header .social-icons:has([data-fit='2'])) {
+    gap: 0.25rem;
   }
 </style>

@@ -95,8 +95,20 @@ after(async () => {
 const countsShown = (page, label) =>
   page.waitForFunction((expected) => [...document.querySelectorAll('[data-star-count]')].every((c) => !c.hidden && c.textContent === expected), label);
 
-async function openPage(route, width, { stars = WIDEST_STARS, stored } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 800 } });
+// Forces a font from the start of the page, to check the header with fonts wider than those of the test machine.
+async function forceFont(context, font) {
+  await context.addInitScript((family) => {
+    const style = document.createElement('style');
+    style.textContent = `:root { --sl-font: "${family}", sans-serif !important; } body, .site-title { font-family: "${family}", sans-serif !important; }`;
+    document.documentElement.append(style);
+  }, font);
+}
+
+const nextFrames = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+async function openPage(route, width, { stars = WIDEST_STARS, stored, font, javaScriptEnabled = true } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 800 }, javaScriptEnabled });
+  if (font) await forceFont(context, font);
   const requests = [];
   await context.route('https://api.github.com/**', (route_) => {
     requests.push(route_.request().url());
@@ -140,48 +152,105 @@ for (const width of [320, 360, 390, 412, 799]) {
   });
 }
 
-for (const [name, route] of [['the first page of the sidebar', sidebarPage], ['the home page', () => '/']]) {
-  for (const [width, wordsShown] of [[800, false], [831, false], [900, false], [1000, false], [1056, false], [1057, true], [1100, true], [1280, true], [1400, true]]) {
-    test(`the header of ${name} fits title and buttons at ${width}px, ${wordsShown ? 'with' : 'without'} words`, async () => {
-      const { context, page } = await openPage(route(), width);
-      await countsShown(page, WIDEST_LABEL);
-      const layout = await page.evaluate(() => {
-        const header = document.querySelector('header.header');
-        const title = header.querySelector('.site-title span') ?? header.querySelector('.site-title');
-        const links = [...header.querySelectorAll('.header-button')];
-        const group = header.querySelector('.right-group').getBoundingClientRect();
-        const box = header.getBoundingClientRect();
-        return {
-          rows: new Set(links.map((link) => Math.round(link.getBoundingClientRect().top))).size,
-          heights: new Set(links.map((link) => Math.round(link.getBoundingClientRect().height))).size,
-          titleCut: title.scrollWidth > title.clientWidth + 0.5,
-          overflow: group.right - (box.right - parseFloat(getComputedStyle(header).paddingRight)),
-          top: Math.min(...links.map((link) => link.getBoundingClientRect().top)),
-          bottom: Math.max(...links.map((link) => link.getBoundingClientRect().bottom)),
-          headerBottom: box.bottom,
-          scroll: document.documentElement.scrollWidth,
-          client: document.documentElement.clientWidth,
-          labels: links.map((link) => getComputedStyle(link.querySelector('.label')).position),
-        };
+// What the header shows at each level of src/lib/header-fit.mjs: the words shown and whether the star count shows.
+const LEVEL_LAYOUT = {
+  0: { labels: ['static', 'static', 'static'], count: true },
+  1: { labels: ['static', 'absolute', 'absolute'], count: false },
+  2: { labels: ['absolute', 'absolute', 'absolute'], count: false },
+};
+
+const measureHeader = (page) =>
+  page.evaluate(() => {
+    const header = document.querySelector('header.header');
+    const title = header.querySelector('.site-title span') ?? header.querySelector('.site-title');
+    const links = [...header.querySelectorAll('.header-button')];
+    const box = header.getBoundingClientRect();
+    const right = box.right - parseFloat(getComputedStyle(header).paddingRight);
+    const fits = () => title.scrollWidth <= title.clientWidth + 0.5 && header.querySelector('.right-group').getBoundingClientRect().right <= right + 0.5;
+    const holder = header.querySelector('.header-links');
+    const level = holder.dataset.fit;
+    // The level before this one must not fit, or the header gave up more than it had to.
+    let previousFits = null;
+    if (level !== undefined && level !== '0') {
+      holder.dataset.fit = String(Number(level) - 1);
+      previousFits = fits();
+      holder.dataset.fit = level;
+    }
+    return {
+      level,
+      previousFits,
+      fits: fits(),
+      rows: new Set(links.map((link) => Math.round(link.getBoundingClientRect().top))).size,
+      heights: new Set(links.map((link) => Math.round(link.getBoundingClientRect().height))).size,
+      top: Math.min(...links.map((link) => link.getBoundingClientRect().top)),
+      bottom: Math.max(...links.map((link) => link.getBoundingClientRect().bottom)),
+      headerBottom: box.bottom,
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+      labels: links.map((link) => getComputedStyle(link.querySelector('.label')).position),
+      count: getComputedStyle(header.querySelector('.star-count')).display !== 'none',
+    };
+  });
+
+// The default font of the test machine, Liberation Sans, the fallback for Arial on Linux and the font of CI, and
+// DejaVu Sans, the widest common fallback.
+for (const font of [null, 'Liberation Sans', 'DejaVu Sans']) {
+  for (const [name, route] of [['the first page of the sidebar', sidebarPage], ['the home page', () => '/']]) {
+    for (const width of [800, 816, 824, 850, 878, 900, 1000, 1056, 1057, 1100, 1152, 1162, 1280, 1400]) {
+      test(`the header of ${name} fits title and buttons at ${width}px${font ? ` with ${font}` : ''}, giving up words only as needed`, async () => {
+        const { context, page } = await openPage(route(), width, { font });
+        await countsShown(page, WIDEST_LABEL);
+        await nextFrames(page);
+        const layout = await measureHeader(page);
+        await context.close();
+        assert.ok(layout.fits, `the site title is cut or the buttons run into the padding at level ${layout.level}`);
+        assert.ok(['0', '1', '2'].includes(layout.level), `the header has no level: ${layout.level}`);
+        assert.notEqual(layout.previousFits, true, `level ${layout.level} gives up more than needed`);
+        assert.deepEqual(layout.labels, LEVEL_LAYOUT[layout.level].labels);
+        assert.equal(layout.count, LEVEL_LAYOUT[layout.level].count);
+        assert.equal(layout.rows, 1);
+        assert.equal(layout.heights, 1, 'the buttons have different heights');
+        assert.ok(layout.top >= 0 && layout.bottom <= layout.headerBottom, 'the buttons leave the header');
+        assert.ok(layout.scroll <= layout.client, `the page scrolls sideways: ${layout.scroll}`);
+        if (font !== 'DejaVu Sans' && width >= 1280) assert.equal(layout.level, '0', 'a wide header does not show every word');
       });
-      await context.close();
-      assert.equal(layout.rows, 1);
-      assert.equal(layout.heights, 1, 'the buttons have different heights');
-      assert.equal(layout.titleCut, false, 'the site title is cut');
-      assert.ok(layout.overflow <= 0.5, `the right of the header runs ${layout.overflow}px into its padding`);
-      assert.ok(layout.top >= 0 && layout.bottom <= layout.headerBottom, 'the buttons leave the header');
-      assert.ok(layout.scroll <= layout.client, `the page scrolls sideways: ${layout.scroll}`);
-      assert.deepEqual(layout.labels, Array(3).fill(wordsShown ? 'static' : 'absolute'));
-    });
+    }
   }
 }
 
-test('the header links keep their accessible names without words', async () => {
-  const { context, page } = await openPage(sidebarPage(), 900);
+test('the header refits when its width changes', async () => {
+  const { context, page } = await openPage(sidebarPage(), 1400);
   await countsShown(page, WIDEST_LABEL);
+  for (const width of [800, 1400]) {
+    await page.setViewportSize({ width, height: 800 });
+    await nextFrames(page);
+    const layout = await measureHeader(page);
+    assert.ok(layout.fits, `the header does not fit after resizing to ${width}px`);
+    assert.notEqual(layout.previousFits, true, `the header gives up more than needed after resizing to ${width}px`);
+  }
+  await context.close();
+});
+
+for (const [width, wordsShown] of [[900, false], [1056, false], [1100, true]]) {
+  test(`without JavaScript the header ${wordsShown ? 'shows' : 'hides'} the words at ${width}px`, async () => {
+    const { context, page } = await openPage(sidebarPage(), width, { javaScriptEnabled: false });
+    const state = await page.evaluate(() => ({
+      fit: document.querySelector('header.header .header-links').dataset.fit ?? null,
+      labels: [...document.querySelectorAll('header.header .header-button .label')].map((label) => getComputedStyle(label).position),
+    }));
+    await context.close();
+    assert.equal(state.fit, null);
+    assert.deepEqual(state.labels, Array(3).fill(wordsShown ? 'static' : 'absolute'));
+  });
+}
+
+test('the header links keep their accessible names without words', async () => {
+  const { context, page } = await openPage(sidebarPage(), 800, { font: 'DejaVu Sans' });
+  await countsShown(page, WIDEST_LABEL);
+  await nextFrames(page);
   const header = page.locator('header.header');
   await assert.doesNotReject(header.getByRole('link', { name: 'danielealbano.me', exact: true }).waitFor());
-  await assert.doesNotReject(header.getByRole('link', { name: `Star ${WIDEST_LABEL}`, exact: true }).waitFor());
+  await assert.doesNotReject(header.getByRole('link', { name: /^Star( 99\.9k)?$/ }).waitFor());
   await assert.doesNotReject(header.getByRole('link', { name: 'GitHub', exact: true }).waitFor());
   await context.close();
 });
