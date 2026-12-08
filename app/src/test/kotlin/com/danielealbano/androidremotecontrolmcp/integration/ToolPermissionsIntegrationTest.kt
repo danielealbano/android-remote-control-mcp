@@ -355,6 +355,16 @@ class ToolPermissionsIntegrationTest {
                 "reject_call",
                 "end_call",
                 "search_call_log",
+                "list_calendars",
+                "create_calendar",
+                "update_calendar",
+                "delete_calendar",
+                "search_calendar_events",
+                "get_calendar_event",
+                "create_calendar_event",
+                "update_calendar_event",
+                "delete_calendar_event",
+                "respond_to_calendar_event",
             )
     }
 }
