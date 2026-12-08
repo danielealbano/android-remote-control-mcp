@@ -11,7 +11,7 @@ export function parseSyncArgs(argv, cwd = process.cwd()) {
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--ref' || argv[i] === '--edit-docs') {
       const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) throw new Error(`${argv[i]} needs a value\n${USAGE}`);
+      if (value === undefined || value === '' || value.startsWith('--')) throw new Error(`${argv[i]} needs a value\n${USAGE}`);
       if (argv[i] === '--ref') args.ref = value;
       else args.editDocsDir = path.resolve(cwd, value);
       i += 1;
