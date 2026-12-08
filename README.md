@@ -11,6 +11,12 @@
 
 Android Remote Control MCP, ARC MCP in short, is an Android app that runs an MCP server on the phone itself, so Claude, ChatGPT, Gemini or any other MCP client can read the screen and use any app on the phone through the accessibility service, with no computer next to the phone, no cable and no root. A free end-to-end encrypted tunnel gives the phone a public HTTPS address with no account, so you can add it to Claude.ai or ChatGPT by approving a code, and the optional Privacy Mode detects personal data on the phone and hides it before anything reaches the AI provider.
 
+> [!WARNING]
+> This software is provided as is, without warranty of any kind, for research and educational purposes only, and its authors do not condone using it for illegal, unauthorized or unethical activities, so you alone are responsible for making sure your use complies with the applicable laws and regulations, and by using it you agree to use it responsibly and at your own risk.
+
+> [!WARNING]
+> The free end-to-end encrypted HTTPS tunnel works only with the signed builds published on the [Releases](https://github.com/danielealbano/android-remote-control-mcp/releases) page of this repository, and it refuses every other build, a build of your own included, for security reasons, while such a build can still reach the phone through Cloudflare, ngrok or the local network.
+
 If Android Remote Control MCP is useful to you, a ⭐ on the repo helps others find it, since stars are how most people come across projects like this one on GitHub.
 
 <table>
@@ -77,10 +83,6 @@ The table groups the tools by what they let a model do on the phone, and every t
 [droidrun-mcp]: https://github.com/chukfinley/droidrun-mcp-server
 
 Most alternatives drive the phone through ADB from a computer, which needs a USB cable or the local network and a computer next to the phone, while this project runs on the phone itself, so the MCP endpoint can go through a tunnel and the phone can be used from anywhere. ADB-based tools also tend to return raw `uiautomator` XML, which can be 10 to 50 times more verbose than the compact screen state used here, and together with numbered screenshot annotations, configurable image quality and the option to turn off the tools you do not need, since every tool definition costs tokens on every turn, that keeps the cost of each step of an agent loop low.
-
-## Disclaimer
-
-This software is provided as is, without warranty of any kind, for research and educational purposes only, and its authors do not condone using it for illegal, unauthorized or unethical activities, so you alone are responsible for making sure your use complies with the applicable laws and regulations, and by using it you agree to use it responsibly and at your own risk.
 
 ## Contributing
 
