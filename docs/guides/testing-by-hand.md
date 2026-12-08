@@ -4,7 +4,7 @@ Calling the tools yourself is the quickest way to see what a model gets back fro
 
 ## From a computer over USB
 
-For local testing, a computer connected to the phone over USB can forward one of its ports to the server, which listens only on the phone itself by default, so the server is reachable at `http://localhost:8080/mcp` on the computer for as long as the cable and the forwarding are there, with no tunnel and no network involved, while [installing from a computer](install-from-a-computer.md#with-adb) explains how to get adb.
+For local testing, a computer connected to the phone over USB can forward one of its ports to the server, which listens only on the phone itself by default, so the server is reachable at `http://localhost:8080/mcp` on the computer for as long as the cable and the forwarding are there, with no tunnel and no network involved, while [installing the app](../getting-started/install.md#from-a-computer-with-adb) explains how to get adb.
 
 ```bash
 adb forward tcp:8080 tcp:8080
