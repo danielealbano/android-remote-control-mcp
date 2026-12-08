@@ -1,8 +1,8 @@
 name: Docs site
 
-# A push to this branch republishes the site through the Docs site workflow of main, which only publishes
-# from main, and a pull request to this branch builds the site with the docs of main and uploads it as an
-# artifact to preview, without publishing anything.
+# A push to this branch republishes the site by starting the Docs site workflow on main, which publishes the
+# docs of the highest released version, and a pull request to this branch builds the site with the docs of
+# main and uploads it as an artifact to preview, without publishing anything.
 
 on:
   push:
