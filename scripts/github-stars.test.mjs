@@ -33,14 +33,20 @@ test('formatStars shows counts the way GitHub does', () => {
   assert.equal(formatStars(3971), '4k');
   assert.equal(formatStars(9999), '10k');
   assert.equal(formatStars(64636), '64.6k');
-  assert.equal(formatStars(999949), '999.9k');
-  assert.equal(formatStars(999950), '1m');
+  assert.equal(formatStars(99949), '99.9k');
+  assert.equal(formatStars(99950), '100k');
+  assert.equal(formatStars(100000), '100k');
+  assert.equal(formatStars(149999), '150k');
+  assert.equal(formatStars(150100), '150k');
+  assert.equal(formatStars(252531), '253k');
+  assert.equal(formatStars(999499), '999k');
+  assert.equal(formatStars(999500), '1m');
   assert.equal(formatStars(1250000), '1.3m');
   assert.equal(formatStars(-1), '');
   assert.equal(formatStars(null), '');
 });
 
-test('fetchStarCount reads the count once per build with the token and a time limit', async () => {
+test('fetchStarCount reads the count once per build with the token', async () => {
   const calls = [];
   const fakeFetch = async (url, options) => {
     calls.push({ url, options });
@@ -51,8 +57,24 @@ test('fetchStarCount reads the count once per build with the token and a time li
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, REPO_API_URL);
   assert.equal(calls[0].options.headers.Authorization, 'Bearer token-1');
-  assert.ok(calls[0].options.signal instanceof AbortSignal);
+});
+
+test('fetchStarCount gives up after the time limit, 10 seconds unless given', async () => {
   assert.equal(BUILD_FETCH_TIMEOUT_MS, 10_000);
+  const hanging = (_, { signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason));
+    });
+  const started = Date.now();
+  assert.equal(await fetchStarCount(hanging, '', 50), null);
+  assert.ok(Date.now() - started < 5_000);
+  resetStarCountCache();
+  let signal;
+  await fetchStarCount(async (_, options) => {
+    signal = options.signal;
+    return { ok: true, json: async () => ({ stargazers_count: 1 }) };
+  }, '');
+  assert.equal(signal.aborted, false);
 });
 
 test('fetchStarCount sends no token when there is none', async () => {
@@ -78,7 +100,7 @@ test('refreshStarCount uses the stored count without asking GitHub', async () =>
   const shown = [];
   let fetched = false;
   const count = await refreshStarCount({
-    storage: memoryStorage({ [STORAGE_KEY]: '910' }),
+    getStorage: () => memoryStorage({ [STORAGE_KEY]: '910' }),
     fetchImpl: async () => {
       fetched = true;
       return { ok: true, json: async () => ({}) };
@@ -93,7 +115,7 @@ test('refreshStarCount uses the stored count without asking GitHub', async () =>
 test('refreshStarCount asks GitHub once, stores the count and shows it', async () => {
   const storage = memoryStorage();
   const shown = [];
-  const count = await refreshStarCount({ storage, fetchImpl: ok(912), show: (value) => shown.push(value) });
+  const count = await refreshStarCount({ getStorage: () => storage, fetchImpl: ok(912), show: (value) => shown.push(value) });
   assert.equal(count, 912);
   assert.deepEqual(shown, [912]);
   assert.equal(storage.values[STORAGE_KEY], '912');
@@ -102,9 +124,9 @@ test('refreshStarCount asks GitHub once, stores the count and shows it', async (
 test('refreshStarCount keeps the build count when GitHub fails or answers no count', async () => {
   const shown = [];
   const show = (value) => shown.push(value);
-  assert.equal(await refreshStarCount({ storage: memoryStorage(), fetchImpl: async () => { throw new Error('offline'); }, show }), null);
-  assert.equal(await refreshStarCount({ storage: memoryStorage(), fetchImpl: async () => ({ ok: false }), show }), null);
-  assert.equal(await refreshStarCount({ storage: memoryStorage(), fetchImpl: async () => ({ ok: true, json: async () => ({}) }), show }), null);
+  assert.equal(await refreshStarCount({ getStorage: () => memoryStorage(), fetchImpl: async () => { throw new Error('offline'); }, show }), null);
+  assert.equal(await refreshStarCount({ getStorage: () => memoryStorage(), fetchImpl: async () => ({ ok: false }), show }), null);
+  assert.equal(await refreshStarCount({ getStorage: () => memoryStorage(), fetchImpl: async () => ({ ok: true, json: async () => ({}) }), show }), null);
   assert.deepEqual(shown, []);
 });
 
@@ -118,6 +140,15 @@ test('refreshStarCount still shows the count when the browser refuses storage', 
     },
   };
   const shown = [];
-  assert.equal(await refreshStarCount({ storage: blocked, fetchImpl: ok(915), show: (value) => shown.push(value) }), 915);
+  assert.equal(await refreshStarCount({ getStorage: () => blocked, fetchImpl: ok(915), show: (value) => shown.push(value) }), 915);
   assert.deepEqual(shown, [915]);
+});
+
+test('refreshStarCount still shows the count when reading sessionStorage itself throws', async () => {
+  const shown = [];
+  const getStorage = () => {
+    throw new DOMException("Failed to read the 'sessionStorage' property from 'Window'", 'SecurityError');
+  };
+  assert.equal(await refreshStarCount({ getStorage, fetchImpl: ok(916), show: (value) => shown.push(value) }), 916);
+  assert.deepEqual(shown, [916]);
 });

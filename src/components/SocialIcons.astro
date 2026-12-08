@@ -7,19 +7,21 @@ import { REPO_URL, fetchStarCount, formatStars } from '../lib/github-stars.mjs';
 const stars = await fetchStarCount();
 ---
 
-<a href="https://danielealbano.me" class="header-button" title="The website of Daniele Salvatore Albano">
-  <img src="/icons/danielealbano-me.svg" alt="" width="16" height="16" />
-  <span>danielealbano.me</span>
-</a>
-<a href={REPO_URL} class="header-button" title="Star the project on GitHub">
-  <Icon name="star" />
-  <span>Star</span>
-  <span class="star-count" data-star-count hidden={stars === null}>{formatStars(stars ?? -1)}</span>
-</a>
-<a href={REPO_URL} class="header-button" rel="me" title="The source code on GitHub">
-  <Icon name="github" />
-  <span>GitHub</span>
-</a>
+<div class="header-links">
+  <a href="https://danielealbano.me" class="header-button" title="The website of Daniele Salvatore Albano">
+    <img src="/icons/danielealbano-me.svg" alt="" width="16" height="16" />
+    <span class="label">danielealbano.me</span>
+  </a>
+  <a href={REPO_URL} class="header-button" title="Star the project on GitHub">
+    <Icon name="star" />
+    <span class="label">Star</span>
+    <span class="star-count" data-star-count hidden={stars === null}>{formatStars(stars ?? -1)}</span>
+  </a>
+  <a href={REPO_URL} class="header-button" rel="me" title="The source code on GitHub">
+    <Icon name="github" />
+    <span class="label">GitHub</span>
+  </a>
+</div>
 
 <script>
   import { formatStars, refreshStarCount } from '../lib/github-stars.mjs';
@@ -28,7 +30,8 @@ const stars = await fetchStarCount();
   const counters = [...document.querySelectorAll<HTMLElement>('[data-star-count]')];
   if (counters.length > 0) {
     refreshStarCount({
-      storage: window.sessionStorage,
+      // Reading sessionStorage itself throws when the browser refuses storage, so refreshStarCount reads it.
+      getStorage: () => window.sessionStorage,
       fetchImpl: window.fetch.bind(window),
       show: (count) => {
         for (const counter of counters) {
@@ -41,7 +44,31 @@ const stars = await fetchStarCount();
 </script>
 
 <style>
+  /* In the mobile menu the buttons wrap instead of overflowing it on narrow phones. */
+  .header-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  /* Starlight shows the header links from 50rem, where they share the row with the title and the search box and
+     do not fit with their words up to about 61rem, so there the buttons keep only their icons and the star count,
+     and the words stay as the accessible names. */
+  @media (min-width: 50rem) and (max-width: 62rem) {
+    .header-links {
+      flex-wrap: nowrap;
+    }
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
   .header-button {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;

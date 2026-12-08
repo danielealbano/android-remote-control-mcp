@@ -5,12 +5,17 @@ export const REPO_API_URL = `https://api.github.com/repos/${REPO}`;
 export const BUILD_FETCH_TIMEOUT_MS = 10_000;
 export const STORAGE_KEY = 'arc-mcp-stars';
 
-// Counts as GitHub shows them: 895 stays 895, 3971 becomes 4k, 64636 becomes 64.6k and 1250000 becomes 1.3m.
+const oneDecimal = (value) => value.toFixed(1).replace(/\.0$/, '');
+
+// Counts as GitHub shows them: 895 stays 895, 3971 becomes 4k and 64636 becomes 64.6k, while from 100k GitHub shows
+// whole thousands, so 252531 becomes 253k. No repository has a million stars to compare with, so millions keep one
+// decimal like the thousands below 100k, and 1250000 becomes 1.3m.
 export function formatStars(count) {
   if (!Number.isInteger(count) || count < 0) return '';
   if (count < 1000) return String(count);
-  const [value, unit] = count < 999_950 ? [count / 1000, 'k'] : [count / 1_000_000, 'm'];
-  return `${value.toFixed(1).replace(/\.0$/, '')}${unit}`;
+  if (count < 100_000) return `${oneDecimal(count / 1000)}k`;
+  if (count < 999_500) return `${Math.round(count / 1000)}k`;
+  return `${oneDecimal(count / 1_000_000)}m`;
 }
 
 function readCount(response) {
@@ -20,14 +25,14 @@ function readCount(response) {
 let cached = null;
 
 // Reads the count once per build, with the token of the workflow when there is one, since unauthenticated
-// requests share a small rate limit, gives up after BUILD_FETCH_TIMEOUT_MS, and gives null when GitHub cannot be
-// reached so the build never fails.
-export function fetchStarCount(fetchImpl = fetch, token = process.env.GITHUB_TOKEN) {
+// requests share a small rate limit, gives up after timeoutMs, and gives null when GitHub cannot be reached so the
+// build never fails.
+export function fetchStarCount(fetchImpl = fetch, token = process.env.GITHUB_TOKEN, timeoutMs = BUILD_FETCH_TIMEOUT_MS) {
   cached ??= Promise.resolve()
     .then(() =>
       fetchImpl(REPO_API_URL, {
         headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        signal: AbortSignal.timeout(BUILD_FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       }),
     )
     .then(readCount)
@@ -40,11 +45,14 @@ export function resetStarCountCache() {
 }
 
 // In the browser, the count of the build can be weeks old, since the site is published with each release, so the
-// page reads the current one from GitHub once per visit, sharing that one request between every copy of the header
-// on the page, and keeps the build's count when that fails or when the browser refuses to store it.
-export function refreshStarCount({ storage, fetchImpl, show }) {
+// page reads the current one from GitHub and stores it for the rest of the visit, sharing that one request between
+// every copy of the header on the page. It keeps the count of the build when GitHub cannot be reached, and when the
+// browser refuses storage it still shows the count it read, asking GitHub again on the next page.
+export function refreshStarCount({ getStorage, fetchImpl, show }) {
+  let storage = null;
   let saved = null;
   try {
+    storage = getStorage();
     saved = storage.getItem(STORAGE_KEY);
   } catch {
     saved = null;
@@ -59,9 +67,9 @@ export function refreshStarCount({ storage, fetchImpl, show }) {
     .then((count) => {
       if (count === null) return null;
       try {
-        storage.setItem(STORAGE_KEY, String(count));
+        storage?.setItem(STORAGE_KEY, String(count));
       } catch {
-        // A browser that refuses storage still shows the count, it just asks again on the next page.
+        // Covered by the comment above: the count is shown and the next page asks again.
       }
       show(count);
       return count;
