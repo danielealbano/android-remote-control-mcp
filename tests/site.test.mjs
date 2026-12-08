@@ -120,7 +120,7 @@ async function titleFont(page) {
 
 const nextFrames = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
-async function openPage(route, width, { stars = WIDEST_STARS, stored, font, javaScriptEnabled = true } = {}) {
+async function openPage(route, width, { stars = WIDEST_STARS, stored, storedAgeMs = 0, font, javaScriptEnabled = true } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 800 }, javaScriptEnabled });
   if (font) await forceFont(context, font);
   const requests = [];
@@ -129,7 +129,11 @@ async function openPage(route, width, { stars = WIDEST_STARS, stored, font, java
     return route_.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stargazers_count: stars }) });
   });
   if (stored !== undefined) {
-    await context.addInitScript((value) => sessionStorage.setItem('arc-mcp-stars', value), String(stored));
+    // Saved the way an earlier page of the visit saves it, as JSON with the time it was read.
+    await context.addInitScript(
+      ({ count, ageMs }) => sessionStorage.setItem('arc-mcp-stars', JSON.stringify({ count, at: Date.now() - ageMs })),
+      { count: stored, ageMs: storedAgeMs },
+    );
   }
   const page = await context.newPage();
   await page.goto(`${base}${route}`);
@@ -312,12 +316,21 @@ test('the star count comes from GitHub once and fills both copies of the header'
   assert.equal(requests.length, 1);
 });
 
-test('the star count stored for the visit fills both copies of the header without asking GitHub', async () => {
-  // 4242 stars, shown as 4.2k, is not the count of the build, so only the stored count can put it there.
-  const { context, page, requests } = await openPage(sidebarPage(), 1280, { stored: 4242 });
+test('the star count saved in the last 10 minutes fills both copies of the header without asking GitHub', async () => {
+  // 4242 stars, shown as 4.2k, is not the count of the build, so only the saved count can put it there.
+  const { context, page, requests } = await openPage(sidebarPage(), 1280, { stored: 4242, storedAgeMs: 9 * 60 * 1000 });
   await countsShown(page, '4.2k');
   await context.close();
   assert.equal(requests.length, 0);
+});
+
+test('a star count saved 10 minutes ago or more is read again from GitHub', async () => {
+  const { context, page, requests } = await openPage(sidebarPage(), 1280, { stored: 4242, storedAgeMs: 10 * 60 * 1000 });
+  await countsShown(page, WIDEST_LABEL);
+  const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('arc-mcp-stars')).count);
+  await context.close();
+  assert.equal(requests.length, 1);
+  assert.equal(saved, WIDEST_STARS);
 });
 
 for (const width of [320, 390, 1280]) {

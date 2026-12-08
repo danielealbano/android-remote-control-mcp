@@ -3,10 +3,12 @@ import { beforeEach, test } from 'node:test';
 import {
   BUILD_FETCH_TIMEOUT_MS,
   REPO_API_URL,
+  SAVED_COUNT_MAX_AGE_MS,
   STORAGE_KEY,
   fetchStarCount,
   formatStars,
   refreshStarCount,
+  savedStarCount,
   resetStarCountCache,
 } from '../src/lib/github-stars.mjs';
 
@@ -106,29 +108,55 @@ test('fetchStarCount gives null when GitHub fails, times out, answers an error o
   assert.equal(await fetchStarCount(async () => ({ ok: true, json: async () => ({ message: 'rate limited' }) }), ''), null);
 });
 
-test('refreshStarCount uses the stored count without asking GitHub', async () => {
+const NOW = 1_800_000_000_000;
+const saved = (count, ageMs) => JSON.stringify({ count, at: NOW - ageMs });
+
+test('savedStarCount reuses a count younger than 10 minutes and nothing else', () => {
+  assert.equal(savedStarCount(saved(910, 0), NOW), 910);
+  assert.equal(savedStarCount(saved(910, SAVED_COUNT_MAX_AGE_MS - 1), NOW), 910);
+  assert.equal(savedStarCount(saved(910, SAVED_COUNT_MAX_AGE_MS), NOW), null);
+  assert.equal(savedStarCount(saved(910, -1), NOW), null, 'a time ahead of the clock');
+  assert.equal(savedStarCount('910', NOW), null, 'the bare number of an earlier version');
+  assert.equal(savedStarCount(null, NOW), null);
+  assert.equal(savedStarCount('not json', NOW), null);
+  assert.equal(savedStarCount(JSON.stringify({ count: -1, at: NOW }), NOW), null);
+  assert.equal(savedStarCount(JSON.stringify({ count: 9.5, at: NOW }), NOW), null);
+  assert.equal(savedStarCount(JSON.stringify({ count: 910 }), NOW), null);
+});
+
+test('refreshStarCount uses a count saved in the last 10 minutes without asking GitHub', async () => {
   const shown = [];
   let fetched = false;
   const count = await refreshStarCount({
-    getStorage: () => memoryStorage({ [STORAGE_KEY]: '910' }),
+    getStorage: () => memoryStorage({ [STORAGE_KEY]: saved(910, 9 * 60 * 1000) }),
     fetchImpl: async () => {
       fetched = true;
       return { ok: true, json: async () => ({}) };
     },
     show: (value) => shown.push(value),
+    now: () => NOW,
   });
   assert.equal(count, 910);
   assert.deepEqual(shown, [910]);
   assert.equal(fetched, false);
 });
 
-test('refreshStarCount asks GitHub once, stores the count and shows it', async () => {
+test('refreshStarCount asks GitHub again once the saved count is 10 minutes old, and saves the new one', async () => {
+  const storage = memoryStorage({ [STORAGE_KEY]: saved(910, SAVED_COUNT_MAX_AGE_MS) });
+  const shown = [];
+  const count = await refreshStarCount({ getStorage: () => storage, fetchImpl: ok(911), show: (value) => shown.push(value), now: () => NOW });
+  assert.equal(count, 911);
+  assert.deepEqual(shown, [911]);
+  assert.deepEqual(JSON.parse(storage.values[STORAGE_KEY]), { count: 911, at: NOW });
+});
+
+test('refreshStarCount asks GitHub once, saves the count with its time and shows it', async () => {
   const storage = memoryStorage();
   const shown = [];
-  const count = await refreshStarCount({ getStorage: () => storage, fetchImpl: ok(912), show: (value) => shown.push(value) });
+  const count = await refreshStarCount({ getStorage: () => storage, fetchImpl: ok(912), show: (value) => shown.push(value), now: () => NOW });
   assert.equal(count, 912);
   assert.deepEqual(shown, [912]);
-  assert.equal(storage.values[STORAGE_KEY], '912');
+  assert.deepEqual(JSON.parse(storage.values[STORAGE_KEY]), { count: 912, at: NOW });
 });
 
 test('refreshStarCount keeps the build count when GitHub fails or answers no count', async () => {
