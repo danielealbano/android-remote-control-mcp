@@ -204,6 +204,7 @@ This project uses specialized subagents (defined in `.claude/agents/`) to enforc
 - No TODOs, no commented-out dead code, no "temporary hacks".
 - Changes are small, readable, and aligned with existing Kotlin/Android patterns.
 - MCP protocol compliance verified (if MCP tools are modified).
+- The user documentation in `docs/` matches the change (see "User documentation stays in sync with the code").
 
 ### Fix broken tests — ABSOLUTE RULE
 - You MUST fix ANY broken test, even if unrelated to your changes. Finish your current change first, then fix the broken test immediately.
@@ -393,6 +394,14 @@ This project uses **DataStore** (not Room database) for persisting settings. The
   corpus B (`ui-synthetic`) FULL-layer per-category recall values from the generated `report.md`.
 - The same numbers are published in `docs/guides/privacy-mode.md` (the chart's category labels and bar values), and in the README if it ever shows them again: they MUST be refreshed in the same change.
 - You MUST NEVER leave stale published numbers after a detection-logic change. There are ZERO exceptions.
+
+### User documentation stays in sync with the code — ABSOLUTE RULE
+- The user documentation in `docs/` is published at https://arc.danielealbano.me; `docs/agents/` and `docs/plans/` are not.
+- Any change to an MCP tool (added, removed or renamed; its parameters, defaults, ranges, results, errors, permissions or behavior) MUST update its page in `docs/tools/` in the same change.
+- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` (the documentation sentence and the comparison table), and the tool count in `docs/agents/PROJECT.md`.
+- Any change to what a user sees or does (settings and their defaults, permissions, setup, tunnels, OAuth, Privacy Mode, shell elevation, security behavior) MUST update the matching page in `docs/getting-started/` or `docs/guides/` in the same change.
+- A new page MUST be listed in `docs/README.md` (the site build fails otherwise), and the site MUST build without warnings: sync and build it from the `gh-pages` branch (`npm ci`, `npm run sync -- <path-to-docs>`, `npm run build`).
+- You MUST NEVER leave the documentation describing behavior the code no longer has. There are ZERO exceptions.
 
 ---
 
