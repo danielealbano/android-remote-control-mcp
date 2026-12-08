@@ -76,7 +76,7 @@ Screen introspection, system actions, touch actions, gestures, node actions, tex
 
 All tool names use the `android_` prefix by default (e.g., `android_tap`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`).
 
-See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the full tool reference with input/output schemas and examples.
+See [the tool reference](docs/tools/overview.md) for the full reference of every tool with input/output schemas and examples.
 
 ### Android App
 - Material Design 3 UI with tabbed layout (Server / Settings / About) and dark mode

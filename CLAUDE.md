@@ -20,7 +20,7 @@ You MUST ALWAYS read these documents before ANY work:
 - **`docs/agents/TOOLS.md`** — git, GitHub CLI (`gh`), and local CI (`act`) commands and conventions. You MUST follow the branching, commit, and PR conventions defined there.
 
 **Additional Documentation**:
-- **`docs/MCP_TOOLS.md`** — MCP tools specification and usage documentation
+- **`docs/tools/`** — MCP tools specification and usage documentation, one page per category (`docs/tools/overview.md` lists them)
 
 ---
 
