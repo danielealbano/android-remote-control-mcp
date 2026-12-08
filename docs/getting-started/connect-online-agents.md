@@ -1,6 +1,6 @@
-# Connect a client
+# Connect an online agent
 
-With the free tunnel on and the server running, as in [setting up the phone](setup.md), you add the phone to Claude.ai, which also brings it to Claude Desktop, or to ChatGPT by pasting its address and approving the login on the phone, while Claude Code and any client with a config file use the address and the bearer token shown on the Server tab.
+Claude.ai, ChatGPT, Gemini and Kimi run in the cloud and reach the phone from the internet, so they need the tunnel on and the server running, as in [setting up the phone](setup.md), and you add the phone to them by pasting its public address and approving the login on the phone, with no token to copy, while Claude Code, Claude Desktop and other agents on your computer are covered in [connecting a desktop or coding agent](connect-desktop-and-coding-agents.md).
 
 ## Approving a login
 
@@ -8,7 +8,7 @@ When you add the phone to Claude.ai, ChatGPT, Gemini or Kimi, the browser shows 
 
 ## Claude.ai
 
-Claude.ai adds the phone as a custom connector, which Claude Desktop then shares, since its own config file takes only local servers, and which every plan offers, the Free plan with one connector, as a feature that is currently in beta.
+Claude.ai adds the phone as a custom connector, which Claude Desktop then shares, and which every plan offers, the Free plan with one connector, as a feature that is currently in beta.
 
 1. On the Server tab, tap Claude on the Register with card, which opens the Add custom connector form of Claude already filled in, or open [Customize, Connectors, Add custom connector](https://claude.ai/customize/connectors?modal=add-custom-connector) and paste the address of the phone yourself.
 2. Leave the OAuth Client ID and Client Secret empty, click Add and approve the login on the phone, after which the tools of the phone are available in your chats.
@@ -31,23 +31,3 @@ Gemini adds the phone as a custom app from [gemini.google.com](https://gemini.go
 ## Kimi
 
 Kimi wraps the phone in a personal plugin made with Plugin Builder in the Kimi Work desktop app, where you ask for a plugin for this MCP server and give it the address, then install it from Plugins, Personal, approve the login on the phone and pick the plugin in a chat with `/`, following Kimi's help on [creating](https://www.kimi.com/en/help/plugins-and-skills/create) and [using](https://www.kimi.com/en/help/plugins-and-skills/overview) plugins, although these steps have not been tried on a real Kimi account yet.
-
-## Claude Code and clients with a config file
-
-These clients connect with the address and the bearer token shown on the Server tab, so add the server to the configuration of the client, such as the `.mcp.json` file of Claude Code, replacing the URL and `YOUR_TOKEN` with your values, where the URL is the tunnel address or one of the [other ways to reach the server](../guides/remote-access.md).
-
-```json
-{
-  "mcpServers": {
-    "android-phone": {
-      "type": "http",
-      "url": "https://<name>.d.arc-tunnel.io/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_TOKEN"
-      }
-    }
-  }
-}
-```
-
-Any other MCP client connects the same way, since the server speaks the standard Streamable HTTP transport of MCP at `/mcp`, and a client that can send neither a token nor use OAuth can connect only with both turned off in Settings, Access, which leaves the phone open to anyone who reaches the server and so fits only a network you trust, while [testing by hand](../guides/testing-by-hand.md) shows how to call the tools yourself with MCP Inspector or curl.

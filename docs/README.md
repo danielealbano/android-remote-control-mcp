@@ -6,7 +6,8 @@ This folder holds the documentation of Android Remote Control MCP, which is publ
 
 - [Install the app](getting-started/install.md)
 - [Set up the phone](getting-started/setup.md)
-- [Connect a client](getting-started/connect-a-client.md)
+- [Connect an online agent](getting-started/connect-online-agents.md)
+- [Connect a desktop or coding agent](getting-started/connect-desktop-and-coding-agents.md)
 
 ## Guides
 

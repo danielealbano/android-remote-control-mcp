@@ -24,4 +24,4 @@ To turn it on, open Settings, Tunnel and turn on Remote Access, which takes abou
 
 ## Start the server
 
-Go back to the Server tab and tap Start, and once the server runs the tab shows its public address, such as `https://<name>.d.arc-tunnel.io/mcp`, together with the bearer token and a Register with card whose buttons add the phone to Claude, ChatGPT or Gemini, so [connecting a client](connect-a-client.md) is the next and last step.
+Go back to the Server tab and tap Start, and once the server runs the tab shows its public address, such as `https://<name>.d.arc-tunnel.io/mcp`, together with the bearer token and a Register with card whose buttons add the phone to Claude, ChatGPT or Gemini, so the last step is [connecting an online agent](connect-online-agents.md), or [a desktop or coding agent](connect-desktop-and-coding-agents.md) such as Claude Code.
