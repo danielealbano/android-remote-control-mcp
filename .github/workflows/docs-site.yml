@@ -1,0 +1,62 @@
+name: Docs site
+
+# A push to this branch republishes the site through the Docs site workflow of main, which only publishes
+# from main, and a pull request to this branch builds the site with the docs of main and uploads it as an
+# artifact to preview, without publishing anything.
+
+on:
+  push:
+    branches: [gh-pages]
+  pull_request:
+    branches: [gh-pages]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Docs site workflow of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run docs-site.yml --repo "$REPO" --ref main
+
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: docs-site-check-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@v7
+        with:
+          path: site
+          persist-credentials: false
+
+      - name: Check out the docs of main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: content
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Build the site
+        uses: danielealbano/android-remote-control-mcp/.github/actions/build-docs-site@main
+        with:
+          site-path: site
+          docs-path: content/docs
+          ref: main
+
+      - name: Upload the preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site-preview
+          path: site/dist
+          retention-days: 7
