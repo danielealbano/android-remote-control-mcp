@@ -25,8 +25,8 @@ function readCount(response) {
 let cached = null;
 
 // Reads the count once per build, with the token of the workflow when there is one, since unauthenticated
-// requests share a small rate limit, gives up after timeoutMs, and gives null when GitHub cannot be reached so the
-// build never fails.
+// requests share a small rate limit, gives up after timeoutMs, and gives null when GitHub cannot be reached, answers
+// an error such as the rate limit, or sends no count, so the build never fails.
 export function fetchStarCount(fetchImpl = fetch, token = process.env.GITHUB_TOKEN, timeoutMs = BUILD_FETCH_TIMEOUT_MS) {
   cached ??= Promise.resolve()
     .then(() =>
@@ -46,8 +46,9 @@ export function resetStarCountCache() {
 
 // In the browser, the count of the build can be weeks old, since the site is published with each release, so the
 // page reads the current one from GitHub and stores it for the rest of the visit, sharing that one request between
-// every copy of the header on the page. It keeps the count of the build when GitHub cannot be reached, and when the
-// browser refuses storage it still shows the count it read, asking GitHub again on the next page.
+// every copy of the header on the page. It keeps the count of the build when GitHub cannot be reached, answers an
+// error such as the rate limit, or sends no count, and when the browser refuses storage it still shows the count it
+// read, asking GitHub again on the next page.
 export function refreshStarCount({ getStorage, fetchImpl, show }) {
   let storage = null;
   let saved = null;

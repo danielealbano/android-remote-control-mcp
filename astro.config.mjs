@@ -23,7 +23,7 @@ export default defineConfig({
       title: 'Android Remote Control MCP',
       description:
         'Android Remote Control MCP, ARC MCP in short, runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
-      // The header links, with the website, the star count and GitHub, each with a word next to its icon.
+      // The header links to the website, the star count and GitHub, as buttons with an icon and, where they fit, a word.
       components: { SocialIcons: './src/components/SocialIcons.astro' },
       // No editLink here: sync-docs.mjs gives every page its own editUrl, or none, pointing to its file in docs/ of
       // main, since Starlight would append the path of the page inside this project instead.

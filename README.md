@@ -10,9 +10,10 @@ npx playwright install --only-shell chromium
 npm test
 npm run sync -- ../android-remote-control-mcp/docs
 npm run build
+npm run test:site
 npm run preview
 ```
 
-The home page, `src/content/docs/index.mdx`, the 404 page and the styles belong to the site and live here, Playwright renders the Mermaid diagrams into SVG images at build time, so the pages ship no diagram JavaScript, and the build fails on a link to a page or an anchor that does not exist.
+The home page, `src/content/docs/index.mdx`, the 404 page and the styles belong to the site and live here, Playwright renders the Mermaid diagrams into SVG images at build time, so the pages ship no diagram JavaScript, and the build fails on a link to a page or an anchor that does not exist, while `npm run test:site` opens the built site in the same browser to check that the header links fit at every width and show the star count, and that the home page never scrolls sideways.
 
 The header links to the website of the author, with its icon in `public/icons/`, and twice to the repository on GitHub, once as a Star button with the star count, which the build reads from the GitHub API, with the token of the workflow in CI, while the browser of every visitor reads the current count from `api.github.com` once per visit, which sends that request, with the address of the visitor, to GitHub.

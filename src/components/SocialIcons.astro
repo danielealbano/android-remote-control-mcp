@@ -1,6 +1,7 @@
 ---
-// The links at the right of the header, and at the bottom of the mobile menu, as buttons with an icon and a word:
-// the website of the author, a link to star the project with its star count, and the repository on GitHub.
+// The links at the right of the header, and at the bottom of the mobile menu, as buttons with an icon and a word,
+// where the header has no room for the words only the icons: the website of the author, a link to star the project
+// with its star count, and the repository on GitHub.
 import { Icon } from '@astrojs/starlight/components';
 import { REPO_URL, fetchStarCount, formatStars } from '../lib/github-stars.mjs';
 
@@ -44,20 +45,23 @@ const stars = await fetchStarCount();
 </script>
 
 <style>
-  /* In the mobile menu the buttons wrap instead of overflowing it on narrow phones. */
+  /* In the mobile menu, shown below 50rem, the buttons wrap instead of overflowing it on narrow phones, while in
+     the header, shown from 50rem, they stay on one row, since wrapping would let the header grid squeeze them. */
   .header-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
   }
-  /* Starlight shows the header links from 50rem, where they share the row with the title and the search box and
-     do not fit with their words up to about 61rem, so there the buttons keep only their icons and the star count,
-     and the words stay as the accessible names. */
-  @media (min-width: 50rem) and (max-width: 62rem) {
+  @media (min-width: 50rem) {
     .header-links {
       flex-wrap: nowrap;
     }
+  }
+  /* From 50rem the header links share the row with the title and the search box, where their words do not fit
+     below about 60rem, so there the buttons keep only their icons and the star count, and the words stay as the
+     accessible names. */
+  @media (min-width: 50rem) and (max-width: 60rem) {
     .label {
       position: absolute;
       width: 1px;
@@ -69,6 +73,8 @@ const stars = await fetchStarCount();
   }
   .header-button {
     position: relative;
+    box-sizing: border-box;
+    min-height: 2rem;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
