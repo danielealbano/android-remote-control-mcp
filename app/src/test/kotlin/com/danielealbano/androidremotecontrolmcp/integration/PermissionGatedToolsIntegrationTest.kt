@@ -129,6 +129,32 @@ class PermissionGatedToolsIntegrationTest {
         }
 
     @Test
+    fun `calendar tools absent without the calendar permission, present with it`() =
+        runTest {
+            val noCalendar = permsFor(ALL - OptionalToolPermission.CALENDAR)
+            McpIntegrationTestHelper.withTestApplication(perms = noCalendar) { client, _ ->
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
+                PREFIXED_CALENDAR_TOOLS.forEach { assertFalse(toolNames.contains(it), "$it should be hidden") }
+                assertTrue(toolNames.contains("android_search_contacts"), "the other optional tools stay")
+            }
+
+            McpIntegrationTestHelper.withTestApplication(perms = permsFor(ALL)) { client, _ ->
+                val toolNames =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
+                PREFIXED_CALENDAR_TOOLS.forEach { assertTrue(toolNames.contains(it), "$it should be present") }
+            }
+        }
+
+    @Test
     fun `all optional tools present when all granted`() =
         runTest {
             McpIntegrationTestHelper.withTestApplication(perms = permsFor(ALL)) { client, _ ->
@@ -217,6 +243,20 @@ class PermissionGatedToolsIntegrationTest {
                 "android_reject_call",
                 "android_end_call",
                 "android_search_call_log",
+            )
+
+        private val PREFIXED_CALENDAR_TOOLS =
+            setOf(
+                "android_list_calendars",
+                "android_create_calendar",
+                "android_update_calendar",
+                "android_delete_calendar",
+                "android_search_calendar_events",
+                "android_get_calendar_event",
+                "android_create_calendar_event",
+                "android_update_calendar_event",
+                "android_delete_calendar_event",
+                "android_respond_to_calendar_event",
             )
 
         private val PREFIXED_NOTIFICATION_TOOLS =

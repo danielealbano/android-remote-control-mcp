@@ -36,6 +36,7 @@ graph TB
             LocationProv["LocationProvider"]
             ContactsMgr["ContactsManager\n(contacts provider)"]
             CallsMgr["CallsManager\n(Telecom, Telephony, call log)"]
+            CalendarMgr["CalendarManager\n(calendar provider)"]
         end
 
         subgraph NotifSvc["McpNotificationListenerService (System-managed)"]
@@ -116,7 +117,7 @@ graph TB
    - Sends `ACTION_START` intent to `McpServerService`
    - `McpServerService.onStartCommand()`:
      a. Calls `startForeground()` with notification (within 5 seconds)
-     b. Reads `ServerConfig` from `SettingsRepository`, and refuses the start with `ServerStatus.Error` when `McpListenerRules` refuses its listener settings (Specific IP, tunnel local port), then empties the shell scratch folder and lets the shell process manager and the elevation approvals accept requests (`ShellLifecycle.onServerStart()`), and lets the keyed contacts writes and `place_call` in again (`IdempotencyStore.onServerStart()`)
+     b. Reads `ServerConfig` from `SettingsRepository`, and refuses the start with `ServerStatus.Error` when `McpListenerRules` refuses its listener settings (Specific IP, tunnel local port), then empties the shell scratch folder and lets the shell process manager and the elevation approvals accept requests (`ShellLifecycle.onServerStart()`), and lets the keyed contacts and calendar writes and `place_call` in again (`IdempotencyStore.onServerStart()`)
      c. Gets/creates SSL keystore from `CertificateManager` (only if HTTPS enabled)
      d. Creates `McpServer` with config, keystore, SDK `Server` (MCP Kotlin SDK) and the port of the Cloudflare/ngrok loopback listener when one is needed (`McpListenerRules.tunnelListenerPort`)
      e. Starts Ktor: the main listener on the chosen address and port (HTTP by default, HTTPS if enabled) and the Cloudflare/ngrok loopback listener (plain HTTP on `127.0.0.1:<tunnel local port>`), each bind probed first so a taken port fails the start at once
@@ -129,7 +130,7 @@ graph TB
 1. **User taps "Stop Server"** -> `MainViewModel.stopServer()` called
    - Sends `ACTION_STOP` intent to `McpServerService`
    - `McpServerService.onDestroy()` (a server start still in progress is cancelled and waited for first, at most 5 s, through `ServerStartTracker`):
-     a. Updates `ServerStatus.Stopping` via companion-level StateFlow, then cancels pending elevation approvals, whose tool calls end at once with the refusal that the server is stopping (the answer is lost if the server closes the connection first) (`ShellLifecycle.onServerStopping()`), and ends the keyed contacts writes and `place_call` calls that have not started their change: their calls answer that nothing was written, while a started change completes; new keys are refused until the next start, while a retry of a key already used still gets its result (`IdempotencyStore.onServerStopping()`)
+     a. Updates `ServerStatus.Stopping` via companion-level StateFlow, then cancels pending elevation approvals, whose tool calls end at once with the refusal that the server is stopping (the answer is lost if the server closes the connection first) (`ShellLifecycle.onServerStopping()`), and ends the keyed contacts and calendar writes and `place_call` calls that have not started their change: their calls answer that nothing was written, while a started change completes; new keys are refused until the next start, while a retry of a key already used still gets its result (`IdempotencyStore.onServerStopping()`)
      b. Stops tunnel (with 3s ANR-safe timeout) — tunnel stops BEFORE server
      c. Stops Ktor server gracefully (1s grace + 5s timeout), then kills every shell process and ends it, logging the elevated ones (`ShellLifecycle.onServerStop()`); shell commands and elevation approvals are refused until the next start
      d. Cancels coroutine scope
@@ -164,7 +165,7 @@ graph TB
 |-----------------------|---------------------------------------------------------|
 | Main Thread           | Compose UI, Activity lifecycle, AccessibilityService    |
 |                       | node operations, `onAccessibilityEvent()`; the legacy call state listener's callbacks (main executor, `CallsPlatform.registerCallStateListener`) |
-| Dispatchers.IO        | DataStore reads/writes, Ktor server startup, network I/O, file operations (SAF), contacts provider calls (`AndroidContactsPlatform`), Telecom, Telephony and call log calls (`AndroidCallsPlatform`, `AndroidCallLogPlatform`) and the keyed contacts writes and `place_call` (`IdempotencyStore`) |
+| Dispatchers.IO        | DataStore reads/writes, Ktor server startup, network I/O, file operations (SAF), contacts provider calls (`AndroidContactsPlatform`), Telecom, Telephony and call log calls (`AndroidCallsPlatform`, `AndroidCallLogPlatform`), calendar provider calls (`AndroidCalendarPlatform`) and the keyed contacts and calendar writes and `place_call` (`IdempotencyStore`) |
 | Dispatchers.Default   | Screenshot JPEG encoding, accessibility tree parsing    |
 | Ktor Netty threads    | HTTP request handling (NIO event loop)                  |
 | Shell threads         | Per running shell process a daemon output reader (`shell-pump-<id>`); for app and `su` commands also a daemon exit waiter (`shell-wait`); a short-lived `shell-su-kill` thread per `su` kill |
@@ -179,7 +180,7 @@ graph TB
 | ArcTunnelEnrollService | Custom `CoroutineScope` (IO) | Service start to the end of the last request |
 | ArcTunnelProvider session | Custom `CoroutineScope` (IO + handler) | Tunnel start to stop (per session) |
 | ShellProcessManagerImpl | Custom `CoroutineScope` (IO + `SupervisorJob` + exception handler) | App process (singleton); its children are cancelled at server stop |
-| IdempotencyStore      | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); runs each keyed contacts write and `place_call` once, a block not started yet is cancelled when its last caller leaves or the server stops |
+| IdempotencyStore      | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); runs each keyed contacts and calendar write and `place_call` once, a block not started yet is cancelled when its last caller leaves or the server stops |
 
 ### Thread Safety
 
@@ -188,7 +189,7 @@ graph TB
 - `McpNotificationListenerService.instance`: `@Volatile` singleton
 - `McpServer.running`: `AtomicBoolean`
 - `InFlightToolCalls` (the running tool calls a `notifications/cancelled` can cancel): `synchronized`
-- `IdempotencyStore` (the keyed contacts writes and `place_call`): `synchronized` map, waiter counts and state changes; each entry's state (pending, started, cancelled) changes only by compare-and-set, under that lock
+- `IdempotencyStore` (the keyed contacts and calendar writes and `place_call`): `synchronized` map, waiter counts and state changes; each entry's state (pending, started, cancelled) changes only by compare-and-set, under that lock
 - `ShellProcessTable`, `ShellProcess` and `ShellOutputBuffer`: `synchronized`
 - `ShizukuShellBackend`: `Mutex` around bind, spawn and release; connection callbacks act only for the current binding
 - `ElevationApprovalCoordinatorImpl`: `ConcurrentHashMap` of pending answers plus a `StateFlow` of pending requests
@@ -394,6 +395,8 @@ storage location permissions, the Privacy Mode settings and the shell settings.
 | ANSWER_PHONE_CALLS       | Runtime       | System dialog (Phone)              | Calls tools and call events (all five needed) |
 | READ_CALL_LOG            | Runtime       | System dialog (Call logs)          | Calls tools and call events (all five needed) |
 | READ_PHONE_NUMBERS       | Runtime       | System dialog (Phone)              | Calls tools and call events (all five needed) |
+| READ_CALENDAR            | Runtime       | System dialog (with WRITE_CALENDAR) | Calendar tools (both needed) |
+| WRITE_CALENDAR           | Runtime       | System dialog (with READ_CALENDAR) | Calendar tools (both needed) |
 | SAF tree URI permissions | Special       | User grants via system file picker | File operations per storage location |
 | Notification Listener    | Special       | User enables in Settings > Notification access | Reading/interacting with notifications |
 | moe.shizuku.manager.permission.API_V23 | Runtime (Shizuku) | Shizuku app, or Settings → Shell → Grant access | Elevated shell commands through Shizuku (optional) |

@@ -103,6 +103,9 @@ object SharedAndroidContainer {
                 // Grant the calls permissions for the calls E2E tests (the tools register only with all five)
                 AndroidContainerSetup.grantCallsPermissions()
 
+                // Grant the calendar permissions for the calendar E2E tests (the tools register only with both)
+                AndroidContainerSetup.grantCalendarPermissions()
+
                 // Configure server settings (binding 0.0.0.0, known bearer token)
                 // NOTE: This step force-stops the app to flush DataStore, which disconnects
                 // any accessibility service. Therefore, accessibility must be enabled AFTER
