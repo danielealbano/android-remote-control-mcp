@@ -8,7 +8,7 @@ import io.ktor.server.request.ApplicationRequest;
  *
  * <p>Java on purpose: {@code NettyHttp2ApplicationRequest} is {@code internal} in Kotlin, which the Kotlin compiler
  * refuses and javac does not know about. A Ktor update may rename or move it and break this class. When that happens it
- * MUST be fixed to read {@code :authority} again, NOT removed: see "Public base URL" in docs/PROJECT.md.
+ * MUST be fixed to read {@code :authority} again, NOT removed: see "Public base URL" in docs/agents/PROJECT.md.
  */
 final class Http2RequestAuthority {
     private Http2RequestAuthority() {}

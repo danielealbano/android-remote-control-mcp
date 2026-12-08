@@ -28,7 +28,7 @@ If your change adds or removes a dependency that ships in the app (a Gradle depe
 - **Linting**: ktlint + detekt
 - **DI**: Hilt (Dagger-based)
 
-See [docs/PROJECT.md](docs/PROJECT.md) for the complete project conventions.
+See [docs/agents/PROJECT.md](docs/agents/PROJECT.md) for the complete project conventions.
 
 ---
 
@@ -215,4 +215,4 @@ graph TB
     end
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed architecture documentation.
+See [docs/agents/ARCHITECTURE.md](docs/agents/ARCHITECTURE.md) for detailed architecture documentation.

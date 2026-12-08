@@ -15,7 +15,7 @@ import io.netty.util.NetUtil
 /**
  * What a listener trusts for the address of the client behind a request. The address and a location looked up from it
  * show on the OAuth approval screen, so they MUST NOT come from anything the client can set. See "Client address" in
- * docs/PROJECT.md for what each tunnel was measured to deliver.
+ * docs/agents/PROJECT.md for what each tunnel was measured to deliver.
  */
 enum class ClientIpSource {
     /** The relay's `client_addr` for this connection, held in [TunnelClientAddresses], or none. No header counts. */
