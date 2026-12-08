@@ -398,7 +398,7 @@ This project uses **DataStore** (not Room database) for persisting settings. The
 ### User documentation stays in sync with the code — ABSOLUTE RULE
 - The user documentation in `docs/` is published at https://arc.danielealbano.me; `docs/agents/` and `docs/plans/` are not.
 - Any change to an MCP tool (added, removed or renamed; its parameters, defaults, ranges, results, errors, permissions or behavior) MUST update its page in `docs/tools/` in the same change.
-- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` (the documentation sentence and the comparison table), and every tool count in `docs/agents/PROJECT.md`, in digits or in words (the totals in "MCP Tools Specification" and "Related Documentation", the "all N tool categories" mention, the "(N tools)" or "(1 tool)" heading and the table of each category, and the counts in the test descriptions, such as the calling tools `E2ECallsTest` expects hidden on a device without telephony).
+- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` (the documentation sentence and the comparison table), and every tool count in `docs/agents/PROJECT.md`, in digits or in words (the totals in "MCP Tools Specification" and "Related Documentation", the "all N tool categories" mention, the "(N tools)" or "(1 tool)" heading and the table of each category, and the counts in the test descriptions, such as the calling tools `E2ECallsTest` expects hidden on a device without telephony), and the list of tool categories under "What to integration test" in this file.
 - Any change to what a user sees or does (settings and their defaults, permissions, setup, tunnels, OAuth, Privacy Mode, shell elevation, security behavior) MUST update the matching page in `docs/getting-started/` or `docs/guides/` in the same change.
 - A new page MUST be listed in `docs/README.md` (the site build fails otherwise), and the site MUST build without warnings: sync and build it from the `gh-pages` branch (`npm ci`, `npx playwright install --only-shell chromium`, which renders the Mermaid diagrams, `npm run sync -- <path-to-docs>`, `npm run build`, and `npm run test:site`, which checks the built site in the browser).
 - You MUST NEVER leave the documentation describing behavior the code no longer has. There are ZERO exceptions.
@@ -516,7 +516,7 @@ fun `findByText returns matching nodes`() {
 
 **What to integration test**:
 - Full HTTP stack: authentication (bearer token), Streamable HTTP transport, SDK protocol handling, tool dispatch,
-- All 7 tool categories (touch, element, gesture, screen, system, text, utility),
+- All 17 tool categories (screen introspection, touch actions, node actions, text input, system actions, gestures, utility, files, app management, camera, intents, notifications, location, sharing, shell, contacts, calls),
 - Error handling (tool exceptions returned as `CallToolResult(isError=true)`).
 
 **Mocking strategy**:
