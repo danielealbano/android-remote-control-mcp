@@ -15,18 +15,151 @@ Claude.ai adds the phone as a custom connector, which Claude Desktop then shares
 
 ## ChatGPT
 
-ChatGPT adds the phone as a custom MCP server on [chatgpt.com/plugins](https://chatgpt.com/plugins), from a computer or the browser of a phone since the ChatGPT Android app cannot add one, and if the option is missing, your plan or workspace does not allow it.
+ChatGPT adds the phone as a custom MCP server on [chatgpt.com/plugins](https://chatgpt.com/plugins), from a computer or the browser of a phone since the ChatGPT Android app cannot add one, and if the option is missing, your plan or workspace does not allow it, while once added, the plugin works in the ChatGPT Android app too.
 
-1. On the Server tab, tap ChatGPT.com on the Register with card, which copies the address and opens the page, then choose the plus button and Add custom MCP server.
-2. Enter a name, paste the address as the Server URL, keep OAuth, tick I understand and want to continue, choose Create as a plugin and then Connect, and approve the login on the phone.
-3. In a chat, type `@` and pick the plugin, which then works in the ChatGPT Android app too, even though that app cannot add the plugin itself.
+### From a computer
+
+1. Open [chatgpt.com/plugins](https://chatgpt.com/plugins), choose Add and then Add custom MCP server.
+
+   ![The Add menu of the ChatGPT Plugins page, open on Add custom MCP server](../assets/connect/chatgpt-computer/01.png)
+
+2. Enter a name and the address of the phone as the Server URL, keep OAuth, tick I understand and want to continue and choose Create as a plugin.
+
+   ![The Add custom MCP server form filled in with a name, the address of the phone and the box ticked](../assets/connect/chatgpt-computer/02.png)
+
+3. Choose Connect followed by the name of the plugin.
+
+   ![The dialog of the new plugin with its Connect button](../assets/connect/chatgpt-computer/03.png)
+
+4. The browser shows a page of the phone with a 2-digit code and waits for your approval.
+
+   ![The page of the phone asking to approve ChatGPT, with the code 97](../assets/connect/chatgpt-computer/04.png)
+
+5. On the phone, tap the notification of the request, or Review on the Server screen.
+
+   ![The Server screen of the app with 1 pending connection approval and its Review button](../assets/connect/chatgpt-computer/05.png)
+
+6. Check that the code is the one in the browser and tap Approve.
+
+   ![The approval screen of the app with ChatGPT, the code 97 and the Approve button](../assets/connect/chatgpt-computer/06.png)
+
+7. In a chat, type `@` and pick the plugin.
+
+   ![The ChatGPT message box with @Android phone typed and the plugin offered below](../assets/connect/chatgpt-computer/07.png)
+
+### From the phone
+
+1. On the Server tab, tap ChatGPT.com on the Register with card, which copies the address and opens chatgpt.com/plugins in the browser.
+
+   ![The Register with card on the Server screen, with its ChatGPT.com button](../assets/connect/chatgpt-phone/01.png)
+
+2. Tap the plus button.
+
+   ![The ChatGPT Plugins page in the browser of the phone, with the plus button at the top](../assets/connect/chatgpt-phone/02.png)
+
+3. Choose Add custom MCP server.
+
+   ![The menu of the plus button, open on Add custom MCP server](../assets/connect/chatgpt-phone/03.png)
+
+4. Enter a name and paste the address as the Server URL.
+
+   ![The Add custom MCP server form with a name and the pasted address of the phone](../assets/connect/chatgpt-phone/04.png)
+
+5. Keep OAuth, tick I understand and want to continue and tap Create as a plugin.
+
+   ![The bottom of the form with the box ticked and the Create as a plugin button](../assets/connect/chatgpt-phone/05.png)
+
+6. Tap Connect followed by the name of the plugin.
+
+   ![The dialog of the new plugin with its Connect button](../assets/connect/chatgpt-phone/06.png)
+
+7. The browser shows the code, and the app a notification of the request, which you tap.
+
+   ![The page of the phone with the code 22, under the notification of the request](../assets/connect/chatgpt-phone/07.png)
+
+8. Check that the code is the same and tap Approve, then go back to the browser, where ChatGPT confirms the connection.
+
+   ![The approval screen of the app with ChatGPT, the code 22 and the Approve button](../assets/connect/chatgpt-phone/08.png)
 
 ## Gemini
 
 Gemini adds the phone as a custom app from [gemini.google.com](https://gemini.google.com), from a computer or the browser of a phone, and it needs a personal Google Account of someone aged 18 or over, Gemini in English and [Gemini History](https://myactivity.google.com/product/gemini) turned on, in the countries where Google offers it.
 
-1. On the Server tab, tap Gemini on the Register with card, which copies the address and opens the Connectors page, then choose the plus button.
-2. Paste the address as the MCP Server URL, leave Client ID and Client secret empty, choose Next and Connect, go through Google's account dialog and approve the login on the phone, after which you type `@` in a chat to pick the app.
+### From a computer
+
+1. Open the [Connectors page](https://gemini.google.com/customize/connectors) of Gemini and choose Custom.
+
+   ![The Connectors page of Gemini with its Custom button](../assets/connect/gemini-computer/01.png)
+
+2. Enter the address of the phone as the MCP server URL, leave Additional settings as they are and choose Next.
+
+   ![The Connect to an MCP server dialog with the address of the phone and the Next button](../assets/connect/gemini-computer/02.png)
+
+3. Tick I understand and accept the security and privacy risks of connecting this custom app and choose Connect.
+
+   ![The Connect this MCP server dialog with the box ticked and the Connect button](../assets/connect/gemini-computer/03.png)
+
+4. In the Link your Google Account dialog, scroll down and choose Agree and continue.
+
+   ![The bottom of the Google dialog with the Agree and continue button](../assets/connect/gemini-computer/04.png)
+
+5. The browser shows a page of the phone with a 2-digit code and waits for your approval, naming Gemini as Google since the login comes from a Google service.
+
+   ![The page of the phone asking to approve Google, with the code 07](../assets/connect/gemini-computer/05.png)
+
+6. On the phone, tap the notification of the request, or Review on the Server screen.
+
+   ![The notification of the app saying that a connection request is pending, with tap to review](../assets/connect/gemini-computer/06.png)
+
+7. Check that the code is the one in the browser and tap Approve.
+
+   ![The approval screen of the app with Google, the code 07 and the Approve button](../assets/connect/gemini-computer/07.png)
+
+8. Back in the browser, Gemini lists the tools of the phone under the name it suggests, which you can change, and you choose Connect.
+
+   ![The Save your custom app dialog with the name of the app, the tools of the phone and the Connect button](../assets/connect/gemini-computer/08.png)
+
+9. In a chat, type `@` and pick the app.
+
+   ![The Gemini message box with @Android typed and the app offered below](../assets/connect/gemini-computer/09.png)
+
+### From the phone
+
+1. On the Server tab, tap Gemini on the Register with card, which copies the address and opens the Connectors page in the browser.
+
+   ![The Register with card on the Server screen, with its Gemini button](../assets/connect/gemini-phone/01.png)
+
+2. Tap the plus button.
+
+   ![The Connectors page of Gemini in the browser of the phone, with the plus button at the top](../assets/connect/gemini-phone/02.png)
+
+3. Paste the address as the MCP Server URL and tap Next.
+
+   ![The Connect to an MCP server dialog with the pasted address of the phone and the Next button](../assets/connect/gemini-phone/03.png)
+
+4. Scroll down, tick I understand and accept the security and privacy risks of connecting this custom app and tap Connect.
+
+   ![The bottom of the Connect this MCP server dialog with the box ticked and the Connect button](../assets/connect/gemini-phone/04.png)
+
+5. In the Link your Google Account dialog, scroll down and tap Agree and continue.
+
+   ![The bottom of the Google dialog with the Agree and continue button](../assets/connect/gemini-phone/05.png)
+
+6. The browser shows the code, and the app a notification of the request, which you tap.
+
+   ![The page of the phone with the code 34, under the notification of the request](../assets/connect/gemini-phone/06.png)
+
+7. Check that the code is the same and tap Approve, then go back to the browser.
+
+   ![The approval screen of the app with Google, the code 34 and the Approve button](../assets/connect/gemini-phone/07.png)
+
+8. Gemini lists the tools of the phone under the name it suggests, and you tap Connect.
+
+   ![The Save your custom app dialog with the name of the app, the tools of the phone and the Connect button](../assets/connect/gemini-phone/08.png)
+
+9. Gemini confirms that the app is connected and ready to use, and in a chat you type `@` to pick it.
+
+   ![The message of Gemini saying that the app is connected and ready to use](../assets/connect/gemini-phone/09.png)
 
 ## Kimi
 
