@@ -45,4 +45,3 @@ This folder holds the documentation of Android Remote Control MCP, which is publ
 ## More
 
 - [Event Channel](guides/event-channel.md)
-- [Articles](articles.md)

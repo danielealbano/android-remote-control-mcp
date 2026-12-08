@@ -172,7 +172,7 @@ The typical startup flow: User opens app → enables Accessibility Service in An
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`
 - `Makefile`, `CLAUDE.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
 - `.github/workflows/ci.yml` — GitHub Actions CI workflow
-- `docs/` — user documentation published at https://arc.danielealbano.me: `README.md` (table of contents and sidebar), `getting-started/`, `guides/`, `tools/` (one page per tool category, `overview.md` lists them), `articles.md`, `assets/`; `agents/` and `plans/` are never published
+- `docs/` — user documentation published at https://arc.danielealbano.me: `README.md` (table of contents and sidebar), `getting-started/`, `guides/`, `tools/` (one page per tool category, `overview.md` lists them), `assets/`; `agents/` and `plans/` are never published
 - `.github/workflows/docs-site.yml` (publishes the site), `.github/workflows/docs-site-preview.yml` (builds pull request previews), `.github/actions/build-docs-site/` (build steps shared by both)
 - `gh-pages` branch — the Starlight project of the docs site (`scripts/sync-docs.mjs` copies `docs/` into it); GitHub Pages never serves it as is
 
