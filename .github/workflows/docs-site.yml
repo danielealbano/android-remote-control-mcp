@@ -3,16 +3,16 @@ name: Docs site
 # Publishes the docs site at https://arc.danielealbano.me to GitHub Pages, built from the docs/ folder of this
 # repository and the Starlight project of the gh-pages branch.
 #
-# - A release, published as such or promoted from a pre-release, publishes the docs of the release GitHub
-#   marks as latest, so the site matches the APK users download, and a backport published after a newer
-#   release does not take the site back to older docs, since GitHub keeps the newer one as latest.
-# - A manual run publishes the docs of the latest release, or of main when asked to. A push to the gh-pages
-#   branch starts one, so a change of the site itself is published too.
+# - A release, published as such or promoted from a pre-release, publishes the docs of the highest released
+#   version, so the site matches the APK users download, and a backport published after a newer release does
+#   not take the site back to older docs.
+# - A manual run from main publishes the docs of the highest released version, or of main when asked to. A
+#   push to the gh-pages branch starts one, so a change of the site itself is published too.
 # - Pre-releases, such as the rolling edge build, never publish.
 #
-# Only fixed refs are checked out here (the latest release or main), never a ref chosen when the workflow
-# runs, since this workflow runs with the permissions of the default branch. Pull requests are built by
-# docs-site-preview.yml.
+# Only fixed refs are checked out here (a release tag found through the API, or main), the manual run is
+# accepted only from main and the release event only for tags of the release grammar, since this workflow
+# runs with the permissions of the default branch. Pull requests are built by docs-site-preview.yml.
 
 on:
   release:
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       from_main:
-        description: Publish the docs of main instead of the latest published release
+        description: Publish the docs of main instead of the highest released version
         type: boolean
         default: false
 
@@ -33,12 +33,29 @@ concurrency:
   group: docs-site-deploy
   cancel-in-progress: false
 
+env:
+  # The tags release.yml accepts: vMAJOR.MINOR.PATCH with an optional -alpha, -beta or -rcN suffix.
+  RELEASE_TAG_PATTERN: '^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc[0-9]+))?$'
+
 jobs:
   build:
-    if: github.event_name != 'release' || (!github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v'))
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     steps:
-      - name: Find the latest published release
+      - name: Check the tag of the release
+        if: github.event_name == 'release'
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$EVENT_TAG" =~ $RELEASE_TAG_PATTERN ]]; then
+            echo "::error::The release tag '$EVENT_TAG' does not follow the release grammar, nothing is published"
+            exit 1
+          fi
+
+      - name: Find the highest released version
         id: release
         if: github.event_name == 'release' || !inputs.from_main
         env:
@@ -46,15 +63,19 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tag="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
-          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The latest release has the unexpected tag '$tag', expected vMAJOR.MINOR.PATCH"
+          # Versions are compared with sort -V, where a pre-release suffix sorts before its release once its
+          # dash becomes a tilde, so v1.14.0-rc1 comes before v1.14.0.
+          tag="$(gh release list --repo "$REPO" --exclude-drafts --exclude-pre-releases --limit 1000 \
+              --json tagName --jq '.[].tagName' \
+            | grep -E "$RELEASE_TAG_PATTERN" | sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/' || true)"
+          if [ -z "$tag" ]; then
+            echo "::error::No released version follows the release grammar"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Publishing the docs of \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check out the docs of the latest release
+      - name: Check out the docs of the release
         if: steps.release.outcome == 'success'
         uses: actions/checkout@v7
         with:
@@ -64,13 +85,23 @@ jobs:
           persist-credentials: false
 
       - name: Check out the docs of main
-        if: steps.release.outcome == 'skipped'
         uses: actions/checkout@v7
         with:
           ref: main
-          path: content
+          path: main-docs
           sparse-checkout: docs
           persist-credentials: false
+
+      - name: Check that the docs have the layout of the docs site
+        env:
+          DOCS_ROOT: ${{ steps.release.outcome == 'success' && 'content' || 'main-docs' }}
+          TAG: ${{ steps.release.outputs.tag || 'main' }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$DOCS_ROOT/docs/README.md" ]; then
+            echo "::error::$TAG predates the docs site (no docs/README.md), so publish the docs of main with from_main or wait for the next release"
+            exit 1
+          fi
 
       - name: Check out the site
         uses: actions/checkout@v7
@@ -90,7 +121,8 @@ jobs:
         uses: ./workflow/.github/actions/build-docs-site
         with:
           site-path: site
-          docs-path: content/docs
+          docs-path: ${{ steps.release.outcome == 'success' && 'content/docs' || 'main-docs/docs' }}
+          edit-docs-path: main-docs/docs
           ref: ${{ steps.release.outputs.tag || 'main' }}
 
       - name: Upload the site for GitHub Pages

@@ -2,7 +2,7 @@
 
 These tools read the notifications of the phone and act on them, opening, dismissing and snoozing them, pressing their buttons and replying to messages, and they need the Notification Listener access, which is a special access you turn on in Android's settings, under Apps, Special app access, Notification access, and not a runtime permission.
 
-The list gives every notification a `notification_id` and every one of its buttons an `action_id`, both made of 6 hexadecimal characters taken from a SHA-256 hash of the notification key, and of the key plus the position of the button for an action, so the ids stay the same for as long as the notification does, and since Android allows at most 3 buttons per notification, no notification has more than 3 actions.
+The list gives every notification a `notification_id` and every one of its buttons an `action_id`, both made of 6 hexadecimal characters taken from a SHA-256 hash of the notification key, and of the key plus the position of the button for an action, so the ids stay the same for as long as the notification does, while the list returns every action the app attached to the notification, even though Android shows at most 3 of them as buttons.
 
 ## `android_notification_list`
 

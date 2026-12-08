@@ -141,4 +141,4 @@ It returns `Scrolled node '<node_id>' <direction>` as soon as the scroll has sta
 
 ## Errors
 
-Besides the errors described above, every tool of this page that takes a target fails with invalid params when it gets neither a `node_id` nor a selector, or both, an incomplete or invalid selector, an empty `node_id`, or a missing or unknown `direction` or `action`, with permission denied when the accessibility service is not enabled, and with node not found when no node has the id or no node on screen matches the selector.
+Besides the errors described above, every tool of this page that takes a target fails with invalid params when it gets neither a `node_id` nor a selector, or both, an incomplete or invalid selector, an empty `node_id`, a missing or unknown `direction`, or an `action` that is missing, empty or not a string, while an `action` no label matches gets the result described for `android_perform_node_action`, with permission denied when the accessibility service is not enabled, and with node not found when no node has the id or no node on screen matches the selector.

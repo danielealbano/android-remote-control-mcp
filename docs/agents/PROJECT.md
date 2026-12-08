@@ -172,6 +172,9 @@ The typical startup flow: User opens app → enables Accessibility Service in An
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`
 - `Makefile`, `CLAUDE.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
 - `.github/workflows/ci.yml` — GitHub Actions CI workflow
+- `docs/` — user documentation published at https://arc.danielealbano.me: `README.md` (table of contents and sidebar), `getting-started/`, `guides/`, `tools/` (one page per tool category, `overview.md` lists them), `articles.md`, `assets/`; `agents/` and `plans/` are never published
+- `.github/workflows/docs-site.yml` (publishes the site), `.github/workflows/docs-site-preview.yml` (builds pull request previews), `.github/actions/build-docs-site/` (build steps shared by both)
+- `gh-pages` branch — the Starlight project of the docs site (`scripts/sync-docs.mjs` copies `docs/` into it); GitHub Pages never serves it as is
 
 ---
 
@@ -706,6 +709,14 @@ debug builds get a per-flavor suffix so both can be installed side by side.
 - **Pipeline**: lint → test-unit (includes JVM integration tests) → test-e2e → build-release (sequential)
 - **E2E tests**: Podman installed on GitHub Actions runners via CI workflow, Testcontainers configured via rootful podman socket
 - **Artifacts**: Debug and release APKs uploaded on successful build
+
+### Docs site (GitHub Pages)
+
+- **Publishing** (`docs-site.yml`): a release event of type `released` (published, or promoted from a pre-release) or a manual run from `main` publishes the docs of the highest released version (`vMAJOR.MINOR.PATCH[-alpha|-beta|-rcN]`, compared with `sort -V`), or of `main` with the `from_main` input. It checks out only fixed refs, never a ref chosen at run time. The `github-pages` environment allows `main` and `v*` tags.
+- **Previews** (`docs-site-preview.yml`): pull requests touching `docs/` or the docs workflows build the site and upload the `docs-site-preview` artifact; nothing is published.
+- **gh-pages branch**: holds the Starlight project; a push to it dispatches `docs-site.yml` on `main`, and its pull requests build with the docs of `main`.
+- **Checks the build enforces** (a failure fails the build): every published page of `docs/` is listed exactly once in `docs/README.md`; every link resolves to a page, an anchor, a file of `docs/assets` or a file of the repository; the "exposes N tools in M categories" sentence of `docs/tools/overview.md` matches its table; `docs/index.md` and `docs/404.md` are reserved; Mermaid diagrams render at build time.
+- **Domain**: `arc.danielealbano.me`, a DNS-only CNAME to `danielealbano.github.io`, verified on the GitHub account.
 
 ### Deployment
 

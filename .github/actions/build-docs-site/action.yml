@@ -13,6 +13,12 @@ inputs:
   ref:
     description: Ref the links to repository files point to
     required: true
+  edit-docs-path:
+    description: >-
+      Path of the docs/ folder of main, when the docs built come from a release, so only the pages that still
+      exist on main get an "Edit this page" link; empty when the docs built are those of main
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -45,7 +51,14 @@ runs:
       env:
         DOCS_PATH: ${{ inputs.docs-path }}
         LINKS_REF: ${{ inputs.ref }}
-      run: npm run sync -- "$GITHUB_WORKSPACE/$DOCS_PATH" --ref "$LINKS_REF"
+        EDIT_DOCS_PATH: ${{ inputs.edit-docs-path }}
+      run: |
+        set -euo pipefail
+        args=("$GITHUB_WORKSPACE/$DOCS_PATH" --ref "$LINKS_REF")
+        if [ -n "$EDIT_DOCS_PATH" ]; then
+          args+=(--edit-docs "$GITHUB_WORKSPACE/$EDIT_DOCS_PATH")
+        fi
+        npm run sync -- "${args[@]}"
 
     - name: Build the site
       shell: bash

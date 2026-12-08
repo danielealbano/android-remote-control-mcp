@@ -18,7 +18,7 @@ Turn on Remote Access in Settings, Tunnel, start the server, and the Server tab 
 
 ## Cloudflare and ngrok
 
-Choose Cloudflare or ngrok as the provider in Settings, Tunnel, where Cloudflare Quick Tunnels need no account and give a random `*.trycloudflare.com` address that lasts as long as the tunnel, a Cloudflare tunnel token gives a fixed hostname, and ngrok needs an account and its authtoken, with a free tier, and supports custom domains on arm64-v8a and x86_64 phones. Both read the traffic, since they end TLS on their own servers, and both forward to a local port of the phone, which the [configuration](configuration.md#tunnel) explains.
+Choose Cloudflare or ngrok as the provider in Settings, Tunnel, where Cloudflare Quick Tunnels need no account and give a random `*.trycloudflare.com` address that lasts as long as the tunnel, a Cloudflare tunnel token gives a fixed hostname, and ngrok needs an account and its authtoken, with a free tier, supports custom domains and runs only on arm64-v8a and x86_64 phones. Both read the traffic, since they end TLS on their own servers, and both forward to a local port of the phone, which the [configuration](configuration.md#tunnel) explains.
 
 ## Tailscale or another VPN
 
