@@ -15,6 +15,8 @@ The app is now on the phone, and [setting up the phone](setup.md) is the next st
 
 Installing from a computer with adb skips the Play Protect steps, since Play Protect does not block the app when it is installed with adb, and Android does not restrict its accessibility service or its notification listener either, so the restricted settings of the next step do not apply.
 
+### Set up the computer
+
 If you don't have `adb` on the computer yet, the quickest way to get it is the package manager of your system, with the command below for yours, while on any system you can also download the [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) from Google and unpack them, since `adb` is part of them.
 
 | System | Command |
@@ -25,9 +27,19 @@ If you don't have `adb` on the computer yet, the quickest way to get it is the p
 | Fedora | `sudo dnf install android-tools` |
 | Arch Linux | `sudo pacman -S android-tools` |
 
-1. Turn on [Developer options and USB debugging](https://developer.android.com/studio/debug/dev-options) on the phone, which is what allows the computer to talk to it, and connect the phone to the computer with a USB cable.
-2. Run `adb devices` on the computer, accept the "Allow USB debugging?" prompt that appears on the phone and run `adb devices` again, which must now list the phone as `device`.
-3. Download the latest release and install it with the commands below for your system, which also update an app that is already installed, and on a phone without Google services replace `gms` with `foss` to get the FOSS build.
+### Set up the phone
+
+The phone has to allow USB debugging once, which is what lets the computer install apps on it, and the menus can differ a little from one manufacturer to another, as [Android's guide to developer options](https://developer.android.com/studio/debug/dev-options) shows.
+
+1. On the phone, open Settings, About phone, and tap Build number seven times to turn on Developer options.
+2. Open Developer options, usually under Settings, System, and turn on USB debugging.
+3. Connect the phone to the computer with a USB cable and run `adb devices` on the computer.
+4. Accept the "Allow USB debugging?" prompt on the phone.
+5. Run `adb devices` again, and it must now list the phone as `device`.
+
+### Install the app
+
+The commands below download the latest release and install it, and they also update an app that is already installed, while on a phone without Google services you replace `gms` with `foss` to get the FOSS build.
 
 ```bash
 # macOS and Linux
