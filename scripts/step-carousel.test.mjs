@@ -3,6 +3,7 @@ import { before, test } from 'node:test';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import rehypeStepCarousel from '../src/lib/rehype-step-carousel.mjs';
 import { keyTarget, stepIndex, stepLabel } from '../src/lib/step-carousel.mjs';
+import { tabKeyTarget } from '../src/lib/step-tabs.mjs';
 
 let processor;
 
@@ -21,7 +22,7 @@ test('a numbered list with one image in each item becomes a carousel named after
   assert.match(html, /<ol class="step-carousel-track" tabindex="0" aria-label="ChatGPT: From a computer, 2 steps">/);
   assert.equal(count(html, '<li class="step-carousel-slide">'), 2);
   assert.equal(count(html, 'loading="lazy" decoding="async"'), 2);
-  assert.match(html, /<div class="step-carousel-controls" hidden>/);
+  assert.match(html, /<div class="step-carousel-controls" hidden data-pagefind-ignore="">/);
   assert.match(html, /<button type="button" class="step-carousel-prev" aria-label="Previous step"><svg/);
   assert.match(html, /<p class="step-carousel-counter" aria-live="polite">Step 1 of 2<\/p>/);
   assert.match(html, /<button type="button" class="step-carousel-next" aria-label="Next step"><svg/);
@@ -47,6 +48,8 @@ test('lists that are not walkthroughs stay plain lists', async () => {
     '1. Two images.\n\n   ![A](/assets/a.png) ![B](/assets/b.png)\n\n2. One image.\n\n   ![C](/assets/c.png)\n',
     '1. No image.\n\n2. One image.\n\n   ![C](/assets/c.png)\n',
     '- A bullet.\n\n  ![A](/assets/a.png)\n\n- Another bullet.\n\n  ![B](/assets/b.png)\n',
+    // A list that does not start at 1 keeps the numbers GitHub shows, so it stays a list.
+    '3. Third step.\n\n   ![A](/assets/a.png)\n\n4. Fourth step.\n\n   ![B](/assets/b.png)\n',
   ];
   for (const markdown of cases) {
     const html = await render(markdown);
@@ -59,6 +62,53 @@ test('a walkthrough nested in another list stays a plain list', async () => {
   const nested = ['- Outer item', '', walkthrough.split('\n').map((line) => (line ? `  ${line}` : line)).join('\n')].join('\n');
   const html = await render(nested);
   assert.equal(count(html, 'step-carousel'), 0);
+});
+
+const ways = (section, ...names) => [`## ${section}`, '', ...names.flatMap((name) => [`### ${name}`, '', walkthrough])].join('\n');
+
+test('two or more subsections in a row that each hold a walkthrough become tabs named after them', async () => {
+  const html = await render(`${ways('ChatGPT', 'From a computer', 'From the phone')}\n${ways('Gemini', 'From a computer', 'From the phone')}`);
+  assert.equal(count(html, 'data-step-tabs=""'), 2);
+  assert.match(html, /<div role="tablist" aria-label="ChatGPT" class="step-tabs-list" hidden data-pagefind-ignore="">/);
+  assert.match(html, /<div role="tablist" aria-label="Gemini" class="step-tabs-list" hidden data-pagefind-ignore="">/);
+  assert.match(
+    html,
+    /<button type="button" role="tab" id="step-tab-0-0" aria-controls="step-panel-0-0" aria-selected="true" tabindex="0" class="step-tabs-tab">From a computer<\/button>/,
+  );
+  assert.match(
+    html,
+    /<button type="button" role="tab" id="step-tab-0-1" aria-controls="step-panel-0-1" aria-selected="false" tabindex="-1" class="step-tabs-tab">From the phone<\/button>/,
+  );
+  assert.match(html, /<div role="tabpanel" id="step-panel-1-1" aria-labelledby="step-tab-1-1" class="step-tabs-panel"><h3[^>]*>From the phone<\/h3>/);
+  assert.match(html, /aria-label="Gemini: From the phone"/);
+  assert.equal(count(html, 'data-step-carousel=""'), 4);
+  assert.ok(html.indexOf('<h2') < html.indexOf('role="tablist"'), 'the section heading stays above its tabs');
+});
+
+test('a single walkthrough, or a run with a subsection that has none, keeps plain subsections', async () => {
+  const single = await render(ways('Claude.ai', 'From a computer'));
+  assert.equal(count(single, 'data-step-tabs'), 0);
+  assert.equal(count(single, 'data-step-carousel=""'), 1);
+  const mixed = await render(`${ways('ChatGPT', 'From a computer')}\n### Notes\n\nNo walkthrough here.\n`);
+  assert.equal(count(mixed, 'data-step-tabs'), 0);
+  assert.match(mixed, /<h3[^>]*>Notes<\/h3>/);
+});
+
+test('headings already wrapped by another plugin still name carousels and tabs', () => {
+  const h = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
+  const t = (value) => ({ type: 'text', value });
+  const list = () =>
+    h('ol', {}, [h('li', {}, [h('p', {}, [t('One')]), h('p', {}, [h('img', { src: '/a.png', alt: 'A' }, [])])]), h('li', {}, [h('p', {}, [t('Two')]), h('p', {}, [h('img', { src: '/b.png', alt: 'B' }, [])])])]);
+  const wrapped = (level, title) => h('div', { className: ['sl-heading-wrapper'] }, [h(`h${level}`, {}, [t(title)])]);
+  const tree = { type: 'root', children: [wrapped(2, 'Gemini'), wrapped(3, 'From a computer'), list(), wrapped(3, 'From the phone'), list()] };
+  rehypeStepCarousel()(tree);
+  const tabs = tree.children[1];
+  assert.equal(tabs.properties.dataStepTabs, '');
+  assert.deepEqual(
+    tabs.children[0].children.map((tab) => tab.children[0].value),
+    ['From a computer', 'From the phone'],
+  );
+  assert.equal(tabs.children[2].children[1].properties.ariaLabel, 'Gemini: From the phone');
 });
 
 test('stepIndex rounds the scroll position to the nearest step and stays within the steps', () => {
@@ -86,4 +136,14 @@ test('keyTarget moves with the arrow keys, jumps with Home and End, stays within
   assert.equal(keyTarget('ArrowLeft', 0, 5), 0);
   assert.equal(keyTarget('Enter', 2, 5), null);
   assert.equal(keyTarget('ArrowDown', 2, 5), null);
+});
+
+test('tabKeyTarget moves with the arrow keys, wrapping at both ends, jumps with Home and End and ignores other keys', () => {
+  assert.equal(tabKeyTarget('ArrowRight', 0, 2), 1);
+  assert.equal(tabKeyTarget('ArrowRight', 1, 2), 0);
+  assert.equal(tabKeyTarget('ArrowLeft', 0, 3), 2);
+  assert.equal(tabKeyTarget('ArrowLeft', 2, 3), 1);
+  assert.equal(tabKeyTarget('Home', 2, 3), 0);
+  assert.equal(tabKeyTarget('End', 0, 3), 2);
+  assert.equal(tabKeyTarget('Enter', 1, 3), null);
 });

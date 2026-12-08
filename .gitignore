@@ -8,3 +8,5 @@ src/content/docs/*
 src/generated/
 public/assets/
 .sync-staging/
+# Hash of the sources of the last build, written by "npm run build" for the browser test
+.build-sources-hash
