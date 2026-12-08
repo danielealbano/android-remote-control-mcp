@@ -36,7 +36,6 @@
   }
 }
 
-
 /* The screenshot walkthroughs made by src/lib/rehype-step-carousel.mjs: a list that scrolls sideways one step at a
    time, each step its text above its screenshot, every step as tall as the tallest, and the controls below. */
 .step-carousel {

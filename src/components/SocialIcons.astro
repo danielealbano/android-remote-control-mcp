@@ -79,11 +79,14 @@ const stars = await fetchStarCount();
     align-items: center;
     gap: 0.5rem;
   }
+  /* Every button is at least 1.5rem wide, the smallest target WCAG 2.5.8 allows, even with only its icon. */
   .header-button {
     position: relative;
+    min-width: 1.5rem;
     min-height: 2rem;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.4rem;
     color: var(--sl-color-text-accent);
     font-size: var(--sl-text-sm);
@@ -126,19 +129,11 @@ const stars = await fetchStarCount();
       padding-inline-start: 0.3rem;
     }
   }
-  /* Without JavaScript, up to 66rem the buttons keep only their icons and the star count, which fits the common
-     fonts; with it, the script sets data-fit on the copy in the header from what really fits. Either way the words
-     that are not shown stay as the accessible names of their buttons. */
-  @media (min-width: 50rem) and (max-width: 66rem) {
-    .header-links:not([data-fit]) .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
+  /* With JavaScript the script sets data-fit on the copy in the header from what really fits with the fonts of the
+     visitor: level 1 drops the words of Star and GitHub and the star count, level 2 the word of the website too, with
+     the buttons and the gaps of Starlight around them tighter. Without JavaScript, which cannot measure, the header
+     takes level 2 up to 73rem, where even the widest common fonts fit, and shows every word from there. Either way
+     the words that are not shown stay as the accessible names of their buttons. */
   .header-links[data-fit='1'] :is(.star-link, .github-link) .label,
   .header-links[data-fit='2'] .label {
     position: absolute;
@@ -151,16 +146,45 @@ const stars = await fetchStarCount();
   .header-links:is([data-fit='1'], [data-fit='2']) .star-count {
     display: none;
   }
-  /* At the last level the buttons are only icons, so they can be tighter still for the widest fonts. */
   .header-links[data-fit='2'] {
     gap: 0.15rem;
   }
   .header-links[data-fit='2'] .header-button {
     padding-inline: 0.15rem;
   }
-  /* The gaps of Starlight around the buttons, in the header that holds them at that level. */
   :global(.header .right-group:has([data-fit='2'])),
   :global(.header .social-icons:has([data-fit='2'])) {
     gap: 0.25rem;
+  }
+  /* Starlight's gap between the title, the search box and the buttons, which also sets how narrow the title column
+     may get, is halved at that level. */
+  :global(.header:has(.header-links[data-fit='2'])) {
+    --sl-nav-gap: 0.5rem;
+  }
+  @media (min-width: 50rem) and (max-width: 73rem) {
+    .header-links:not([data-fit]) .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .header-links:not([data-fit]) .star-count {
+      display: none;
+    }
+    .header-links:not([data-fit]) {
+      gap: 0.15rem;
+    }
+    .header-links:not([data-fit]) .header-button {
+      padding-inline: 0.15rem;
+    }
+    :global(.header .right-group:has(.header-links:not([data-fit]))),
+    :global(.header .social-icons:has(.header-links:not([data-fit]))) {
+      gap: 0.25rem;
+    }
+    :global(.header:has(.header-links:not([data-fit]))) {
+      --sl-nav-gap: 0.5rem;
+    }
   }
 </style>

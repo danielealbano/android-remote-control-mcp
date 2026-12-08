@@ -95,13 +95,27 @@ after(async () => {
 const countsShown = (page, label) =>
   page.waitForFunction((expected) => [...document.querySelectorAll('[data-star-count]')].every((c) => !c.hidden && c.textContent === expected), label);
 
-// Forces a font from the start of the page, to check the header with fonts wider than those of the test machine.
+// Forces a font from the start of the page, to check the header with fonts wider than those of the test machine, by
+// adding a style to every HTML page the browser receives, which works with and without JavaScript.
 async function forceFont(context, font) {
-  await context.addInitScript((family) => {
-    const style = document.createElement('style');
-    style.textContent = `:root { --sl-font: "${family}", sans-serif !important; } body, .site-title { font-family: "${family}", sans-serif !important; }`;
-    document.documentElement.append(style);
-  }, font);
+  const style = `<style data-forced-font>:root { --sl-font: "${font}", sans-serif !important; } body, .site-title { font-family: "${font}", sans-serif !important; }</style>`;
+  await context.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const response = await route.fetch();
+    return route.fulfill({ response, body: (await response.text()).replace('</head>', `${style}</head>`) });
+  });
+}
+
+// The font Chromium really draws the site title with, so a forced font that is missing fails the test.
+async function titleFont(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'header.header .site-title span' });
+  const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+  await cdp.detach();
+  return fonts.map((entry) => entry.familyName);
 }
 
 const nextFrames = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -189,6 +203,7 @@ const measureHeader = (page) =>
       client: document.documentElement.clientWidth,
       labels: links.map((link) => getComputedStyle(link.querySelector('.label')).position),
       count: getComputedStyle(header.querySelector('.star-count')).display !== 'none',
+      narrowest: Math.min(...links.map((link) => link.getBoundingClientRect().width)),
     };
   });
 
@@ -202,7 +217,10 @@ for (const font of [null, 'Liberation Sans', 'DejaVu Sans']) {
         await countsShown(page, WIDEST_LABEL);
         await nextFrames(page);
         const layout = await measureHeader(page);
+        const fonts = font ? await titleFont(page) : [];
         await context.close();
+        if (font) assert.deepEqual(fonts, [font], `the title is not drawn with ${font}`);
+        assert.ok(layout.narrowest >= 24 - 0.01, `a button is ${layout.narrowest}px wide, under the 24px target size`);
         assert.ok(layout.fits, `the site title is cut or the buttons run into the padding at level ${layout.level}`);
         assert.ok(['0', '1', '2'].includes(layout.level), `the header has no level: ${layout.level}`);
         assert.notEqual(layout.previousFits, true, `level ${layout.level} gives up more than needed`);
@@ -231,17 +249,30 @@ test('the header refits when its width changes', async () => {
   await context.close();
 });
 
-for (const [width, wordsShown] of [[900, false], [1056, false], [1100, true]]) {
-  test(`without JavaScript the header ${wordsShown ? 'shows' : 'hides'} the words at ${width}px`, async () => {
-    const { context, page } = await openPage(sidebarPage(), width, { javaScriptEnabled: false });
-    const state = await page.evaluate(() => ({
-      fit: document.querySelector('header.header .header-links').dataset.fit ?? null,
-      labels: [...document.querySelectorAll('header.header .header-button .label')].map((label) => getComputedStyle(label).position),
-    }));
-    await context.close();
-    assert.equal(state.fit, null);
-    assert.deepEqual(state.labels, Array(3).fill(wordsShown ? 'static' : 'absolute'));
-  });
+// Without JavaScript the header cannot measure, so up to 73rem it shows the icons only, which fit the widest common
+// fonts, and every word from there.
+for (const font of [null, 'Liberation Sans', 'DejaVu Sans']) {
+  for (const [width, wordsShown] of [[800, false], [900, false], [1056, false], [1168, false], [1169, true], [1280, true], [1400, true]]) {
+    test(`without JavaScript the header ${wordsShown ? 'shows' : 'hides'} the words at ${width}px${font ? ` with ${font}` : ''} and fits`, async () => {
+      const { context, page } = await openPage(sidebarPage(), width, { javaScriptEnabled: false, font });
+      const state = await page.evaluate(() => {
+        const header = document.querySelector('header.header');
+        const title = header.querySelector('.site-title span') ?? header.querySelector('.site-title');
+        const right = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight);
+        return {
+          fit: header.querySelector('.header-links').dataset.fit ?? null,
+          labels: [...header.querySelectorAll('.header-button .label')].map((label) => getComputedStyle(label).position),
+          fits: title.scrollWidth <= title.clientWidth + 0.5 && header.querySelector('.right-group').getBoundingClientRect().right <= right + 0.5,
+        };
+      });
+      const fonts = font ? await titleFont(page) : [];
+      await context.close();
+      if (font) assert.deepEqual(fonts, [font], `the title is not drawn with ${font}`);
+      assert.equal(state.fit, null);
+      assert.deepEqual(state.labels, Array(3).fill(wordsShown ? 'static' : 'absolute'));
+      assert.ok(state.fits, 'the site title is cut or the buttons run into the padding');
+    });
+  }
 }
 
 test('the header links keep their accessible names without words', async () => {
@@ -311,6 +342,17 @@ const waitForCounter = (page, text) =>
     FIRST,
     text,
   ]);
+
+// Shows the panels of every tab group, so carousels in hidden tabs are measured too, and loads the screenshot of the
+// step each carousel shows, since the screenshots load lazily and the layout depends on them.
+const showEverything = (page) =>
+  page.evaluate(async () => {
+    for (const panel of document.querySelectorAll('.step-tabs-panel')) panel.hidden = false;
+    const images = [...document.querySelectorAll('.step-carousel-track > li:first-child img')];
+    for (const image of images) image.loading = 'eager';
+    await Promise.all(images.map((image) => image.decode().catch(() => null)));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
 
 const firstCarouselSteps = (page) => page.evaluate((selector) => document.querySelector(selector).querySelector('.step-carousel-track').children.length, FIRST);
 
@@ -498,13 +540,11 @@ carouselTest('a resize keeps the step shown', async () => {
 for (const width of [320, 390, 800, 1280]) {
   carouselTest(`the carousels fit the page at ${width}px, every step as wide and tall as the others, no screenshot enlarged`, async () => {
     const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, width);
-    await page.waitForTimeout(300);
+    await showEverything(page);
     const layout = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
       client: document.documentElement.clientWidth,
-      carousels: [...document.querySelectorAll('[data-step-carousel]')]
-        .filter((carousel) => carousel.offsetParent !== null)
-        .map((carousel) => {
+      carousels: [...document.querySelectorAll('[data-step-carousel]')].map((carousel) => {
           const track = carousel.querySelector('.step-carousel-track');
           const steps = [...track.children].map((step) => step.getBoundingClientRect());
           const loaded = [...track.querySelectorAll('img')].filter((image) => image.complete && image.naturalWidth > 0);
@@ -515,12 +555,14 @@ for (const width of [320, 390, 800, 1280]) {
             // clientWidth leaves out the border of the screenshot, which is not part of the image.
             notEnlarged: loaded.every((image) => image.clientWidth <= image.naturalWidth + 0.5),
             dotRows: new Set([...carousel.querySelectorAll('.step-carousel-dot')].map((dot) => Math.round(dot.getBoundingClientRect().top))).size,
+            loadedImages: loaded.length,
           };
         }),
     }));
     await context.close();
     assert.ok(layout.scroll <= layout.client, `the page is ${layout.scroll}px wide`);
     assert.ok(layout.carousels.length > 0);
+    assert.ok(layout.carousels.every((carousel) => carousel.loadedImages > 0), 'a carousel has no loaded screenshot to measure');
     for (const carousel of layout.carousels) {
       assert.ok(carousel.stepsAsWide, 'a step is not as wide as the track');
       assert.ok(carousel.stepsAsTall, 'the steps are not equally tall');
@@ -533,19 +575,22 @@ for (const width of [320, 390, 800, 1280]) {
 
 carouselTest('on a 360 by 640 phone the text of a step, its screenshot and the next button fit the screen together', async () => {
   const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 360, { height: 640 });
+  await showEverything(page);
   const fits = await page.evaluate(() => {
     const bars = ['header.header', 'mobile-starlight-toc'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().height ?? 0);
     const room = window.innerHeight - bars.reduce((a, b) => a + b, 0);
-    return [...document.querySelectorAll('[data-step-carousel]')]
-      .filter((carousel) => carousel.offsetParent !== null)
-      .map((carousel) => {
-        const text = carousel.querySelector('.step-carousel-track > li > p').getBoundingClientRect();
-        const next = carousel.querySelector('.step-carousel-next').getBoundingClientRect();
-        return { label: carousel.getAttribute('aria-label'), need: next.bottom - text.top, room };
-      });
+    return [...document.querySelectorAll('[data-step-carousel]')].map((carousel) => {
+      const image = carousel.querySelector('.step-carousel-track > li:first-child img');
+      const text = carousel.querySelector('.step-carousel-track > li > p').getBoundingClientRect();
+      const next = carousel.querySelector('.step-carousel-next').getBoundingClientRect();
+      return { label: carousel.getAttribute('aria-label'), loaded: image.complete && image.naturalWidth > 0, need: next.bottom - text.top, room };
+    });
   });
   await context.close();
-  for (const { label, need, room } of fits) assert.ok(need <= room, `${label} needs ${need}px of the ${room}px on screen`);
+  for (const { label, loaded, need, room } of fits) {
+    assert.ok(loaded, `${label} has not loaded its first screenshot`);
+    assert.ok(need <= room, `${label} needs ${need}px of the ${room}px on screen`);
+  }
 });
 
 for (const colorScheme of ['light', 'dark']) {
@@ -584,13 +629,17 @@ carouselTest('on paper every step of every walkthrough shows, one below the othe
   const printed = await page.evaluate(() => ({
     controls: [...document.querySelectorAll('.step-carousel-controls, .step-tabs-list')].every((element) => getComputedStyle(element).display === 'none'),
     hiddenPanels: [...document.querySelectorAll('.step-tabs-panel')].filter((panel) => getComputedStyle(panel).display === 'none').length,
+    hiddenHeadings: [...document.querySelectorAll('.step-tabs-panel')].filter((panel) => {
+      const box = panel.firstElementChild.getBoundingClientRect();
+      return box.width <= 1 || box.height <= 1;
+    }).length,
     stacked: [...document.querySelectorAll('.step-carousel-track')].every((track) => {
       const steps = [...track.children].map((step) => step.getBoundingClientRect());
       return steps.every((step, index) => index === 0 || step.top >= steps[index - 1].bottom - 0.5) && steps.every((step) => Math.abs(step.left - steps[0].left) < 1);
     }),
   }));
   await context.close();
-  assert.deepEqual(printed, { controls: true, hiddenPanels: 0, stacked: true });
+  assert.deepEqual(printed, { controls: true, hiddenPanels: 0, hiddenHeadings: 0, stacked: true });
 });
 
 carouselTest('without JavaScript the controls and the tabs stay hidden, every walkthrough shows and its track scrolls', async () => {
@@ -655,6 +704,7 @@ tabsTest('a click or the arrow, Home and End keys switch the tab and its panel',
   assert.deepEqual(state.shown, state.tabs.map((_, index) => index === 1));
   assert.ok(state.tabs[1].selected);
   await group.getByRole('tab').nth(1).focus();
+  const scrollY = await page.evaluate(() => window.scrollY);
   await page.keyboard.press('ArrowRight');
   state = (await tabsState(page))[0];
   const afterRight = (2 % count);
@@ -666,6 +716,7 @@ tabsTest('a click or the arrow, Home and End keys switch the tab and its panel',
   assert.ok((await tabsState(page))[0].tabs[count - 1].selected);
   await page.keyboard.press('ArrowLeft');
   assert.ok((await tabsState(page))[0].tabs[count - 2].selected);
+  assert.equal(await page.evaluate(() => window.scrollY), scrollY, 'the keys of the tabs scrolled the page');
   const otherGroups = (await tabsState(page)).slice(1);
   assert.ok(otherGroups.every((other) => other.tabs[0].selected), 'switching a tab switched another group');
   await context.close();
@@ -713,4 +764,82 @@ tabsTest('a link to a heading in a hidden tab opens that tab', async () => {
   await context.close();
   assert.ok(opened, 'the link did not open its tab');
   assert.ok(reopened, 'a change of the address did not open the tab');
+});
+
+tabsTest('Tab from a tab goes to something visible, never to the anchor of a hidden heading', async () => {
+  const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+  await page.locator('[data-step-tabs] [role="tab"][aria-selected="true"]').first().focus();
+  await page.keyboard.press('Tab');
+  const focused = await page.evaluate(() => {
+    const element = document.activeElement;
+    const box = element.getBoundingClientRect();
+    const heading = element.closest('.step-tabs-panel > :first-child');
+    return { inHiddenHeading: heading !== null && heading.getBoundingClientRect().width <= 1, width: box.width, height: box.height };
+  });
+  const anchors = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-step-tabs] .step-tabs-panel > :first-child a[href]')].map((link) => link.getAttribute('tabindex')),
+  );
+  await context.close();
+  assert.equal(focused.inHiddenHeading, false, 'Tab went to the anchor link of a hidden heading');
+  assert.ok(focused.width > 1 && focused.height > 1);
+  assert.ok(anchors.length > 0 && anchors.every((tabindex) => tabindex === '-1'), 'an anchor of a hidden heading can take the focus');
+});
+
+tabsTest('following the same link to a hidden tab again opens it again', async () => {
+  const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+  const id = await page.evaluate(() => document.querySelector('[data-step-tabs] [role="tabpanel"][hidden] h3[id]')?.id);
+  assert.ok(id, 'no heading with an id in a hidden tab');
+  await page.evaluate((target) => {
+    const link = document.createElement('a');
+    link.href = `#${target}`;
+    link.id = 'test-link';
+    link.textContent = 'link';
+    document.querySelector('main').prepend(link);
+  }, id);
+  const shown = () => page.evaluate((target) => !document.getElementById(target).closest('[role="tabpanel"]').hidden, id);
+  await page.click('#test-link');
+  assert.ok(await shown(), 'the first click did not open the tab');
+  await page.evaluate((target) => {
+    const group = document.getElementById(target).closest('[data-step-tabs]');
+    group.querySelector('[role="tab"]').click();
+  }, id);
+  assert.equal(await shown(), false);
+  await page.click('#test-link');
+  assert.ok(await shown(), 'the second click on the same link did not open the tab');
+  await context.close();
+});
+
+tabsTest('a malformed address does not stop links from opening hidden tabs', async () => {
+  const { context, page } = await openWalkthroughs(`${TABS_PAGE}#%`, 1280);
+  const id = await page.evaluate(() => document.querySelector('[data-step-tabs] [role="tabpanel"][hidden] h3[id]')?.id);
+  assert.ok(id, 'no heading with an id in a hidden tab');
+  await page.evaluate((target) => {
+    window.location.hash = target;
+  }, id);
+  await page.waitForTimeout(200);
+  const opened = await page.evaluate((target) => !document.getElementById(target).closest('[role="tabpanel"]').hidden, id);
+  await context.close();
+  assert.ok(opened);
+});
+
+tabsTest('showing a tab again after a resize does not announce its counter again', async () => {
+  const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+  const group = page.locator('[data-step-tabs]').first();
+  await group.getByRole('tab').nth(1).click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    const counter = document.querySelector('[data-step-tabs] [role="tabpanel"]:not([hidden]) .step-carousel-counter');
+    window.counterChanges = 0;
+    new MutationObserver(() => {
+      window.counterChanges += 1;
+    }).observe(counter, { childList: true, characterData: true, subtree: true });
+  });
+  await group.getByRole('tab').nth(0).click();
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.waitForTimeout(300);
+  await group.getByRole('tab').nth(1).click();
+  await page.waitForTimeout(600);
+  const changes = await page.evaluate(() => window.counterChanges);
+  await context.close();
+  assert.equal(changes, 0);
 });

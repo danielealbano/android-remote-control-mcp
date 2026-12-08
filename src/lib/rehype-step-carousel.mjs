@@ -4,7 +4,7 @@
 // list and holds exactly one image in each item, which GitHub shows as an illustrated list. On the site that list
 // becomes the track of a carousel, scrolling sideways one step at a time, followed by its controls.
 //
-// When a section (an h2) has two or more subsections (h3) in a row that each hold a walkthrough, such as "From a
+// When every subsection (h3) of a section (an h2) holds a walkthrough, and there are at least two, such as "From a
 // computer" and "From the phone", those subsections become the panels of a tab group, one tab per subsection named
 // after it, so the page shows one way at a time.
 //
@@ -129,7 +129,7 @@ export function toTabs(section, subsections, group) {
   ]);
 }
 
-// Groups the runs of two or more subsections in a row that each hold a carousel into tabs.
+// Turns the subsections of a section into tabs when there are at least two and every one holds a carousel.
 function tabs(children) {
   const out = [];
   let section = '';
