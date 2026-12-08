@@ -64,7 +64,9 @@ function enhance(carousel, prefersReducedMotion) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       pending = null;
-      counter.textContent = stepLabel(current, count);
+      // Writing the same text again would announce it again, for example when a hidden tab is shown.
+      const label = stepLabel(current, count);
+      if (counter.textContent !== label) counter.textContent = label;
     }, SETTLE_MS);
   };
   const goTo = (index) => {

@@ -3,7 +3,7 @@ import { before, test } from 'node:test';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import rehypeStepCarousel from '../src/lib/rehype-step-carousel.mjs';
 import { keyTarget, stepIndex, stepLabel } from '../src/lib/step-carousel.mjs';
-import { tabKeyTarget } from '../src/lib/step-tabs.mjs';
+import { hashTarget, tabKeyTarget } from '../src/lib/step-tabs.mjs';
 
 let processor;
 
@@ -146,4 +146,12 @@ test('tabKeyTarget moves with the arrow keys, wrapping at both ends, jumps with 
   assert.equal(tabKeyTarget('Home', 2, 3), 0);
   assert.equal(tabKeyTarget('End', 0, 3), 2);
   assert.equal(tabKeyTarget('Enter', 1, 3), null);
+});
+
+test('hashTarget names the id of a hash and ignores empty and malformed ones', () => {
+  assert.equal(hashTarget('#from-the-phone'), 'from-the-phone');
+  assert.equal(hashTarget('#caf%C3%A9'), 'café');
+  assert.equal(hashTarget(''), null);
+  assert.equal(hashTarget('#'), null);
+  assert.equal(hashTarget('#%'), null);
 });
