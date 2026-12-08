@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { syncDocs } from './sync.mjs';
+import { parseSyncArgs, syncDocs } from './sync.mjs';
 
 let root;
 let docsDir;
@@ -110,6 +110,31 @@ test('syncDocs refuses a page that links to a missing asset', () => {
 test('syncDocs refuses a home page that refers to a missing asset', () => {
   write(path.join(siteRoot, 'src/content/docs/index.mdx'), '<img src="/assets/missing.gif" />');
   assert.throws(() => syncDocs({ docsDir, ref: 'main', siteRoot }), /index.mdx refers to \/assets\/missing.gif/);
+});
+
+test('syncDocs refuses an --edit-docs folder that does not exist', () => {
+  assert.throws(() => syncDocs({ docsDir, ref: 'main', siteRoot, editDocsDir: path.join(root, 'missing') }), /is not a folder: --edit-docs/);
+});
+
+test('syncDocs ignores /assets/ inside other URLs of the home page', () => {
+  write(path.join(siteRoot, 'src/content/docs/index.mdx'), '<a href="https://example.com/assets/x.gif">x</a> <img src="/assets/logo.png" />');
+  assert.doesNotThrow(() => syncDocs({ docsDir, ref: 'main', siteRoot }));
+});
+
+test('parseSyncArgs reads the docs folder, the ref and the docs of main, resolving the paths', () => {
+  assert.deepEqual(parseSyncArgs(['docs'], '/work'), { docsDir: '/work/docs', ref: 'main', editDocsDir: null });
+  assert.deepEqual(parseSyncArgs(['docs', '--ref', 'v1.0.0', '--edit-docs', '../main/docs'], '/work'), {
+    docsDir: '/work/docs',
+    ref: 'v1.0.0',
+    editDocsDir: '/main/docs',
+  });
+});
+
+test('parseSyncArgs refuses a missing docs folder, a flag without a value and extra arguments', () => {
+  assert.throws(() => parseSyncArgs([], '/work'), /usage:/);
+  assert.throws(() => parseSyncArgs(['docs', '--edit-docs'], '/work'), /--edit-docs needs a value/);
+  assert.throws(() => parseSyncArgs(['docs', '--ref', '--edit-docs', 'x'], '/work'), /--ref needs a value/);
+  assert.throws(() => parseSyncArgs(['docs', 'other'], '/work'), /unexpected argument "other"/);
 });
 
 test('syncDocs refuses a page missing from the table of contents', () => {

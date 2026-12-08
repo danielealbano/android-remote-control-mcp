@@ -2,7 +2,7 @@
 
 This branch holds the Starlight project that builds the docs site at [arc.danielealbano.me](https://arc.danielealbano.me), while the pages themselves live in the `docs/` folder of the `main` branch, so this branch never holds content and GitHub Pages never serves it as it is, since the site is built and published by the `Docs site` workflow of `main`.
 
-The workflow checks out the docs of the latest published release, or of main when a manual run asks for it, next to this branch, and `scripts/sync-docs.mjs` copies them into `src/content/docs`, turning the first heading of each page into its title and the first paragraph into its description, rewriting the links between pages into site routes and the links to other files of the repository into GitHub links, giving every page an edit link to its file on main, counting the tools for the home page, and building the sidebar from the table of contents in `docs/README.md`, where every page must be listed exactly once.
+The workflow checks out the docs of the latest release, the one users download, or of main when a manual run asks for it, next to this branch, and `scripts/sync-docs.mjs` copies them into `src/content/docs`, turning the first heading of each page into its title and the first paragraph into its description, rewriting the links between pages into site routes and the links to other files of the repository into GitHub links, giving every page an edit link to its file on main, or none when the page no longer exists there, counting the tools for the home page, and building the sidebar from the table of contents in `docs/README.md`, where every page must be listed exactly once.
 
 ```bash
 npm ci
