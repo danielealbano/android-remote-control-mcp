@@ -12,6 +12,9 @@ enum class OptionalToolPermission {
 
     /** READ_PHONE_STATE, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG and READ_PHONE_NUMBERS, all needed. */
     CALLS,
+
+    /** READ_CALENDAR and WRITE_CALENDAR, both needed. */
+    CALENDAR,
 }
 
 /** Single source of truth mapping each optional permission to the tools (or params) it gates. */
@@ -61,6 +64,19 @@ object OptionalToolPermissions {
                     "reject_call",
                     "end_call",
                     "search_call_log",
+                ),
+            OptionalToolPermission.CALENDAR to
+                setOf(
+                    "list_calendars",
+                    "create_calendar",
+                    "update_calendar",
+                    "delete_calendar",
+                    "search_calendar_events",
+                    "get_calendar_event",
+                    "create_calendar_event",
+                    "update_calendar_event",
+                    "delete_calendar_event",
+                    "respond_to_calendar_event",
                 ),
         )
 
@@ -133,6 +149,7 @@ object OptionalToolPermissions {
         notificationListener: Boolean,
         contacts: Boolean,
         calls: Boolean,
+        calendar: Boolean,
     ): Set<OptionalToolPermission> =
         buildSet {
             if (camera) add(OptionalToolPermission.CAMERA)
@@ -141,6 +158,7 @@ object OptionalToolPermissions {
             if (notificationListener) add(OptionalToolPermission.NOTIFICATION_LISTENER)
             if (contacts) add(OptionalToolPermission.CONTACTS)
             if (calls) add(OptionalToolPermission.CALLS)
+            if (calendar) add(OptionalToolPermission.CALENDAR)
         }
 
     /**

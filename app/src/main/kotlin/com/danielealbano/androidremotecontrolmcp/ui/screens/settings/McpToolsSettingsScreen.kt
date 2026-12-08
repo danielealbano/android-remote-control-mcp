@@ -270,6 +270,7 @@ fun McpToolsSettingsScreen(
     val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
+    val calendarGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
 
     // Refresh permissions on ON_RESUME — SAME pattern as PermissionsSettingsScreen.
@@ -292,6 +293,7 @@ fun McpToolsSettingsScreen(
             notificationListenerGranted,
             contactsGranted,
             callsGranted,
+            calendarGranted,
         ) {
             OptionalToolPermissions.grantedPermissions(
                 camera = cameraGranted,
@@ -300,6 +302,7 @@ fun McpToolsSettingsScreen(
                 notificationListener = notificationListenerGranted,
                 contacts = contactsGranted,
                 calls = callsGranted,
+                calendar = calendarGranted,
             )
         }
     val isGranted: (OptionalToolPermission) -> Boolean = { permission -> isPermissionGranted(permission, granted) }
