@@ -5,7 +5,6 @@ import starlight from '@astrojs/starlight';
 import rehypeMermaid from 'rehype-mermaid';
 import starlightLinksValidator from 'starlight-links-validator';
 
-const REPO_URL = 'https://github.com/danielealbano/android-remote-control-mcp';
 const sidebarFile = new URL('./src/generated/sidebar.json', import.meta.url);
 if (!fs.existsSync(sidebarFile)) {
   throw new Error('src/generated/sidebar.json is missing: run "npm run sync -- <path-to-docs>" first');
@@ -23,7 +22,8 @@ export default defineConfig({
       title: 'Android Remote Control MCP',
       description:
         'Android Remote Control MCP, ARC MCP in short, runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
-      social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
+      // The header links, with the website, the star count and GitHub, each with a word next to its icon.
+      components: { SocialIcons: './src/components/SocialIcons.astro' },
       // No editLink here: sync-docs.mjs gives every page its own editUrl, or none, pointing to its file in docs/ of
       // main, since Starlight would append the path of the page inside this project instead.
       sidebar: JSON.parse(fs.readFileSync(sidebarFile, 'utf8')),
