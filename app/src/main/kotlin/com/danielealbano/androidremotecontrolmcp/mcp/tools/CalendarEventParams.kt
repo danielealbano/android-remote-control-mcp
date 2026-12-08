@@ -5,6 +5,7 @@ import android.provider.CalendarContract.Reminders
 import com.danielealbano.androidremotecontrolmcp.data.model.AttendeeInput
 import com.danielealbano.androidremotecontrolmcp.data.model.EventCreateRequest
 import com.danielealbano.androidremotecontrolmcp.data.model.EventOperation
+import com.danielealbano.androidremotecontrolmcp.data.model.EventScope
 import com.danielealbano.androidremotecontrolmcp.data.model.EventTarget
 import com.danielealbano.androidremotecontrolmcp.data.model.ReminderInput
 import com.danielealbano.androidremotecontrolmcp.services.calendar.RecurrenceRule
@@ -111,17 +112,18 @@ internal object CalendarEventParams {
         }
     }
 
-    /** R10: `event_id` with the optional `scope` and `occurrence_id`. */
+    /** R10: `event_id` with the optional `scope` (one of [scopes]) and `occurrence_id`. */
     fun target(
         values: JsonObject,
         reader: ContactArgumentReader,
+        scopes: Map<String, EventScope> = CalendarToolCodes.SCOPES,
     ): EventTarget =
         EventTarget(
             eventId = reader.requireId("event_id"),
             scope =
                 reader.optionalString("scope")?.let {
-                    CalendarToolCodes.SCOPES[it]
-                        ?: ContactArgumentReader.invalid("scope", "expected one of this|this_and_following|all")
+                    scopes[it]
+                        ?: ContactArgumentReader.invalid("scope", "expected one of ${scopes.keys.joinToString("|")}")
                 },
             occurrenceId = occurrenceIdOf(values),
         )

@@ -75,7 +75,7 @@ private fun respondTool(context: CalendarToolContext) =
     ) { arguments ->
         context.keyed(CalendarToolNames.RESPOND, arguments) { values, markStarted ->
             val reader = ContactArgumentReader(values)
-            val target = CalendarEventParams.target(values, reader)
+            val target = CalendarEventParams.target(values, reader, CalendarToolCodes.RESPONSE_SCOPES)
             val response = CalendarEventParams.response(reader)
             val responded =
                 context.unwrap(context.manager.respond(target, response, markStarted), CalendarToolKind.RESPOND)

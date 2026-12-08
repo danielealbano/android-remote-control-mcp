@@ -218,7 +218,7 @@ internal object CalendarToolSchemas {
         ToolSchema(
             properties =
                 buildJsonObject {
-                    targetProperties(listOf("this", "all"))
+                    targetProperties(CalendarToolCodes.RESPONSE_SCOPES.keys)
                     enumProperty("response", CalendarToolCodes.RESPONSES.keys, "The answer")
                     keyProperty()
                 },

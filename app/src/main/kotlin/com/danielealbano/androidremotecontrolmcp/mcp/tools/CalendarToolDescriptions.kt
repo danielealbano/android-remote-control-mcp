@@ -18,13 +18,18 @@ private const val CALENDAR_TIMES =
     "'start' and 'end' (ISO-8601 date-times with offset) with 'time_zone' (an IANA id, default the phone's), or " +
         "'all_day': true with 'start_date' and 'end_date' (YYYY-MM-DD, inclusive, default start_date)"
 
-/** R10: the scope rule and where `occurrence_id` comes from. */
-private fun scopeSentence(prefix: String): String =
-    "For a repeating event 'scope' is required: this (one occurrence), this_and_following (that occurrence and the " +
-        "later ones) or all; this and this_and_following need 'occurrence_id', and all needs one with set_time or " +
-        "set_recurrence null (the occurrence they refer to). occurrence_id comes from " +
-        "${prefix}${CalendarToolNames.SEARCH}. A single event, or a changed occurrence (its own event_id), takes no " +
-        "scope."
+/** R10: the scope rule and where `occurrence_id` comes from; [update] adds when `all` needs one. */
+private fun scopeSentence(
+    prefix: String,
+    update: Boolean = false,
+): String {
+    val all =
+        if (update) ", and all needs one with set_time or set_recurrence null (the occurrence they refer to)" else ""
+    return "For a repeating event 'scope' is required: this (one occurrence), this_and_following (that occurrence " +
+        "and the later ones) or all; this and this_and_following need 'occurrence_id'$all. occurrence_id comes " +
+        "from ${prefix}${CalendarToolNames.SEARCH}. A single event, or a changed occurrence (its own event_id), " +
+        "takes no scope."
+}
 
 /** The descriptions of the calendar tools (plan 73); `prefix` is the tool name prefix. */
 internal object CalendarToolDescriptions {
@@ -76,8 +81,8 @@ internal object CalendarToolDescriptions {
             "it), set_time ($CALENDAR_TIMES), set_recurrence (recurrence: an RRULE, or null to stop repeating), " +
             "set_availability (availability), set_access (access), add_attendee (email, name, type), " +
             "remove_attendee (attendee_id), add_reminder (minutes, method) and remove_reminder (reminder_id), with " +
-            "the values of ${prefix}${CalendarToolNames.CREATE}. ${scopeSentence(prefix)} set_time gives the new " +
-            "times of the occurrence the scope starts from. attendee_id and reminder_id come from " +
+            "the values of ${prefix}${CalendarToolNames.CREATE}. ${scopeSentence(prefix, update = true)} set_time " +
+            "gives the new times of the occurrence the scope starts from. attendee_id and reminder_id come from " +
             "${prefix}${CalendarToolNames.GET}. Returns event_id (the event written: the event itself, or the new " +
             "event holding the change), added_attendee_ids and added_reminder_ids (in operation order). " +
             "$CONTACT_CLEAR_TEXT_SENTENCE $CONTACT_KEY_SENTENCE"

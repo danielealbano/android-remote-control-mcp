@@ -108,12 +108,13 @@ class EventResponsesTest {
         assertEquals(null, excluded[2].values[Events.ORIGINAL_SYNC_ID])
         assertEquals(declined, excluded[4].values[Attendees.ATTENDEE_STATUS])
 
-        val queries = platform.queries.size
         assertEquals(
             "scope: this or all",
             invalidOf { respond(EventTarget(7, EventScope.THIS_AND_FOLLOWING, occurrence)) },
         )
-        assertEquals(queries, platform.queries.size)
+        // A single event takes no scope at all
+        val single = EventTarget(5, EventScope.THIS_AND_FOLLOWING)
+        assertEquals("scope: only for repeating events", invalidOf { respond(single) })
         // A series without a scope names only the scopes an answer takes
         assertEquals("scope: required for a repeating event: this or all", invalidOf { respond(EventTarget(7)) })
         platform.assertIdTargetsOnly()

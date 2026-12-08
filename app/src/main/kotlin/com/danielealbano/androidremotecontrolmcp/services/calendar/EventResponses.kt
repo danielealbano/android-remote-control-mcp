@@ -22,11 +22,12 @@ internal class EventResponses(
         response: Int,
         markStarted: () -> Boolean,
     ): RespondedEvent {
-        if (target.scope == EventScope.THIS_AND_FOLLOWING) calendarInvalid("scope", RSVP_SCOPES)
         val state = reader.load(target.eventId)
         if (!state.calendar.canRespond) calendarFailure(CalendarError.ReadOnly(CalendarError.ReadOnlyKind.CALENDAR))
         val self = state.selfAttendee ?: calendarFailure(CalendarError.NotAttendee())
         val plan = WritePlan()
+        val following = target.scope == EventScope.THIS_AND_FOLLOWING
+        if (following && state.kind == EventKind.SERIES) calendarInvalid("scope", RSVP_SCOPES)
         val event =
             when (val scoped = scopes.resolve(state, target, RSVP_SCOPES)) {
                 is ScopedTarget.One -> {

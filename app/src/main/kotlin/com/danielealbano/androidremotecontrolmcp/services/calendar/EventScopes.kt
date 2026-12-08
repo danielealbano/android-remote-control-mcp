@@ -46,7 +46,7 @@ internal class EventScopes(
     ): ScopedTarget {
         if (state.kind != EventKind.SERIES) {
             if (target.scope != null) calendarInvalid("scope", "only for repeating events")
-            if (target.occurrenceId != null) calendarInvalid(OCCURRENCE_ID, "only with scope")
+            if (target.occurrenceId != null) calendarInvalid(OCCURRENCE_ID, "only for repeating events")
             return ScopedTarget.Plain(state)
         }
         val occurrence = target.occurrenceId

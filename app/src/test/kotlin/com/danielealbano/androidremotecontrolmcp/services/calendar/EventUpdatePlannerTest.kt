@@ -37,7 +37,7 @@ internal class EventUpdatePlannerTest : EventPlannerScenario() {
             val withScope = EventTarget(5, EventScope.ALL)
             assertEquals("scope: only for repeating events", invalidOf { update(withScope, title) })
             val withOccurrence = EventTarget(5, occurrenceId = begin)
-            assertEquals("occurrence_id: only with scope", invalidOf { update(withOccurrence, title) })
+            assertEquals("occurrence_id: only for repeating events", invalidOf { update(withOccurrence, title) })
 
             update(EventTarget(5), timed(begin + HOUR_MS, begin + 3 * HOUR_MS))
             assertEquals(listOf(update(5, singleTime(begin + HOUR_MS, begin + 3 * HOUR_MS))), platform.applied.last())

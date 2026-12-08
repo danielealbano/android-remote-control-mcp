@@ -52,6 +52,9 @@ internal object CalendarToolCodes {
             "all" to EventScope.ALL,
         )
 
+    /** R12: the scopes `respond_to_calendar_event` takes. */
+    val RESPONSE_SCOPES: Map<String, EventScope> = SCOPES.filterValues { it != EventScope.THIS_AND_FOLLOWING }
+
     val TYPE_NAMES: Map<Int, String> = names(ATTENDEE_TYPES) + (Attendees.TYPE_NONE to "none")
 
     val METHOD_NAMES: Map<Int, String> = names(REMINDER_METHODS) + (Reminders.METHOD_DEFAULT to "default")

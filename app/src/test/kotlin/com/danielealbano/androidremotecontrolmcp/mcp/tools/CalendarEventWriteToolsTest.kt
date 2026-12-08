@@ -262,6 +262,11 @@ class CalendarEventWriteToolsTest {
             assertEquals(message, tools.invalid(CalendarToolNames.DELETE, arguments))
         }
 
+        // An answer names only the scopes it takes
+        assertEquals(
+            "scope: expected one of this|all",
+            tools.invalid(CalendarToolNames.RESPOND, respond("w1", "scope" to "this_and_following")),
+        )
         tools.call(CalendarToolNames.RESPOND, respond("w0", "scope" to "all"))
         coVerify { tools.manager.respond(EventTarget(7, EventScope.ALL), 2, any()) }
         val noResponse = calendarArgs("idempotency_key" to "w1", "event_id" to 7)
