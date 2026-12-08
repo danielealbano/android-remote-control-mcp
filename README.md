@@ -496,7 +496,7 @@ adb shell pm grant <app-id> android.permission.READ_MEDIA_VIDEO
 adb shell pm grant <app-id> android.permission.READ_MEDIA_AUDIO
 ```
 
-See [docs/PERMISSIONS.md](docs/PERMISSIONS.md) for the full reference and a copy-paste script that grants everything in one go.
+See [the headless setup guide](docs/guides/headless-setup.md#grant-the-permissions) for the full reference and a copy-paste script that grants everything in one go.
 
 #### Configure the App
 
@@ -632,7 +632,7 @@ adb shell am start \
 
 ## Permissions Reference
 
-The app declares the permissions below. **Normal** permissions are granted automatically at install. **Runtime** permissions and **Special access** require explicit user action (via the app's Settings > Permissions tab, or programmatically — see [Granting Permissions Programmatically](docs/PERMISSIONS.md)). All runtime permissions are optional: the app works without them, but the features that depend on them are disabled until granted. The optional Shizuku permission for elevated shell commands is granted in Settings → Shell (Grant access) or in the Shizuku app.
+The app declares the permissions below. **Normal** permissions are granted automatically at install. **Runtime** permissions and **Special access** require explicit user action (via the app's Settings > Permissions tab, or programmatically — see [Headless setup with adb](docs/guides/headless-setup.md#grant-the-permissions)). All runtime permissions are optional: the app works without them, but the features that depend on them are disabled until granted. The optional Shizuku permission for elevated shell commands is granted in Settings → Shell (Grant access) or in the Shizuku app.
 
 | Permission | Type | Used for |
 |------------|------|----------|

@@ -391,7 +391,7 @@ This project uses **DataStore** (not Room database) for persisting settings. The
   `WindowPacker`, `OrtPiiModelRunner`, or the pinned model assets (`PrivacyModelAssets`) — you MUST re-run the
   effectiveness benchmark (`make privacy-benchmark`) and update `MEASURED_DETECTION_RATES` with the new
   corpus B (`ui-synthetic`) FULL-layer per-category recall values from the generated `report.md`.
-- If effectiveness numbers are also published in the README, they MUST be refreshed in the same change.
+- The same numbers are published in `docs/guides/privacy-mode.md` (the chart's category labels and bar values), and in the README if it ever shows them again: they MUST be refreshed in the same change.
 - You MUST NEVER leave stale published numbers after a detection-logic change. There are ZERO exceptions.
 
 ---
