@@ -59,8 +59,7 @@ test('fetchStarCount reads the count once per build with the token', async () =>
   assert.equal(calls[0].options.headers.Authorization, 'Bearer token-1');
 });
 
-test('fetchStarCount gives up after the time limit, 10 seconds unless given', async () => {
-  assert.equal(BUILD_FETCH_TIMEOUT_MS, 10_000);
+test('fetchStarCount gives up after the time limit', async () => {
   const hanging = (_, { signal }) =>
     new Promise((_resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason));
@@ -68,13 +67,24 @@ test('fetchStarCount gives up after the time limit, 10 seconds unless given', as
   const started = Date.now();
   assert.equal(await fetchStarCount(hanging, '', 50), null);
   assert.ok(Date.now() - started < 5_000);
+});
+
+test('fetchStarCount waits 10 seconds unless given another time limit', async (t) => {
+  assert.equal(BUILD_FETCH_TIMEOUT_MS, 10_000);
+  const original = AbortSignal.timeout;
+  const limits = [];
+  t.after(() => {
+    AbortSignal.timeout = original;
+  });
+  AbortSignal.timeout = (ms) => {
+    limits.push(ms);
+    return original.call(AbortSignal, ms);
+  };
+  const answer = async () => ({ ok: true, json: async () => ({ stargazers_count: 1 }) });
+  await fetchStarCount(answer, '');
   resetStarCountCache();
-  let signal;
-  await fetchStarCount(async (_, options) => {
-    signal = options.signal;
-    return { ok: true, json: async () => ({ stargazers_count: 1 }) };
-  }, '');
-  assert.equal(signal.aborted, false);
+  await fetchStarCount(answer, '', 50);
+  assert.deepEqual(limits, [BUILD_FETCH_TIMEOUT_MS, 50]);
 });
 
 test('fetchStarCount sends no token when there is none', async () => {

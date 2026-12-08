@@ -19,3 +19,9 @@
   color: var(--sl-color-gray-3);
   margin-top: 0.5rem;
 }
+
+/* The logo of the home page keeps its 640 pixels on wide screens and shrinks with narrower ones. */
+.hero-html img {
+  max-width: 100%;
+  height: auto;
+}
