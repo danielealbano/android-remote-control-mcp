@@ -7,6 +7,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReferenceCountedToolCallIndicator
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCallTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
@@ -44,6 +45,7 @@ class McpToolRegistration
         private val shell: ShellToolDeps,
         private val contacts: ContactsToolDeps,
         private val calls: CallsToolDeps,
+        private val calendar: CalendarToolDeps,
     ) {
         /** Registers every MCP tool on [server]; [currentBaseUrl] is the URL the sharing tools hand out. */
         fun registerAll(
@@ -92,6 +94,7 @@ class McpToolRegistration
             )
             registerContactTools(registrar, contacts, privacy, toolNamePrefix, perms)
             registerCallTools(registrar, calls, privacy, toolNamePrefix, perms)
+            registerCalendarTools(registrar, calendar, privacy, toolNamePrefix, perms)
         }
 
         private fun registerAccessibilityToolBundle(

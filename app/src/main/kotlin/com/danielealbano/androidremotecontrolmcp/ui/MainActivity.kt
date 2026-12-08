@@ -18,7 +18,9 @@ import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckSche
 import com.danielealbano.androidremotecontrolmcp.ui.screens.MainScreen
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import com.danielealbano.androidremotecontrolmcp.utils.RecentsUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -95,8 +97,9 @@ class MainActivity : ComponentActivity() {
                     onRequestCameraPermission = ::requestCameraPermission,
                     onRequestMicrophonePermission = ::requestMicrophonePermission,
                     onRequestLocationPermission = ::requestLocationPermission,
-                    onRequestContactsPermission = ::requestContactsPermission,
-                    onRequestCallsPermission = ::requestCallsPermission,
+                    onRequestContactsPermission = { requestPermissionGroup(PermissionUtils.CONTACTS_PERMISSIONS) },
+                    onRequestCallsPermission = { requestPermissionGroup(CallsPermissions.CALLS_PERMISSIONS) },
+                    onRequestCalendarPermission = { requestPermissionGroup(CalendarPermissions.CALENDAR_PERMISSIONS) },
                 )
             }
         }
@@ -150,19 +153,11 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Requests READ_CONTACTS and WRITE_CONTACTS together, which Android shows as one dialog.
+     * Requests [permissions] together: Android shows one dialog per permission group among them (the contacts and
+     * calendar permissions one dialog each; the calls permissions a Phone dialog and a Call logs dialog).
      */
-    private fun requestContactsPermission() {
-        multiplePermissionsLauncher.launch(
-            arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
-        )
-    }
-
-    /**
-     * Requests the five Calls permissions together; Android shows a Phone dialog and a Call logs dialog.
-     */
-    private fun requestCallsPermission() {
-        multiplePermissionsLauncher.launch(CallsPermissions.CALLS_PERMISSIONS.toTypedArray())
+    private fun requestPermissionGroup(permissions: List<String>) {
+        multiplePermissionsLauncher.launch(permissions.toTypedArray())
     }
 
     private fun updateExcludeFromRecents(hide: Boolean) {

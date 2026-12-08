@@ -249,6 +249,21 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("search_call_log", R.string.mcp_tool_search_call_log),
             ),
         ),
+        ToolCategory(
+            R.string.mcp_tools_category_calendar,
+            listOf(
+                ToolEntry("list_calendars", R.string.mcp_tool_list_calendars),
+                ToolEntry("create_calendar", R.string.mcp_tool_create_calendar),
+                ToolEntry("update_calendar", R.string.mcp_tool_update_calendar),
+                ToolEntry("delete_calendar", R.string.mcp_tool_delete_calendar),
+                ToolEntry("search_calendar_events", R.string.mcp_tool_search_calendar_events),
+                ToolEntry("get_calendar_event", R.string.mcp_tool_get_calendar_event),
+                ToolEntry("create_calendar_event", R.string.mcp_tool_create_calendar_event),
+                ToolEntry("update_calendar_event", R.string.mcp_tool_update_calendar_event),
+                ToolEntry("delete_calendar_event", R.string.mcp_tool_delete_calendar_event),
+                ToolEntry("respond_to_calendar_event", R.string.mcp_tool_respond_to_calendar_event),
+            ),
+        ),
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -270,6 +285,7 @@ fun McpToolsSettingsScreen(
     val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
+    val calendarGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
 
     // Refresh permissions on ON_RESUME — SAME pattern as PermissionsSettingsScreen.
@@ -292,6 +308,7 @@ fun McpToolsSettingsScreen(
             notificationListenerGranted,
             contactsGranted,
             callsGranted,
+            calendarGranted,
         ) {
             OptionalToolPermissions.grantedPermissions(
                 camera = cameraGranted,
@@ -300,6 +317,7 @@ fun McpToolsSettingsScreen(
                 notificationListener = notificationListenerGranted,
                 contacts = contactsGranted,
                 calls = callsGranted,
+                calendar = calendarGranted,
             )
         }
     val isGranted: (OptionalToolPermission) -> Boolean = { permission -> isPermissionGranted(permission, granted) }

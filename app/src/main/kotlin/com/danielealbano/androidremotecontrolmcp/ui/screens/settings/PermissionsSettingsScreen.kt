@@ -64,6 +64,7 @@ fun PermissionsSettingsScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
+    onRequestCalendarPermission: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -78,6 +79,7 @@ fun PermissionsSettingsScreen(
     val isLocationPermissionGranted by viewModel.isLocationPermissionGranted.collectAsStateWithLifecycle()
     val isContactsPermissionGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val isCallsPermissionGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
+    val isCalendarPermissionGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
 
     // Refresh permissions on ON_RESUME
     DisposableEffect(lifecycleOwner) {
@@ -230,6 +232,23 @@ fun PermissionsSettingsScreen(
                     },
                 onAction = onRequestCallsPermission,
                 actionEnabled = !isCallsPermissionGranted,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // READ_CALENDAR and WRITE_CALENDAR, requested together in one dialog
+            PermissionRow(
+                label = stringResource(R.string.permission_calendar),
+                rationale = stringResource(R.string.permission_calendar_rationale),
+                isEnabled = isCalendarPermissionGranted,
+                buttonText =
+                    if (isCalendarPermissionGranted) {
+                        stringResource(R.string.permission_granted)
+                    } else {
+                        stringResource(R.string.permission_grant)
+                    },
+                onAction = onRequestCalendarPermission,
+                actionEnabled = !isCalendarPermissionGranted,
             )
 
             Spacer(modifier = Modifier.height(16.dp))

@@ -29,6 +29,7 @@ import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotif
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
+import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
@@ -118,6 +119,9 @@ class MainViewModel
 
         private val _isCallingSupported = MutableStateFlow(false)
         val isCallingSupported: StateFlow<Boolean> = _isCallingSupported.asStateFlow()
+
+        private val _isCalendarPermissionGranted = MutableStateFlow(false)
+        val isCalendarPermissionGranted: StateFlow<Boolean> = _isCalendarPermissionGranted.asStateFlow()
 
         private val _isBatteryOptimizationIgnored = MutableStateFlow(false)
         val isBatteryOptimizationIgnored: StateFlow<Boolean> = _isBatteryOptimizationIgnored.asStateFlow()
@@ -366,6 +370,7 @@ class MainViewModel
                 PermissionUtils.isContactsPermissionGranted(context)
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(context)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(context)
+            _isCalendarPermissionGranted.value = CalendarPermissions.isCalendarPermissionGranted(context)
             _isNotificationListenerEnabled.value =
                 PermissionUtils.isNotificationListenerEnabled(
                     context,

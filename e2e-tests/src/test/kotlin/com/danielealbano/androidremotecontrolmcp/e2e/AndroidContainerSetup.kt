@@ -308,6 +308,19 @@ object AndroidContainerSetup {
     }
 
     /**
+     * Grant the calendar runtime permissions (READ_CALENDAR and WRITE_CALENDAR) via adb, which the calendar MCP tools
+     * need both of to be registered.
+     *
+     * Must be called after APK installation and before the server starts, which registers the tools.
+     */
+    fun grantCalendarPermissions() {
+        println("[E2E Setup] Granting calendar permissions...")
+        execAdb("shell", "pm", "grant", APP_PACKAGE, "android.permission.READ_CALENDAR")
+        execAdb("shell", "pm", "grant", APP_PACKAGE, "android.permission.WRITE_CALENDAR")
+        println("[E2E Setup] Calendar permissions granted")
+    }
+
+    /**
      * Enable the accessibility service via adb shell settings command.
      *
      * This sets the accessibility service as enabled in the secure settings,

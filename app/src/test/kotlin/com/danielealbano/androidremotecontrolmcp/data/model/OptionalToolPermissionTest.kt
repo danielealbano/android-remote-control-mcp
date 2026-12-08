@@ -52,13 +52,29 @@ class OptionalToolPermissionTest {
             "end_call",
         )
     private val callTools = callingTools + "search_call_log"
+    private val calendarTools =
+        setOf(
+            "list_calendars",
+            "create_calendar",
+            "update_calendar",
+            "delete_calendar",
+            "search_calendar_events",
+            "get_calendar_event",
+            "create_calendar_event",
+            "update_calendar_event",
+            "delete_calendar_event",
+            "respond_to_calendar_event",
+        )
     private val all: Set<OptionalToolPermission> = OptionalToolPermission.entries.toSet()
 
     @Test
     fun `toolsMissingPermission returns all gated tools when none granted`() {
         val missing = OptionalToolPermissions.toolsMissingPermission(emptySet())
-        assertEquals(cameraTools + setOf("get_location") + notificationTools + contactTools + callTools, missing)
-        assertEquals(31, missing.size)
+        assertEquals(
+            cameraTools + setOf("get_location") + notificationTools + contactTools + callTools + calendarTools,
+            missing,
+        )
+        assertEquals(41, missing.size)
     }
 
     @Test
@@ -122,6 +138,19 @@ class OptionalToolPermissionTest {
     }
 
     @Test
+    fun `calendar gates exactly the ten tools`() {
+        val missing = OptionalToolPermissions.toolsMissingPermission(all - OptionalToolPermission.CALENDAR)
+
+        assertEquals(calendarTools, missing)
+        assertEquals(calendarTools, OptionalToolPermissions.TOOLS_BY_PERMISSION[OptionalToolPermission.CALENDAR])
+        calendarTools.forEach {
+            assertEquals(OptionalToolPermission.CALENDAR, OptionalToolPermissions.permissionForTool(it))
+        }
+        assertEquals(setOf(OptionalToolPermission.CALENDAR), granted(calendar = true))
+        assertFalse(OptionalToolPermission.CALENDAR in granted(contacts = true, calls = true))
+    }
+
+    @Test
     fun `no calling feature hides the seven calling tools`() {
         val unsupported = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, false)
         val supported = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, true)
@@ -179,6 +208,7 @@ class OptionalToolPermissionTest {
         notificationListener: Boolean = false,
         contacts: Boolean = false,
         calls: Boolean = false,
+        calendar: Boolean = false,
     ): Set<OptionalToolPermission> =
         grantedPermissions(
             camera = camera,
@@ -187,6 +217,7 @@ class OptionalToolPermissionTest {
             notificationListener = notificationListener,
             contacts = contacts,
             calls = calls,
+            calendar = calendar,
         )
 
     @Test
@@ -206,6 +237,7 @@ class OptionalToolPermissionTest {
                 notificationListener = true,
                 contacts = true,
                 calls = true,
+                calendar = true,
             ),
         )
         assertTrue(granted().isEmpty())

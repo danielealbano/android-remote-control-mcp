@@ -70,9 +70,9 @@ To reach the phone from anywhere, the free end-to-end encrypted HTTPS tunnel giv
 - Auto-start on boot
 - Remote access tunnels via the free end-to-end encrypted tunnel (no account), Cloudflare Quick Tunnels or ngrok (public HTTPS URL)
 
-### 83 MCP Tools across 17 Categories
+### 93 MCP Tools across 18 Categories
 
-Screen introspection, system actions, touch actions, gestures, node actions, text input, utilities, file operations, app management, camera, intents, notifications, location, sharing, shell, contacts, and calls.
+Screen introspection, system actions, touch actions, gestures, node actions, text input, utilities, file operations, app management, camera, intents, notifications, location, sharing, shell, contacts, calls, and calendar.
 
 All tool names use the `android_` prefix by default (e.g., `android_tap`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`).
 
@@ -83,7 +83,7 @@ See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the full tool reference with inpu
 - Server status monitoring (running/stopped) with permission warning banner
 - Connection info display (IP, port, token, tunnel URL)
 - Per-tool and per-parameter permissions (enable/disable individual MCP tools)
-- Permission management (Accessibility, Notifications, Camera, Microphone, Contacts, Calls)
+- Permission management (Accessibility, Notifications, Camera, Microphone, Contacts, Calls, Calendar)
 - Remote access tunnel configuration (free E2E tunnel / Cloudflare / ngrok)
 - Storage location management (automatic locations + SAF authorization for file tools)
 - Server log viewer (MCP tool calls, tunnel events)
@@ -93,7 +93,7 @@ See [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) for the full tool reference with inpu
 
 | Feature | This project | [mobile-mcp] | [Android-MCP] | [android-mcp-server] | [adb-mcp] | [droidrun-mcp] |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
-| MCP tools | 83 | 21 | 11 | 5 | 10 | 11 |
+| MCP tools | 93 | 21 | 11 | 5 | 10 | 11 |
 | Runs on the phone (no ADB) | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
 | Action latency | 10-100 ms | 1-4 s | 1-4 s | 1-4 s | 1-4 s | 1-4 s |
 | Works over the internet | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
@@ -173,7 +173,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for full build requirements and instructi
    - **Accessibility Service** — **required.** Powers UI introspection, action execution, and screenshots; nothing works without it.
      - **If the toggle is greyed out** (Android 13+, for apps installed from a browser or a file manager): this is Android's "Restricted settings" protection. The entry reads *"Controlled by Restricted Setting"*. Tapping it shows a dialog such as *"Restricted setting — For your security, this setting is currently unavailable."* or *"App was denied access"*. To unblock it, first tap the greyed-out entry once. The ⋮ menu offers the option only after that first tap. Then go to **Settings → Apps → Android Remote Control MCP → App info**, tap the **⋮ menu** (top-right) and choose **Allow restricted settings**. Confirm with your PIN/pattern/biometric, then enable the Accessibility Service. The Notification Listener is restricted the same way. **Allow restricted settings** unblocks both at once. (ADB, Play Store and F-Droid installs are not affected.)
    - **Notifications** — **optional** (recommended for OAuth). OAuth sign-in approvals (Claude.ai / Claude Desktop, ChatGPT, Gemini, Kimi, or any third-party OAuth client) arrive as heads-up notifications you tap to confirm the 2-digit code and approve. It is **no longer required** for OAuth login, though: if you don't grant this permission, pending requests still appear as a **card on the app's Server screen** that you tap to review and approve/deny. The **Event Channel** push feature — e.g. pushing device events to Claude Code — runs as a foreground service that posts its status notification through this permission on Android 13+.
-   - **Other permissions** (optional) — Camera, Microphone, Location, Contacts, and Calls enable their corresponding MCP tools. The app works without them; only the dependent features are disabled until granted. See the [Permissions Reference](#permissions-reference) below for the complete list.
+   - **Other permissions** (optional) — Camera, Microphone, Location, Contacts, Calls, and Calendar enable their corresponding MCP tools. The app works without them; only the dependent features are disabled until granted. See the [Permissions Reference](#permissions-reference) below for the complete list.
    - **Storage locations** — configure in Settings > Storage if you plan to use the file tools (automatic locations like Downloads, plus custom locations via SAF).
 
 3. **Start the server.** Go back to the **Server tab** and tap **Start**.
@@ -199,6 +199,8 @@ Shell tools are not covered: commands and their output pass through unchanged.
 Contacts tools are covered. Names, phone numbers, e-mail addresses and postal addresses are replaced by their category without the model, and notes and other free text go through detection. Event dates, such as birthdays, and contact photos are returned unchanged. A contacts search finds the same contacts as with Privacy Mode off, so it can confirm a hidden value.
 
 Calls tools are covered. Phone numbers and contact names are replaced as in the contacts tools. SIM names, carriers and the phone's own number are returned unchanged.
+
+Calendar tools are covered. Titles, descriptions and locations go through detection, so only the personal data it finds (names, e-mail addresses, phone numbers, addresses and more) is replaced and the rest stays readable. Guest names and e-mail addresses are replaced by their category. Event times, repeat rules and calendar colors are returned unchanged. A calendar search finds the same events as with Privacy Mode off, so it can confirm a hidden value.
 
 The model is the [Ai4Privacy multilingual anonymiser](https://huggingface.co/ai4privacy/llama-ai4privacy-multilingual-categorical-anonymiser-openpii)
 (MIT license, Built with Llama), downloaded once on first enable (~150 MB) directly from the pinned
@@ -487,6 +489,10 @@ adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
 adb shell pm grant <app-id> android.permission.READ_CALL_LOG
 adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
 
+# Grant calendar permissions (the calendar tools need both)
+adb shell pm grant <app-id> android.permission.READ_CALENDAR
+adb shell pm grant <app-id> android.permission.WRITE_CALENDAR
+
 # Grant nearby WiFi devices permission (Android 13+)
 adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
 
@@ -660,6 +666,8 @@ The app declares the permissions below. **Normal** permissions are granted autom
 | `ANSWER_PHONE_CALLS` | Runtime | Calls tools: answering, rejecting and ending calls (needed with the other calls permissions) |
 | `READ_CALL_LOG` | Runtime | Calls tools and call events: the call log and the caller's number (needed with the other calls permissions) |
 | `READ_PHONE_NUMBERS` | Runtime | Calls tools: the SIMs' own numbers (needed with the other calls permissions) |
+| `READ_CALENDAR` | Runtime | Calendar tools (needed together with `WRITE_CALENDAR`) |
+| `WRITE_CALENDAR` | Runtime | Calendar tools (needed together with `READ_CALENDAR`) |
 | `NEARBY_WIFI_DEVICES` | Runtime | WiFi scanning for the Event Channel (Android 13+) |
 | `READ_MEDIA_IMAGES` | Runtime | "All files" mode for built-in image storage locations (Android 13+) |
 | `READ_MEDIA_VIDEO` | Runtime | "All files" mode for built-in video storage locations (Android 13+) |

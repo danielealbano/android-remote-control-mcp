@@ -63,6 +63,7 @@ class McpToolRegistrationTest {
             ),
             ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
             McpIntegrationTestHelper.callsToolDeps(deps),
+            CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
         )
 
     /** The tool names [McpToolRegistration.registerAll] puts on a fresh SDK server. */
