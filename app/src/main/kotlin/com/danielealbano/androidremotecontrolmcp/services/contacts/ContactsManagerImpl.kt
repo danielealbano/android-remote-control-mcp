@@ -43,8 +43,7 @@ class ContactsManagerImpl internal constructor(
         query: String?,
         limit: Int,
         offset: Int,
-        privacyFilter: Boolean,
-    ): Result<ContactSearchPage> = read { contactSearch.search(query, limit, offset, privacyFilter) }
+    ): Result<ContactSearchPage> = read { contactSearch.search(query, limit, offset) }
 
     override suspend fun getContact(
         contactId: Long,

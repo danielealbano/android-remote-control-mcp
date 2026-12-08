@@ -32,9 +32,7 @@ private fun searchTool(context: ContactToolContext) =
         if (limit !in 1..MAX_LIMIT) ContactArgumentReader.invalid("limit", "must be 1 to $MAX_LIMIT")
         val offset = reader.optionalInt("offset", 0)
         if (offset < 0) ContactArgumentReader.invalid("offset", "must be 0 or more")
-        val privacyFilter = context.privacyEnabled()
-        val page =
-            context.unwrap(context.manager.search(query, limit, offset, privacyFilter), ContactToolKind.READ_CONTACTS)
+        val page = context.unwrap(context.manager.search(query, limit, offset), ContactToolKind.READ_CONTACTS)
         val json = ContactToolJson.searchPage(page, context.privacy.privacyToolGate, context.privacyEnabled())
         McpToolUtils.untrustedTextResult(json.toString())
     }

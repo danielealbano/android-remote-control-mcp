@@ -4217,7 +4217,7 @@ Finds contacts, sorted by name (the provider's sort key, then the contact id).
 
 - The provider's search index matches names, nicknames, e-mail addresses, phone numbers, organizations, addresses, notes and IM handles. A phone-shaped query (only `+ 0-9 space ( ) . -`, at least 3 digits) also uses the phone lookup. The query reaches the provider only through its filter URIs, so `%`, `_` and `'` are plain text.
 - Only the contacts the Contacts app shows (the default directory) are listed or found.
-- With Privacy Mode on, a contact is kept only when the query matches its clear values: the display name, the name parts, the nicknames, the e-mail addresses and the phone numbers. Each word of the query must start a word of one of them (case and accent insensitive), or, with 3 or more digits, occur in a phone number; a phone-shaped query matches the phone numbers only. So a search cannot reveal what notes, addresses or organizations contain.
+- Privacy Mode does not change which contacts are found, only the values returned. So a search can confirm a value Privacy Mode hides, such as an address in a note.
 
 **Example Request**:
 ```json
@@ -4406,7 +4406,7 @@ With Privacy Mode on, every returned value is treated by its category, so struct
 | note, custom labels, company, job title, department, website URL, IM protocol, group title | free text (detection, with the model where it needs it) |
 | `account_type`, event dates, types, ids, `local`, `writable`, `starred`, `system`, `member_count`, `total`, `offset`, `has_more`, the photo | returned unchanged |
 
-Event dates (such as birthdays) and contact photos are disclosed as they are. Free text fails closed: when the model is needed and not available, the tool returns an error and no data.
+Event dates (such as birthdays) and contact photos are disclosed as they are. `android_search_contacts` finds the same contacts as with Privacy Mode off, so a search can confirm a value Privacy Mode hides. Free text fails closed: when the model is needed and not available, the tool returns an error and no data.
 
 ### Security Considerations
 
