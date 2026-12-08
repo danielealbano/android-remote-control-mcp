@@ -57,4 +57,26 @@ class McpToolsSettingsHelpersTest {
         assertEquals(listOf("search_call_log"), names.filter { OptionalToolPermissions.isToolSupported(it, false) })
         assertEquals(names, names.filter { OptionalToolPermissions.isToolSupported(it, true) })
     }
+
+    @Test
+    fun `the calendar category lists the calendar tools and follows the calendar permission`() {
+        val calendar = ALL_TOOL_CATEGORIES.single { it.header == R.string.mcp_tools_category_calendar }
+        val names = calendar.tools.map { it.toolName }
+
+        val gated = OptionalToolPermissions.TOOLS_BY_PERMISSION.getValue(OptionalToolPermission.CALENDAR)
+        assertEquals(gated, names.toSet())
+        assertEquals(10, names.size)
+        val granted =
+            OptionalToolPermissions.grantedPermissions(
+                camera = false,
+                microphone = false,
+                location = false,
+                notificationListener = false,
+                contacts = false,
+                calls = false,
+                calendar = true,
+            )
+        assertTrue(isPermissionGranted(OptionalToolPermission.CALENDAR, granted))
+        assertFalse(isPermissionGranted(OptionalToolPermission.CALENDAR, granted - OptionalToolPermission.CALENDAR))
+    }
 }

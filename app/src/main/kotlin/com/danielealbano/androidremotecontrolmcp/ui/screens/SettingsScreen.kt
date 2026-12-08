@@ -38,6 +38,7 @@ fun SettingsScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
+    onRequestCalendarPermission: () -> Unit,
     pendingRoute: String? = null,
     onPendingRouteConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -107,6 +108,7 @@ fun SettingsScreen(
                 onRequestLocationPermission = onRequestLocationPermission,
                 onRequestContactsPermission = onRequestContactsPermission,
                 onRequestCallsPermission = onRequestCallsPermission,
+                onRequestCalendarPermission = onRequestCalendarPermission,
                 viewModel = viewModel,
             )
         }

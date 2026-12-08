@@ -66,6 +66,7 @@
     <string name="mcp_tools_category_shell">Shell</string>
     <string name="mcp_tools_category_contacts">Contacts</string>
     <string name="mcp_tools_category_calls">Calls</string>
+    <string name="mcp_tools_category_calendar">Calendar</string>
     <string name="mcp_tool_press_back">Press Back</string>
     <string name="mcp_tool_press_home">Press Home</string>
     <string name="mcp_tool_press_recents">Press Recents</string>
@@ -149,6 +150,16 @@
     <string name="mcp_tool_reject_call">Reject Call</string>
     <string name="mcp_tool_end_call">End Call</string>
     <string name="mcp_tool_search_call_log">Search Call Log</string>
+    <string name="mcp_tool_list_calendars">List Calendars</string>
+    <string name="mcp_tool_create_calendar">Create Calendar</string>
+    <string name="mcp_tool_update_calendar">Update Calendar</string>
+    <string name="mcp_tool_delete_calendar">Delete Calendar</string>
+    <string name="mcp_tool_search_calendar_events">Search Calendar Events</string>
+    <string name="mcp_tool_get_calendar_event">Get Calendar Event</string>
+    <string name="mcp_tool_create_calendar_event">Create Calendar Event</string>
+    <string name="mcp_tool_update_calendar_event">Update Calendar Event</string>
+    <string name="mcp_tool_delete_calendar_event">Delete Calendar Event</string>
+    <string name="mcp_tool_respond_to_calendar_event">Respond to Calendar Event</string>
     <string name="mcp_tool_param_include_screenshot">Include screenshot</string>
     <string name="mcp_tool_param_audio">Include audio</string>
     <string name="mcp_tool_param_fresh_fix">Allow fresh GPS fix</string>
@@ -247,6 +258,7 @@
     <string name="permission_location">Location</string>
     <string name="permission_contacts">Contacts</string>
     <string name="permission_calls">Calls</string>
+    <string name="permission_calendar">Calendar</string>
 
     <!-- Permissions screen: section headers -->
     <string name="permission_section_required_title">Required</string>
@@ -264,6 +276,7 @@
     <string name="permission_microphone_rationale">Adds audio to recorded video.</string>
     <string name="permission_contacts_rationale">Read and change contacts and contact groups.</string>
     <string name="permission_calls_rationale">Place, answer and end calls, and read the call log and the SIM numbers.</string>
+    <string name="permission_calendar_rationale">Read and change calendars and events, and answer invitations.</string>
 
     <!-- Permission Warning (main screen: accessibility is the one required permission) -->
     <string name="permission_warning_title">Accessibility permission required</string>
@@ -590,6 +603,7 @@
     <string name="privacy_shell_not_covered">Shell tools are not covered: commands and their output pass through unchanged.</string>
     <string name="privacy_contacts_disclosed">Contacts tools return event dates (such as birthdays) and contact photos unchanged. A contacts search finds the same contacts as with Privacy Mode off, so it can confirm a hidden value.</string>
     <string name="privacy_calls_disclosed">Calls tools return SIM names, carriers and the phone\'s own number unchanged.</string>
+    <string name="privacy_calendar_disclosed">Calendar tools return event times, repeat rules and calendar colors unchanged.</string>
     <string name="privacy_card_title">Worried about personal data?</string>
     <string name="privacy_card_action">Set up Privacy Mode</string>
     <string name="privacy_card_dismiss">Dismiss</string>

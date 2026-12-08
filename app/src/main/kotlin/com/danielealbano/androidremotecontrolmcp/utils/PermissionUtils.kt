@@ -15,6 +15,10 @@ object PermissionUtils {
     private const val COMPONENT_SEPARATOR = '/'
     private const val SHORT_FORM_CLASS_PREFIX = '.'
 
+    /** READ_CONTACTS and WRITE_CONTACTS, requested together (one dialog). */
+    val CONTACTS_PERMISSIONS: List<String> =
+        listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)
+
     /**
      * Checks whether a specific accessibility service is currently enabled.
      *
@@ -107,7 +111,7 @@ object PermissionUtils {
      * @return `true` if both contacts permissions are granted, `false` otherwise.
      */
     fun isContactsPermissionGranted(context: Context): Boolean =
-        listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS).all {
+        CONTACTS_PERMISSIONS.all {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         }
 
