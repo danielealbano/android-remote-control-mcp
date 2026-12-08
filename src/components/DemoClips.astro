@@ -1,0 +1,76 @@
+---
+// The demo clips of the home page: small looping clips, each a link to its full clip, which with JavaScript opens a
+// dialog holding a carousel of the full clips, built like the walkthroughs of the docs, from the one that was clicked.
+const clips = [
+  {
+    full: '/assets/demo-reddit-post.gif',
+    small: '/assets/demo-reddit-post-small.gif',
+    alt: 'A model posting on Reddit through the MCP server',
+    caption: 'Posting on Reddit, sped up from about 6 minutes',
+  },
+  {
+    full: '/assets/demo-install-booking.gif',
+    small: '/assets/demo-install-booking-small.gif',
+    alt: 'A model installing the booking.com app through the MCP server',
+    caption: 'Installing the booking.com app',
+  },
+  {
+    full: '/assets/demo-flight-search.gif',
+    small: '/assets/demo-flight-search-small.gif',
+    alt: 'A model searching flights from Zurich to Istanbul on Skyscanner through the MCP server',
+    caption: 'A flight search on Skyscanner, sped up from about 4 minutes',
+  },
+];
+const icon = (path: string) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"></path></svg>`;
+---
+
+<div class="demo-clips" data-demo-clips>
+  {
+    clips.map((clip, index) => (
+      <figure>
+        <a href={clip.full} data-demo-index={index}>
+          <img src={clip.small} alt={clip.alt} loading="lazy" />
+        </a>
+        <figcaption>{clip.caption}</figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<dialog class="demo-lightbox" data-demo-lightbox aria-labelledby="demo-lightbox-title" data-pagefind-ignore>
+  <div class="demo-lightbox-header">
+    <p class="demo-lightbox-title" id="demo-lightbox-title">Demos</p>
+    <button type="button" class="demo-lightbox-close" data-demo-lightbox-close aria-label="Close the demos">
+      <Fragment set:html={icon('M18 6 6 18M6 6l12 12')} />
+    </button>
+  </div>
+  <div class="step-carousel" data-step-carousel data-step-noun="Demo" role="region" aria-roledescription="carousel" aria-label="Demos">
+    <ol class="step-carousel-track" tabindex="0" aria-label={`Demos, ${clips.length} demos`}>
+      {
+        clips.map((clip) => (
+          <li class="step-carousel-slide">
+            <p>{clip.caption}</p>
+            <p>
+              <img src={clip.full} alt={clip.alt} loading="lazy" decoding="async" />
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="step-carousel-controls" hidden>
+      <button type="button" class="step-carousel-prev" aria-label="Previous demo"><Fragment set:html={icon('M15 18l-6-6 6-6')} /></button>
+      <p class="step-carousel-counter" aria-live="polite">Demo 1 of {clips.length}</p>
+      <button type="button" class="step-carousel-next" aria-label="Next demo"><Fragment set:html={icon('M9 18l6-6-6-6')} /></button>
+      <div class="step-carousel-dots">
+        {clips.map((_, index) => <button type="button" class="step-carousel-dot" aria-label={`Demo ${index + 1}`} />)}
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { enhanceDemoClips } from '../lib/demo-lightbox.mjs';
+
+  enhanceDemoClips(document);
+</script>

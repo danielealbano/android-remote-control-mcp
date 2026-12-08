@@ -862,3 +862,121 @@ tabsTest('showing a tab again after a resize does not announce its counter again
   await context.close();
   assert.equal(changes, 0);
 });
+
+const DEMO_CLIP = (index) => `[data-demo-clips] a[data-demo-index="${index}"]`;
+const DEMO_FILES = ['/assets/demo-reddit-post.gif', '/assets/demo-install-booking.gif', '/assets/demo-flight-search.gif'];
+
+// The demos dialog of the home page: whether it is open, its counter, the clip its track shows and what holds the focus.
+const demosState = (page) =>
+  page.evaluate(() => {
+    const dialog = document.querySelector('[data-demo-lightbox]');
+    const track = dialog.querySelector('.step-carousel-track');
+    const focused = document.activeElement;
+    return {
+      open: dialog.open,
+      counter: dialog.querySelector('.step-carousel-counter').textContent,
+      shown: track.clientWidth > 0 ? Math.round(track.scrollLeft / track.clientWidth) : null,
+      focus: focused === track ? 'track' : (focused.getAttribute('data-demo-index') ?? focused.tagName),
+    };
+  });
+
+// Waits until the counter of the demos reads the given text, which happens once their track has stopped, and lets the
+// assertions that follow report a counter that never gets there.
+const demosCounter = (page, text) =>
+  page
+    .waitForFunction((expected) => document.querySelector('[data-demo-lightbox] .step-carousel-counter').textContent === expected, text, { timeout: 3000 })
+    .catch(() => null);
+
+for (const index of [0, 2]) {
+  test(`a click on demo clip ${index + 1} of the home page opens the demos at that clip, with the focus on their carousel`, async () => {
+    const { context, page } = await openPage('/', 1280);
+    await page.click(DEMO_CLIP(index));
+    await demosCounter(page, `Demo ${index + 1} of 3`);
+    const state = await demosState(page);
+    await context.close();
+    assert.deepEqual(state, { open: true, counter: `Demo ${index + 1} of 3`, shown: index, focus: 'track' });
+  });
+}
+
+test('the arrow keys and the buttons move between the demos', async () => {
+  const { context, page } = await openPage('/', 1280);
+  await page.click(DEMO_CLIP(0));
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowRight');
+  await demosCounter(page, 'Demo 2 of 3');
+  const afterKey = await demosState(page);
+  await page.click('[data-demo-lightbox] .step-carousel-next');
+  await demosCounter(page, 'Demo 3 of 3');
+  const afterButton = await demosState(page);
+  const ends = await page.evaluate(() => {
+    const dialog = document.querySelector('[data-demo-lightbox]');
+    return {
+      next: dialog.querySelector('.step-carousel-next').getAttribute('aria-disabled'),
+      current: [...dialog.querySelectorAll('.step-carousel-dot')].map((dot) => dot.getAttribute('aria-current')),
+    };
+  });
+  await context.close();
+  assert.equal(afterKey.counter, 'Demo 2 of 3');
+  assert.equal(afterKey.shown, 1);
+  assert.equal(afterButton.counter, 'Demo 3 of 3');
+  assert.equal(afterButton.shown, 2);
+  assert.deepEqual(ends, { next: 'true', current: [null, null, 'true'] });
+});
+
+for (const [name, close] of [
+  ['Escape', (page) => page.keyboard.press('Escape')],
+  ['the close button', (page) => page.click('[data-demo-lightbox-close]')],
+  ['a click on the backdrop', (page) => page.mouse.click(10, 400)],
+]) {
+  test(`${name} closes the demos and gives the focus back to the clip they were opened from`, async () => {
+    const { context, page } = await openPage('/', 1280);
+    await page.click(DEMO_CLIP(1));
+    await page.waitForTimeout(300);
+    await close(page);
+    const state = await demosState(page);
+    await context.close();
+    assert.equal(state.open, false);
+    assert.equal(state.focus, '1');
+  });
+}
+
+test('a click inside the demos, on a clip or on the title, leaves them open', async () => {
+  const { context, page } = await openPage('/', 1280);
+  await page.click(DEMO_CLIP(1));
+  await page.waitForTimeout(300);
+  await page.click('[data-demo-lightbox] .step-carousel-slide:nth-child(2) img');
+  await page.click('[data-demo-lightbox] .demo-lightbox-title');
+  const state = await demosState(page);
+  await context.close();
+  assert.equal(state.open, true);
+});
+
+test('on a 360 by 640 phone the open demos fit the screen with their buttons, and the page behind does not scroll', async () => {
+  const { context, page } = await openPage('/', 360);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.click(DEMO_CLIP(0));
+  await page.waitForTimeout(400);
+  const fit = await page.evaluate(() => {
+    const dialog = document.querySelector('[data-demo-lightbox]');
+    const box = dialog.getBoundingClientRect();
+    const next = dialog.querySelector('.step-carousel-next').getBoundingClientRect();
+    return {
+      inside: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
+      nextShown: next.bottom <= box.bottom && next.top >= box.top,
+      pageScrolls: getComputedStyle(document.documentElement).overflow !== 'hidden',
+    };
+  });
+  await context.close();
+  assert.deepEqual(fit, { inside: true, nextShown: true, pageScrolls: false });
+});
+
+test('without JavaScript every demo clip is a link to its full clip and the demos stay closed', async () => {
+  const { context, page } = await openPage('/', 1280, { javaScriptEnabled: false });
+  const state = await page.evaluate(() => ({
+    links: [...document.querySelectorAll('[data-demo-clips] a')].map((link) => link.getAttribute('href')),
+    open: document.querySelector('[data-demo-lightbox]').open,
+    height: document.querySelector('[data-demo-lightbox]').getBoundingClientRect().height,
+  }));
+  await context.close();
+  assert.deepEqual(state, { links: DEMO_FILES, open: false, height: 0 });
+});
