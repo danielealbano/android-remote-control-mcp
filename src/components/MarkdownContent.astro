@@ -1,0 +1,13 @@
+---
+// The content of every page, as Starlight renders it, plus the script that wires up the screenshot carousels that
+// src/lib/rehype-step-carousel.mjs makes from the walkthroughs of the docs.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+
+<Default {...Astro.props}><slot /></Default>
+
+<script>
+  import { enhanceStepCarousels } from '../lib/step-carousel.mjs';
+
+  enhanceStepCarousels(document, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+</script>

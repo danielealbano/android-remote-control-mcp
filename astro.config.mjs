@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import rehypeMermaid from 'rehype-mermaid';
+import rehypeStepCarousel from './src/lib/rehype-step-carousel.mjs';
 import starlightLinksValidator from 'starlight-links-validator';
 
 const sidebarFile = new URL('./src/generated/sidebar.json', import.meta.url);
@@ -15,8 +16,8 @@ export default defineConfig({
   site: 'https://arc.danielealbano.me',
   markdown: {
     // Mermaid diagrams become SVG images at build time, a light and a dark one, so pages ship no
-    // mermaid JavaScript.
-    processor: unified({ rehypePlugins: [[rehypeMermaid, { strategy: 'img-svg', dark: true }]] }),
+    // mermaid JavaScript, and the screenshot walkthroughs of the docs become carousels.
+    processor: unified({ rehypePlugins: [[rehypeMermaid, { strategy: 'img-svg', dark: true }], rehypeStepCarousel] }),
   },
   integrations: [
     starlight({
@@ -24,7 +25,11 @@ export default defineConfig({
       description:
         'Android Remote Control MCP, ARC MCP in short, runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
       // The header links to the website, the star count and GitHub, as buttons with an icon and, where they fit, a word.
-      components: { SocialIcons: './src/components/SocialIcons.astro' },
+      // The content of the pages carries the script of the screenshot carousels.
+      components: {
+        SocialIcons: './src/components/SocialIcons.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
+      },
       // No editLink here: sync-docs.mjs gives every page its own editUrl, or none, pointing to its file in docs/ of
       // main, since Starlight would append the path of the page inside this project instead.
       sidebar: JSON.parse(fs.readFileSync(sidebarFile, 'utf8')),
