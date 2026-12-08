@@ -194,3 +194,37 @@ test('toolStats refuses an overview whose sentence does not match its table', ()
   assert.throws(() => toolStats(overview.replace('exposes 3 tools in 2 categories', 'exposes tools')), /does not say how many tools/);
   assert.throws(() => toolStats('exposes 0 tools in 0 categories'), /has no table of tool categories/);
 });
+
+test('rewriteLinks leaves footnotes alone and rewrites links in angle brackets', () => {
+  const body = ['[^1]: See the docs.', 'A [page](<../tools/files.md>) here.'].join('\n');
+  assert.equal(rewriteLinks(body, options), ['[^1]: See the docs.', 'A [page](</tools/files/>) here.'].join('\n'));
+  assert.equal(rewriteLinks('[ref]: <../tools/files.md>', options), '[ref]: </tools/files/>');
+});
+
+test('rewriteLinks skips fences indented inside list items', () => {
+  const body = ['1. Run this:', '', '    ```bash', '    [kept](missing.md)', '    ```', '2. [files](../tools/files.md)'].join('\n');
+  assert.equal(
+    rewriteLinks(body, options),
+    ['1. Run this:', '', '    ```bash', '    [kept](missing.md)', '    ```', '2. [files](/tools/files/)'].join('\n'),
+  );
+});
+
+test('rewriteLinks rewrites href attributes', () => {
+  assert.equal(rewriteLinks('<a href="../tools/files.md#top">files</a>', options), '<a href="/tools/files/#top">files</a>');
+});
+
+test('resolveLink checks that an asset exists when the assets are known', () => {
+  const withAssets = { ...options, assets: new Set(['assets/a.gif']) };
+  assert.equal(resolveLink('../assets/a.gif', withAssets), '/assets/a.gif');
+  assert.throws(() => resolveLink('../assets/missing.gif', withAssets), /points to an asset that does not exist/);
+});
+
+test('extractDescription turns reference links, entities and escapes into plain text and drops images and HTML', () => {
+  const body = 'The ![logo](logo.png) [app][home] keeps <b>data</b> &amp; files \\*safe\\* on the phone.\n\n[home]: x.md';
+  assert.equal(extractDescription(body), 'The app keeps data & files *safe* on the phone.');
+});
+
+test('toStarlightPage leaves out the description of a page with no prose and can drop the edit link', () => {
+  const page = toStarlightPage('# Reference\n\n| a | b |\n|---|---|\n', { ...options, editable: false });
+  assert.equal(page, '---\ntitle: "Reference"\neditUrl: false\n---\n\n| a | b |\n|---|---|\n');
+});
