@@ -1,4 +1,4 @@
-// Copies the docs/ folder of the main branch into the Starlight project of this branch.
+// Copies the docs/ folder of a release, or of main on request, into the Starlight project of this branch.
 import fs from 'node:fs';
 import path from 'node:path';
 import { isPublishedPage, parseToc, toolStats, toSidebar, toStarlightPage, validateToc } from './sync-lib.mjs';
@@ -8,11 +8,12 @@ export const SITE_PAGES = ['index.mdx'];
 // Pages of docs/ that would replace a page of the site itself.
 export const RESERVED_PAGES = ['index.md', '404.md'];
 
-function listMarkdown(dir, base = dir) {
+function listFiles(dir, base = dir) {
+  if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return listMarkdown(full, base);
-    return entry.name.endsWith('.md') ? [path.relative(base, full).split(path.sep).join('/')] : [];
+    if (entry.isDirectory()) return listFiles(full, base);
+    return [path.relative(base, full).split(path.sep).join('/')];
   });
 }
 
@@ -25,29 +26,47 @@ function paths(siteRoot) {
   };
 }
 
+// The pages of the site itself refer to the assets of docs/ as /assets/<file>, so every one of them must exist.
+function checkSitePageAssets(contentDir, assets) {
+  const errors = [];
+  for (const page of SITE_PAGES) {
+    const file = path.join(contentDir, page);
+    if (!fs.existsSync(file)) continue;
+    for (const match of fs.readFileSync(file, 'utf8').matchAll(/\/(assets\/[^"')\s]+)/g)) {
+      if (!assets.has(match[1])) errors.push(`${page} refers to /${match[1]}, which docs/assets does not have`);
+    }
+  }
+  if (errors.length) throw new Error(errors.join('\n'));
+}
+
 // Builds everything in a staging folder first, so a docs folder with an error leaves the content of the
-// site as it was, and only then replaces the synced files, which all live inside siteRoot.
-export function syncDocs({ docsDir, ref, siteRoot }) {
+// site as it was, and only then replaces the synced files, which all live inside siteRoot. With editDocsDir,
+// the docs/ folder of main, only the pages that exist there get an "Edit this page" link.
+export function syncDocs({ docsDir, ref, siteRoot, editDocsDir = null }) {
   const out = paths(siteRoot);
   const tocPath = path.join(docsDir, 'README.md');
   if (!fs.existsSync(tocPath)) throw new Error(`${tocPath} not found: the docs folder needs a README.md table of contents`);
 
-  const pages = listMarkdown(docsDir).filter(isPublishedPage).sort();
+  const files = listFiles(docsDir);
+  const pages = files.filter(isPublishedPage).sort();
   for (const reserved of RESERVED_PAGES) {
     if (pages.includes(reserved)) throw new Error(`docs/${reserved} would replace a page of the site itself, rename it`);
   }
+  const assets = new Set(files.filter((rel) => rel.startsWith('assets/')));
   const groups = parseToc(fs.readFileSync(tocPath, 'utf8'));
   const errors = validateToc(groups, pages);
   if (errors.length) throw new Error(`docs/README.md does not match the pages:\n  ${errors.join('\n  ')}`);
   const overviewPath = path.join(docsDir, 'tools/overview.md');
   if (!fs.existsSync(overviewPath)) throw new Error('docs/tools/overview.md not found: the home page shows its tool counts');
   const stats = toolStats(fs.readFileSync(overviewPath, 'utf8'));
+  checkSitePageAssets(out.content, assets);
 
   fs.rmSync(out.staging, { recursive: true, force: true });
   try {
     const published = new Set(pages);
     for (const rel of pages) {
-      const page = toStarlightPage(fs.readFileSync(path.join(docsDir, rel), 'utf8'), { fileRel: rel, published, ref });
+      const editable = editDocsDir === null || fs.existsSync(path.join(editDocsDir, rel));
+      const page = toStarlightPage(fs.readFileSync(path.join(docsDir, rel), 'utf8'), { fileRel: rel, published, ref, assets, editable });
       const file = path.join(out.staging, 'content', rel);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, page);
@@ -79,4 +98,3 @@ export function syncDocs({ docsDir, ref, siteRoot }) {
   fs.rmSync(out.staging, { recursive: true, force: true });
   return { pages: pages.length, groups: groups.length, stats };
 }
-

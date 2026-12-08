@@ -94,6 +94,24 @@ test('syncDocs refuses a docs folder without a table of contents or a tool overv
   assert.throws(() => syncDocs({ docsDir, ref: 'main', siteRoot }), /needs a README.md table of contents/);
 });
 
+test('syncDocs gives an edit link only to the pages that exist in the docs of main', () => {
+  const mainDocs = path.join(root, 'main-docs');
+  write(path.join(mainDocs, 'tools/overview.md'), '# Tool reference\n');
+  syncDocs({ docsDir, ref: 'v1.0.0', siteRoot, editDocsDir: mainDocs });
+  assert.match(read(path.join(siteRoot, 'src/content/docs/tools/overview.md')), /editUrl: "https:\/\/github.com\/.*\/edit\/main\/docs\/tools\/overview.md"/);
+  assert.match(read(path.join(siteRoot, 'src/content/docs/tools/files.md')), /editUrl: false/);
+});
+
+test('syncDocs refuses a page that links to a missing asset', () => {
+  write(path.join(docsDir, 'tools/files.md'), '# Files\n\nThe ![logo](../assets/missing.png) of the files tools.\n');
+  assert.throws(() => syncDocs({ docsDir, ref: 'main', siteRoot }), /points to an asset that does not exist/);
+});
+
+test('syncDocs refuses a home page that refers to a missing asset', () => {
+  write(path.join(siteRoot, 'src/content/docs/index.mdx'), '<img src="/assets/missing.gif" />');
+  assert.throws(() => syncDocs({ docsDir, ref: 'main', siteRoot }), /index.mdx refers to \/assets\/missing.gif/);
+});
+
 test('syncDocs refuses a page missing from the table of contents', () => {
   write(path.join(docsDir, 'tools/extra.md'), '# Extra\n\nA page nobody listed.\n');
   assert.throws(() => syncDocs({ docsDir, ref: 'main', siteRoot }), /"tools\/extra.md" is not listed in docs\/README.md/);

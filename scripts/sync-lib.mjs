@@ -1,4 +1,4 @@
-// Pure helpers used by sync-docs.mjs to turn the docs/ folder of the main branch into Starlight content.
+// Pure helpers used by sync-docs.mjs to turn the docs/ folder of a release, or of main on request, into Starlight content.
 import path from 'node:path';
 
 export const REPO_URL = 'https://github.com/danielealbano/android-remote-control-mcp';
@@ -28,12 +28,13 @@ export function toRoute(rel) {
   return `/${toSlug(rel)}/`;
 }
 
-// Tracks fenced code blocks the way CommonMark does: a fence of 3 or more backticks or tildes opens a
-// block, which only a fence of the same character and at least the same length closes.
+// Tracks fenced code blocks the way CommonMark does, at any indentation so fences inside list items count:
+// a fence of 3 or more backticks or tildes opens a block, which only a fence of the same character and at
+// least the same length closes.
 export function createFenceTracker() {
   let open = null;
   return (line) => {
-    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    const fence = line.match(/^\s*(`{3,}|~{3,})/);
     if (open === null) {
       if (fence) {
         open = fence[1];
@@ -93,17 +94,27 @@ function splitCodeSpans(line) {
   return parts;
 }
 
+const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", nbsp: ' ' };
+
 function plainText(text) {
   return splitCodeSpans(text)
     .map((part) => {
       if (part.code) return part.content.trim();
       return part.text
         .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+        .replace(/!\[[^\]]*\]\[[^\]]*\]/g, '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+        .replace(/\\\*/g, '\u0001')
+        .replace(/\\_/g, '\u0002')
         .replace(/\*\*([^*]+)\*\*/g, '$1')
         .replace(/\*([^*\s][^*]*?)\*/g, '$1')
         .replace(/(^|\W)__?([^_\s][^_]*?)__?(?=\W|$)/g, '$1$2')
-        .replace(/<[^>]+>/g, '');
+        .replace(/<[^>]+>/g, '')
+        .replace(/\\([!-/:-@[-`{-~])/g, '$1')
+        .replace(/\u0001/g, '*')
+        .replace(/\u0002/g, '_')
+        .replace(/&(amp|lt|gt|quot|apos|#39|nbsp);/g, (_, name) => HTML_ENTITIES[name]);
     })
     .join('')
     .replace(/\s+/g, ' ')
@@ -135,7 +146,9 @@ export function extractDescription(body) {
 
 // Maps a link found in docs/<fileRel> to where it lives on the site: published pages become site
 // routes, assets become /assets/ paths, and anything else in the repository becomes a GitHub link.
-export function resolveLink(target, { fileRel, published, ref }) {
+export function resolveLink(target, { fileRel, published, ref, assets }) {
+  const bracketed = target.match(/^<(.*)>$/);
+  if (bracketed) return `<${resolveLink(bracketed[1], { fileRel, published, ref, assets })}>`;
   if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return target;
   const hashIndex = target.indexOf('#');
   const pathPart = hashIndex === -1 ? target : target.slice(0, hashIndex);
@@ -151,7 +164,10 @@ export function resolveLink(target, { fileRel, published, ref }) {
   }
   // The table of contents is the sidebar of the site, so a link to it goes to the home page.
   if (joined === 'README.md') return '/';
-  if (joined.startsWith('assets/')) return `/${joined}${anchor}`;
+  if (joined.startsWith('assets/')) {
+    if (assets && !assets.has(joined)) throw new Error(`${fileRel}: link "${target}" points to an asset that does not exist`);
+    return `/${joined}${anchor}`;
+  }
   if (isPublishedPage(joined)) {
     if (!published.has(joined)) throw new Error(`${fileRel}: link "${target}" points to a page that does not exist`);
     return `${toRoute(joined)}${anchor}`;
@@ -168,7 +184,7 @@ function rewriteInlineLinks(text, options) {
       part.code
         ? part.text
         : part.text
-            .replace(/(\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`)
+            .replace(/(\]\()(<[^>\n]*>|[^)\s]+)((?:\s+"[^"]*")?\))/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`)
             .replace(/(\s(?:src|href)=")([^"]+)(")/g, (_, open, target, close) => `${open}${resolveLink(target, options)}${close}`),
     )
     .join('');
@@ -179,7 +195,8 @@ export function rewriteLinks(body, options) {
   return splitLines(body)
     .map((line) => {
       if (inFence(line)) return line;
-      const definition = line.match(/^( {0,3}\[[^\]]+\]:\s*)(\S+)(.*)$/);
+      // A reference definition, but never a footnote ([^1]: text), whose text is not a link.
+      const definition = line.match(/^( {0,3}\[(?!\^)[^\]]+\]:\s*)(<[^>]*>|\S+)(.*)$/);
       if (definition) return `${definition[1]}${resolveLink(definition[2], options)}${definition[3]}`;
       return rewriteInlineLinks(line, options);
     })
@@ -191,7 +208,8 @@ export function toStarlightPage(markdown, options) {
   const description = extractDescription(body);
   const frontmatter = ['---', `title: ${JSON.stringify(title)}`];
   if (description) frontmatter.push(`description: ${JSON.stringify(description)}`);
-  frontmatter.push(`editUrl: ${JSON.stringify(`${EDIT_BASE_URL}${options.fileRel}`)}`);
+  // A page built from a release that no longer exists on main gets no edit link, which would be a 404.
+  frontmatter.push(`editUrl: ${options.editable === false ? 'false' : JSON.stringify(`${EDIT_BASE_URL}${options.fileRel}`)}`);
   frontmatter.push('---', '');
   return `${frontmatter.join('\n')}\n${rewriteLinks(body, options)}`;
 }
