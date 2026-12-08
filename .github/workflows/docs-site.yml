@@ -93,12 +93,13 @@ jobs:
           path: site
           persist-credentials: false
 
+      # No dependency cache: this job checks out refs chosen at run time and runs their code, and a
+      # cache shared with the default branch would let such a ref poison it for later runs.
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: site/.nvmrc
-          cache: npm
-          cache-dependency-path: site/package-lock.json
+          package-manager-cache: false
 
       - name: Install the site dependencies
         working-directory: site
