@@ -1,8 +1,9 @@
 // Checks the built site in Chromium, with classic scrollbars: the header links and the mobile menu at the widths
 // where their layout changes, with the widest star count, without cutting the site title, the star count read from
-// GitHub, the screenshot carousels of the page that has them, and that the home page and that page do not scroll
-// sideways. It never depends on a page of the docs by name: it takes the first page of the sidebar, and finds the
-// carousels by looking for them. Run it after "npm run build" with "npm run test:site".
+// GitHub, the screenshot carousels and the tabs of the pages that have them, and that the home page and those pages
+// do not scroll sideways. It never depends on a page of the docs by name: it takes the first page of the sidebar, and
+// finds the carousels and the tabs by looking for them. Run it after "npm run build" with "npm run test:site", which
+// refuses a build of other sources than the current ones.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,10 +11,10 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { RECORD, sourcesHash } from '../scripts/sources-hash.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DIST = path.join(ROOT, 'dist') + path.sep;
-const SOURCES = ['src', 'public', 'astro.config.mjs', 'package.json'];
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.gif': 'image/gif', '.json': 'application/json' };
 // The widest count formatStars gives is five characters, such as 99.9k.
 const WIDEST_STARS = 99949;
@@ -22,15 +23,6 @@ const WIDEST_LABEL = '99.9k';
 let server;
 let browser;
 let base;
-
-function newestSource(entry) {
-  const stat = fs.statSync(entry);
-  if (!stat.isDirectory()) return { file: entry, time: stat.mtimeMs };
-  return fs
-    .readdirSync(entry)
-    .map((name) => newestSource(path.join(entry, name)))
-    .reduce((newest, candidate) => (candidate.time > newest.time ? candidate : newest), { file: entry, time: 0 });
-}
 
 function serve(request, response) {
   let urlPath;
@@ -63,27 +55,32 @@ const htmlPages = (dir = DIST) =>
 
 const toRoute = (file) => `/${path.relative(DIST, file).split(path.sep).join('/')}`.replace(/index\.html$/, '');
 
+const SIDEBAR = path.join(ROOT, 'src/generated/sidebar.json');
+
 // The first page of the sidebar, a page with the sidebar whatever the docs hold.
-const SIDEBAR_PAGE = (() => {
-  const sidebar = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/generated/sidebar.json'), 'utf8'));
+function sidebarPage() {
+  const sidebar = JSON.parse(fs.readFileSync(SIDEBAR, 'utf8'));
   const first = sidebar.flatMap((group) => group.items ?? [group]).find((item) => item.slug !== undefined);
   return `/${first.slug}/`;
-})();
+}
 
-// The first built page with a screenshot carousel, or null when the docs have none.
-const CAROUSEL_PAGE = (() => {
+// The first built page holding the marker, or null when there is no build or the docs have none.
+function firstPageWith(marker) {
   if (!fs.existsSync(DIST)) return null;
   const file = htmlPages()
     .sort()
-    .find((page) => fs.readFileSync(page, 'utf8').includes('data-step-carousel=""'));
+    .find((page) => fs.readFileSync(page, 'utf8').includes(marker));
   return file ? toRoute(file) : null;
-})();
+}
+
+const CAROUSEL_PAGE = firstPageWith('data-step-carousel=""');
+const TABS_PAGE = firstPageWith('data-step-tabs=""');
 
 before(async () => {
+  assert.ok(fs.existsSync(SIDEBAR), 'the docs are not synced: run "npm run sync -- <path-to-docs>" and "npm run build" first');
   assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'dist/ is missing: run "npm run build" first');
-  const built = fs.statSync(path.join(DIST, 'index.html')).mtimeMs;
-  const newest = SOURCES.map((entry) => newestSource(path.join(ROOT, entry))).reduce((a, b) => (b.time > a.time ? b : a));
-  assert.ok(newest.time <= built, `dist/ is older than ${path.relative(ROOT, newest.file)}: run "npm run build" again`);
+  const recorded = fs.existsSync(path.join(ROOT, RECORD)) ? fs.readFileSync(path.join(ROOT, RECORD), 'utf8').trim() : '';
+  assert.equal(recorded, sourcesHash(ROOT), 'dist/ is not a build of the current sources: run "npm run build" again');
   server = http.createServer(serve);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -122,7 +119,7 @@ test('the test server answers a malformed address with 400 and refuses paths out
 
 for (const width of [320, 360, 390, 412, 799]) {
   test(`the mobile menu fits its buttons at ${width}px`, async () => {
-    const { context, page } = await openPage(SIDEBAR_PAGE, width);
+    const { context, page } = await openPage(sidebarPage(), width);
     await countsShown(page, WIDEST_LABEL);
     await page.click('button.sl-menu-button');
     const layout = await page.evaluate(() => {
@@ -143,10 +140,10 @@ for (const width of [320, 360, 390, 412, 799]) {
   });
 }
 
-for (const route of [SIDEBAR_PAGE, '/']) {
+for (const [name, route] of [['the first page of the sidebar', sidebarPage], ['the home page', () => '/']]) {
   for (const [width, wordsShown] of [[800, false], [831, false], [900, false], [1000, false], [1056, false], [1057, true], [1100, true], [1280, true], [1400, true]]) {
-    test(`the header of ${route} fits title and buttons at ${width}px, ${wordsShown ? 'with' : 'without'} words`, async () => {
-      const { context, page } = await openPage(route, width);
+    test(`the header of ${name} fits title and buttons at ${width}px, ${wordsShown ? 'with' : 'without'} words`, async () => {
+      const { context, page } = await openPage(route(), width);
       await countsShown(page, WIDEST_LABEL);
       const layout = await page.evaluate(() => {
         const header = document.querySelector('header.header');
@@ -180,7 +177,7 @@ for (const route of [SIDEBAR_PAGE, '/']) {
 }
 
 test('the header links keep their accessible names without words', async () => {
-  const { context, page } = await openPage(SIDEBAR_PAGE, 900);
+  const { context, page } = await openPage(sidebarPage(), 900);
   await countsShown(page, WIDEST_LABEL);
   const header = page.locator('header.header');
   await assert.doesNotReject(header.getByRole('link', { name: 'danielealbano.me', exact: true }).waitFor());
@@ -190,7 +187,7 @@ test('the header links keep their accessible names without words', async () => {
 });
 
 test('the star count comes from GitHub once and fills both copies of the header', async () => {
-  const { context, page, requests } = await openPage(SIDEBAR_PAGE, 1280, { stars: 64636 });
+  const { context, page, requests } = await openPage(sidebarPage(), 1280, { stars: 64636 });
   await countsShown(page, '64.6k');
   const counts = await page.locator('[data-star-count]').allTextContents();
   await context.close();
@@ -200,7 +197,7 @@ test('the star count comes from GitHub once and fills both copies of the header'
 
 test('the star count stored for the visit fills both copies of the header without asking GitHub', async () => {
   // 4242 stars, shown as 4.2k, is not the count of the build, so only the stored count can put it there.
-  const { context, page, requests } = await openPage(SIDEBAR_PAGE, 1280, { stored: 4242 });
+  const { context, page, requests } = await openPage(sidebarPage(), 1280, { stored: 4242 });
   await countsShown(page, '4.2k');
   await context.close();
   assert.equal(requests.length, 0);
@@ -216,33 +213,40 @@ for (const width of [320, 390, 1280]) {
 }
 
 const carouselTest = (name, body) => test(name, { skip: CAROUSEL_PAGE ? false : 'the docs have no screenshot walkthrough' }, body);
+const tabsTest = (name, body) => test(name, { skip: TABS_PAGE ? false : 'the docs have no walkthroughs in tabs' }, body);
 
-async function openCarouselPage(width, options = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', ...options });
-  await context.route('https://api.github.com/**', (route) => route.abort());
+async function openWalkthroughs(route, width, { height = 900, reducedMotion = 'reduce', ...options } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion, ...options });
+  await context.route('https://api.github.com/**', (route_) => route_.abort());
   const page = await context.newPage();
-  await page.goto(`${base}${CAROUSEL_PAGE}`);
+  await page.goto(`${base}${route}`);
   return { context, page };
 }
 
+// The first carousel of the page that is not in a hidden tab.
+const FIRST = '[data-step-carousel]:not([hidden] [data-step-carousel])';
+
 const carouselState = (page) =>
-  page.evaluate(() => {
-    const carousel = document.querySelector('[data-step-carousel]');
+  page.evaluate((selector) => {
+    const carousel = document.querySelector(selector);
     return {
       counter: carousel.querySelector('.step-carousel-counter').textContent,
-      previousDisabled: carousel.querySelector('.step-carousel-prev').disabled,
-      nextDisabled: carousel.querySelector('.step-carousel-next').disabled,
+      previousDisabled: carousel.querySelector('.step-carousel-prev').getAttribute('aria-disabled') === 'true',
+      nextDisabled: carousel.querySelector('.step-carousel-next').getAttribute('aria-disabled') === 'true',
       current: [...carousel.querySelectorAll('.step-carousel-dot')].findIndex((dot) => dot.getAttribute('aria-current') === 'step'),
     };
-  });
+  }, FIRST);
 
 const waitForCounter = (page, text) =>
-  page.waitForFunction((expected) => document.querySelector('[data-step-carousel] .step-carousel-counter').textContent === expected, text);
+  page.waitForFunction(([selector, expected]) => document.querySelector(selector).querySelector('.step-carousel-counter').textContent === expected, [
+    FIRST,
+    text,
+  ]);
 
-const firstCarouselSteps = (page) => page.evaluate(() => document.querySelector('[data-step-carousel] .step-carousel-track').children.length);
+const firstCarouselSteps = (page) => page.evaluate((selector) => document.querySelector(selector).querySelector('.step-carousel-track').children.length, FIRST);
 
 carouselTest('every walkthrough is a named carousel with lazy screenshots and working controls', async () => {
-  const { context, page } = await openCarouselPage(1280);
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
   const carousels = await page.evaluate(() =>
     [...document.querySelectorAll('[data-step-carousel]')].map((carousel) => ({
       label: carousel.getAttribute('aria-label') ?? '',
@@ -251,6 +255,8 @@ carouselTest('every walkthrough is a named carousel with lazy screenshots and wo
       lazy: [...carousel.querySelectorAll('img')].every((image) => image.loading === 'lazy'),
       controlsShown: !carousel.querySelector('.step-carousel-controls').hidden,
       counter: carousel.querySelector('.step-carousel-counter').textContent,
+      scrollbar: getComputedStyle(carousel.querySelector('.step-carousel-track')).scrollbarWidth,
+      unindexed: carousel.querySelector('.step-carousel-controls').hasAttribute('data-pagefind-ignore'),
     })),
   );
   await context.close();
@@ -262,13 +268,15 @@ carouselTest('every walkthrough is a named carousel with lazy screenshots and wo
     assert.ok(carousel.lazy, `${carousel.label} loads its screenshots eagerly`);
     assert.ok(carousel.controlsShown, `${carousel.label} keeps its controls hidden`);
     assert.equal(carousel.counter, `Step 1 of ${carousel.steps}`);
+    assert.equal(carousel.scrollbar, 'none', `${carousel.label} still shows its scrollbar`);
+    assert.ok(carousel.unindexed, `${carousel.label} lets the search index its controls`);
   }
 });
 
 carouselTest('the carousel buttons and dots move one step at a time and stop at both ends', async () => {
-  const { context, page } = await openCarouselPage(1280);
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
   const steps = await firstCarouselSteps(page);
-  const first = page.locator('[data-step-carousel]').first();
+  const first = page.locator(FIRST).first();
   assert.deepEqual(await carouselState(page), { counter: `Step 1 of ${steps}`, previousDisabled: true, nextDisabled: false, current: 0 });
   await first.getByRole('button', { name: 'Next step' }).click();
   await waitForCounter(page, `Step 2 of ${steps}`);
@@ -276,19 +284,49 @@ carouselTest('the carousel buttons and dots move one step at a time and stop at 
   await first.getByRole('button', { name: `Step ${steps}`, exact: true }).click();
   await waitForCounter(page, `Step ${steps} of ${steps}`);
   assert.deepEqual(await carouselState(page), { counter: `Step ${steps} of ${steps}`, previousDisabled: false, nextDisabled: true, current: steps - 1 });
+  // Playwright refuses to click a button marked aria-disabled, so the click comes from the page itself.
+  await page.evaluate((selector) => document.querySelector(selector).querySelector('.step-carousel-next').click(), FIRST);
+  await page.waitForTimeout(400);
+  assert.equal((await carouselState(page)).counter, `Step ${steps} of ${steps}`, 'next moved past the last step');
   await first.getByRole('button', { name: 'Previous step' }).click();
   await waitForCounter(page, `Step ${steps - 1} of ${steps}`);
-  const others = await page.evaluate(() =>
-    [...document.querySelectorAll('[data-step-carousel]')].slice(1).map((carousel) => carousel.querySelector('.step-carousel-counter').textContent),
+  const others = await page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll('[data-step-carousel]')]
+        .filter((carousel) => carousel !== document.querySelector(selector))
+        .map((carousel) => carousel.querySelector('.step-carousel-counter').textContent),
+    FIRST,
   );
   assert.ok(others.every((counter) => counter.startsWith('Step 1 of ')), 'the other carousels moved');
   await context.close();
 });
 
-carouselTest('the carousel follows the arrow, Home and End keys and a swipe of the track', async () => {
-  const { context, page } = await openCarouselPage(1280);
+carouselTest('the buttons keep the keyboard focus at both ends of a carousel', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
   const steps = await firstCarouselSteps(page);
-  const track = page.locator('.step-carousel-track').first();
+  const next = page.locator(FIRST).first().getByRole('button', { name: 'Next step' });
+  await next.focus();
+  for (let index = 1; index < steps; index += 1) await page.keyboard.press('Enter');
+  await waitForCounter(page, `Step ${steps} of ${steps}`);
+  const atEnd = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await page.keyboard.press('Shift+Tab');
+  const previousLabel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  for (let index = 1; index < steps; index += 1) await page.keyboard.press('Enter');
+  await waitForCounter(page, `Step 1 of ${steps}`);
+  const atStart = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await context.close();
+  assert.equal(atEnd, 'Next step');
+  assert.equal(previousLabel, 'Previous step');
+  assert.equal(atStart, 'Previous step');
+});
+
+carouselTest('the carousel follows the arrow, Home and End keys and a swipe, and the keys do not scroll the page', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
+  const steps = await firstCarouselSteps(page);
+  const track = page.locator(`${FIRST} .step-carousel-track`).first();
+  await track.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -100));
+  const scrollY = await page.evaluate(() => window.scrollY);
   await track.focus();
   await page.keyboard.press('ArrowRight');
   await waitForCounter(page, `Step 2 of ${steps}`);
@@ -296,6 +334,7 @@ carouselTest('the carousel follows the arrow, Home and End keys and a swipe of t
   await waitForCounter(page, `Step ${steps} of ${steps}`);
   await page.keyboard.press('Home');
   await waitForCounter(page, `Step 1 of ${steps}`);
+  assert.equal(await page.evaluate(() => window.scrollY), scrollY, 'the keys scrolled the page');
   await track.evaluate((element) => {
     element.scrollLeft = element.clientWidth;
   });
@@ -303,43 +342,306 @@ carouselTest('the carousel follows the arrow, Home and End keys and a swipe of t
   await context.close();
 });
 
+carouselTest('with reduced motion a step changes at once, and without it two quick clicks still move two steps', async () => {
+  const reduced = await openWalkthroughs(CAROUSEL_PAGE, 1280);
+  const instant = await reduced.page.evaluate(
+    (selector) =>
+      new Promise((resolve) => {
+        const carousel = document.querySelector(selector);
+        const track = carousel.querySelector('.step-carousel-track');
+        carousel.querySelector('.step-carousel-next').click();
+        requestAnimationFrame(() => resolve(Math.abs(track.scrollLeft - track.clientWidth) < 1));
+      }),
+    FIRST,
+  );
+  await reduced.context.close();
+  assert.ok(instant, 'the step did not change at once with reduced motion');
+  const smooth = await openWalkthroughs(CAROUSEL_PAGE, 1280, { reducedMotion: 'no-preference' });
+  const steps = await firstCarouselSteps(smooth.page);
+  await smooth.page.evaluate((selector) => {
+    const next = document.querySelector(selector).querySelector('.step-carousel-next');
+    next.click();
+    next.click();
+  }, FIRST);
+  await waitForCounter(smooth.page, `Step 3 of ${steps}`);
+  await smooth.context.close();
+});
+
+carouselTest('the counter is announced once for a jump of several steps', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280, { reducedMotion: 'no-preference' });
+  const steps = await firstCarouselSteps(page);
+  await page.evaluate((selector) => {
+    const counter = document.querySelector(selector).querySelector('.step-carousel-counter');
+    window.counterChanges = [];
+    new MutationObserver(() => window.counterChanges.push(counter.textContent)).observe(counter, { childList: true, characterData: true, subtree: true });
+  }, FIRST);
+  await page.locator(`${FIRST} .step-carousel-track`).first().focus();
+  await page.keyboard.press('End');
+  await waitForCounter(page, `Step ${steps} of ${steps}`);
+  await page.waitForTimeout(600);
+  const changes = await page.evaluate(() => window.counterChanges);
+  await context.close();
+  assert.deepEqual(changes, [`Step ${steps} of ${steps}`]);
+});
+
+carouselTest('Tab skips the links of the steps out of view, and reaches those of the step shown', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
+  const steps = await firstCarouselSteps(page);
+  const firstStepLinks = await page.evaluate((selector) => document.querySelector(selector).querySelector('.step-carousel-track > li').querySelectorAll('a[href]').length, FIRST);
+  const carousel = page.locator(FIRST).first();
+  await carousel.getByRole('button', { name: `Step ${Math.min(3, steps)}`, exact: true }).click();
+  await waitForCounter(page, `Step ${Math.min(3, steps)} of ${steps}`);
+  await page.locator(`${FIRST} .step-carousel-track`).first().focus();
+  await page.keyboard.press('Tab');
+  const away = await page.evaluate(() => ({ label: document.activeElement?.getAttribute('aria-label'), inTrack: !!document.activeElement?.closest('.step-carousel-track') }));
+  assert.equal(away.inTrack, false, 'Tab went to a link of a step out of view');
+  assert.equal((await carouselState(page)).counter, `Step ${Math.min(3, steps)} of ${steps}`);
+  if (firstStepLinks > 0) {
+    await carousel.getByRole('button', { name: 'Step 1', exact: true }).click();
+    await waitForCounter(page, `Step 1 of ${steps}`);
+    await page.locator(`${FIRST} .step-carousel-track`).first().focus();
+    await page.keyboard.press('Tab');
+    const inStep = await page.evaluate(() => !!document.activeElement?.closest('.step-carousel-track > li'));
+    assert.ok(inStep, 'Tab skipped the links of the step shown');
+  }
+  await context.close();
+});
+
+carouselTest('a resize keeps the step shown', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
+  const steps = await firstCarouselSteps(page);
+  const target = Math.min(4, steps);
+  await page.locator(FIRST).first().getByRole('button', { name: `Step ${target}`, exact: true }).click();
+  await waitForCounter(page, `Step ${target} of ${steps}`);
+  for (const width of [800, 1400, 320, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(400);
+    const state = await page.evaluate((selector) => {
+      const track = document.querySelector(selector).querySelector('.step-carousel-track');
+      return { counter: document.querySelector(selector).querySelector('.step-carousel-counter').textContent, offset: track.scrollLeft / track.clientWidth };
+    }, FIRST);
+    assert.equal(state.counter, `Step ${target} of ${steps}`, `the step changed at ${width}px`);
+    assert.ok(Math.abs(state.offset - (target - 1)) < 0.02, `the track shows another step at ${width}px`);
+  }
+  await context.close();
+});
+
 for (const width of [320, 390, 800, 1280]) {
-  carouselTest(`the carousels fit the page at ${width}px, every step as wide as the track and the dots on one line`, async () => {
-    const { context, page } = await openCarouselPage(width);
+  carouselTest(`the carousels fit the page at ${width}px, every step as wide and tall as the others, no screenshot enlarged`, async () => {
+    const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, width);
+    await page.waitForTimeout(300);
     const layout = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
       client: document.documentElement.clientWidth,
-      carousels: [...document.querySelectorAll('[data-step-carousel]')].map((carousel) => {
-        const track = carousel.querySelector('.step-carousel-track');
-        const tops = [...carousel.querySelectorAll('.step-carousel-dot')].map((dot) => Math.round(dot.getBoundingClientRect().top));
-        return {
-          stepsAsWide: [...track.children].every((step) => Math.abs(step.getBoundingClientRect().width - track.clientWidth) < 1),
-          imagesFit: [...track.querySelectorAll('img')].every((image) => image.getBoundingClientRect().width <= track.clientWidth + 0.5),
-          dotRows: new Set(tops).size,
-        };
-      }),
+      carousels: [...document.querySelectorAll('[data-step-carousel]')]
+        .filter((carousel) => carousel.offsetParent !== null)
+        .map((carousel) => {
+          const track = carousel.querySelector('.step-carousel-track');
+          const steps = [...track.children].map((step) => step.getBoundingClientRect());
+          const loaded = [...track.querySelectorAll('img')].filter((image) => image.complete && image.naturalWidth > 0);
+          return {
+            stepsAsWide: steps.every((step) => Math.abs(step.width - track.clientWidth) < 1),
+            stepsAsTall: steps.every((step) => Math.abs(step.height - steps[0].height) < 1),
+            imagesFit: [...track.querySelectorAll('img')].every((image) => image.getBoundingClientRect().width <= track.clientWidth + 0.5),
+            // clientWidth leaves out the border of the screenshot, which is not part of the image.
+            notEnlarged: loaded.every((image) => image.clientWidth <= image.naturalWidth + 0.5),
+            dotRows: new Set([...carousel.querySelectorAll('.step-carousel-dot')].map((dot) => Math.round(dot.getBoundingClientRect().top))).size,
+          };
+        }),
     }));
     await context.close();
     assert.ok(layout.scroll <= layout.client, `the page is ${layout.scroll}px wide`);
+    assert.ok(layout.carousels.length > 0);
     for (const carousel of layout.carousels) {
       assert.ok(carousel.stepsAsWide, 'a step is not as wide as the track');
+      assert.ok(carousel.stepsAsTall, 'the steps are not equally tall');
       assert.ok(carousel.imagesFit, 'a screenshot is wider than the track');
+      assert.ok(carousel.notEnlarged, 'a screenshot is shown larger than it is');
       assert.equal(carousel.dotRows, 1, 'the dots wrap or are misaligned');
     }
   });
 }
 
-carouselTest('without JavaScript the controls stay hidden and the track still scrolls through the steps', async () => {
-  const { context, page } = await openCarouselPage(1280, { javaScriptEnabled: false });
+carouselTest('on a 360 by 640 phone the text of a step, its screenshot and the next button fit the screen together', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 360, { height: 640 });
+  const fits = await page.evaluate(() => {
+    const bars = ['header.header', 'mobile-starlight-toc'].map((selector) => document.querySelector(selector)?.getBoundingClientRect().height ?? 0);
+    const room = window.innerHeight - bars.reduce((a, b) => a + b, 0);
+    return [...document.querySelectorAll('[data-step-carousel]')]
+      .filter((carousel) => carousel.offsetParent !== null)
+      .map((carousel) => {
+        const text = carousel.querySelector('.step-carousel-track > li > p').getBoundingClientRect();
+        const next = carousel.querySelector('.step-carousel-next').getBoundingClientRect();
+        return { label: carousel.getAttribute('aria-label'), need: next.bottom - text.top, room };
+      });
+  });
+  await context.close();
+  for (const { label, need, room } of fits) assert.ok(need <= room, `${label} needs ${need}px of the ${room}px on screen`);
+});
+
+for (const colorScheme of ['light', 'dark']) {
+  carouselTest(`the dots stand out from the page in the ${colorScheme} theme, the current one by its shape too`, async () => {
+    const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280, { colorScheme });
+    const dots = await page.evaluate((selector) => {
+      const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const luminance = ([r, g, b]) =>
+        [r, g, b].map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+      const contrast = (a, b) => {
+        const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (high + 0.05) / (low + 0.05);
+      };
+      const carousel = document.querySelector(selector);
+      const background = rgb(getComputedStyle(document.body).backgroundColor);
+      const all = [...carousel.querySelectorAll('.step-carousel-dot')].map((dot) => getComputedStyle(dot, '::before'));
+      const current = carousel.querySelector('.step-carousel-dot[aria-current="step"]');
+      const currentMark = getComputedStyle(current, '::before');
+      const other = all.find((mark) => mark !== currentMark && mark.width !== currentMark.width) ?? all[1];
+      return {
+        inactive: contrast(rgb(other.backgroundColor), background),
+        current: contrast(rgb(currentMark.backgroundColor), background),
+        wider: parseFloat(currentMark.width) > parseFloat(other.width),
+      };
+    }, FIRST);
+    await context.close();
+    assert.ok(dots.inactive >= 3, `the dots have a contrast of ${dots.inactive.toFixed(2)}:1`);
+    assert.ok(dots.current >= 3, `the current dot has a contrast of ${dots.current.toFixed(2)}:1`);
+    assert.ok(dots.wider, 'the current dot differs by colour alone');
+  });
+}
+
+carouselTest('on paper every step of every walkthrough shows, one below the other, without the controls', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280);
+  await page.emulateMedia({ media: 'print' });
+  const printed = await page.evaluate(() => ({
+    controls: [...document.querySelectorAll('.step-carousel-controls, .step-tabs-list')].every((element) => getComputedStyle(element).display === 'none'),
+    hiddenPanels: [...document.querySelectorAll('.step-tabs-panel')].filter((panel) => getComputedStyle(panel).display === 'none').length,
+    stacked: [...document.querySelectorAll('.step-carousel-track')].every((track) => {
+      const steps = [...track.children].map((step) => step.getBoundingClientRect());
+      return steps.every((step, index) => index === 0 || step.top >= steps[index - 1].bottom - 0.5) && steps.every((step) => Math.abs(step.left - steps[0].left) < 1);
+    }),
+  }));
+  await context.close();
+  assert.deepEqual(printed, { controls: true, hiddenPanels: 0, stacked: true });
+});
+
+carouselTest('without JavaScript the controls and the tabs stay hidden, every walkthrough shows and its track scrolls', async () => {
+  const { context, page } = await openWalkthroughs(CAROUSEL_PAGE, 1280, { javaScriptEnabled: false });
   const state = await page.evaluate(() => {
-    const carousel = document.querySelector('[data-step-carousel]');
-    const track = carousel.querySelector('.step-carousel-track');
+    const track = document.querySelector('[data-step-carousel] .step-carousel-track');
     return {
-      controlsShown: getComputedStyle(carousel.querySelector('.step-carousel-controls')).display !== 'none',
+      controlsShown: [...document.querySelectorAll('.step-carousel-controls, .step-tabs-list')].some((element) => getComputedStyle(element).display !== 'none'),
+      hiddenPanels: [...document.querySelectorAll('.step-tabs-panel')].filter((panel) => panel.offsetParent === null).length,
       scrollable: track.scrollWidth > track.clientWidth,
       overflow: getComputedStyle(track).overflowX,
+      scrollbar: getComputedStyle(track).scrollbarWidth,
     };
   });
   await context.close();
-  assert.deepEqual(state, { controlsShown: false, scrollable: true, overflow: 'auto' });
+  assert.deepEqual(state, { controlsShown: false, hiddenPanels: 0, scrollable: true, overflow: 'auto', scrollbar: 'thin' });
+});
+
+const tabsState = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-step-tabs]')].map((group) => ({
+      tabs: [...group.querySelectorAll('[role="tab"]')].map((tab) => ({ name: tab.textContent, selected: tab.getAttribute('aria-selected') === 'true', tabIndex: tab.tabIndex })),
+      shown: [...group.querySelectorAll('[role="tabpanel"]')].map((panel) => !panel.hidden && panel.offsetParent !== null),
+    })),
+  );
+
+tabsTest('each group of ways shows its first tab and only its panel, with the tabs named after the subsections', async () => {
+  const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+  const groups = await tabsState(page);
+  const headings = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-step-tabs]')].map((group) =>
+      [...group.querySelectorAll('[role="tabpanel"]')].map((panel) => {
+        // The heading, or the wrapper Starlight puts around it, is the first child of its panel, clipped to 1px.
+        const box = panel.firstElementChild.getBoundingClientRect();
+        return { text: panel.querySelector('h3').textContent.trim(), hidden: box.width <= 1 && box.height <= 1 };
+      }),
+    ),
+  );
+  await context.close();
+  assert.ok(groups.length > 0);
+  groups.forEach((group, index) => {
+    assert.ok(group.tabs.length >= 2);
+    assert.deepEqual(
+      group.tabs.map((tab) => [tab.selected, tab.tabIndex]),
+      group.tabs.map((_, tabIndex) => (tabIndex === 0 ? [true, 0] : [false, -1])),
+    );
+    assert.deepEqual(group.shown, group.tabs.map((_, tabIndex) => tabIndex === 0));
+    assert.deepEqual(
+      group.tabs.map((tab) => tab.name),
+      headings[index].map((heading) => heading.text),
+    );
+    assert.ok(headings[index].every((heading) => heading.hidden), 'a panel shows a heading that repeats its tab');
+  });
+});
+
+tabsTest('a click or the arrow, Home and End keys switch the tab and its panel', async () => {
+  const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+  const group = page.locator('[data-step-tabs]').first();
+  const count = await group.getByRole('tab').count();
+  await group.getByRole('tab').nth(1).click();
+  let state = (await tabsState(page))[0];
+  assert.deepEqual(state.shown, state.tabs.map((_, index) => index === 1));
+  assert.ok(state.tabs[1].selected);
+  await group.getByRole('tab').nth(1).focus();
+  await page.keyboard.press('ArrowRight');
+  state = (await tabsState(page))[0];
+  const afterRight = (2 % count);
+  assert.ok(state.tabs[afterRight].selected && state.shown[afterRight]);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-selected')), 'true');
+  await page.keyboard.press('Home');
+  assert.ok((await tabsState(page))[0].tabs[0].selected);
+  await page.keyboard.press('End');
+  assert.ok((await tabsState(page))[0].tabs[count - 1].selected);
+  await page.keyboard.press('ArrowLeft');
+  assert.ok((await tabsState(page))[0].tabs[count - 2].selected);
+  const otherGroups = (await tabsState(page)).slice(1);
+  assert.ok(otherGroups.every((other) => other.tabs[0].selected), 'switching a tab switched another group');
+  await context.close();
+});
+
+tabsTest('the carousel of a tab opened later shows its first step at the full width', async () => {
+  const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+  await page.locator('[data-step-tabs]').first().getByRole('tab').nth(1).click();
+  await page.waitForTimeout(300);
+  const state = await page.evaluate(() => {
+    const panel = document.querySelector('[data-step-tabs] [role="tabpanel"]:not([hidden])');
+    const track = panel.querySelector('.step-carousel-track');
+    const step = track.children[0].getBoundingClientRect();
+    return { width: track.clientWidth, step: step.width, offset: track.scrollLeft, counter: panel.querySelector('.step-carousel-counter').textContent };
+  });
+  await context.close();
+  assert.ok(state.width > 0 && Math.abs(state.step - state.width) < 1);
+  assert.equal(state.offset, 0);
+  assert.match(state.counter, /^Step 1 of \d+$/);
+});
+
+tabsTest('a link to a heading in a hidden tab opens that tab', async () => {
+  const id = await (async () => {
+    const { context, page } = await openWalkthroughs(TABS_PAGE, 1280);
+    const found = await page.evaluate(() => document.querySelector('[data-step-tabs] [role="tabpanel"][hidden] h3[id]')?.id);
+    await context.close();
+    return found;
+  })();
+  assert.ok(id, 'no heading with an id in a hidden tab');
+  const { context, page } = await openWalkthroughs(`${TABS_PAGE}#${id}`, 1280);
+  const opened = await page.evaluate((target) => {
+    const panel = document.getElementById(target).closest('[role="tabpanel"]');
+    return !panel.hidden && document.getElementById(panel.getAttribute('aria-labelledby')).getAttribute('aria-selected') === 'true';
+  }, id);
+  await page.evaluate(() => {
+    window.location.hash = '';
+  });
+  const first = await page.evaluate(() => document.querySelector('[data-step-tabs] [role="tab"]').click());
+  assert.equal(first, undefined);
+  await page.evaluate((target) => {
+    window.location.hash = target;
+  }, id);
+  await page.waitForTimeout(200);
+  const reopened = await page.evaluate((target) => !document.getElementById(target).closest('[role="tabpanel"]').hidden, id);
+  await context.close();
+  assert.ok(opened, 'the link did not open its tab');
+  assert.ok(reopened, 'a change of the address did not open the tab');
 });

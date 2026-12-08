@@ -36,6 +36,7 @@
   }
 }
 
+
 /* The screenshot walkthroughs made by src/lib/rehype-step-carousel.mjs: a list that scrolls sideways one step at a
    time, each step its text above its screenshot, every step as tall as the tallest, and the controls below. */
 .step-carousel {
@@ -46,6 +47,7 @@
 
 .sl-markdown-content .step-carousel-track {
   display: flex;
+  align-items: stretch;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
@@ -54,6 +56,15 @@
   margin: 0;
   padding: 0;
   counter-reset: step-carousel;
+}
+
+/* Once the controls work the scrollbar only repeats them, while without JavaScript it is the way to scroll. */
+.sl-markdown-content .step-carousel[data-enhanced] .step-carousel-track {
+  scrollbar-width: none;
+}
+
+.sl-markdown-content .step-carousel[data-enhanced] .step-carousel-track::-webkit-scrollbar {
+  display: none;
 }
 
 .sl-markdown-content .step-carousel-track > li {
@@ -74,15 +85,6 @@
   margin: 0;
 }
 
-/* Once the controls work the scrollbar only repeats them, while without JavaScript it is the way to scroll. */
-.sl-markdown-content .step-carousel[data-enhanced] .step-carousel-track {
-  scrollbar-width: none;
-}
-
-.sl-markdown-content .step-carousel[data-enhanced] .step-carousel-track::-webkit-scrollbar {
-  display: none;
-}
-
 /* The screenshot fills the rest of the step and sits in its middle, so short ones do not leave a gap below. */
 .sl-markdown-content .step-carousel-track > li > p:has(> img:only-child) {
   flex: 1;
@@ -96,12 +98,14 @@
   font-weight: 600;
 }
 
+/* Screenshots keep their own size at most and leave room for the text and the controls of their step on the
+   screen of a small phone, measured without its browser toolbars. */
 .sl-markdown-content .step-carousel-track img {
   display: block;
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: min(36rem, 70vh);
+  max-height: min(36rem, 52svh);
   margin-inline: auto;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.5rem;
@@ -139,8 +143,9 @@
   cursor: pointer;
 }
 
-.step-carousel-prev:disabled,
-.step-carousel-next:disabled {
+/* At either end the button stays focusable, so the keyboard focus is not lost, and only looks and acts disabled. */
+.step-carousel-prev[aria-disabled='true'],
+.step-carousel-next[aria-disabled='true'] {
   opacity: 0.35;
   cursor: default;
 }
@@ -159,7 +164,8 @@
   justify-content: center;
 }
 
-/* Each dot is a 1.5rem target around a small circle. */
+/* Each dot is a 1.5rem target around a small mark, a circle in a colour with enough contrast in both themes, while
+   the dot of the current step is also wider, so it does not differ by colour alone. */
 .step-carousel-dot {
   display: inline-flex;
   align-items: center;
@@ -176,10 +182,91 @@
   content: '';
   width: 0.6rem;
   height: 0.6rem;
-  border-radius: 50%;
-  background: var(--sl-color-gray-4);
+  border-radius: 0.3rem;
+  background: var(--sl-color-gray-3);
 }
 
 .step-carousel-dot[aria-current='step']::before {
+  width: 1.2rem;
   background: var(--sl-color-accent);
+}
+
+/* The ways to do the same thing, such as from a computer and from the phone, as tabs that show one at a time. */
+.sl-markdown-content .step-tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+
+.sl-markdown-content .step-tabs-list[hidden] {
+  display: none;
+}
+
+.sl-markdown-content .step-tabs-list > * {
+  margin: 0;
+}
+
+.step-tabs-tab {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--sl-color-gray-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.step-tabs-tab[aria-selected='true'] {
+  border-bottom-color: var(--sl-color-accent);
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+/* With the tabs working, the heading of a panel only repeats its tab, so it stays for screen readers and links. */
+.step-tabs[data-enhanced] .step-tabs-panel > :first-child:is(h3, .sl-heading-wrapper) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* On paper every way and every step shows, one below the other, without the controls. */
+@media print {
+  .sl-markdown-content .step-tabs-list,
+  .sl-markdown-content .step-carousel-controls {
+    display: none;
+  }
+
+  .sl-markdown-content .step-tabs-panel[hidden] {
+    display: block;
+  }
+
+  .step-tabs[data-enhanced] .step-tabs-panel > :first-child:is(h3, .sl-heading-wrapper) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .sl-markdown-content .step-carousel-track {
+    display: block;
+    overflow: visible;
+  }
+
+  .sl-markdown-content .step-carousel-track > li {
+    display: block;
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+
+  .sl-markdown-content .step-carousel-track img {
+    max-height: 18rem;
+  }
 }

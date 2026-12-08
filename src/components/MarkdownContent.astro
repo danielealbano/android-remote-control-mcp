@@ -1,6 +1,6 @@
 ---
-// The content of every page, as Starlight renders it, plus the script that wires up the screenshot carousels that
-// src/lib/rehype-step-carousel.mjs makes from the walkthroughs of the docs.
+// The content of every page, as Starlight renders it, plus the scripts that wire up the screenshot carousels and the
+// tabs that src/lib/rehype-step-carousel.mjs makes from the walkthroughs of the docs.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 ---
 
@@ -8,6 +8,8 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 
 <script>
   import { enhanceStepCarousels } from '../lib/step-carousel.mjs';
+  import { enhanceStepTabs } from '../lib/step-tabs.mjs';
 
   enhanceStepCarousels(document, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  enhanceStepTabs(document, window.location);
 </script>
