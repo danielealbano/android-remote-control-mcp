@@ -1,7 +1,8 @@
 name: Build the docs site
 description: >-
   Builds the docs site from a checkout of the gh-pages branch, which holds the Starlight project, and a checkout
-  of the docs/ folder of this repository. The caller checks both out; this action installs, tests, syncs and builds.
+  of the docs/ folder of this repository. The caller checks both out; this action installs, tests, syncs and builds
+  the site, then tests the built site in a browser.
 
 inputs:
   site-path:
@@ -35,7 +36,7 @@ runs:
       working-directory: ${{ inputs.site-path }}
       run: npm ci
 
-    - name: Install the browser that renders the diagrams
+    - name: Install the browser that renders the diagrams and runs the site tests
       shell: bash
       working-directory: ${{ inputs.site-path }}
       run: npx playwright install --with-deps --only-shell chromium
