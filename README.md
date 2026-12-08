@@ -14,7 +14,7 @@ npm run test:site
 npm run preview
 ```
 
-The home page, `src/content/docs/index.mdx`, the 404 page and the styles belong to the site and live here, Playwright renders the Mermaid diagrams into SVG images at build time, so the pages ship no diagram JavaScript, and the build fails on a link to a page or an anchor that does not exist, while `npm run test:site` opens the built site in the same browser to check that the header links fit at every width and show the star count, that the screenshot carousels work, and that the home page never scrolls sideways.
+The home page, `src/content/docs/index.mdx`, the 404 page and the styles belong to the site and live here, Playwright renders the Mermaid diagrams into SVG images at build time, so the pages ship no diagram JavaScript, and the build fails on a link to a page or an anchor that does not exist, while `npm run test:site` opens the built site in the same browser, with classic scrollbars, to check the header links and the mobile menu at the widths where their layout changes without cutting the site title, the star count, the screenshot carousels of the page that has them, and that the home page and that page do not scroll sideways at phone and desktop widths, refusing a build older than its sources.
 
 A numbered list in `docs/` whose every item holds exactly one image is a walkthrough, which GitHub shows as numbered steps with their screenshots and which `src/lib/rehype-step-carousel.mjs` turns into a carousel at build time, wired up in the browser by `src/lib/step-carousel.mjs` through the `MarkdownContent` override, while the annotated screenshots themselves come from `scripts/docs-screenshots/annotate.py` on main.
 

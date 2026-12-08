@@ -53,27 +53,8 @@ const stars = await fetchStarCount();
     align-items: center;
     gap: 0.5rem;
   }
-  @media (min-width: 50rem) {
-    .header-links {
-      flex-wrap: nowrap;
-    }
-  }
-  /* From 50rem the header links share the row with the title and the search box, where their words do not fit
-     below about 60rem, so there the buttons keep only their icons and the star count, and the words stay as the
-     accessible names. */
-  @media (min-width: 50rem) and (max-width: 60rem) {
-    .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
   .header-button {
     position: relative;
-    box-sizing: border-box;
     min-height: 2rem;
     display: inline-flex;
     align-items: center;
@@ -100,5 +81,33 @@ const stars = await fetchStarCount();
   }
   .star-count[hidden] {
     display: none;
+  }
+  @media (min-width: 50rem) {
+    .header-links {
+      flex-wrap: nowrap;
+    }
+  }
+  /* From 50rem the header links share the row with the title and the search box, where with a classic scrollbar
+     and a five-character star count their words fit only from about 64.5rem, so up to 66rem the buttons keep only
+     their icons and the star count, a little tighter, with the words as their accessible names. */
+  @media (min-width: 50rem) and (max-width: 66rem) {
+    .header-links {
+      gap: 0.25rem;
+    }
+    .header-button {
+      gap: 0.3rem;
+      padding-inline: 0.3rem;
+    }
+    .star-count {
+      padding-inline-start: 0.3rem;
+    }
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 </style>

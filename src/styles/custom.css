@@ -20,10 +20,20 @@
   margin-top: 0.5rem;
 }
 
-/* The logo of the home page keeps its 640 pixels on wide screens and shrinks with narrower ones. */
+/* The logo of the home page, 640 pixels wide, shrinks to the width of the hero column, which is narrower at every
+   screen width, instead of running past it. */
 .hero-html img {
   max-width: 100%;
   height: auto;
+}
+
+/* Between 50rem and 66rem the header links show only their icons, and the items at the right of the header sit
+   closer together, so they fit next to the title and the search box. */
+@media (min-width: 50rem) and (max-width: 66rem) {
+  .header .right-group,
+  .header .social-icons {
+    gap: 0.5rem;
+  }
 }
 
 /* The screenshot walkthroughs made by src/lib/rehype-step-carousel.mjs: a list that scrolls sideways one step at a
