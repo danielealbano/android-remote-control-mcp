@@ -25,11 +25,18 @@ private class Moved(
 /**
  * R10 for a series with `this_and_following` and `all`: the cut of a split and its new series, the update of the whole
  * series, stopping it from repeating, and the exceptions a split or a change of time or rule leaves behind.
+ *
+ * Only a LOCAL calendar's exceptions and `EXDATE` are handled here. On a synced calendar the account's sync adapter
+ * decides about the exceptions, as with the AOSP Calendar app, and `EXDATE` is written back as read: an `EXDATE`
+ * written by the app can make the Google sync drop the series' rule.
  */
 internal class SeriesPlans(
     private val reader: EventReader,
 ) {
-    /** `this_and_following` from [fromMs]: the series cut, its exceptions from there deleted, a new series inserted. */
+    /**
+     * `this_and_following` from [fromMs]: the series cut, its exceptions from there deleted (LOCAL calendars), a new
+     * series inserted.
+     */
     suspend fun following(
         state: EventState,
         fromMs: Long,
@@ -48,7 +55,12 @@ internal class SeriesPlans(
                     state.rrule?.let { continuedRule(storedRuleOf(it), lastStartOf(state), moved.shift, moved.allDay) }
                 val rule = ruleFor(changes, base, time, moved)
                 val cancelled = exceptions.filter { it.cancelled }.map { RecurrenceDate(it.originalInstanceMs) }
-                val exdates = recurrenceDatesOf(state.exdate).filter { it.ms >= fromMs } + cancelled
+                val exdates =
+                    if (state.calendar.local) {
+                        recurrenceDatesOf(state.exdate).filter { it.ms >= fromMs } + cancelled
+                    } else {
+                        emptyList()
+                    }
                 val rdates = recurrenceDatesOf(state.rdate).filter { it.ms >= fromMs }
                 seriesTimeValues(
                     time,
@@ -88,14 +100,15 @@ internal class SeriesPlans(
         val base = if (newTime != null) stored?.let { shiftedRule(it, moved.shift, moved.allDay) } else stored
         val rule = ruleFor(changes, base, time, moved)
         val moves = newTime != null || changes.recurrence != null
-        val leftBehind = if (moves) reader.exceptionsOf(state.id) else emptyList()
+        val local = state.calendar.local
+        val leftBehind = if (moves && local) reader.exceptionsOf(state.id) else emptyList()
         val cancelled = leftBehind.filter { it.cancelled }.map { RecurrenceDate(it.originalInstanceMs) }
-        val (rdate, exdate) =
-            if (newTime != null || cancelled.isNotEmpty()) {
-                shiftedText(recurrenceDatesOf(state.rdate), moved) to
-                    shiftedText(recurrenceDatesOf(state.exdate) + cancelled, moved)
+        val rdate = if (newTime != null) shiftedText(recurrenceDatesOf(state.rdate), moved) else state.rdate
+        val exdate =
+            if (local && (newTime != null || cancelled.isNotEmpty())) {
+                shiftedText(recurrenceDatesOf(state.exdate) + cancelled, moved)
             } else {
-                state.rdate to state.exdate
+                state.exdate
             }
         val values = seriesTimeValues(time, rule?.toString(), rdate, state.exrule, exdate)
         plan.add(seriesAssert(state))
@@ -136,8 +149,15 @@ internal class SeriesPlans(
         requireSplittable(state, fromMs)
         val rule = state.rrule?.let { cutRule(storedRuleOf(it), fromMs, state.allDay).toString() }
         val rdate = recurrenceDatesText(recurrenceDatesOf(state.rdate).filter { it.ms < fromMs }, state.allDay)
-        val exdate = recurrenceDatesText(recurrenceDatesOf(state.exdate).filter { it.ms < fromMs }, state.allDay)
-        val exceptions = reader.exceptionsOf(state.id).filter { it.originalInstanceMs >= fromMs }
+        val local = state.calendar.local
+        val exdate =
+            if (local) {
+                recurrenceDatesText(recurrenceDatesOf(state.exdate).filter { it.ms < fromMs }, state.allDay)
+            } else {
+                state.exdate
+            }
+        val exceptions =
+            if (local) reader.exceptionsOf(state.id).filter { it.originalInstanceMs >= fromMs } else emptyList()
         plan.add(seriesAssert(state))
         if (rule == null && rdate == null) {
             // Without an RRULE the start is no occurrence: none stays before the split, so the row goes, after its

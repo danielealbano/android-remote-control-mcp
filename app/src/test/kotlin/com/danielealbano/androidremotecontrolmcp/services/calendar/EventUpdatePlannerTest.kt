@@ -54,6 +54,11 @@ class EventUpdatePlannerTest {
             expectedCount = 1,
         )
 
+    // Series 17: series 7 on the LOCAL calendar 2, with exceptions 170, 171 (cancelled) and 172 on the same days. Only
+    // a LOCAL calendar's exceptions and EXDATE are handled by a split or a move (a synced account decides about them)
+    private val localRow = seriesRow + mapOf(Events._ID to 17L, Events.CALENDAR_ID to 2L, Events._SYNC_ID to null)
+    private val localAssert = seriesAssert.copy(target = CalendarQuery.Events(17))
+
     // A Tuesday at 10:00 in Zurich, for single events
     private val begin = ms("2026-12-08T10:00+01:00")
     private val ann = AttendeeInput("a@x.com", "Ann", Attendees.TYPE_REQUIRED)
@@ -64,12 +69,14 @@ class EventUpdatePlannerTest {
         id: Long,
         day: Int,
         status: Long = Events.STATUS_CONFIRMED.toLong(),
+        seriesId: Long = 7,
     ) = eventRow(
         id,
         day(day) + HOUR_MS,
+        calendarId = if (seriesId == 7L) 1 else 2,
         dtend = day(day) + 2 * HOUR_MS,
-        originalId = 7,
-        originalSyncId = "sid7",
+        originalId = seriesId,
+        originalSyncId = "sid7".takeIf { seriesId == 7L },
         originalInstanceTime = day(day),
         status = status,
     )
@@ -168,6 +175,16 @@ class EventUpdatePlannerTest {
             listOf(exception(70, 2), exception(71, 4, Events.STATUS_CANCELED.toLong()), exception(72, 6))
         exceptions.forEach { platform.event(it) }
         platform.exceptions(7, exceptions)
+        platform.event(localRow)
+        platform.occurrences(17, listOf(0, 3, 7, 8, 9).map { day(it) to day(it) + HOUR_MS })
+        val localExceptions =
+            listOf(
+                exception(170, 2, seriesId = 17),
+                exception(171, 4, Events.STATUS_CANCELED.toLong(), seriesId = 17),
+                exception(172, 6, seriesId = 17),
+            )
+        localExceptions.forEach { platform.event(it) }
+        platform.exceptions(17, localExceptions)
     }
 
     @Test
@@ -363,18 +380,16 @@ class EventUpdatePlannerTest {
     fun `series this and following`() =
         runTest {
             val from = day(3)
-            val cut =
-                update(7, seriesTime(start, "FREQ=DAILY;UNTIL=20261210T075959Z", "20261208T080000Z"))
+            // A synced series keeps its EXDATE as read and its exceptions, which its account decides about
+            val cut = update(7, seriesTime(start, "FREQ=DAILY;UNTIL=20261210T075959Z", seriesExdate))
             val updated = update(EventTarget(7, EventScope.THIS_AND_FOLLOWING, from), EventOperation.SetTitle("Later"))
-            assertEquals(UpdatedEvent(904, emptyList(), emptyList()), updated)
-            // COUNT becomes the old last start; the EXDATE values from the occurrence on, with the cancelled day 4
-            val continued = seriesTime(from, "FREQ=DAILY;UNTIL=20261216T080000Z", "20261212T080000Z,20261211T080000Z")
+            assertEquals(UpdatedEvent(902, emptyList(), emptyList()), updated)
+            // COUNT becomes the old last start; the new series gets no EXDATE
+            val continued = seriesTime(from, "FREQ=DAILY;UNTIL=20261216T080000Z", null)
             val newSeries =
                 copiedRowValues() + continued + mapOf(Events.TITLE to "Later", Events.STATUS to Events.STATUS_CONFIRMED)
-            assertEquals(
-                listOf(seriesAssert, cut, delete(71), delete(72), insert(newSeries)) + copiedRows(4),
-                logic.batch,
-            )
+            assertEquals(listOf(seriesAssert, cut, insert(newSeries)) + copiedRows(2), logic.batch)
+            assertTrue(platform.queries.none { it.selection == "original_id=7 AND deleted=0" })
 
             // From the first occurrence it is all
             update(EventTarget(7, EventScope.THIS_AND_FOLLOWING, start), EventOperation.SetTitle("All"))
@@ -385,8 +400,9 @@ class EventUpdatePlannerTest {
             update(EventTarget(7, EventScope.THIS_AND_FOLLOWING, day(4)), EventOperation.SetTitle("Later"))
             val split = platform.applied.last()
             assertEquals("FREQ=DAILY;UNTIL=20261211T075959Z", split[1].values[Events.RRULE])
-            assertEquals(day(4), split[4].values[Events.DTSTART])
-            assertEquals("20261212T080000Z,20261211T080000Z", split[4].values[Events.EXDATE])
+            assertEquals(day(4), split[2].values[Events.DTSTART])
+            assertEquals(null, split[2].values[Events.EXDATE])
+            assertLocalSplit(from)
             assertUnsplittable(from)
             assertSplitRules(from)
             assertSplitEnds(from, cut)
@@ -396,16 +412,24 @@ class EventUpdatePlannerTest {
         // set_recurrence gives the new series its rule; null keeps the occurrence as a single event
         val following = EventTarget(7, EventScope.THIS_AND_FOLLOWING, from)
         update(following, EventOperation.SetRecurrence("FREQ=WEEKLY;BYDAY=TH"))
-        assertEquals("FREQ=WEEKLY;BYDAY=TH", platform.applied.last()[4].values[Events.RRULE])
+        assertEquals("FREQ=WEEKLY;BYDAY=TH", platform.applied.last()[2].values[Events.RRULE])
         update(following, EventOperation.SetRecurrence(null))
         val single = copiedRowValues() + singleTime(from, from + HOUR_MS) + (Events.STATUS to Events.STATUS_CONFIRMED)
-        assertEquals(insert(single), platform.applied.last()[4])
+        assertEquals(insert(single), platform.applied.last()[2])
 
         // A series of RDATE values only (its start is no occurrence) split at its first value keeps nothing before
         // the split: the row is deleted, after its exceptions from there, and the new series holds every value
         val rdates = "20261209T080000Z,20261211T080000Z"
-        val onlyDates = eventRow(86, start, duration = "P3600S", rdate = rdates, syncId = "sid86")
-        val changed = eventRow(87, day(4), dtend = day(4) + HOUR_MS, originalId = 86, originalInstanceTime = day(4))
+        val onlyDates = eventRow(86, start, calendarId = 2, duration = "P3600S", rdate = rdates)
+        val changed =
+            eventRow(
+                87,
+                day(4),
+                calendarId = 2,
+                dtend = day(4) + HOUR_MS,
+                originalId = 86,
+                originalInstanceTime = day(4),
+            )
         platform.event(onlyDates)
         platform.exceptions(86, listOf(changed))
         platform.occurrences(86, listOf(day(2) to day(2) + HOUR_MS))
@@ -424,6 +448,20 @@ class EventUpdatePlannerTest {
         assertEquals(rdates, platform.applied.last()[3].values[Events.RDATE])
         assertEquals(DeletedEvent(86, null), delete(firstValue))
         assertEquals(listOf(delete(87), delete(86)), platform.applied.last().drop(1))
+    }
+
+    private suspend fun assertLocalSplit(from: Long) {
+        // A LOCAL series: the EXDATE values split at the occurrence, the cancelled exception from there becomes one of
+        // the new series, and the exceptions from there are deleted
+        val following = EventTarget(17, EventScope.THIS_AND_FOLLOWING, from)
+        update(following, EventOperation.SetTitle("Later"))
+        val cut = update(17, seriesTime(start, "FREQ=DAILY;UNTIL=20261210T075959Z", "20261208T080000Z"))
+        val continued = seriesTime(from, "FREQ=DAILY;UNTIL=20261216T080000Z", "20261212T080000Z,20261211T080000Z")
+        val newSeries =
+            copiedRowValues(2) + continued + mapOf(Events.TITLE to "Later", Events.STATUS to Events.STATUS_CONFIRMED)
+        assertEquals(listOf(localAssert, cut, delete(171), delete(172), insert(newSeries)), platform.applied.last())
+        assertEquals(DeletedEvent(17, null), delete(following))
+        assertEquals(listOf(localAssert, cut, delete(171), delete(172)), platform.applied.last())
     }
 
     private suspend fun assertUnsplittable(from: Long) {
@@ -455,7 +493,8 @@ class EventUpdatePlannerTest {
         from: Long,
         cut: CalendarWrite,
     ) {
-        // An UNTIL moves with the start; RDATE and EXDATE values split at the occurrence and move with it
+        // An UNTIL moves with the start; RDATE values split at the occurrence and move with it; a synced series keeps
+        // its EXDATE as read and the new one gets none
         val untilRow =
             eventRow(
                 84,
@@ -470,13 +509,18 @@ class EventUpdatePlannerTest {
         update(EventTarget(84, EventScope.THIS_AND_FOLLOWING, from), timed(from + 2 * HOUR_MS, from + 3 * HOUR_MS))
         val moved = platform.applied.last()
         val kept =
-            seriesTime(start, "FREQ=DAILY;UNTIL=20261210T075959Z", "20261208T080000Z", rdate = "20261209T120000Z")
+            seriesTime(
+                start,
+                "FREQ=DAILY;UNTIL=20261210T075959Z",
+                "20261208T080000Z,20261213T080000Z",
+                rdate = "20261209T120000Z",
+            )
         assertEquals(update(84, kept), moved[1])
         val movedOn =
             seriesTime(
                 from + 2 * HOUR_MS,
                 "FREQ=DAILY;UNTIL=20261220T100000Z",
-                "20261213T100000Z",
+                null,
                 rdate = "20261225T100000Z",
             )
         assertEquals(insert(copiedRowValues() + movedOn + (Events.STATUS to 1)), moved[2])
@@ -487,9 +531,9 @@ class EventUpdatePlannerTest {
         update(EventTarget(85, EventScope.THIS_AND_FOLLOWING, from), EventOperation.SetTitle("Later"))
         assertEquals("FREQ=DAILY", platform.applied.last()[2].values[Events.RRULE])
 
-        // A delete only cuts, deleting the exceptions from the occurrence on
+        // A delete only cuts
         assertEquals(DeletedEvent(7, null), delete(EventTarget(7, EventScope.THIS_AND_FOLLOWING, from)))
-        assertEquals(listOf(seriesAssert, cut, delete(71), delete(72)), platform.applied.last())
+        assertEquals(listOf(seriesAssert, cut), platform.applied.last())
         platform.assertIdTargetsOnly()
     }
 
@@ -500,13 +544,14 @@ class EventUpdatePlannerTest {
             val whole = mapOf(Events.TITLE to "All") + seriesTime(start, "FREQ=DAILY;COUNT=10", seriesExdate)
             assertEquals(listOf(seriesAssert, update(7, whole)), logic.batch)
 
-            // Moved three days on from its first occurrence across the change to summer time: the values keep their
-            // wall-clock time (a fixed shift would put them an hour early)
+            // A LOCAL series moved three days on from its first occurrence across the change to summer time: the values
+            // keep their wall-clock time (a fixed shift would put them an hour early)
             val spring = ms("2027-03-26T09:00+01:00")
             val springRow =
                 eventRow(
                     60,
                     spring,
+                    calendarId = 2,
                     duration = "P3600S",
                     rrule = "FREQ=DAILY;UNTIL=20270415T070000Z",
                     rdate = "20270420T070000Z",
@@ -528,14 +573,7 @@ class EventUpdatePlannerTest {
                 )
             assertEquals(update(60, shifted), platform.applied.last()[1])
 
-            // From a given occurrence: the series moves by the same shift and leaves every exception behind
-            update(EventTarget(7, EventScope.ALL, day(3)), timed(day(3) + HOUR_MS, day(3) + 2 * HOUR_MS))
-            val laterExdate = "20261208T090000Z,20261212T090000Z,20261211T090000Z"
-            val later = seriesTime(start + HOUR_MS, "FREQ=DAILY;COUNT=10", laterExdate)
-            assertEquals(
-                listOf(seriesAssert, update(7, later), delete(70), delete(71), delete(72)),
-                platform.applied.last(),
-            )
+            assertMoveFromOccurrence()
 
             assertStopRepeating()
 
@@ -543,6 +581,24 @@ class EventUpdatePlannerTest {
             assertEquals(listOf(delete(7)), platform.applied.last())
             platform.assertIdTargetsOnly()
         }
+
+    private suspend fun assertMoveFromOccurrence() {
+        // From a given occurrence the series moves by the same shift. A LOCAL one leaves every exception behind, the
+        // cancelled one becoming an EXDATE value, all moved
+        update(EventTarget(17, EventScope.ALL, day(3)), timed(day(3) + HOUR_MS, day(3) + 2 * HOUR_MS))
+        val laterExdate = "20261208T090000Z,20261212T090000Z,20261211T090000Z"
+        val later = seriesTime(start + HOUR_MS, "FREQ=DAILY;COUNT=10", laterExdate)
+        assertEquals(
+            listOf(localAssert, update(17, later), delete(170), delete(171), delete(172)),
+            platform.applied.last(),
+        )
+        // A synced one keeps its EXDATE as read and its exceptions
+        val queries = platform.queries.size
+        update(EventTarget(7, EventScope.ALL, day(3)), timed(day(3) + HOUR_MS, day(3) + 2 * HOUR_MS))
+        val synced = seriesTime(start + HOUR_MS, "FREQ=DAILY;COUNT=10", seriesExdate)
+        assertEquals(listOf(seriesAssert, update(7, synced)), platform.applied.last())
+        assertTrue(platform.queries.drop(queries).none { it.selection == "original_id=7 AND deleted=0" })
+    }
 
     private suspend fun assertStopRepeating() {
         // Stop repeating: the series replaced by a single event, its exceptions left to the provider
@@ -580,13 +636,17 @@ class EventUpdatePlannerTest {
     @Test
     fun `operations`() =
         runTest {
-            // A new rule leaves every exception behind: the cancelled one becomes an EXDATE value; all are deleted
-            update(EventTarget(7, EventScope.ALL), EventOperation.SetRecurrence("FREQ=DAILY;COUNT=5"))
+            // A new rule leaves every exception of a LOCAL series behind: the cancelled one becomes an EXDATE value;
+            // all are deleted. A synced series keeps both
+            update(EventTarget(17, EventScope.ALL), EventOperation.SetRecurrence("FREQ=DAILY;COUNT=5"))
             val rule = seriesTime(start, "FREQ=DAILY;COUNT=5", "$seriesExdate,20261211T080000Z")
             assertEquals(
-                listOf(seriesAssert, update(7, rule), delete(70), delete(71), delete(72)),
+                listOf(localAssert, update(17, rule), delete(170), delete(171), delete(172)),
                 logic.batch,
             )
+            update(EventTarget(7, EventScope.ALL), EventOperation.SetRecurrence("FREQ=DAILY;COUNT=5"))
+            val syncedRule = seriesTime(start, "FREQ=DAILY;COUNT=5", seriesExdate)
+            assertEquals(listOf(seriesAssert, update(7, syncedRule)), platform.applied.last())
             assertOrganizerRows()
             assertOperationRefusals()
         }
