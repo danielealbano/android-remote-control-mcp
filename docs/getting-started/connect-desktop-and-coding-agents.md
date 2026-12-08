@@ -1,6 +1,6 @@
 # Connect a desktop or coding agent
 
-Agents that run on your computer, such as Claude Code, reach the server at its tunnel address or through one of the [other ways to reach the server](../guides/remote-access.md), and they connect either with the bearer token shown on the Server tab or, for the agents that support it, by logging in with an approval on the phone, while the agents that run in the cloud are covered in [connecting an online agent](connect-online-agents.md).
+Agents that run on your computer, such as Claude Code, reach the server at its tunnel address or through one of the [other ways to reach the server](../guides/remote-access.md), and they connect either with the bearer token shown on the Server tab or, for the agents that support it, by logging in with an approval on the phone, while Claude.ai, ChatGPT, Gemini and Kimi are covered in [connecting an online agent](connect-online-agents.md).
 
 ## Claude Desktop
 
@@ -24,7 +24,7 @@ Claude Code and most coding agents read their MCP servers from a config file, su
 }
 ```
 
-The app also accepts logins from Claude Code, Codex and VS Code, which open the login page in your browser when the server asks them to log in, so you can leave the token out and approve the login on the phone as for an [online agent](connect-online-agents.md#approving-a-login), while the approval screen then warns that the access goes to an app on the computer where the login page is open.
+Claude Code can also log in instead of using the token, so you leave the `headers` out, run `/mcp` in Claude Code, pick the server and choose to authenticate, which opens the login page in your browser, and approve the login on the phone as for an [online agent](connect-online-agents.md#approving-a-login), while the approval screen warns that the access goes to an app on the computer where the login page is open. Claude Code sends its login only to an HTTPS address or to localhost, so the login works through the tunnel and not through a plain HTTP address on the local network or a VPN, and the app accepts the logins of Codex and VS Code the same way, through their own sign-in steps.
 
 ## Any other agent
 

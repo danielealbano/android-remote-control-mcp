@@ -1,6 +1,6 @@
 # Connect an online agent
 
-Claude.ai, ChatGPT, Gemini and Kimi run in the cloud and reach the phone from the internet, so they need the tunnel on and the server running, as in [setting up the phone](setup.md), and you add the phone to them by pasting its public address and approving the login on the phone, with no token to copy, while Claude Code, Claude Desktop and other agents on your computer are covered in [connecting a desktop or coding agent](connect-desktop-and-coding-agents.md).
+Claude.ai, ChatGPT, Gemini and Kimi reach the phone over the internet, so they need the tunnel on and the server running, as in [setting up the phone](setup.md), and you add the phone to them by pasting its public address and approving the login on the phone, with no token to copy, while Claude Code, Claude Desktop and other agents on your computer are covered in [connecting a desktop or coding agent](connect-desktop-and-coding-agents.md).
 
 ## Approving a login
 

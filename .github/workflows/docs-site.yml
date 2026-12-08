@@ -10,10 +10,10 @@ name: Docs site
 #   gh-pages branch starts one, so a change of the site itself is published too.
 # - Pre-releases, such as the rolling edge build, never publish.
 #
-# No ref given as input is ever checked out here, only the latest release found through the API or main, the
-# manual run is accepted only from main and the release event only for tags of the release grammar, since
-# this workflow runs with the permissions of the default branch. Pull requests are built by
-# docs-site-preview.yml.
+# No ref given as input is ever checked out here: the docs come from the latest release found through the API
+# or from main, the site from the gh-pages branch and the build action from the commit of this run, the manual
+# run is accepted only from main and the release event only for tags of the release grammar, since this
+# workflow runs with the permissions of the default branch. Pull requests are built by docs-site-preview.yml.
 
 on:
   release:

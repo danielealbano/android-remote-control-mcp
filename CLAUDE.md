@@ -398,9 +398,9 @@ This project uses **DataStore** (not Room database) for persisting settings. The
 ### User documentation stays in sync with the code — ABSOLUTE RULE
 - The user documentation in `docs/` is published at https://arc.danielealbano.me; `docs/agents/` and `docs/plans/` are not.
 - Any change to an MCP tool (added, removed or renamed; its parameters, defaults, ranges, results, errors, permissions or behavior) MUST update its page in `docs/tools/` in the same change.
-- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` (the documentation sentence and the comparison table), and the tool count in `docs/agents/PROJECT.md`.
+- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` (the documentation sentence and the comparison table), and every tool count in `docs/agents/PROJECT.md` (the totals in "MCP Tools Specification" and "Related Documentation", the "all N tool categories" mention, and the "(N tools)" heading and table of each category).
 - Any change to what a user sees or does (settings and their defaults, permissions, setup, tunnels, OAuth, Privacy Mode, shell elevation, security behavior) MUST update the matching page in `docs/getting-started/` or `docs/guides/` in the same change.
-- A new page MUST be listed in `docs/README.md` (the site build fails otherwise), and the site MUST build without warnings: sync and build it from the `gh-pages` branch (`npm ci`, `npm run sync -- <path-to-docs>`, `npm run build`).
+- A new page MUST be listed in `docs/README.md` (the site build fails otherwise), and the site MUST build without warnings: sync and build it from the `gh-pages` branch (`npm ci`, `npx playwright install --only-shell chromium`, which renders the Mermaid diagrams, `npm run sync -- <path-to-docs>`, `npm run build`).
 - You MUST NEVER leave the documentation describing behavior the code no longer has. There are ZERO exceptions.
 
 ---

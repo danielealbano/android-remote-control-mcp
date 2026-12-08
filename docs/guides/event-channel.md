@@ -6,7 +6,7 @@ The Event Channel pushes events from the phone to an HTTP endpoint as they happe
 
 ## Setting it up with Claude Code
 
-Claude Code delivers events from channel plugins only to an interactive session logged in with claude.ai or a Claude Console API key, and on Team and Enterprise plans only once an admin has turned channels on, while the plugin itself runs with [Bun](https://bun.sh), so `bun --version` has to work on the computer before you start.
+Claude Code delivers events from channel plugins only when it is logged in with claude.ai or a Claude Console API key, and only once an admin has turned channels on for Team and Enterprise plans and for Console organizations with managed settings, while the plugin itself runs with [Bun](https://bun.sh), so `bun --version` has to work on the computer before you start.
 
 1. In Claude Code, add the marketplace of this repository with `/plugin marketplace add danielealbano/android-remote-control-mcp` and install the plugin with `/plugin install android-remote-control@android-remote-control-mcp`, choosing the user scope, and run `/reload-plugins` if Claude Code asks for it.
 2. Pick a token, or generate one in the app under Settings, Event Channel, Auth Token, and give it to the plugin with `/android-remote-control:configure <auth_token>`, which also takes an optional port, 9090 by default, and an optional prompt that precedes every event.

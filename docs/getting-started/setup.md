@@ -18,9 +18,9 @@ The Camera, Microphone, Location, Contacts and Calls permissions turn on the too
 
 A tunnel gives the phone a public HTTPS address that works from anywhere, which is what Claude.ai, ChatGPT and Gemini need to reach it, since they connect from the internet and not from your network, and the app offers three, the free end-to-end encrypted tunnel of the project, Cloudflare and ngrok.
 
-The free tunnel is the one to use, since it costs nothing and needs no account or token, it is the default, so a single switch turns it on, and it is the only one that is end-to-end encrypted, with TLS ending on the phone itself, so the service that relays the connections cannot read them, while Cloudflare and ngrok end TLS on their own servers and can read everything that passes through.
+The free tunnel is the one to use, since it costs nothing and needs no account or token, it is the default, so it needs nothing beyond turning it on, and it is the only one that is end-to-end encrypted, with TLS ending on the phone itself, so the service that relays the connections cannot read them, while Cloudflare and ngrok end TLS on their own servers and can read everything that passes through.
 
-To turn it on, open Settings, Tunnel and turn on Remote Access, which takes about 10 to 30 seconds the first time, while the phone registers and gets its certificate, and keep in mind that the free tunnel works with the builds of the Releases page, while [reaching the server](../guides/remote-access.md) describes Cloudflare, ngrok and the ways that need no tunnel at all, such as Tailscale and the local network.
+To turn it on, open Settings, Tunnel, turn on Remote Access and tap Continue when the app asks whether to set up the free E2E tunnel, which takes about 10 to 30 seconds the first time, while the phone registers and gets its certificate, and keep in mind that the free tunnel works with the builds of the Releases page, while [reaching the server](../guides/remote-access.md) describes Cloudflare, ngrok and the ways that need no tunnel at all, such as Tailscale and the local network.
 
 ## Start the server
 

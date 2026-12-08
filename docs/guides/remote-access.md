@@ -1,6 +1,6 @@
 # Reach the server
 
-The simplest way for a client to reach the phone is the free tunnel, which takes a single switch and works from anywhere, while Cloudflare and ngrok are the other tunnels, Tailscale or another VPN keeps the phone private to your own devices, and the local network fits a client on the same WiFi, and for local testing over a USB cable, [testing by hand](testing-by-hand.md) explains adb forwarding.
+The simplest way for a client to reach the phone is the free tunnel, which takes a switch and a confirmation and works from anywhere, while Cloudflare and ngrok are the other tunnels, Tailscale or another VPN keeps the phone private to your own devices, and the local network fits a client on the same WiFi, and for local testing over a USB cable, [testing by hand](testing-by-hand.md) explains adb forwarding.
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,7 @@ flowchart LR
 
 ## The free end-to-end encrypted tunnel
 
-Turn on Remote Access in Settings, Tunnel, start the server, and the Server tab shows the public address of the phone, such as `https://<name>.d.arc-tunnel.io/mcp`, which needs no account, while the first setup takes about 10 to 30 seconds and the refresh icon next to the address gives the phone a new one. TLS ends on the phone itself, so the tunnel service relays bytes it cannot read, which sets it apart from Cloudflare and ngrok, and it works only with the signed builds of the Releases page, while [the article about the tunnel](https://danielealbano.me/blog/2026/11/a-tunnel-that-cant-read-the-traffic) explains how it works and the [status page](https://status.arc-tunnel.io/) shows whether the service is running.
+Turn on Remote Access in Settings, Tunnel, tap Continue when the app asks whether to set up the free E2E tunnel, start the server, and the Server tab shows the public address of the phone, such as `https://<name>.d.arc-tunnel.io/mcp`, which needs no account, while the first setup takes about 10 to 30 seconds and the refresh icon next to the address gives the phone a new one. TLS ends on the phone itself, so the tunnel service relays bytes it cannot read, which sets it apart from Cloudflare and ngrok, and it works only with the signed builds of the Releases page, while [the article about the tunnel](https://danielealbano.me/blog/2026/11/a-tunnel-that-cant-read-the-traffic) explains how it works and the [status page](https://status.arc-tunnel.io/) shows whether the service is running.
 
 ## Cloudflare and ngrok
 
