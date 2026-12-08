@@ -1,0 +1,50 @@
+---
+title: ARC MCP, Android Remote Control MCP
+description: ARC MCP runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use any app on the phone from anywhere.
+template: splash
+hero:
+  title: Give your AI a real Android phone
+  tagline: ARC MCP is an app that runs an MCP server on the phone itself, so Claude, ChatGPT, Gemini or any other MCP client can read the screen and use any app on it, with no computer next to the phone and no cable.
+  image:
+    html: '<img src="/assets/arc-mcp-logo.png" alt="ARC MCP, Android Remote Control MCP" width="640">'
+  actions:
+    - text: Install the app
+      link: /getting-started/install/
+      icon: right-arrow
+    - text: ⭐ Star on GitHub
+      link: https://github.com/danielealbano/android-remote-control-mcp
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<div class="demo-clips">
+  <figure>
+    <a href="/assets/demo-reddit-post.gif"><img src="/assets/demo-reddit-post-small.gif" alt="A model posting on Reddit through the MCP server" loading="lazy" /></a>
+    <figcaption>Posting on Reddit, sped up from about 6 minutes</figcaption>
+  </figure>
+  <figure>
+    <a href="/assets/demo-install-booking.gif"><img src="/assets/demo-install-booking-small.gif" alt="A model installing the booking.com app through the MCP server" loading="lazy" /></a>
+    <figcaption>Installing the booking.com app</figcaption>
+  </figure>
+  <figure>
+    <a href="/assets/demo-flight-search.gif"><img src="/assets/demo-flight-search-small.gif" alt="A model searching flights from Zurich to Istanbul on Skyscanner through the MCP server" loading="lazy" /></a>
+    <figcaption>A flight search on Skyscanner, sped up from about 4 minutes</figcaption>
+  </figure>
+</div>
+
+<CardGrid>
+  <Card title="It runs on the phone" icon="seti:android">
+    The server lives in the app and drives the phone through Android's accessibility service, so actions take 10 to 100 milliseconds where tools built on adb need a computer and take seconds, and nothing needs root.
+  </Card>
+  <Card title="Reachable from anywhere" icon="rocket">
+    The free end-to-end encrypted tunnel gives the phone a public HTTPS address with no account, and since TLS ends on the phone the tunnel service only relays bytes it cannot read.
+  </Card>
+  <Card title="Privacy Mode" icon="approve-check">
+    When you turn it on, the phone itself detects personal data such as emails, card numbers, credentials and names and hides it from what the tools return, before anything reaches the AI provider.
+  </Card>
+  <Card title="83 tools in 17 categories" icon="list-format">
+    Besides reading the screen and touching it, a model can work with files, the camera, notifications, contacts, calls and a shell, and every tool can be turned off when you do not want it used.
+  </Card>
+</CardGrid>

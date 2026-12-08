@@ -1,0 +1,23 @@
+{
+  "name": "arc-mcp-docs-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14",
+    "playwright": "^1.65.2",
+    "rehype-mermaid": "^3.0.0",
+    "starlight-links-validator": "^0.27.1"
+  }
+}

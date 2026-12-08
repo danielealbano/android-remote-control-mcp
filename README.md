@@ -1,0 +1,16 @@
+# Docs site
+
+This branch holds the Starlight project that builds the docs site at [arc.danielealbano.me](https://arc.danielealbano.me), while the pages themselves live in the `docs/` folder of the `main` branch, so this branch never holds content and GitHub Pages never serves it as it is, since the site is built and published by the `Docs site` workflow of `main`.
+
+The workflow checks out the docs of the latest published release, or of the ref a manual run is given, next to this branch, and `scripts/sync-docs.mjs` copies them into `src/content/docs`, turning the first heading of each page into its title and the first paragraph into its description, rewriting the links between pages into site routes and the links to other files of the repository into GitHub links, and building the sidebar from the table of contents in `docs/README.md`, where every page must be listed exactly once.
+
+```bash
+npm ci
+npx playwright install --only-shell chromium
+npm test
+npm run sync -- ../android-remote-control-mcp/docs
+npm run build
+npm run preview
+```
+
+The home page, `src/content/docs/index.mdx`, the 404 page and the styles belong to the site and live here, Playwright renders the Mermaid diagrams into SVG images at build time, so the pages ship no diagram JavaScript, and the build fails on a link to a page or an anchor that does not exist.

@@ -1,0 +1,35 @@
+// @ts-check
+import fs from 'node:fs';
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import rehypeMermaid from 'rehype-mermaid';
+import starlightLinksValidator from 'starlight-links-validator';
+
+const REPO_URL = 'https://github.com/danielealbano/android-remote-control-mcp';
+const sidebarFile = new URL('./src/generated/sidebar.json', import.meta.url);
+if (!fs.existsSync(sidebarFile)) {
+  throw new Error('src/generated/sidebar.json is missing: run "npm run sync -- <path-to-docs>" first');
+}
+
+export default defineConfig({
+  site: 'https://arc.danielealbano.me',
+  markdown: {
+    // Mermaid diagrams become SVG images at build time, a light and a dark one, so pages ship no
+    // mermaid JavaScript. Expressive Code must leave the mermaid blocks to this plugin.
+    rehypePlugins: [[rehypeMermaid, { strategy: 'img-svg', dark: true }]],
+  },
+  integrations: [
+    starlight({
+      title: 'ARC MCP',
+      description:
+        'ARC MCP runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
+      social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
+      editLink: { baseUrl: `${REPO_URL}/edit/main/docs/` },
+      sidebar: JSON.parse(fs.readFileSync(sidebarFile, 'utf8')),
+      customCss: ['./src/styles/custom.css'],
+      // src/pages/404.astro renders the 404 page, so it is not a docs entry that clashes with this route.
+      disable404Route: true,
+      plugins: [starlightLinksValidator({ exclude: ['/assets/**'] })],
+    }),
+  ],
+});

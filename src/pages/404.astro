@@ -1,0 +1,21 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Page not found',
+    template: 'splash',
+    editUrl: false,
+    pagefind: false,
+    hero: {
+      title: 'Page not found',
+      tagline:
+        'This page does not exist, or it moved when the documentation was reorganized, so the search at the top or the links below should take you to what you were looking for.',
+      actions: [
+        { text: 'Home', link: '/', icon: 'right-arrow' },
+        { text: 'Tool reference', link: '/tools/overview/', variant: 'minimal' },
+      ],
+    },
+  }}
+/>

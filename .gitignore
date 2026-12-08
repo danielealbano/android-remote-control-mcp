@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+
+# Written by scripts/sync-docs.mjs from the docs/ folder of the main branch
+src/content/docs/*
+!src/content/docs/index.mdx
+src/generated/
+public/assets/
