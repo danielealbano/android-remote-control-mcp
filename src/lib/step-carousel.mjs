@@ -2,7 +2,9 @@
 // Home and End keys move the track one step at a time, while swiping is the native sideways scroll of the track.
 // The buttons, the dots and which step's links can take the focus follow the track at once, while the counter,
 // which screen readers announce, changes only once the track stops, so a jump of several steps is announced once.
-// A resize, which changes the width of every step, keeps the step that was shown.
+// A resize, which changes the width of every step, keeps the step that was shown. A carousel of other items, such as
+// the demos of the home page, names them in data-step-noun, and another script can show one of them at once with a
+// step-carousel-show event, whose detail holds its index.
 
 export const SETTLE_MS = 150;
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
@@ -12,8 +14,8 @@ export function stepIndex(scrollLeft, width, count) {
   return Math.min(count - 1, Math.max(0, Math.round(scrollLeft / width)));
 }
 
-export function stepLabel(index, count) {
-  return `Step ${index + 1} of ${count}`;
+export function stepLabel(index, count, noun = 'Step') {
+  return `${noun} ${index + 1} of ${count}`;
 }
 
 export function keyTarget(key, current, count) {
@@ -32,6 +34,9 @@ function enhance(carousel, prefersReducedMotion) {
   const count = slides.length;
   if (!track || !controls || !previous || !next || !counter || count === 0) return;
   carousel.dataset.enhanced = '';
+  const noun = carousel.dataset.stepNoun ?? 'Step';
+  // The steps of a walkthrough are a process, while other items, such as demos, are not.
+  const currentToken = carousel.dataset.stepNoun ? 'true' : 'step';
 
   // Every slide's own focus order, so the links of the steps that are out of view can be left out of it.
   const focusables = slides.map((slide) => [...slide.querySelectorAll(FOCUSABLE)].map((element) => [element, element.getAttribute('tabindex')]));
@@ -46,7 +51,7 @@ function enhance(carousel, prefersReducedMotion) {
     previous.setAttribute('aria-disabled', String(index === 0));
     next.setAttribute('aria-disabled', String(index === count - 1));
     dots.forEach((dot, dotIndex) => {
-      if (dotIndex === index) dot.setAttribute('aria-current', 'step');
+      if (dotIndex === index) dot.setAttribute('aria-current', currentToken);
       else dot.removeAttribute('aria-current');
     });
     focusables.forEach((elements, slideIndex) => {
@@ -65,7 +70,7 @@ function enhance(carousel, prefersReducedMotion) {
     settleTimer = setTimeout(() => {
       pending = null;
       // Writing the same text again would announce it again, for example when a hidden tab is shown.
-      const label = stepLabel(current, count);
+      const label = stepLabel(current, count, noun);
       if (counter.textContent !== label) counter.textContent = label;
     }, SETTLE_MS);
   };
@@ -104,6 +109,16 @@ function enhance(carousel, prefersReducedMotion) {
     },
     { passive: true },
   );
+  // The track may have just become visible, as when a dialog opens, so its width is read here, before the observer
+  // below sees it, and the step is shown at once instead of scrolling to it.
+  carousel.addEventListener('step-carousel-show', (event) => {
+    const target = Math.min(count - 1, Math.max(0, Number(event.detail?.index) || 0));
+    width = track.clientWidth;
+    pending = target;
+    track.scrollTo({ left: target * width, behavior: 'auto' });
+    show(target);
+    settle();
+  });
   new ResizeObserver(() => {
     if (track.clientWidth === width) return;
     width = track.clientWidth;
@@ -111,7 +126,7 @@ function enhance(carousel, prefersReducedMotion) {
   }).observe(track);
 
   show(stepIndex(track.scrollLeft, track.clientWidth, count));
-  counter.textContent = stepLabel(current, count);
+  counter.textContent = stepLabel(current, count, noun);
   controls.hidden = false;
 }
 

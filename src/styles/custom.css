@@ -24,6 +24,84 @@
   margin-top: 0.5rem;
 }
 
+.demo-clips a {
+  display: block;
+  cursor: zoom-in;
+}
+
+/* A clip opens in a Material 3 dialog over the page, with a carousel of the full clips, made by
+   src/components/DemoClips.astro, centred by margin: auto, which the margins of the content would otherwise replace. */
+.demo-lightbox {
+  width: min(64rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 1.75rem;
+  background-color: var(--arc-surface-container-high);
+  color: var(--sl-color-text);
+  overflow: auto;
+}
+
+.demo-lightbox::backdrop {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+/* The page behind the open dialog stays still. */
+html:has(.demo-lightbox[open]) {
+  overflow: hidden;
+}
+
+.demo-lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0 1.5rem;
+}
+
+.sl-markdown-content .demo-lightbox-title {
+  margin: 0;
+  font-size: var(--sl-text-xl);
+  font-weight: 500;
+  color: var(--sl-color-white);
+}
+
+.demo-lightbox-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--sl-color-white);
+  cursor: pointer;
+}
+
+.demo-lightbox-close:hover {
+  background-color: var(--arc-hover);
+}
+
+.demo-lightbox .step-carousel {
+  padding: 0.5rem 1.25rem 1.25rem;
+  background: none;
+}
+
+/* A demo has no number, only its caption, and its clip takes the height the dialog leaves for it. */
+.sl-markdown-content .demo-lightbox .step-carousel-track > li > p:first-child {
+  text-align: center;
+}
+
+.sl-markdown-content .demo-lightbox .step-carousel-track > li > p:first-child::before {
+  content: none;
+}
+
+.sl-markdown-content .demo-lightbox .step-carousel-track img {
+  max-height: calc(100dvh - 14rem);
+}
+
 /* Between 50rem and 66rem the header links show only their icons, and the items at the right of the header sit
    closer together, so they fit next to the title and the search box. */
 @media (min-width: 50rem) and (max-width: 66rem) {
@@ -203,7 +281,7 @@
   background-color: var(--arc-outline);
 }
 
-.step-carousel-dot[aria-current='step']::before {
+.step-carousel-dot[aria-current]::before {
   width: 1.5rem;
   background-color: var(--arc-primary);
 }

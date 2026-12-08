@@ -127,6 +127,10 @@ test('stepLabel counts the steps from one', () => {
   assert.equal(stepLabel(6, 7), 'Step 7 of 7');
 });
 
+test('stepLabel names the items of a carousel that are not steps', () => {
+  assert.equal(stepLabel(1, 3, 'Demo'), 'Demo 2 of 3');
+});
+
 test('keyTarget moves with the arrow keys, jumps with Home and End, stays within the steps and ignores other keys', () => {
   assert.equal(keyTarget('ArrowRight', 2, 5), 3);
   assert.equal(keyTarget('ArrowLeft', 2, 5), 1);

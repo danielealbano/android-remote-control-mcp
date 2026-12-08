@@ -18,22 +18,10 @@ hero:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import DemoClips from '../../components/DemoClips.astro';
 import stats from '../../generated/stats.json';
 
-<div class="demo-clips">
-  <figure>
-    <a href="/assets/demo-reddit-post.gif"><img src="/assets/demo-reddit-post-small.gif" alt="A model posting on Reddit through the MCP server" loading="lazy" /></a>
-    <figcaption>Posting on Reddit, sped up from about 6 minutes</figcaption>
-  </figure>
-  <figure>
-    <a href="/assets/demo-install-booking.gif"><img src="/assets/demo-install-booking-small.gif" alt="A model installing the booking.com app through the MCP server" loading="lazy" /></a>
-    <figcaption>Installing the booking.com app</figcaption>
-  </figure>
-  <figure>
-    <a href="/assets/demo-flight-search.gif"><img src="/assets/demo-flight-search-small.gif" alt="A model searching flights from Zurich to Istanbul on Skyscanner through the MCP server" loading="lazy" /></a>
-    <figcaption>A flight search on Skyscanner, sped up from about 4 minutes</figcaption>
-  </figure>
-</div>
+<DemoClips />
 
 <CardGrid>
   <Card title="It runs on the phone" icon="seti:android">
