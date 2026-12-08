@@ -76,6 +76,7 @@ def test_annotate_flow_writes_nothing_when_a_step_is_invalid(tmp_path):
         ([step(image="01.jpg")], '"image" must be the name of a raw image'),
         ([step(image="../01.png")], '"image" must be the name of a raw image'),
         ([step(image="first.png")], '"image" must be the name of a raw image'),
+        ([step(image="01.png\n")], '"image" must be the name of a raw image'),
         ([step(), step()], "is used by more than one step"),
         ([step(action="drag")], '"action" must be one of'),
         ([step(action="type")], 'a "type" step needs the "text"'),
@@ -111,7 +112,7 @@ def test_annotate_flow_refuses_a_raw_file_that_is_not_an_image(tmp_path):
         annotate_flow(flow, tmp_path / "out")
 
 
-@pytest.mark.parametrize("name", ["../first", "/tmp/first", "first/../second", "First", "first_flow", ".hidden", "-first"])
+@pytest.mark.parametrize("name", ["../first", "/tmp/first", "first/../second", "First", "first_flow", ".hidden", "-first", "first\n"])
 def test_main_refuses_a_flow_name_that_is_not_a_folder_name(tmp_path, capsys, name):
     make_flow(tmp_path, [step()], name="first")
     assert main([name], tmp_path / "flows", tmp_path / "out") == 1

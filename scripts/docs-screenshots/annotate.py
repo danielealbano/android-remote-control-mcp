@@ -40,8 +40,8 @@ OUTLINE = (255, 61, 0, 255)
 FILL = (255, 61, 0, 40)
 PADDING = 6
 ACTIONS = {"click", "type", "look"}
-STEP_IMAGE = re.compile(r"^\d{2}\.png$")
-FLOW_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+STEP_IMAGE = re.compile(r"\d{2}\.png")
+FLOW_NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
 class StepsError(ValueError):
@@ -63,7 +63,7 @@ def load_steps(flow: Path) -> list[dict]:
     for index, step in enumerate(steps, 1):
         where = f"{steps_file}, step {index}"
         image = step.get("image") if isinstance(step, dict) else None
-        if not isinstance(image, str) or not STEP_IMAGE.match(image):
+        if not isinstance(image, str) or not STEP_IMAGE.fullmatch(image):
             raise StepsError(f"{where}: \"image\" must be the name of a raw image such as 01.png")
         if image in seen:
             raise StepsError(f"{where}: {image} is used by more than one step")
@@ -122,7 +122,7 @@ def annotate_flow(flow: Path, output: Path) -> list[Path]:
         written.append(output / name)
     listed = {name for name, _ in annotated}
     for stale in sorted(output.iterdir()):
-        if STEP_IMAGE.match(stale.name) and stale.name not in listed:
+        if STEP_IMAGE.fullmatch(stale.name) and stale.name not in listed:
             stale.unlink()
     return written
 
@@ -140,7 +140,7 @@ def main(argv: list[str], flows_dir: Path = FLOWS_DIR, output_dir: Path = OUTPUT
     try:
         for name in names:
             # A flow is named by its folder alone, so neither the flow nor its output can be outside their folders.
-            if not FLOW_NAME.match(name):
+            if not FLOW_NAME.fullmatch(name):
                 raise StepsError(f"{name!r} is not a flow name: use the name of a folder in {flows_dir}")
             flow = flows_dir / name
             if not flow.is_dir():
