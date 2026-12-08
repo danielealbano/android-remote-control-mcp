@@ -114,6 +114,8 @@ class EventResponsesTest {
             invalidOf { respond(EventTarget(7, EventScope.THIS_AND_FOLLOWING, occurrence)) },
         )
         assertEquals(queries, platform.queries.size)
+        // A series without a scope names only the scopes an answer takes
+        assertEquals("scope: required for a repeating event: this or all", invalidOf { respond(EventTarget(7)) })
         platform.assertIdTargetsOnly()
     }
 }

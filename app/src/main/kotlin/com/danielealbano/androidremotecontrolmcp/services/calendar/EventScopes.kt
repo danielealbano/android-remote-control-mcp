@@ -34,6 +34,7 @@ internal sealed interface ScopedTarget {
 /**
  * R10: `scope` is required for a series and refused for a single event or an exception. `this` needs an occurrence of
  * the series in Instances; `this_and_following` (and `all`, optionally) also accept an exception's original start.
+ * [allowed] names the scopes of the tool when one is missing.
  */
 internal class EventScopes(
     private val reader: EventReader,
@@ -41,6 +42,7 @@ internal class EventScopes(
     suspend fun resolve(
         state: EventState,
         target: EventTarget,
+        allowed: String = "this, this_and_following or all",
     ): ScopedTarget {
         if (state.kind != EventKind.SERIES) {
             if (target.scope != null) calendarInvalid("scope", "only for repeating events")
@@ -50,7 +52,7 @@ internal class EventScopes(
         val occurrence = target.occurrenceId
         return when (target.scope) {
             null -> {
-                calendarInvalid("scope", "required for a repeating event: this, this_and_following or all")
+                calendarInvalid("scope", "required for a repeating event: $allowed")
             }
 
             EventScope.THIS -> {

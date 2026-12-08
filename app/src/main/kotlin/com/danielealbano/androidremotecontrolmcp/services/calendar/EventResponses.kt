@@ -5,6 +5,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.EventScope
 import com.danielealbano.androidremotecontrolmcp.data.model.EventTarget
 import com.danielealbano.androidremotecontrolmcp.data.model.RespondedEvent
 
+private const val RSVP_SCOPES = "this or all"
+
 /**
  * `respond_to_calendar_event` (plan 73 R12): the calendar owner's attendee row gets the response through
  * `attendees/<id>` (the provider mirrors it into `SELF_ATTENDEE_STATUS`, which is never written); for one occurrence of
@@ -20,13 +22,13 @@ internal class EventResponses(
         response: Int,
         markStarted: () -> Boolean,
     ): RespondedEvent {
-        if (target.scope == EventScope.THIS_AND_FOLLOWING) calendarInvalid("scope", "this or all")
+        if (target.scope == EventScope.THIS_AND_FOLLOWING) calendarInvalid("scope", RSVP_SCOPES)
         val state = reader.load(target.eventId)
         if (!state.calendar.canRespond) calendarFailure(CalendarError.ReadOnly(CalendarError.ReadOnlyKind.CALENDAR))
         val self = state.selfAttendee ?: calendarFailure(CalendarError.NotAttendee())
         val plan = WritePlan()
         val event =
-            when (val scoped = scopes.resolve(state, target)) {
+            when (val scoped = scopes.resolve(state, target, RSVP_SCOPES)) {
                 is ScopedTarget.One -> {
                     val changes = EventChanges(emptyList())
                     val related = RelatedRows(state, changes)
