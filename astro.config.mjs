@@ -15,14 +15,14 @@ export default defineConfig({
   site: 'https://arc.danielealbano.me',
   markdown: {
     // Mermaid diagrams become SVG images at build time, a light and a dark one, so pages ship no
-    // mermaid JavaScript. Expressive Code must leave the mermaid blocks to this plugin.
+    // mermaid JavaScript.
     rehypePlugins: [[rehypeMermaid, { strategy: 'img-svg', dark: true }]],
   },
   integrations: [
     starlight({
-      title: 'ARC MCP',
+      title: 'Android Remote Control MCP',
       description:
-        'ARC MCP runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
+        'Android Remote Control MCP, ARC MCP in short, runs an MCP server on an Android phone, so AI models such as Claude, ChatGPT and Gemini can read the screen and use the phone from anywhere.',
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       editLink: { baseUrl: `${REPO_URL}/edit/main/docs/` },
       sidebar: JSON.parse(fs.readFileSync(sidebarFile, 'utf8')),
