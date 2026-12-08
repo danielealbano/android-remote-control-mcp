@@ -10,8 +10,6 @@ When you add the phone to Claude.ai, ChatGPT, Gemini or Kimi, the browser shows 
 
 Claude.ai adds the phone as a custom connector, which Claude Desktop then shares, and which every plan offers, the Free plan with one connector, as a feature that is currently in beta.
 
-On the phone, tapping Claude on the Register with card of the Server tab opens the same form in the browser with the address already filled in, which Claude flags as filled in by an external link, and the steps are then the same as from a computer.
-
 ### From a computer
 
 1. Open the [Plugins page](https://claude.ai/plugins) of Claude, choose Add and then Add custom connector.
@@ -45,6 +43,36 @@ On the phone, tapping Claude on the Register with card of the Server tab opens t
 8. In a chat, the tools of the phone are on, and the plus button of the message box, then Plugins and Connectors, lets you switch them off and on.
 
    ![The connector of the phone switched on in the Connectors menu of a chat](../assets/connect/claude-computer/08.png)
+
+### From the phone
+
+1. On the Server tab, tap Claude on the Register with card, which opens the Add custom connector form of Claude in the browser with the address already filled in, after signing you in to Claude if you are not.
+
+   ![The Register with card on the Server screen, with its Claude button](../assets/connect/claude-phone/01.png)
+
+2. Claude warns that an external link filled in the form, so check that the Server URL is the address of the phone and tap Continue.
+
+   ![The Add custom connector form with the warning about the external link, the address of the phone and the Continue button](../assets/connect/claude-phone/02.png)
+
+3. Claude detects the OAuth sign-in and suggests the name the app sent, which you can change, and you tap Confirm and add.
+
+   ![The second step of the form with the name of the phone, OAuth detected and the Confirm and add button](../assets/connect/claude-phone/03.png)
+
+4. On the page of the new connector, tap Connect.
+
+   ![The page of the new connector, not connected yet, with its Connect button](../assets/connect/claude-phone/04.png)
+
+5. The browser shows the code, and the app a notification of the request, which you tap.
+
+   ![The page of the phone with the code 39, under the notification of the request](../assets/connect/claude-phone/05.png)
+
+6. Check that the code is the same and tap Approve, then go back to the browser.
+
+   ![The approval screen of the app with Claude, the code 39 and the Approve button](../assets/connect/claude-phone/06.png)
+
+7. Claude confirms that it is connected to the phone, whose tools are then on in your chats.
+
+   ![The page of the connector, connected, with the message of Claude saying it is connected to the phone](../assets/connect/claude-phone/07.png)
 
 ## ChatGPT
 
