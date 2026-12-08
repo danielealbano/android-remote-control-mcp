@@ -81,6 +81,8 @@ def test_annotate_flow_writes_nothing_when_a_step_is_invalid(tmp_path):
         ([step(action="type")], 'a "type" step needs the "text"'),
         ([step(highlights="box")], '"highlights" must be a list'),
         ([step(highlights=[{"x": 1, "y": 1, "width": 2}])], "integer x, y, width and height"),
+        ([step(highlights=[{"x": True, "y": 1, "width": 2, "height": 2}])], "integer x, y, width and height"),
+        ([step(highlights=["box"])], "integer x, y, width and height"),
         ([step(highlights=[{"x": -1, "y": 1, "width": 2, "height": 2}])], "negative position or an empty size"),
         ([step(highlights=[{"x": 1, "y": 1, "width": 0, "height": 2}])], "negative position or an empty size"),
     ],
@@ -97,6 +99,24 @@ def test_load_steps_refuses_a_missing_or_broken_steps_file(tmp_path):
     (tmp_path / "steps.json").write_text("{", encoding="utf-8")
     with pytest.raises(StepsError, match="not valid JSON"):
         load_steps(tmp_path)
+    (tmp_path / "steps.json").write_text('[{"image": "01.png"}]', encoding="utf-8")
+    with pytest.raises(StepsError, match='needs a non-empty "steps" list'):
+        load_steps(tmp_path)
+
+
+def test_annotate_flow_refuses_a_raw_file_that_is_not_an_image(tmp_path):
+    flow = make_flow(tmp_path, [step()])
+    (flow / "raw" / "01.png").write_text("not an image", encoding="utf-8")
+    with pytest.raises(StepsError, match="is not an image Pillow can read"):
+        annotate_flow(flow, tmp_path / "out")
+
+
+@pytest.mark.parametrize("name", ["../first", "/tmp/first", "first/../second", "First", "first_flow", ".hidden", "-first"])
+def test_main_refuses_a_flow_name_that_is_not_a_folder_name(tmp_path, capsys, name):
+    make_flow(tmp_path, [step()], name="first")
+    assert main([name], tmp_path / "flows", tmp_path / "out") == 1
+    assert "is not a flow name" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
 
 
 def test_annotate_flow_refuses_a_missing_raw_image(tmp_path):

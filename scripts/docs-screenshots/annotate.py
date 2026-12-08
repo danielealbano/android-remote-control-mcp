@@ -20,6 +20,8 @@ steps.json:
 "action" is "click", "type" or "look" and "text" is what a "type" step types; both describe the step for whoever
 edits it, while the annotation itself is the same for every action.
 
+It needs Pillow, and its tests pytest, at the versions of scripts/docs-screenshots/requirements.txt:
+    pip install -r scripts/docs-screenshots/requirements.txt
 Run the tests with: python3 -m pytest scripts/docs-screenshots/test_annotate.py
 """
 
@@ -30,7 +32,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, UnidentifiedImageError
 
 FLOWS_DIR = Path(__file__).resolve().parent / "flows"
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "docs" / "assets" / "connect"
@@ -39,6 +41,7 @@ FILL = (255, 61, 0, 40)
 PADDING = 6
 ACTIONS = {"click", "type", "look"}
 STEP_IMAGE = re.compile(r"^\d{2}\.png$")
+FLOW_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 
 class StepsError(ValueError):
@@ -73,7 +76,9 @@ def load_steps(flow: Path) -> list[dict]:
         if not isinstance(highlights, list):
             raise StepsError(f"{where}: \"highlights\" must be a list, empty when nothing is highlighted")
         for box in highlights:
-            if not isinstance(box, dict) or any(not isinstance(box.get(key), int) for key in ("x", "y", "width", "height")):
+            if not isinstance(box, dict) or any(
+                isinstance(box.get(key), bool) or not isinstance(box.get(key), int) for key in ("x", "y", "width", "height")
+            ):
                 raise StepsError(f"{where}: every highlight needs integer x, y, width and height")
             if box["x"] < 0 or box["y"] < 0 or box["width"] <= 0 or box["height"] <= 0:
                 raise StepsError(f"{where}: a highlight has a negative position or an empty size")
@@ -103,11 +108,13 @@ def annotate_flow(flow: Path, output: Path) -> list[Path]:
         raw_path = flow / "raw" / step["image"]
         if not raw_path.is_file():
             raise StepsError(f"{raw_path} not found")
-        with Image.open(raw_path) as raw:
-            try:
+        try:
+            with Image.open(raw_path) as raw:
                 annotated.append((step["image"], annotate_image(raw, step["highlights"])))
-            except StepsError as error:
-                raise StepsError(f"{raw_path}: {error}") from error
+        except (UnidentifiedImageError, OSError) as error:
+            raise StepsError(f"{raw_path} is not an image Pillow can read") from error
+        except StepsError as error:
+            raise StepsError(f"{raw_path}: {error}") from error
     output.mkdir(parents=True, exist_ok=True)
     written = []
     for name, image in annotated:
@@ -132,6 +139,9 @@ def main(argv: list[str], flows_dir: Path = FLOWS_DIR, output_dir: Path = OUTPUT
         return 1
     try:
         for name in names:
+            # A flow is named by its folder alone, so neither the flow nor its output can be outside their folders.
+            if not FLOW_NAME.match(name):
+                raise StepsError(f"{name!r} is not a flow name: use the name of a folder in {flows_dir}")
             flow = flows_dir / name
             if not flow.is_dir():
                 raise StepsError(f"{flow} is not a flow folder")

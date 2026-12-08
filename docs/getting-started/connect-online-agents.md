@@ -110,7 +110,7 @@ ChatGPT adds the phone as a custom MCP server on [chatgpt.com/plugins](https://c
 
    ![The page of the phone with the code 22, under the notification of the request](../assets/connect/chatgpt-phone/07.png)
 
-8. Check that the code is the same and tap Approve, then go back to the browser, where ChatGPT confirms the connection.
+8. Check that the code is the same and tap Approve, then go back to the browser, and in a chat type `@` and pick the plugin, as from a computer.
 
    ![The approval screen of the app with ChatGPT, the code 22 and the Approve button](../assets/connect/chatgpt-phone/08.png)
 
