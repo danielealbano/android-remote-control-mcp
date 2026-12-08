@@ -100,17 +100,12 @@ internal class RelatedRows(
     }
 
     /** R11: the organizer row the event gets with its first attendees, when the owner has no row. */
-    private fun organizerRow(): CalendarAttendee? {
-        val owner = state.calendar.owner
-        val ownerListed =
-            owner != null &&
-                (
-                    keptAttendees.any { it.email.equals(owner, ignoreCase = true) } ||
-                        changes.addedAttendees.any { it.value.email.equals(owner, ignoreCase = true) }
-                )
-        val needed = changes.addedAttendees.isNotEmpty() && !state.calendar.local && owner != null && !ownerListed
-        return if (needed) CalendarAttendee(0, null, owner, ORGANIZER, REQUIRED, ACCEPTED) else null
-    }
+    private fun organizerRow(): CalendarAttendee? =
+        organizerOf(
+            state.calendar,
+            keptAttendees.map { it.email } + changes.addedAttendees.map { it.value.email },
+            changes.addedAttendees.isNotEmpty(),
+        )
 
     companion object {
         const val ALREADY_AN_ATTENDEE = "already an attendee"
@@ -132,18 +127,29 @@ internal class RelatedRows(
             attendees.forEach {
                 plan.add(attendeeInsert(event, CalendarAttendee(0, it.name, it.email, ATTENDEE, it.type, NONE)))
             }
-            val owner = calendar.owner
-            val ownerListed = attendees.any { it.email.equals(owner, ignoreCase = true) }
-            if (attendees.isNotEmpty() && !calendar.local && owner != null && !ownerListed) {
-                plan.add(attendeeInsert(event, CalendarAttendee(0, null, owner, ORGANIZER, REQUIRED, ACCEPTED)))
+            organizerOf(calendar, attendees.map { it.email }, attendees.isNotEmpty())?.let {
+                plan.add(attendeeInsert(event, it))
             }
             reminders.forEach { plan.add(reminderInsert(event, it)) }
+        }
+
+        /**
+         * R11: the organizer row for the calendar owner when the event is [adding] attendees and none of [emails] is
+         * the owner's (ignoring case); none on a LOCAL calendar, whose owner account is not an e-mail address.
+         */
+        private fun organizerOf(
+            calendar: CalendarState,
+            emails: List<String?>,
+            adding: Boolean,
+        ): CalendarAttendee? {
+            val owner = calendar.owner?.takeUnless { calendar.local }
+            val needed = adding && owner != null && emails.none { it.equals(owner, ignoreCase = true) }
+            return if (needed) CalendarAttendee(0, null, owner, ORGANIZER, REQUIRED, ACCEPTED) else null
         }
     }
 }
 
-private fun rowDelete(target: CalendarQuery): CalendarWrite =
-    CalendarWrite(CalendarWrite.Kind.DELETE, target, expectedCount = 1)
+private fun rowDelete(target: CalendarQuery) = CalendarWrite(CalendarWrite.Kind.DELETE, target, expectedCount = 1)
 
 private fun attendeeInsert(
     event: EventRef,

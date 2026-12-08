@@ -49,11 +49,26 @@ class AndroidCalendarPlatform
 
 private fun uriOf(query: CalendarQuery): Uri =
     when (query) {
-        is CalendarQuery.Calendars -> withId(CalendarContract.Calendars.CONTENT_URI, query.calendarId)
-        is CalendarQuery.Events -> withId(CalendarContract.Events.CONTENT_URI, query.eventId)
-        is CalendarQuery.Attendees -> withId(CalendarContract.Attendees.CONTENT_URI, query.attendeeId)
-        is CalendarQuery.Reminders -> withId(CalendarContract.Reminders.CONTENT_URI, query.reminderId)
-        is CalendarQuery.Instances -> instancesUri(CalendarContract.Instances.CONTENT_URI, query.beginMs, query.endMs)
+        is CalendarQuery.Calendars -> {
+            withId(CalendarContract.Calendars.CONTENT_URI, query.calendarId)
+        }
+
+        is CalendarQuery.Events -> {
+            withId(CalendarContract.Events.CONTENT_URI, query.eventId)
+        }
+
+        is CalendarQuery.Attendees -> {
+            withId(CalendarContract.Attendees.CONTENT_URI, query.attendeeId)
+        }
+
+        is CalendarQuery.Reminders -> {
+            withId(CalendarContract.Reminders.CONTENT_URI, query.reminderId)
+        }
+
+        is CalendarQuery.Instances -> {
+            instancesUri(CalendarContract.Instances.CONTENT_URI, query.beginMs, query.endMs)
+        }
+
         is CalendarQuery.InstancesSearch -> {
             instancesUri(CalendarContract.Instances.CONTENT_SEARCH_URI, query.beginMs, query.endMs)
                 .buildUpon()

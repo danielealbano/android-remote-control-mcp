@@ -56,7 +56,10 @@ class E2ECalendarTest {
         tool: String,
         arguments: JsonObject,
     ): CallToolResult =
-        SharedAndroidContainer.mcpClient.callTool("${AndroidContainerSetup.TOOL_NAME_PREFIX}$tool", arguments)
+        SharedAndroidContainer.mcpClient.callTool(
+            "${AndroidContainerSetup.TOOL_NAME_PREFIX}$tool",
+            arguments,
+        )
 
     private fun textOf(result: CallToolResult): String = (result.content.first() as TextContent).text
 
@@ -183,7 +186,10 @@ class E2ECalendarTest {
         )
 
     private suspend fun event(eventId: Long): JsonObject =
-        call("get_calendar_event", buildJsonObject { put("event_id", eventId) })
+        call(
+            "get_calendar_event",
+            buildJsonObject { put("event_id", eventId) },
+        )
 
     /** The occurrences of [calendarId] from [from] to [to], one page. */
     private suspend fun occurrences(
@@ -204,7 +210,9 @@ class E2ECalendarTest {
 
     /** The start of each occurrence, with its event id. */
     private fun startsOf(page: JsonObject): List<Pair<Long, Instant>> =
-        page.list("events").map { it.id("event_id") to it.start() }
+        page
+            .list("events")
+            .map { it.id("event_id") to it.start() }
 
     private fun shell(command: String): String = StorageE2E.shell(command)
 
@@ -387,9 +395,10 @@ class E2ECalendarTest {
                     op("set_access") { put("access", "private") },
                     op("add_attendee") { put("email", "bo@example.com") },
                     op("remove_attendee") { put("attendee_id", attendeeId) },
+                    // A local calendar allows the alert method only
                     op("add_reminder") {
                         put("minutes", 30)
-                        put("method", "email")
+                        put("method", "alert")
                     },
                     op("remove_reminder") { put("reminder_id", reminderId) },
                 ),
@@ -404,11 +413,16 @@ class E2ECalendarTest {
         assertEquals("private", changed.text("access"))
         val attendee = changed.list("attendees").single()
         assertEquals("bo@example.com", attendee.text("email"))
-        val addedId = updated.getValue("added_attendee_ids").jsonArray.single().jsonPrimitive.long
+        val addedId =
+            updated
+                .getValue("added_attendee_ids")
+                .jsonArray
+                .single()
+                .jsonPrimitive.long
         assertEquals(addedId, attendee.id("attendee_id"))
         val reminder = changed.list("reminders").single()
         assertEquals(30, reminder.getValue("minutes").jsonPrimitive.int)
-        assertEquals("email", reminder.text("method"))
+        assertEquals("alert", reminder.text("method"))
 
         update(eventId, listOf(op("set_recurrence") { put("recurrence", "FREQ=DAILY;COUNT=2") }))
         assertEquals("FREQ=DAILY;COUNT=2", event(eventId).text("recurrence"))
@@ -459,6 +473,7 @@ class E2ECalendarTest {
                         timed("2026-03-02T09:00:00Z", "2026-03-02T10:00:00Z")
                         put("recurrence", "FREQ=WEEKLY;COUNT=4")
                     }
+
                 suspend fun march() = occurrences(calendarId, MARCH_1, "2026-04-01T00:00:00Z")
                 val mondays = listOf("2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23")
                 assertEquals(mondays.map { Instant.parse("${it}T09:00:00Z") }, startsOf(march()).map { it.second })
@@ -504,6 +519,7 @@ class E2ECalendarTest {
                         timed("2026-03-02T09:00:00Z", "2026-03-02T10:00:00Z")
                         put("recurrence", "FREQ=WEEKLY;COUNT=6")
                     }
+
                 suspend fun spring() = startsOf(occurrences(calendarId, MARCH_1, "2026-05-01T00:00:00Z"))
                 val mondays = listOf("03-02", "03-09", "03-16", "03-23", "03-30", "04-06").map { "2026-$it" }
 

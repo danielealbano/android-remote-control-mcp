@@ -131,57 +131,63 @@ class CalendarReadToolsTest {
                     """"color":null}]}""",
                 jsonOf(list).toString(),
             )
-
-            val occurrences =
-                listOf(
-                    CalendarOccurrence(7, nine, 1, "Standup", "Room 1", EventTime.Timed(nine, nine + HOUR_MS), true, 1),
-                    CalendarOccurrence(
-                        5,
-                        null,
-                        2,
-                        "Trip",
-                        null,
-                        EventTime.AllDay(LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 10)),
-                        false,
-                        null,
-                    ),
-                )
-            coEvery { tools.manager.search(any(), any(), any()) } returns
-                Result.success(CalendarSearchPage(occurrences, 3, 0, true))
-            val found = tools.call(CalendarToolNames.SEARCH, calendarArgs())
-            assertEquals(McpToolUtils.UNTRUSTED_CONTENT_WARNING, firstLineOf(found))
-            assertEquals(
-                """{"events":[{"event_id":7,"occurrence_id":$nine,"calendar_id":1,"title":"Standup",""" +
-                    """"location":"Room 1","all_day":false,"start":"2026-12-08T09:00:00+01:00",""" +
-                    """"end":"2026-12-08T10:00:00+01:00","repeating":true,"status":"confirmed"},""" +
-                    """{"event_id":5,"occurrence_id":null,"calendar_id":2,"title":"Trip","location":null,""" +
-                    """"all_day":true,"start_date":"2026-12-09","end_date":"2026-12-10","repeating":false,""" +
-                    """"status":null}],"total":3,"offset":0,"has_more":true}""",
-                jsonOf(found).toString(),
-            )
-
-            coEvery { tools.manager.getEvent(8) } returns Result.success(detail())
-            val event = tools.call(CalendarToolNames.GET, calendarArgs("event_id" to 8))
-            assertEquals(McpToolUtils.UNTRUSTED_CONTENT_WARNING, firstLineOf(event))
-            assertEquals(
-                """{"event_id":8,"calendar_id":1,"title":"Standup","description":"Notes","location":"Room 1",""" +
-                    """"all_day":false,"start":"2026-12-08T09:00:00+01:00","end":"2026-12-08T10:00:00+01:00",""" +
-                    """"time_zone":"Europe/Zurich","recurrence":null,"original_event_id":7,""" +
-                    """"occurrence_id":${nine - DAY_MS},"status":"canceled","availability":"free",""" +
-                    """"access":"private","organizer":"me@example.com","self_status":"tentative",""" +
-                    """"attendees":[{"attendee_id":31,"name":"Me","email":"me@example.com",""" +
-                    """"relationship":"organizer","type":"required","status":"tentative"},{"attendee_id":32,""" +
-                    """"name":null,"email":"a@x.com","relationship":"relationship_9","type":"none",""" +
-                    """"status":"invited"}],"reminders":[{"reminder_id":41,"minutes":0,"method":"default"},""" +
-                    """{"reminder_id":42,"minutes":10,"method":"sms"}]}""",
-                jsonOf(event).toString(),
-            )
-            // A single event or series has no original_event_id nor occurrence_id
-            coEvery { tools.manager.getEvent(9) } returns
-                Result.success(detail().copy(eventId = 9, originalEventId = null, occurrenceId = null))
-            val single = jsonOf(tools.call(CalendarToolNames.GET, calendarArgs("event_id" to 9)))
-            assertFalse("original_event_id" in single || "occurrence_id" in single)
+            assertSearchResult(tools)
+            assertEventResult(tools)
         }
+
+    private suspend fun assertSearchResult(tools: CalendarToolFixture) {
+        val occurrences =
+            listOf(
+                CalendarOccurrence(7, nine, 1, "Standup", "Room 1", EventTime.Timed(nine, nine + HOUR_MS), true, 1),
+                CalendarOccurrence(
+                    5,
+                    null,
+                    2,
+                    "Trip",
+                    null,
+                    EventTime.AllDay(LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 10)),
+                    false,
+                    null,
+                ),
+            )
+        coEvery { tools.manager.search(any(), any(), any()) } returns
+            Result.success(CalendarSearchPage(occurrences, 3, 0, true))
+        val found = tools.call(CalendarToolNames.SEARCH, calendarArgs())
+        assertEquals(McpToolUtils.UNTRUSTED_CONTENT_WARNING, firstLineOf(found))
+        assertEquals(
+            """{"events":[{"event_id":7,"occurrence_id":$nine,"calendar_id":1,"title":"Standup",""" +
+                """"location":"Room 1","all_day":false,"start":"2026-12-08T09:00:00+01:00",""" +
+                """"end":"2026-12-08T10:00:00+01:00","repeating":true,"status":"confirmed"},""" +
+                """{"event_id":5,"occurrence_id":null,"calendar_id":2,"title":"Trip","location":null,""" +
+                """"all_day":true,"start_date":"2026-12-09","end_date":"2026-12-10","repeating":false,""" +
+                """"status":null}],"total":3,"offset":0,"has_more":true}""",
+            jsonOf(found).toString(),
+        )
+    }
+
+    private suspend fun assertEventResult(tools: CalendarToolFixture) {
+        coEvery { tools.manager.getEvent(8) } returns Result.success(detail())
+        val event = tools.call(CalendarToolNames.GET, calendarArgs("event_id" to 8))
+        assertEquals(McpToolUtils.UNTRUSTED_CONTENT_WARNING, firstLineOf(event))
+        assertEquals(
+            """{"event_id":8,"calendar_id":1,"title":"Standup","description":"Notes","location":"Room 1",""" +
+                """"all_day":false,"start":"2026-12-08T09:00:00+01:00","end":"2026-12-08T10:00:00+01:00",""" +
+                """"time_zone":"Europe/Zurich","recurrence":null,"original_event_id":7,""" +
+                """"occurrence_id":${nine - DAY_MS},"status":"canceled","availability":"free",""" +
+                """"access":"private","organizer":"me@example.com","self_status":"tentative",""" +
+                """"attendees":[{"attendee_id":31,"name":"Me","email":"me@example.com",""" +
+                """"relationship":"organizer","type":"required","status":"tentative"},{"attendee_id":32,""" +
+                """"name":null,"email":"a@x.com","relationship":"relationship_9","type":"none",""" +
+                """"status":"invited"}],"reminders":[{"reminder_id":41,"minutes":0,"method":"default"},""" +
+                """{"reminder_id":42,"minutes":10,"method":"sms"}]}""",
+            jsonOf(event).toString(),
+        )
+        // A single event or series has no original_event_id nor occurrence_id
+        coEvery { tools.manager.getEvent(9) } returns
+            Result.success(detail().copy(eventId = 9, originalEventId = null, occurrenceId = null))
+        val single = jsonOf(tools.call(CalendarToolNames.GET, calendarArgs("event_id" to 9)))
+        assertFalse("original_event_id" in single || "occurrence_id" in single)
+    }
 
     @Test
     fun `errors map to the R15 messages`() =

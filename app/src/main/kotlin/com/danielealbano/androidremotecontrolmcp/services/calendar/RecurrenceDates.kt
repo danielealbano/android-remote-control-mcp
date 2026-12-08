@@ -80,7 +80,13 @@ internal fun wallClockShift(
     toZone: ZoneId,
 ): (Long) -> Long {
     val shift = Duration.between(localOf(fromMs, fromZone), localOf(toMs, toZone))
-    return { ms -> localOf(ms, fromZone).plus(shift).atZone(toZone).toInstant().toEpochMilli() }
+    return { ms ->
+        localOf(ms, fromZone)
+            .plus(shift)
+            .atZone(toZone)
+            .toInstant()
+            .toEpochMilli()
+    }
 }
 
 private fun localOf(

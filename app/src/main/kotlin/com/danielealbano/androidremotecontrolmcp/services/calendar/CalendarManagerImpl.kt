@@ -37,7 +37,10 @@ class CalendarManagerImpl
             color: Int?,
             zoneId: String,
             markStarted: () -> Boolean,
-        ): Result<Long> = calendarWrite(markStarted) { started -> calendars.create(displayName, color, zoneId, started) }
+        ): Result<Long> =
+            calendarWrite(markStarted) { started ->
+                calendars.create(displayName, color, zoneId, started)
+            }
 
         override suspend fun updateCalendar(
             calendarId: Long,
@@ -54,7 +57,9 @@ class CalendarManagerImpl
         ): Result<CalendarSearchPage> = calendarRead { search.search(filter, limit, offset) }
 
         override suspend fun getEvent(eventId: Long): Result<CalendarEventDetail> =
-            calendarRead { reader.detail(reader.load(eventId)) }
+            calendarRead {
+                reader.detail(reader.load(eventId))
+            }
 
         override suspend fun createEvent(
             request: EventCreateRequest,
@@ -74,5 +79,8 @@ class CalendarManagerImpl
             target: EventTarget,
             response: Int,
             markStarted: () -> Boolean,
-        ): Result<RespondedEvent> = calendarWrite(markStarted) { started -> responses.respond(target, response, started) }
+        ): Result<RespondedEvent> =
+            calendarWrite(markStarted) { started ->
+                responses.respond(target, response, started)
+            }
     }

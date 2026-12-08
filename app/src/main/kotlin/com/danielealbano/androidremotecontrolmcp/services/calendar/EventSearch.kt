@@ -127,7 +127,15 @@ internal class EventSearch(
         zone: ZoneId,
     ): Long =
         when (time) {
-            is EventTime.Timed -> time.startMs
-            is EventTime.AllDay -> time.startDate.atStartOfDay(zone).toInstant().toEpochMilli()
+            is EventTime.Timed -> {
+                time.startMs
+            }
+
+            is EventTime.AllDay -> {
+                time.startDate
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli()
+            }
         }
 }

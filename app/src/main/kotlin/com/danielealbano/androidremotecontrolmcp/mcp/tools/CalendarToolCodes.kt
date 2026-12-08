@@ -86,6 +86,5 @@ internal object CalendarToolCodes {
         kind: String,
     ): String? = code?.let { names[it] ?: "${kind}_$it" }
 
-    private fun names(codes: Map<String, Int>): Map<Int, String> =
-        codes.entries.associate { (name, code) -> code to name }
+    private fun names(codes: Map<String, Int>) = codes.entries.associate { (name, code) -> code to name }
 }

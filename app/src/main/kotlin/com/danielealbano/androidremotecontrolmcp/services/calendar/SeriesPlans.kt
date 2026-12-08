@@ -159,8 +159,7 @@ internal class SeriesPlans(
         return base
     }
 
-    private fun stopsRepeating(changes: EventChanges): Boolean =
-        changes.recurrence?.let { it.value.rule == null } == true
+    private fun stopsRepeating(changes: EventChanges) = changes.recurrence?.let { it.value.rule == null } == true
 
     private fun shiftedText(
         dates: List<RecurrenceDate>,

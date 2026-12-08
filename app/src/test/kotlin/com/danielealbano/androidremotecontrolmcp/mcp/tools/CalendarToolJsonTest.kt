@@ -111,12 +111,15 @@ class CalendarToolJsonTest {
             assertEquals("Ann Lee", event.attendee(0, "name"))
 
             val calendars =
-                CalendarToolJson.calendars(
-                    listOf(CalendarInfo(1, EMAIL, EMAIL, "com.google", false, true, true, true, null)) +
-                        CalendarInfo(2, "Work", "Work Profile", "LOCAL", true, true, true, false, null),
-                    gate,
-                    true,
-                ).getValue("calendars").jsonArray.map { it.jsonObject }
+                CalendarToolJson
+                    .calendars(
+                        listOf(CalendarInfo(1, EMAIL, EMAIL, "com.google", false, true, true, true, null)) +
+                            CalendarInfo(2, "Work", "Work Profile", "LOCAL", true, true, true, false, null),
+                        gate,
+                        true,
+                    ).getValue("calendars")
+                    .jsonArray
+                    .map { it.jsonObject }
             assertTrue(calendars[0].text("display_name").startsWith("EMAIL#"))
             assertTrue(calendars[0].text("account_name").startsWith("EMAIL#"))
             assertEquals("Work", calendars[1].text("display_name"))
@@ -125,7 +128,12 @@ class CalendarToolJsonTest {
             val occurrence = CalendarOccurrence(7, null, 1, "Ring $PHONE", null, EventTime.Timed(0, 1), false, 1)
             val found = CalendarSearchPage(listOf(occurrence), 1, 0, false)
             val page = CalendarToolJson.searchPage(found, ZoneOffset.UTC, gate, true)
-            val title = page.getValue("events").jsonArray[0].jsonObject.text("title")
+            val title =
+                page
+                    .getValue("events")
+                    .jsonArray[0]
+                    .jsonObject
+                    .text("title")
             assertTrue(title.startsWith("Ring PHONE#"), title)
 
             // Without the model: names still become placeholders (structured), free text fails closed
@@ -150,7 +158,14 @@ class CalendarToolJsonTest {
             assertEquals(EMAIL, event.attendee(0, "email"))
             val calendar = CalendarInfo(1, EMAIL, EMAIL, "t", false, true, true, true, null)
             val calendars = CalendarToolJson.calendars(listOf(calendar), gate, false)
-            assertEquals(EMAIL, calendars.getValue("calendars").jsonArray[0].jsonObject.text("account_name"))
+            assertEquals(
+                EMAIL,
+                calendars
+                    .getValue("calendars")
+                    .jsonArray[0]
+                    .jsonObject
+                    .text("account_name"),
+            )
 
             coVerify(exactly = 0) { gate.fields(any()) }
             coVerify(exactly = 0) { gate.texts(any()) }

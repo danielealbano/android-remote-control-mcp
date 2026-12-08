@@ -2,16 +2,6 @@ package com.danielealbano.androidremotecontrolmcp.services.calendar
 
 import android.provider.CalendarContract.Events
 
-/** The writes of one batch, built in order; [add] returns the index an insert's back-references use. */
-internal class WritePlan {
-    val writes = mutableListOf<CalendarWrite>()
-
-    fun add(write: CalendarWrite): Int {
-        writes += write
-        return writes.lastIndex
-    }
-}
-
 /** R8: a single event's or an exception's time columns: `DTEND`, with `DURATION` null. */
 internal fun singleTimeValues(time: StoredTime): Map<String, Any?> =
     mapOf(

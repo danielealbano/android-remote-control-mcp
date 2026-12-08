@@ -75,8 +75,7 @@ class CalendarEventWriteToolsTest {
         vararg fields: Pair<String, Any?>,
     ): JsonObject = calendarArgs("idempotency_key" to key, "event_id" to 7, "response" to "declined", *fields)
 
-    private fun delete(vararg fields: Pair<String, Any?>): JsonObject =
-        calendarArgs("event_id" to 7, "confirm" to true, *fields)
+    private fun delete(vararg fields: Pair<String, Any?>) = calendarArgs("event_id" to 7, "confirm" to true, *fields)
 
     private fun CalendarToolFixture.writesSucceed() {
         coEvery { manager.createEvent(any(), any()) } answers {
@@ -141,7 +140,11 @@ class CalendarEventWriteToolsTest {
         assertEquals(EventTimeInput.AllDay(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 9)), request.captured.time)
         tools.call(CalendarToolNames.CREATE, allDay("k3"))
         assertEquals(EventTimeInput.AllDay(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 8)), request.captured.time)
+        assertCreateRefusals(tools)
+    }
 
+    /** The refusals of `create_calendar_event`'s arguments: none reaches the manager. */
+    private suspend fun assertCreateRefusals(tools: CalendarToolFixture) {
         val untitled = calendarArgs("idempotency_key" to "r0", "calendar_id" to 1, "start" to START, "end" to END)
         listOf(
             untitled to "title: required",

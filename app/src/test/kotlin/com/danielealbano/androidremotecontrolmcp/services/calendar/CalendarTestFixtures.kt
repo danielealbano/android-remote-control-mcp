@@ -35,8 +35,10 @@ internal suspend inline fun <reified T : Throwable> failureOf(block: suspend () 
     assertInstanceOf(T::class.java, runCatching { block() }.exceptionOrNull())
 
 /** The [CalendarError.Invalid] [block] throws, as `<path>: <rule>`. */
-internal suspend fun invalidOf(block: suspend () -> Any?): String =
-    failureOf<CalendarError.Invalid>(block).let { "${it.path}: ${it.rule}" }
+internal suspend fun invalidOf(block: suspend () -> Any?): String {
+    val error = failureOf<CalendarError.Invalid>(block)
+    return "${error.path}: ${error.rule}"
+}
 
 internal fun calendarRow(
     id: Long = 1,

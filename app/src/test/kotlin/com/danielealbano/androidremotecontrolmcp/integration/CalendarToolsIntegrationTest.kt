@@ -246,9 +246,27 @@ class CalendarToolsIntegrationTest {
                 assertTrue(description.startsWith("Call me on PHONE#") && description.endsWith(" before"), description)
                 assertEquals("Standup", hidden.getValue("title").jsonPrimitive.content)
                 val guest = hidden.getValue("attendees").jsonArray[0].jsonObject
-                assertTrue(guest.getValue("name").jsonPrimitive.content.startsWith("NAME#"), "$guest")
-                assertTrue(guest.getValue("email").jsonPrimitive.content.startsWith("EMAIL#"), "$guest")
-                assertTrue(hidden.getValue("organizer").jsonPrimitive.content.startsWith("EMAIL#"), "$hidden")
+                assertTrue(
+                    guest
+                        .getValue("name")
+                        .jsonPrimitive.content
+                        .startsWith("NAME#"),
+                    "$guest",
+                )
+                assertTrue(
+                    guest
+                        .getValue("email")
+                        .jsonPrimitive.content
+                        .startsWith("EMAIL#"),
+                    "$guest",
+                )
+                assertTrue(
+                    hidden
+                        .getValue("organizer")
+                        .jsonPrimitive.content
+                        .startsWith("EMAIL#"),
+                    "$hidden",
+                )
                 assertEquals("UTC", hidden.getValue("time_zone").jsonPrimitive.content)
             }
         }

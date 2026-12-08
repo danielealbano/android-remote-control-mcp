@@ -143,5 +143,9 @@ internal class CalendarList(
 
     /** A comma-separated list of codes (`ALLOWED_*`), or null when the calendar sets none. */
     private fun codesOf(text: String?): Set<Int>? =
-        text?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.toSet()?.takeIf { it.isNotEmpty() }
+        text
+            ?.split(',')
+            ?.mapNotNull { it.trim().toIntOrNull() }
+            ?.toSet()
+            ?.takeIf { it.isNotEmpty() }
 }

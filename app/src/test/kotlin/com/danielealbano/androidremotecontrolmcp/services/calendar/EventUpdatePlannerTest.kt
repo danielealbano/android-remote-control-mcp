@@ -54,6 +54,10 @@ class EventUpdatePlannerTest {
             expectedCount = 1,
         )
 
+    // A Tuesday at 10:00 in Zurich, for single events
+    private val begin = ms("2026-12-08T10:00+01:00")
+    private val ann = AttendeeInput("a@x.com", "Ann", Attendees.TYPE_REQUIRED)
+
     private fun day(n: Int) = start + n * DAY_MS
 
     private fun exception(
@@ -110,10 +114,18 @@ class EventUpdatePlannerTest {
     ) = CalendarWrite(CalendarWrite.Kind.UPDATE, CalendarQuery.Events(eventId), values, expectedCount = 1)
 
     private fun delete(eventId: Long) =
-        CalendarWrite(CalendarWrite.Kind.DELETE, CalendarQuery.Events(eventId), expectedCount = 1)
+        CalendarWrite(
+            CalendarWrite.Kind.DELETE,
+            CalendarQuery.Events(eventId),
+            expectedCount = 1,
+        )
 
     private fun insert(values: Map<String, Any?>) =
-        CalendarWrite(CalendarWrite.Kind.INSERT, CalendarQuery.Events(), values)
+        CalendarWrite(
+            CalendarWrite.Kind.INSERT,
+            CalendarQuery.Events(),
+            values,
+        )
 
     private fun noException(occurrenceMs: Long) =
         CalendarWrite(
@@ -161,7 +173,6 @@ class EventUpdatePlannerTest {
     @Test
     fun `single and exception`() =
         runTest {
-            val begin = ms("2026-12-08T10:00+01:00")
             platform.event(eventRow(5, begin, dtend = begin + HOUR_MS))
             val updated =
                 update(
@@ -245,92 +256,98 @@ class EventUpdatePlannerTest {
                     ),
                 logic.batch,
             )
-
-            assertEquals(DeletedEvent(7, occurrence), delete(EventTarget(7, EventScope.THIS, occurrence)))
-            val cancelValues =
-                copiedRowValues() + singleTime(occurrence, occurrence + HOUR_MS) +
-                    mapOf(
-                        Events.ORIGINAL_SYNC_ID to "sid7",
-                        Events.ORIGINAL_INSTANCE_TIME to occurrence,
-                        Events.ORIGINAL_ALL_DAY to 0,
-                        Events.STATUS to Events.STATUS_CANCELED,
-                    )
-            assertEquals(listOf(noException(occurrence), insert(cancelValues)), platform.applied.last())
-
-            val title = EventOperation.SetTitle("x")
-            val noOccurrence = EventTarget(7, EventScope.THIS)
-            assertEquals("occurrence_id: required with scope this", invalidOf { update(noOccurrence, title) })
-            assertEquals(
-                "scope: required for a repeating event: this, this_and_following or all",
-                invalidOf { update(EventTarget(7), title) },
-            )
-            // Day 2 has its own exception row: search returns that row's event_id for it
-            failureOf<CalendarError.NotAnOccurrence> { update(EventTarget(7, EventScope.THIS, day(2)), title) }
-            assertEquals(
-                "operations[1].recurrence: a single occurrence cannot repeat",
-                invalidOf {
-                    update(EventTarget(7, EventScope.THIS, occurrence), title, EventOperation.SetRecurrence(null))
-                },
-            )
-
-            // Not synced yet on a synced account
-            platform.event(eventRow(8, start, duration = "P3600S", rrule = "FREQ=DAILY"))
-            platform.occurrences(8, listOf(occurrence to occurrence + HOUR_MS))
-            failureOf<CalendarError.NotSynced> { update(EventTarget(8, EventScope.THIS, occurrence), title) }
-            failureOf<CalendarError.NotSynced> { delete(EventTarget(8, EventScope.THIS, occurrence)) }
-
-            // LOCAL: the occurrence excluded, a single event in its place; no organizer row
-            val localRow =
-                eventRow(9, start, 2, duration = "P3600S", rrule = "FREQ=DAILY", exdate = "20261208T080000Z")
-            platform.event(localRow, listOf(attendeeRow(91, 9, "a@x.com")))
-            platform.occurrences(9, listOf(occurrence to occurrence + HOUR_MS))
-            val local =
-                update(
-                    EventTarget(9, EventScope.THIS, occurrence),
-                    EventOperation.SetTitle("Moved"),
-                    EventOperation.AddAttendee(AttendeeInput("c@x.com", null, Attendees.TYPE_REQUIRED)),
-                )
-            assertEquals(UpdatedEvent(902, listOf(904), emptyList()), local)
-            val localAssert =
-                CalendarWrite(
-                    CalendarWrite.Kind.ASSERT,
-                    CalendarQuery.Events(9),
-                    mapOf(
-                        Events.DTSTART to start,
-                        Events.DURATION to "P3600S",
-                        Events.RRULE to "FREQ=DAILY",
-                        Events.RDATE to null,
-                        Events.EXDATE to "20261208T080000Z",
-                    ),
-                    expectedCount = 1,
-                )
-            val excluded = update(9, seriesTime(start, "FREQ=DAILY", "20261208T080000Z\n20261210T080000Z"))
-            val standalone =
-                copiedRowValues(2) + singleTime(occurrence, occurrence + HOUR_MS) +
-                    mapOf(
-                        Events.TITLE to "Moved",
-                        Events.HAS_ATTENDEE_DATA to 1,
-                        Events.STATUS to Events.STATUS_CONFIRMED,
-                    )
-            assertEquals(
-                listOf(
-                    localAssert,
-                    excluded,
-                    insert(standalone),
-                    attendeeWrite(
-                        EventRef.Inserted(2),
-                        "a@x.com",
-                        "Name 91",
-                        status = Attendees.ATTENDEE_STATUS_ACCEPTED,
-                    ),
-                    attendeeWrite(EventRef.Inserted(2), "c@x.com", null),
-                ),
-                platform.applied.last(),
-            )
-            assertEquals(DeletedEvent(9, occurrence), delete(EventTarget(9, EventScope.THIS, occurrence)))
-            assertEquals(listOf(localAssert, excluded), platform.applied.last())
-            platform.assertIdTargetsOnly()
+            assertCancelAndRefusals(occurrence)
+            assertLocalOccurrence(occurrence)
         }
+
+    private suspend fun assertCancelAndRefusals(occurrence: Long) {
+        assertEquals(DeletedEvent(7, occurrence), delete(EventTarget(7, EventScope.THIS, occurrence)))
+        val cancelValues =
+            copiedRowValues() + singleTime(occurrence, occurrence + HOUR_MS) +
+                mapOf(
+                    Events.ORIGINAL_SYNC_ID to "sid7",
+                    Events.ORIGINAL_INSTANCE_TIME to occurrence,
+                    Events.ORIGINAL_ALL_DAY to 0,
+                    Events.STATUS to Events.STATUS_CANCELED,
+                )
+        assertEquals(listOf(noException(occurrence), insert(cancelValues)), platform.applied.last())
+
+        val title = EventOperation.SetTitle("x")
+        val noOccurrence = EventTarget(7, EventScope.THIS)
+        assertEquals("occurrence_id: required with scope this", invalidOf { update(noOccurrence, title) })
+        assertEquals(
+            "scope: required for a repeating event: this, this_and_following or all",
+            invalidOf { update(EventTarget(7), title) },
+        )
+        // Day 2 has its own exception row: search returns that row's event_id for it
+        failureOf<CalendarError.NotAnOccurrence> { update(EventTarget(7, EventScope.THIS, day(2)), title) }
+        assertEquals(
+            "operations[1].recurrence: a single occurrence cannot repeat",
+            invalidOf {
+                update(EventTarget(7, EventScope.THIS, occurrence), title, EventOperation.SetRecurrence(null))
+            },
+        )
+
+        // Not synced yet on a synced account
+        platform.event(eventRow(8, start, duration = "P3600S", rrule = "FREQ=DAILY"))
+        platform.occurrences(8, listOf(occurrence to occurrence + HOUR_MS))
+        failureOf<CalendarError.NotSynced> { update(EventTarget(8, EventScope.THIS, occurrence), title) }
+        failureOf<CalendarError.NotSynced> { delete(EventTarget(8, EventScope.THIS, occurrence)) }
+    }
+
+    private suspend fun assertLocalOccurrence(occurrence: Long) {
+        // LOCAL: the occurrence excluded, a single event in its place; no organizer row
+        val localRow =
+            eventRow(9, start, 2, duration = "P3600S", rrule = "FREQ=DAILY", exdate = "20261208T080000Z")
+        platform.event(localRow, listOf(attendeeRow(91, 9, "a@x.com")))
+        platform.occurrences(9, listOf(occurrence to occurrence + HOUR_MS))
+        val local =
+            update(
+                EventTarget(9, EventScope.THIS, occurrence),
+                EventOperation.SetTitle("Moved"),
+                EventOperation.AddAttendee(AttendeeInput("c@x.com", null, Attendees.TYPE_REQUIRED)),
+            )
+        assertEquals(UpdatedEvent(902, listOf(904), emptyList()), local)
+        val localAssert =
+            CalendarWrite(
+                CalendarWrite.Kind.ASSERT,
+                CalendarQuery.Events(9),
+                mapOf(
+                    Events.DTSTART to start,
+                    Events.DURATION to "P3600S",
+                    Events.RRULE to "FREQ=DAILY",
+                    Events.RDATE to null,
+                    Events.EXDATE to "20261208T080000Z",
+                ),
+                expectedCount = 1,
+            )
+        val excluded = update(9, seriesTime(start, "FREQ=DAILY", "20261208T080000Z\n20261210T080000Z"))
+        val standalone =
+            copiedRowValues(2) + singleTime(occurrence, occurrence + HOUR_MS) +
+                mapOf(
+                    Events.TITLE to "Moved",
+                    Events.HAS_ATTENDEE_DATA to 1,
+                    Events.STATUS to Events.STATUS_CONFIRMED,
+                )
+        assertEquals(
+            listOf(
+                localAssert,
+                excluded,
+                insert(standalone),
+                attendeeWrite(
+                    EventRef.Inserted(2),
+                    "a@x.com",
+                    "Name 91",
+                    status = Attendees.ATTENDEE_STATUS_ACCEPTED,
+                ),
+                attendeeWrite(EventRef.Inserted(2), "c@x.com", null),
+            ),
+            platform.applied.last(),
+        )
+        assertEquals(DeletedEvent(9, occurrence), delete(EventTarget(9, EventScope.THIS, occurrence)))
+        assertEquals(listOf(localAssert, excluded), platform.applied.last())
+        platform.assertIdTargetsOnly()
+    }
 
     @Test
     fun `series this and following`() =
@@ -360,67 +377,76 @@ class EventUpdatePlannerTest {
             assertEquals("FREQ=DAILY;UNTIL=20261211T075959Z", split[1].values[Events.RRULE])
             assertEquals(day(4), split[4].values[Events.DTSTART])
             assertEquals("20261212T080000Z,20261211T080000Z", split[4].values[Events.EXDATE])
-
-            val cannotSplit = "scope: this series cannot be split, change this or all occurrences"
-            val atRdate = from + HOUR_MS / 2
-            listOf(
-                eventRow(80, start, duration = "P3600S", rrule = "FREQ=DAILY\nFREQ=WEEKLY;BYDAY=MO") to from,
-                eventRow(
-                    81,
-                    start,
-                    duration = "P3600S",
-                    rrule = "FREQ=DAILY;COUNT=9",
-                    rdate = "20261220T080000Z",
-                    lastDate = day(9),
-                ) to from,
-                eventRow(82, start, duration = "P3600S", rrule = "FREQ=DAILY;COUNT=9") to from,
-                eventRow(83, start, duration = "P3600S", rrule = "FREQ=DAILY", rdate = "20261210T083000Z") to atRdate,
-            ).forEach { (row, occurrence) ->
-                val id = row[Events._ID] as Long
-                platform.event(row)
-                platform.occurrences(id, listOf(occurrence to occurrence + HOUR_MS))
-                val target = EventTarget(id, EventScope.THIS_AND_FOLLOWING, occurrence)
-                assertEquals(cannotSplit, invalidOf { update(target, EventOperation.SetTitle("x")) }, "$id")
-                assertEquals(cannotSplit, invalidOf { delete(target) }, "$id")
-            }
-
-            // An UNTIL moves with the start; RDATE and EXDATE values split at the occurrence and move with it
-            val untilRow =
-                eventRow(
-                    84,
-                    start,
-                    duration = "P3600S",
-                    rrule = "FREQ=DAILY;UNTIL=20261220T080000Z",
-                    rdate = "20261209T120000Z,20261225T080000Z",
-                    exdate = "20261208T080000Z,20261213T080000Z",
-                )
-            platform.event(untilRow)
-            platform.occurrences(84, listOf(from to from + HOUR_MS))
-            update(EventTarget(84, EventScope.THIS_AND_FOLLOWING, from), timed(from + 2 * HOUR_MS, from + 3 * HOUR_MS))
-            val moved = platform.applied.last()
-            val kept =
-                seriesTime(start, "FREQ=DAILY;UNTIL=20261210T075959Z", "20261208T080000Z", rdate = "20261209T120000Z")
-            assertEquals(update(84, kept), moved[1])
-            val movedOn =
-                seriesTime(
-                    from + 2 * HOUR_MS,
-                    "FREQ=DAILY;UNTIL=20261220T100000Z",
-                    "20261213T100000Z",
-                    rdate = "20261225T100000Z",
-                )
-            assertEquals(insert(copiedRowValues() + movedOn + (Events.STATUS to 1)), moved[2])
-
-            // No end stays no end
-            platform.event(eventRow(85, start, duration = "P3600S", rrule = "FREQ=DAILY"))
-            platform.occurrences(85, listOf(from to from + HOUR_MS))
-            update(EventTarget(85, EventScope.THIS_AND_FOLLOWING, from), EventOperation.SetTitle("Later"))
-            assertEquals("FREQ=DAILY", platform.applied.last()[2].values[Events.RRULE])
-
-            // A delete only cuts, deleting the exceptions from the occurrence on
-            assertEquals(DeletedEvent(7, null), delete(EventTarget(7, EventScope.THIS_AND_FOLLOWING, from)))
-            assertEquals(listOf(seriesAssert, cut, delete(71), delete(72)), platform.applied.last())
-            platform.assertIdTargetsOnly()
+            assertUnsplittable(from)
+            assertSplitEnds(from, cut)
         }
+
+    private suspend fun assertUnsplittable(from: Long) {
+        val cannotSplit = "scope: this series cannot be split, change this or all occurrences"
+        val atRdate = from + HOUR_MS / 2
+        listOf(
+            eventRow(80, start, duration = "P3600S", rrule = "FREQ=DAILY\nFREQ=WEEKLY;BYDAY=MO") to from,
+            eventRow(
+                81,
+                start,
+                duration = "P3600S",
+                rrule = "FREQ=DAILY;COUNT=9",
+                rdate = "20261220T080000Z",
+                lastDate = day(9),
+            ) to from,
+            eventRow(82, start, duration = "P3600S", rrule = "FREQ=DAILY;COUNT=9") to from,
+            eventRow(83, start, duration = "P3600S", rrule = "FREQ=DAILY", rdate = "20261210T083000Z") to atRdate,
+        ).forEach { (row, occurrence) ->
+            val id = row[Events._ID] as Long
+            platform.event(row)
+            platform.occurrences(id, listOf(occurrence to occurrence + HOUR_MS))
+            val target = EventTarget(id, EventScope.THIS_AND_FOLLOWING, occurrence)
+            assertEquals(cannotSplit, invalidOf { update(target, EventOperation.SetTitle("x")) }, "$id")
+            assertEquals(cannotSplit, invalidOf { delete(target) }, "$id")
+        }
+    }
+
+    private suspend fun assertSplitEnds(
+        from: Long,
+        cut: CalendarWrite,
+    ) {
+        // An UNTIL moves with the start; RDATE and EXDATE values split at the occurrence and move with it
+        val untilRow =
+            eventRow(
+                84,
+                start,
+                duration = "P3600S",
+                rrule = "FREQ=DAILY;UNTIL=20261220T080000Z",
+                rdate = "20261209T120000Z,20261225T080000Z",
+                exdate = "20261208T080000Z,20261213T080000Z",
+            )
+        platform.event(untilRow)
+        platform.occurrences(84, listOf(from to from + HOUR_MS))
+        update(EventTarget(84, EventScope.THIS_AND_FOLLOWING, from), timed(from + 2 * HOUR_MS, from + 3 * HOUR_MS))
+        val moved = platform.applied.last()
+        val kept =
+            seriesTime(start, "FREQ=DAILY;UNTIL=20261210T075959Z", "20261208T080000Z", rdate = "20261209T120000Z")
+        assertEquals(update(84, kept), moved[1])
+        val movedOn =
+            seriesTime(
+                from + 2 * HOUR_MS,
+                "FREQ=DAILY;UNTIL=20261220T100000Z",
+                "20261213T100000Z",
+                rdate = "20261225T100000Z",
+            )
+        assertEquals(insert(copiedRowValues() + movedOn + (Events.STATUS to 1)), moved[2])
+
+        // No end stays no end
+        platform.event(eventRow(85, start, duration = "P3600S", rrule = "FREQ=DAILY"))
+        platform.occurrences(85, listOf(from to from + HOUR_MS))
+        update(EventTarget(85, EventScope.THIS_AND_FOLLOWING, from), EventOperation.SetTitle("Later"))
+        assertEquals("FREQ=DAILY", platform.applied.last()[2].values[Events.RRULE])
+
+        // A delete only cuts, deleting the exceptions from the occurrence on
+        assertEquals(DeletedEvent(7, null), delete(EventTarget(7, EventScope.THIS_AND_FOLLOWING, from)))
+        assertEquals(listOf(seriesAssert, cut, delete(71), delete(72)), platform.applied.last())
+        platform.assertIdTargetsOnly()
+    }
 
     @Test
     fun `series all`() =
@@ -494,97 +520,101 @@ class EventUpdatePlannerTest {
                 listOf(seriesAssert, update(7, rule), delete(70), delete(71), delete(72)),
                 logic.batch,
             )
-
-            // The organizer row comes with the first attendees, not on LOCAL calendars nor when the owner has a row
-            val begin = ms("2026-12-08T10:00+01:00")
-            platform.event(eventRow(5, begin, dtend = begin + HOUR_MS) + (Events.HAS_ATTENDEE_DATA to 0L))
-            val ann = AttendeeInput("a@x.com", "Ann", Attendees.TYPE_REQUIRED)
-            val added =
-                update(
-                    EventTarget(5),
-                    EventOperation.AddAttendee(ann),
-                    EventOperation.AddReminder(ReminderInput(5, Reminders.METHOD_ALERT)),
-                )
-            assertEquals(UpdatedEvent(5, listOf(901), listOf(903)), added)
-            val existing = EventRef.Existing(5)
-            val organizer =
-                attendeeWrite(
-                    existing,
-                    OWNER,
-                    null,
-                    Attendees.RELATIONSHIP_ORGANIZER,
-                    Attendees.ATTENDEE_STATUS_ACCEPTED,
-                )
-            assertEquals(
-                listOf(
-                    update(5, mapOf(Events.HAS_ATTENDEE_DATA to 1)),
-                    attendeeWrite(existing, "a@x.com", "Ann"),
-                    organizer,
-                    reminderWrite(existing, 5),
-                ),
-                platform.applied.last(),
-            )
-            update(EventTarget(7, EventScope.ALL), EventOperation.AddAttendee(ann.copy(email = "b@x.com")))
-            val withOwner = platform.applied.last()
-            assertEquals(listOf("b@x.com"), withOwner.mapNotNull { it.values[Attendees.ATTENDEE_EMAIL] })
-            assertEquals(1, withOwner[1].values[Events.HAS_ATTENDEE_DATA])
-            platform.event(eventRow(6, begin, calendarId = 2, dtend = begin + HOUR_MS))
-            update(EventTarget(6), EventOperation.AddAttendee(ann))
-            assertEquals(listOf("a@x.com"), platform.applied.last().mapNotNull { it.values[Attendees.ATTENDEE_EMAIL] })
-
-            val all = EventTarget(7, EventScope.ALL)
-            val title = EventOperation.SetTitle("x")
-            val repeats = "repeats an earlier operation"
-            assertEquals("operations[1]: $repeats", invalidOf { update(all, title, title) })
-            assertEquals(
-                "operations[2]: $repeats",
-                invalidOf { update(all, EventOperation.RemoveAttendee(32), title, EventOperation.RemoveAttendee(32)) },
-            )
-            assertEquals(
-                "operations[1]: $repeats",
-                invalidOf {
-                    update(all, EventOperation.SetRecurrence("FREQ=DAILY"), EventOperation.SetRecurrence(null))
-                },
-            )
-            assertEquals(
-                "operations[0].email: already an attendee",
-                invalidOf { update(all, EventOperation.AddAttendee(ann.copy(email = "A@X.com"))) },
-            )
-            assertEquals(
-                "operations[1].email: already an attendee",
-                invalidOf {
-                    update(
-                        all,
-                        EventOperation.AddAttendee(ann.copy(email = "c@x.com")),
-                        EventOperation.AddAttendee(ann.copy(email = "C@x.com")),
-                    )
-                },
-            )
-            // Removed first, the same e-mail can be added back
-            update(all, EventOperation.RemoveAttendee(32), EventOperation.AddAttendee(ann))
-            assertEquals(
-                CalendarError.IdKind.ATTENDEE,
-                failureOf<CalendarError.NotFound> { update(all, EventOperation.RemoveAttendee(51)) }.kind,
-            )
-            assertEquals(
-                CalendarError.IdKind.REMINDER,
-                failureOf<CalendarError.NotFound> { update(all, EventOperation.RemoveReminder(99)) }.kind,
-            )
-            platform.calendar(calendarRow(3, maxReminders = 1) + (Calendars.ALLOWED_ATTENDEE_TYPES to "1"))
-            val limited = eventRow(10, begin, calendarId = 3, dtend = begin + HOUR_MS)
-            platform.event(limited, reminders = listOf(reminderRow(42, 10)))
-            assertEquals(
-                "operations[0].type: not allowed by this calendar",
-                invalidOf {
-                    update(EventTarget(10), EventOperation.AddAttendee(ann.copy(type = Attendees.TYPE_OPTIONAL)))
-                },
-            )
-            assertEquals(
-                "operations[0]: not allowed by this calendar",
-                invalidOf {
-                    update(EventTarget(10), EventOperation.AddReminder(ReminderInput(5, Reminders.METHOD_ALERT)))
-                },
-            )
-            platform.assertIdTargetsOnly()
+            assertOrganizerRows()
+            assertOperationRefusals()
         }
+
+    private suspend fun assertOrganizerRows() {
+        // The organizer row comes with the first attendees, not on LOCAL calendars nor when the owner has a row
+        platform.event(eventRow(5, begin, dtend = begin + HOUR_MS) + (Events.HAS_ATTENDEE_DATA to 0L))
+        val added =
+            update(
+                EventTarget(5),
+                EventOperation.AddAttendee(ann),
+                EventOperation.AddReminder(ReminderInput(5, Reminders.METHOD_ALERT)),
+            )
+        assertEquals(UpdatedEvent(5, listOf(901), listOf(903)), added)
+        val existing = EventRef.Existing(5)
+        val organizer =
+            attendeeWrite(
+                existing,
+                OWNER,
+                null,
+                Attendees.RELATIONSHIP_ORGANIZER,
+                Attendees.ATTENDEE_STATUS_ACCEPTED,
+            )
+        assertEquals(
+            listOf(
+                update(5, mapOf(Events.HAS_ATTENDEE_DATA to 1)),
+                attendeeWrite(existing, "a@x.com", "Ann"),
+                organizer,
+                reminderWrite(existing, 5),
+            ),
+            platform.applied.last(),
+        )
+        update(EventTarget(7, EventScope.ALL), EventOperation.AddAttendee(ann.copy(email = "b@x.com")))
+        val withOwner = platform.applied.last()
+        assertEquals(listOf("b@x.com"), withOwner.mapNotNull { it.values[Attendees.ATTENDEE_EMAIL] })
+        assertEquals(1, withOwner[1].values[Events.HAS_ATTENDEE_DATA])
+        platform.event(eventRow(6, begin, calendarId = 2, dtend = begin + HOUR_MS))
+        update(EventTarget(6), EventOperation.AddAttendee(ann))
+        assertEquals(listOf("a@x.com"), platform.applied.last().mapNotNull { it.values[Attendees.ATTENDEE_EMAIL] })
+    }
+
+    private suspend fun assertOperationRefusals() {
+        val all = EventTarget(7, EventScope.ALL)
+        val title = EventOperation.SetTitle("x")
+        val repeats = "repeats an earlier operation"
+        assertEquals("operations[1]: $repeats", invalidOf { update(all, title, title) })
+        assertEquals(
+            "operations[2]: $repeats",
+            invalidOf { update(all, EventOperation.RemoveAttendee(32), title, EventOperation.RemoveAttendee(32)) },
+        )
+        assertEquals(
+            "operations[1]: $repeats",
+            invalidOf {
+                update(all, EventOperation.SetRecurrence("FREQ=DAILY"), EventOperation.SetRecurrence(null))
+            },
+        )
+        assertEquals(
+            "operations[0].email: already an attendee",
+            invalidOf { update(all, EventOperation.AddAttendee(ann.copy(email = "A@X.com"))) },
+        )
+        assertEquals(
+            "operations[1].email: already an attendee",
+            invalidOf {
+                update(
+                    all,
+                    EventOperation.AddAttendee(ann.copy(email = "c@x.com")),
+                    EventOperation.AddAttendee(ann.copy(email = "C@x.com")),
+                )
+            },
+        )
+        // Removed first, the same e-mail can be added back
+        update(all, EventOperation.RemoveAttendee(32), EventOperation.AddAttendee(ann))
+        assertEquals(
+            CalendarError.IdKind.ATTENDEE,
+            failureOf<CalendarError.NotFound> { update(all, EventOperation.RemoveAttendee(51)) }.kind,
+        )
+        assertEquals(
+            CalendarError.IdKind.REMINDER,
+            failureOf<CalendarError.NotFound> { update(all, EventOperation.RemoveReminder(99)) }.kind,
+        )
+        platform.calendar(calendarRow(3, maxReminders = 1) + (Calendars.ALLOWED_ATTENDEE_TYPES to "1"))
+        val limited = eventRow(10, begin, calendarId = 3, dtend = begin + HOUR_MS)
+        platform.event(limited, reminders = listOf(reminderRow(42, 10)))
+        assertEquals(
+            "operations[0].type: not allowed by this calendar",
+            invalidOf {
+                update(EventTarget(10), EventOperation.AddAttendee(ann.copy(type = Attendees.TYPE_OPTIONAL)))
+            },
+        )
+        assertEquals(
+            "operations[0]: not allowed by this calendar",
+            invalidOf {
+                update(EventTarget(10), EventOperation.AddReminder(ReminderInput(5, Reminders.METHOD_ALERT)))
+            },
+        )
+        platform.assertIdTargetsOnly()
+    }
 }
