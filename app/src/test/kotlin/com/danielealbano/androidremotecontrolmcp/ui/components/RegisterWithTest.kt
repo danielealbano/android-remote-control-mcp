@@ -14,7 +14,6 @@ import android.util.Log
 import android.widget.Toast
 import androidx.compose.ui.platform.Clipboard
 import com.danielealbano.androidremotecontrolmcp.R
-import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
@@ -100,16 +99,20 @@ class RegisterWithTest {
         }
 
     @Test
-    @DisplayName("Claude: nothing is copied and no message shows; its filled-in link opens in the default browser")
+    @DisplayName("Claude: the URL is copied too, then its filled-in link opens in the default browser and says so")
     fun claudeOpensFilledInLink() =
         runTest {
             registerWith(context, clipboard, RegisterTarget.CLAUDE, MCP_URL) { "work - Android Remote Control" }
 
-            coVerify(exactly = 0) { clipboard.setClipEntry(any()) }
+            verify { ClipData.newPlainText("MCP server URL", MCP_URL) }
+            coVerifyOrder {
+                clipboard.setClipEntry(any())
+                context.startActivity(any())
+            }
             verify { Uri.parse(RegisterLinks.claudeUrl("work - Android Remote Control", MCP_URL)) }
             verify { anyConstructed<Intent>().setPackage("com.android.chrome") }
-            verify { context.startActivity(any()) }
-            verify(exactly = 0) { Toast.makeText(any<Context>(), any<Int>(), any()) }
+            verify { Toast.makeText(context, R.string.register_claude_steps, Toast.LENGTH_LONG) }
+            verify { toast.show() }
         }
 
     @Test

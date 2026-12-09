@@ -113,7 +113,7 @@ graph TB
 2. **User enables accessibility** -> System starts `McpAccessibilityService`
    - `onServiceConnected()` stores `instance` in companion object
    - Service remains running until disabled in Settings
-3. **User taps "Start Server"** -> `MainViewModel.startServer()` called
+3. **User taps "Start Server"** -> `MainViewModel.startServer()` called (a "Register with" button's Start or Restart goes through `McpServerStarter` instead, which stops a running server first)
    - Sends `ACTION_START` intent to `McpServerService`
    - `McpServerService.onStartCommand()`:
      a. Calls `startForeground()` with notification (within 5 seconds)
@@ -180,6 +180,7 @@ graph TB
 | ArcTunnelEnrollService | Custom `CoroutineScope` (IO) | Service start to the end of the last request |
 | ArcTunnelProvider session | Custom `CoroutineScope` (IO + handler) | Tunnel start to stop (per session) |
 | ShellProcessManagerImpl | Custom `CoroutineScope` (IO + `SupervisorJob` + exception handler) | App process (singleton); its children are cancelled at server stop |
+| McpServerStarterImpl  | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); turns OAuth on and starts or restarts the server for the "Register with" buttons, and finishes even when the screen that asked is gone |
 | IdempotencyStore      | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); runs each keyed contacts and calendar write and `place_call` once, a block not started yet is cancelled when its last caller leaves or the server stops |
 
 ### Thread Safety

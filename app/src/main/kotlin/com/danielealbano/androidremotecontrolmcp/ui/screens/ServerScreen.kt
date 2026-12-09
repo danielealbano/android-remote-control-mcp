@@ -69,6 +69,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.LogsViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.PrivacyViewModel
+import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.RegisterViewModel
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import kotlinx.coroutines.launch
 
@@ -80,6 +81,7 @@ fun ServerScreen(
     onNavigateToNetworkSettings: () -> Unit,
     onNavigateToTunnelSettings: () -> Unit,
     onOpenPrivacySettings: () -> Unit,
+    registerViewModel: RegisterViewModel,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
     channelViewModel: ChannelViewModel = hiltViewModel(),
@@ -104,6 +106,7 @@ fun ServerScreen(
     val isBatteryOptimizationIgnored by viewModel.isBatteryOptimizationIgnored.collectAsStateWithLifecycle()
     val pendingApprovalCount by viewModel.pendingApprovalCount.collectAsStateWithLifecycle()
     val registerCardDismissed by viewModel.registerCardDismissed.collectAsStateWithLifecycle()
+    val registerFlow by registerViewModel.flow.collectAsStateWithLifecycle()
 
     val channelConfig by channelViewModel.eventChannelConfig.collectAsStateWithLifecycle()
     val channelStatus by channelViewModel.channelConnectionStatus.collectAsStateWithLifecycle()
@@ -194,7 +197,11 @@ fun ServerScreen(
                 tunnelStatus = tunnelStatus,
                 serverStatus = serverStatus,
                 dismissed = registerCardDismissed,
+                flow = registerFlow,
                 onDismiss = viewModel::dismissRegisterCard,
+                onRegister = registerViewModel::register,
+                onConfirm = registerViewModel::confirm,
+                onClose = registerViewModel::close,
             )
 
             ServerStatusCard(
