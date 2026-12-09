@@ -2,6 +2,8 @@
 
 Claude.ai, ChatGPT, Gemini and Kimi reach the phone over the internet, so they need the tunnel on and the server running, as in [setting up the phone](setup.md), and you add the phone to them by pasting its public address and approving the login on the phone, with no token to copy, while Claude Code, Claude Desktop and other agents on your computer are covered in [connecting a desktop or coding agent](connect-desktop-and-coding-agents.md).
 
+On the phone, the buttons of the Register with card on the Server tab copy the address and open the page of Claude, ChatGPT or Gemini, after asking to start the server, to turn on OAuth or to restart the server after a change in Settings, Access when one of them is needed, and after waiting for the address while the tunnel has not given it yet.
+
 ## Approving a login
 
 When you add the phone to Claude.ai, ChatGPT, Gemini or Kimi, the browser shows a page with a 2-digit code, and on the phone you tap the notification that arrives, or the card on the Server screen, check that the code is the same and tap Approve, which is all the app needs. Settings, Access, Connected clients lists every app you approved, where revoking one disconnects it at once, and since whoever has the address and an approved login controls the phone, approve only the logins you started yourself and stop the tunnel when you no longer need it.
