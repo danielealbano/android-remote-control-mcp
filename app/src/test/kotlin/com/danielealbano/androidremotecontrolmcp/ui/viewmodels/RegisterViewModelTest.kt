@@ -116,6 +116,27 @@ class RegisterViewModelTest {
         }
 
     @Test
+    @DisplayName("yes to OAuth alone turns it on without starting the server, then opens once the setting is read")
+    fun confirmOauthAlone() =
+        runTest(testDispatcher) {
+            server.value = running
+            tunnel.value = connected
+            config.value = config.value.copy(oauthEnabled = false)
+            viewModel.register(target)
+            assertEquals(RegisterFlowState.Asking(target, true, ServerAction.NONE), viewModel.flow.value)
+
+            viewModel.confirm()
+            prepared.complete(Unit)
+            advanceUntilIdle()
+            coVerify(exactly = 1) { starter.prepare(true, false) }
+            assertEquals(RegisterFlowState.Waiting(target), viewModel.flow.value)
+
+            config.value = config.value.copy(oauthEnabled = true)
+            advanceUntilIdle()
+            assertEquals(ready, viewModel.flow.value)
+        }
+
+    @Test
     @DisplayName("the wait reads the statuses only once the starter is done: the old server's failed tunnel is ignored")
     fun waitStartsAfterPrepare() =
         runTest(testDispatcher) {
