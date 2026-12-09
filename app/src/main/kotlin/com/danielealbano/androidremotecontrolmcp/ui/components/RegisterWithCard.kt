@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
@@ -39,8 +40,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The home-screen "Register with" card for [serverConfig], [tunnelStatus] and [serverStatus], followed by its spacing,
- * or nothing once [dismissed]. The Claude button names the connector after the device slug or the phone
- * ([RegisterLinks.connectorName]).
+ * or nothing once [dismissed]; with the dialog of the [flow] a tap started ([onRegister], [onConfirm], [onClose]).
+ * Once the flow is [RegisterFlowState.Ready], the service's page opens; the Claude button names the connector after
+ * the device slug or the phone ([RegisterLinks.connectorName]).
  */
 @Composable
 fun RegisterWithSection(
@@ -48,33 +50,40 @@ fun RegisterWithSection(
     tunnelStatus: TunnelStatus,
     serverStatus: ServerStatus,
     dismissed: Boolean,
+    flow: RegisterFlowState?,
     onDismiss: () -> Unit,
+    onRegister: (RegisterTarget) -> Unit,
+    onConfirm: () -> Unit,
+    onClose: () -> Unit,
 ) {
     if (dismissed) return
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val state = RegisterLinks.cardState(serverConfig, tunnelStatus, serverStatus)
     RegisterWithCard(
-        state = state,
-        onRegister = { target ->
-            (state as? RegisterCardState.TunnelEnabled)?.mcpUrl?.let { mcpUrl ->
-                scope.launch {
-                    registerWith(context, clipboard, target, mcpUrl) {
-                        RegisterLinks.connectorName(serverConfig.deviceSlug, phoneName(context))
-                    }
-                }
-            }
-        },
+        state = RegisterLinks.cardState(serverConfig, tunnelStatus, serverStatus),
+        onRegister = onRegister,
         onDismiss = onDismiss,
     )
+    RegisterFlowDialog(flow = flow, onConfirm = onConfirm, onClose = onClose)
+    if (flow is RegisterFlowState.Ready) {
+        LaunchedEffect(flow) {
+            // In the section's scope: closing the flow ends this effect, and the page must still open
+            scope.launch {
+                registerWith(context, clipboard, flow.target, flow.mcpUrl) {
+                    RegisterLinks.connectorName(serverConfig.deviceSlug, phoneName(context))
+                }
+            }
+            onClose()
+        }
+    }
     Spacer(Modifier.height(16.dp))
 }
 
 /**
  * The home-screen "Register with" card: without a tunnel only a message that one is needed, else a button per
- * [RegisterTarget], disabled (with a hint) until the public URL is known, while OAuth is off, and until the server
- * restarts with the saved settings.
+ * [RegisterTarget], and a hint when the tunnel has no working URL. A button tapped before the URL can be registered
+ * asks to get there ([RegisterFlow]).
  */
 @Composable
 fun RegisterWithCard(
@@ -96,7 +105,6 @@ fun RegisterWithCard(
                 val description = stringResource(R.string.register_button_description, label)
                 TextButton(
                     onClick = { onRegister(target) },
-                    enabled = state.canRegister,
                     modifier = Modifier.semantics { contentDescription = description },
                 ) {
                     Text(text = label)
@@ -109,7 +117,7 @@ fun RegisterWithCard(
     }
 }
 
-/** The card's message or hints ([RegisterCardState.hintsRes]), one per line, or none when every button works. */
+/** The card's message or hint ([RegisterCardState.hintsRes]), one per line, or none. */
 @Composable
 private fun registerCardBody(state: RegisterCardState): String? =
     state.hintsRes

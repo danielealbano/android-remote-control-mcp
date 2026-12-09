@@ -34,9 +34,9 @@ sealed interface RegisterCardState {
     }
 
     /**
-     * A tunnel is enabled. The services reach the phone through [url] and log in with OAuth, so the buttons work only
-     * with a known URL, while [oauthEnabled], and once the running server uses the saved settings ([restartNeeded]
-     * false).
+     * A tunnel is enabled. The services reach the phone through [url] and log in with OAuth, so a URL can be registered
+     * only when known, while [oauthEnabled], and once the running server uses the saved settings ([restartNeeded]
+     * false); a button tapped before asks to get there ([RegisterFlow]).
      */
     data class TunnelEnabled(
         val url: TunnelUrl,
@@ -47,14 +47,14 @@ sealed interface RegisterCardState {
 
         val canRegister: Boolean get() = url is TunnelUrl.Known && oauthEnabled && !restartNeeded
 
-        /** Why the buttons are disabled: no URL yet (and why), OAuth is off, the server must restart. */
+        /** Only a failed tunnel: a button explains the other states when tapped, and the tunnel is not its to fix. */
         override val hintsRes: List<Int>
             get() =
-                listOfNotNull(
-                    (url as? TunnelUrl.Missing)?.hintRes,
-                    R.string.register_card_oauth_off.takeIf { !oauthEnabled },
-                    R.string.register_card_restart.takeIf { restartNeeded && oauthEnabled },
-                )
+                if (url == TunnelUrl.Missing.TUNNEL_FAILED) {
+                    listOf(R.string.register_card_tunnel_failed)
+                } else {
+                    emptyList()
+                }
     }
 }
 
@@ -64,18 +64,16 @@ sealed interface TunnelUrl {
         val mcpUrl: String,
     ) : TunnelUrl
 
-    /** No public URL; [hintRes] says why. */
-    enum class Missing(
-        @StringRes val hintRes: Int,
-    ) : TunnelUrl {
+    /** No public URL, and why. */
+    enum class Missing : TunnelUrl {
         /** The server (and so the tunnel) is not started. */
-        SERVER_STOPPED(R.string.register_card_no_url),
+        SERVER_STOPPED,
 
         /** The server is starting or running, and the tunnel is coming up. */
-        WAITING(R.string.register_card_waiting_url),
+        WAITING,
 
         /** The tunnel failed, or is connected with no usable endpoint (a Cloudflare tunnel without a route). */
-        TUNNEL_FAILED(R.string.register_card_tunnel_failed),
+        TUNNEL_FAILED,
     }
 }
 

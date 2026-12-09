@@ -86,22 +86,22 @@ class RegisterLinksTest {
     }
 
     @Test
-    @DisplayName("the hints say why the buttons are disabled, one per reason, and none when they work")
+    @DisplayName("the card hints only at a failed tunnel: a tap handles the other states")
     fun hints() {
-        val url = TunnelUrl.Known("https://a/mcp")
         assertEquals(listOf(R.string.register_card_no_tunnel), RegisterCardState.NoTunnel.hintsRes)
-        assertEquals(
-            listOf(R.string.register_card_no_url, R.string.register_card_oauth_off),
-            RegisterCardState.TunnelEnabled(TunnelUrl.Missing.SERVER_STOPPED, false, false).hintsRes,
-        )
-        val restart = RegisterCardState.TunnelEnabled(url, oauthEnabled = true, restartNeeded = true)
-        assertEquals(listOf(R.string.register_card_restart), restart.hintsRes)
-        // With OAuth off, turning it back on is the whole fix: no restart hint on top.
-        val oauthOff = RegisterCardState.TunnelEnabled(url, oauthEnabled = false, restartNeeded = true)
-        assertEquals(listOf(R.string.register_card_oauth_off), oauthOff.hintsRes)
-        val ready = RegisterCardState.TunnelEnabled(url, oauthEnabled = true, restartNeeded = false)
-        assertEquals(emptyList<Int>(), ready.hintsRes)
-        assertTrue(ready.canRegister)
+        val failed = RegisterCardState.TunnelEnabled(TunnelUrl.Missing.TUNNEL_FAILED, false, false)
+        assertEquals(listOf(R.string.register_card_tunnel_failed), failed.hintsRes)
+        val known = TunnelUrl.Known("https://a/mcp")
+        val others =
+            listOf(
+                RegisterCardState.TunnelEnabled(TunnelUrl.Missing.SERVER_STOPPED, false, false),
+                RegisterCardState.TunnelEnabled(TunnelUrl.Missing.WAITING, true, false),
+                RegisterCardState.TunnelEnabled(known, oauthEnabled = true, restartNeeded = true),
+                RegisterCardState.TunnelEnabled(known, oauthEnabled = false, restartNeeded = true),
+                RegisterCardState.TunnelEnabled(known, oauthEnabled = true, restartNeeded = false),
+            )
+        others.forEach { assertEquals(emptyList<Int>(), it.hintsRes, it.toString()) }
+        assertTrue(others.last().canRegister)
     }
 
     @Test
@@ -210,7 +210,7 @@ class RegisterLinksTest {
     }
 
     @Test
-    @DisplayName("with OAuth off the buttons stay disabled even with a URL")
+    @DisplayName("with OAuth off a known URL cannot be registered yet")
     fun oauthOff() {
         val endpoint = TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true)
         val config = tunnelOn.copy(oauthEnabled = false)
