@@ -6,6 +6,7 @@ internal object AboutLinks {
     const val LICENSE_URL = "$GITHUB_URL/blob/main/LICENSE.md"
     const val THIRD_PARTY_LICENSES_URL = "$GITHUB_URL/blob/main/THIRD_PARTY_LICENSES.md"
     const val ISSUES_URL = "$GITHUB_URL/issues"
+    const val SPONSORS_URL = "https://github.com/sponsors/danielealbano"
     const val TUNNEL_STATUS_URL = "https://status.arc-tunnel.io/"
     const val TUNNEL_SERVER_REPOSITORY_URL = "https://github.com/danielealbano/android-remote-control-mcp-tunneld"
     const val LINKEDIN_URL = "https://linkedin.com/in/danielesalvatorealbano"

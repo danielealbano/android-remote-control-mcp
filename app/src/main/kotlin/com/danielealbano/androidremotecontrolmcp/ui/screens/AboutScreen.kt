@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -32,13 +34,19 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -131,6 +139,9 @@ fun AboutScreen(
                 )
             }
 
+            Spacer(Modifier.height(16.dp))
+            SupportProjectCard()
+
             Spacer(Modifier.height(24.dp))
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
@@ -169,7 +180,6 @@ fun AboutScreen(
             )
             Spacer(Modifier.height(8.dp))
 
-            AboutLinkItem(R.string.about_link_star, Icons.Default.Star, AboutLinks.GITHUB_URL)
             AboutLinkItem(R.string.about_link_github, Icons.Default.Code, AboutLinks.GITHUB_URL)
             AboutLinkItem(R.string.about_link_license, Icons.Default.Description, AboutLinks.LICENSE_URL)
             AboutLinkItem(
@@ -236,6 +246,71 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/**
+ * The highlighted card under the version asking to star and to sponsor the project, each button opening its GitHub
+ * page in the browser; a no-op when no app handles ACTION_VIEW (never crash).
+ */
+@Composable
+private fun SupportProjectCard() {
+    val colors = MaterialTheme.colorScheme
+    Card(
+        colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.about_support_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onPrimaryContainer,
+            )
+            Spacer(Modifier.height(12.dp))
+            SupportProjectButton(
+                labelRes = R.string.about_support_star,
+                descriptionRes = R.string.about_support_star_description,
+                icon = Icons.Default.Star,
+                url = AboutLinks.GITHUB_URL,
+                prominent = false,
+            )
+            Spacer(Modifier.height(8.dp))
+            SupportProjectButton(
+                labelRes = R.string.about_support_sponsor,
+                descriptionRes = R.string.about_support_sponsor_description,
+                icon = Icons.Default.Favorite,
+                url = AboutLinks.SPONSORS_URL,
+                prominent = true,
+            )
+        }
+    }
+}
+
+/**
+ * A full-width button of [SupportProjectCard] that opens [url], spoken as [descriptionRes]: filled when [prominent],
+ * tonal otherwise.
+ */
+@Composable
+private fun SupportProjectButton(
+    @StringRes labelRes: Int,
+    @StringRes descriptionRes: Int,
+    icon: ImageVector,
+    url: String,
+    prominent: Boolean,
+) {
+    val context = LocalContext.current
+    val description = stringResource(descriptionRes)
+    val onClick: () -> Unit = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+    val modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(labelRes))
+    }
+    if (prominent) {
+        Button(onClick = onClick, modifier = modifier, content = content)
+    } else {
+        FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
     }
 }
 

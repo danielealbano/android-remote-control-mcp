@@ -179,8 +179,13 @@
     <string name="about_author_x_description">Profile on X</string>
     <string name="about_author_linkedin">LinkedIn</string>
     <string name="about_author_linkedin_description">Profile on LinkedIn</string>
+    <string name="about_support_body">Android Remote Control MCP and its end-to-end encrypted tunnel are free, and I pay for the tunnel servers myself, so a star or a sponsorship helps keep both going.</string>
+    <string name="about_support_star">Star the project</string>
+    <string name="about_support_sponsor">Support the project</string>
+    <!-- Spoken for the buttons above, naming where each one goes -->
+    <string name="about_support_star_description">Star the project on GitHub</string>
+    <string name="about_support_sponsor_description">Support the project with a GitHub sponsorship</string>
     <string name="about_links_section">Links</string>
-    <string name="about_link_star">Star on GitHub</string>
     <string name="about_link_github">GitHub Repository</string>
     <string name="about_link_license">GNU GPLv3 or later</string>
     <string name="about_link_third_party_licenses">Third-party licenses</string>
