@@ -198,6 +198,25 @@ class RegisterViewModelTest {
         }
 
     @Test
+    @DisplayName("yes to OAuth alone after the server was stopped from outside turns OAuth on and closes the flow")
+    fun oauthAloneAfterOutsideStop() =
+        runTest(testDispatcher) {
+            server.value = running
+            tunnel.value = connected
+            config.value = config.value.copy(oauthEnabled = false)
+            viewModel.register(target)
+            assertEquals(RegisterFlowState.Asking(target, true, ServerAction.NONE), viewModel.flow.value)
+
+            server.value = ServerStatus.Stopped
+            tunnel.value = TunnelStatus.Disconnected
+            viewModel.confirm()
+            prepared.complete(Unit)
+            advanceUntilIdle()
+            coVerify(exactly = 1) { starter.prepare(true, false) }
+            assertEquals(null, viewModel.flow.value)
+        }
+
+    @Test
     @DisplayName("yes to OAuth alone with a failed tunnel turns it on, then shows the tunnel failure")
     fun oauthAloneThenFailedTunnel() =
         runTest(testDispatcher) {

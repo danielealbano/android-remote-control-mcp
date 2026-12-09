@@ -97,9 +97,9 @@ object RegisterFlow {
     /**
      * The wait for [target]'s URL with [snapshot]: [RegisterFlowState.Ready] once it can be registered, failed when
      * the server fails or the tunnel has no working URL, null (the wait ends, nothing to say) when the server stopped
-     * after it was starting or running during the wait ([serverWasUp]: someone stopped it), else still waiting. A
-     * tunnel connected with no hostname yet keeps waiting: a Cloudflare token tunnel gets its hostnames in a later
-     * configuration update.
+     * after it was up (at the tap, or starting or running during the wait; [serverWasUp]: someone stopped it), else
+     * still waiting. A tunnel connected with no hostname yet keeps waiting: a Cloudflare token tunnel gets its
+     * hostnames in a later configuration update.
      */
     fun waiting(
         target: RegisterTarget,

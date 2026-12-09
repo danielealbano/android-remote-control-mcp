@@ -69,14 +69,15 @@ class RegisterViewModel
                 PermissionUtils.isAccessibilityServiceEnabled(appContext, McpAccessibilityService::class.java)
             val state = RegisterFlow.tap(target, now, accessibility)
             _flow.value = state
-            if (state is RegisterFlowState.Waiting) waitForUrl(target) {}
+            if (state is RegisterFlowState.Waiting) waitForUrl(target, startsServer = false) {}
         }
 
         /** Yes to the question: turns OAuth on and starts or restarts the server as asked, then waits for the URL. */
         fun confirm() {
             val asking = _flow.value as? RegisterFlowState.Asking ?: return
             _flow.value = RegisterFlowState.Waiting(asking.target)
-            waitForUrl(asking.target) { serverStarter.prepare(asking.enableOauth, asking.server != ServerAction.NONE) }
+            val startsServer = asking.server != ServerAction.NONE
+            waitForUrl(asking.target, startsServer) { serverStarter.prepare(asking.enableOauth, startsServer) }
         }
 
         /** Ends the flow: Cancel or Close, or the page opened. What the server was asked to do goes on. */
@@ -87,11 +88,13 @@ class RegisterViewModel
         }
 
         /**
-         * Runs [prepare], then waits until [RegisterFlow.waiting] says the URL is ready or why it is not; a server that
-         * came up and stopped during the wait (stopped by someone) ends the flow.
+         * Runs [prepare], then waits until [RegisterFlow.waiting] says the URL is ready or why it is not. A server that
+         * was up and stopped (stopped by someone) ends the flow: up at the tap when the wait starts no server
+         * ([startsServer] false), else once it came up after the start.
          */
         private fun waitForUrl(
             target: RegisterTarget,
+            startsServer: Boolean,
             prepare: suspend () -> Unit,
         ) {
             waitJob =
@@ -102,7 +105,7 @@ class RegisterViewModel
                         if (refused != null) {
                             RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(refused))
                         } else {
-                            var serverWasUp = false
+                            var serverWasUp = !startsServer
                             snapshot
                                 .filterNotNull()
                                 .map {
