@@ -17,6 +17,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.Assumptions.abort
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -26,6 +27,8 @@ import java.io.PrintWriter
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
+import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
 
 /**
@@ -37,6 +40,9 @@ import java.util.concurrent.TimeUnit
  * The test starts a simple standalone HTTP test server on a random local port,
  * creates a tunnel to it, and verifies the tunnel URL returns the expected
  * response.
+ *
+ * It is skipped, not failed, when Cloudflare or DNS is at fault: every quick tunnel attempt was refused with
+ * HTTP 429 or failed a DNS lookup ([CloudflareOutage]), or the DNS name of the tunnel never resolved.
  */
 @DisplayName("CloudflareTunnelIntegrationTest")
 @Timeout(value = TUNNEL_TEST_TIMEOUT_SECONDS, unit = TimeUnit.SECONDS)
@@ -132,11 +138,14 @@ class CloudflareTunnelIntegrationTest {
      *
      * cloudflared can exit without a quick tunnel (the trycloudflare request failed or was refused), or not
      * report a URL within [TUNNEL_CONNECT_TIMEOUT_MS]. Each failed attempt is printed to stderr (it shows in
-     * the test report) and the tunnel is stopped; after the last one the test fails with every reason.
+     * the test report) and the tunnel is stopped; after the last one the test fails with every reason, or is
+     * skipped when every attempt failed because of Cloudflare or DNS ([CloudflareOutage]).
      */
     private suspend fun startTunnelWithRetry(localPort: Int): TunnelStatus.Connected {
         val failures = mutableListOf<String>()
+        var outages = 0
         for (attempt in 1..TUNNEL_CONNECT_ATTEMPTS) {
+            cloudflaredOutput.clear()
             provider.start(localPort, ServerConfig())
             val status =
                 withTimeoutOrNull(TUNNEL_CONNECT_TIMEOUT_MS) {
@@ -145,9 +154,14 @@ class CloudflareTunnelIntegrationTest {
             if (status is TunnelStatus.Connected) {
                 return status
             }
-            val reason =
+            val outage = outageOf(status)
+            if (outage != null) {
+                outages++
+            }
+            val error =
                 (status as? TunnelStatus.Error)?.message
                     ?: "not connected within $TUNNEL_CONNECT_TIMEOUT_MS ms"
+            val reason = listOfNotNull(error, outage).joinToString(", ")
             failures += "attempt $attempt: $reason"
             System.err.println("Cloudflare quick tunnel attempt $attempt failed: $reason")
             provider.stop()
@@ -157,8 +171,33 @@ class CloudflareTunnelIntegrationTest {
                 delay(TUNNEL_RETRY_DELAY_MS)
             }
         }
-        return fail("Tunnel did not connect after $TUNNEL_CONNECT_ATTEMPTS attempts: ${failures.joinToString("; ")}")
+        val summary = "Tunnel did not connect after $TUNNEL_CONNECT_ATTEMPTS attempts: ${failures.joinToString("; ")}"
+        if (outages == TUNNEL_CONNECT_ATTEMPTS) {
+            // Cloudflare or DNS failed every attempt, not the app: a skip, so their outage does not fail the build
+            abort<Unit>(summary)
+        }
+        return fail(summary)
     }
+
+    /**
+     * The outage ([CloudflareOutage]) the cloudflared output of the failed attempt reports, or null. Once cloudflared
+     * exited ([TunnelStatus.Error]) its last lines can still be on their way to the log, so they are awaited for up
+     * to [OUTPUT_DRAIN_TIMEOUT_MS].
+     */
+    private suspend fun outageOf(status: TunnelStatus?): String? =
+        CloudflareOutage.reason(cloudflaredOutput.toList())
+            ?: if (status is TunnelStatus.Error) {
+                withTimeoutOrNull(OUTPUT_DRAIN_TIMEOUT_MS) {
+                    var reason: String? = null
+                    while (reason == null) {
+                        delay(OUTPUT_DRAIN_POLL_MS)
+                        reason = CloudflareOutage.reason(cloudflaredOutput.toList())
+                    }
+                    reason
+                }
+            } else {
+                null
+            }
 
     /**
      * Handles a single HTTP request on the test server.
@@ -196,10 +235,12 @@ class CloudflareTunnelIntegrationTest {
      * after the URL is reported. While the edge is still wiring up the route
      * it returns transient errors — 404 (route/DNS not propagated yet) and the
      * whole 5xx range (Bad Gateway plus Cloudflare Argo error 1033 → HTTP 530
-     * and edge errors 520–527). Retries handle all of these.
+     * and edge errors 520–527). Retries handle all of these. When every attempt failed because the DNS name of the
+     * tunnel did not resolve, Cloudflare never published it, so the test is skipped instead of failed.
      */
     private fun fetchUrlWithRetry(url: String): String {
         var lastException: Exception? = null
+        var dnsFailures = 0
         repeat(FETCH_MAX_RETRIES) { attempt ->
             try {
                 val connection = URI(url).toURL().openConnection() as java.net.HttpURLConnection
@@ -221,12 +262,17 @@ class CloudflareTunnelIntegrationTest {
                 fail<String>("Unexpected HTTP response code: $responseCode")
             } catch (e: Exception) {
                 lastException = e
+                if (e is UnknownHostException) {
+                    dnsFailures++
+                }
                 Thread.sleep(FETCH_RETRY_DELAY_MS * (attempt + 1))
             }
         }
-        fail<String>(
-            "Failed to fetch tunnel URL after $FETCH_MAX_RETRIES attempts: ${lastException?.message}",
-        )
+        val summary = "Failed to fetch tunnel URL after $FETCH_MAX_RETRIES attempts: ${lastException?.message}"
+        if (dnsFailures == FETCH_MAX_RETRIES) {
+            abort<Unit>("$summary (the DNS name of the tunnel never resolved)")
+        }
+        fail<String>(summary)
         // Unreachable but satisfies the compiler
         return ""
     }
@@ -241,6 +287,9 @@ class CloudflareTunnelIntegrationTest {
         private const val HTTP_NOT_FOUND = 404
         private val HTTP_SERVER_ERROR_RANGE = 500..599
 
+        /** The cloudflared output of the current attempt, read for an outage ([CloudflareOutage]). */
+        private val cloudflaredOutput = ConcurrentLinkedQueue<String>()
+
         @JvmStatic
         @BeforeAll
         fun mockAndroidLog() {
@@ -248,6 +297,7 @@ class CloudflareTunnelIntegrationTest {
             // cloudflared's output goes to Log.d: print it so a failed run shows why in the test report
             every { Log.d(any(), any()) } answers {
                 System.err.println("${firstArg<String>()}: ${secondArg<String>()}")
+                cloudflaredOutput += secondArg<String>()
                 0
             }
             every { Log.i(any(), any()) } returns 0
@@ -276,6 +326,12 @@ private const val TUNNEL_CONNECT_TIMEOUT_MS = 60_000L
 
 /** Wait before starting again after cloudflared exited without a quick tunnel (milliseconds). */
 private const val TUNNEL_RETRY_DELAY_MS = 20_000L
+
+/** Longest wait for the last lines of cloudflared to reach the log once it exited (milliseconds). */
+private const val OUTPUT_DRAIN_TIMEOUT_MS = 2_000L
+
+/** Interval between the checks of the cloudflared output while waiting for its last lines (milliseconds). */
+private const val OUTPUT_DRAIN_POLL_MS = 100L
 
 /** Delay before first HTTP fetch to allow Cloudflare DNS propagation (milliseconds). */
 private const val DNS_PROPAGATION_DELAY_MS = 30_000L
