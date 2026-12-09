@@ -1,18 +1,38 @@
-// Note: WifiEventListener uses Android BroadcastReceiver and ConnectivityManager.
-// Testing discovered/lost/connected/disconnected events requires mocking
-// WifiManager.scanResults and ConnectivityManager.NetworkCallback which need
-// Android framework. These JVM-only tests verify lifecycle safety, SSID
-// matching logic, event toggle config, and scan interval constant.
+// Note: the connection events are tested through the network callback the listener registers on a mocked
+// ConnectivityManager, fed with mocked NetworkCapabilities and WifiInfo, and the FLAG_INCLUDE_LOCATION_INFO flag
+// through the flags the WifiNetworkCallback passes to Android.
 package com.danielealbano.androidremotecontrolmcp.services.channel.listeners
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.ConnectivityManager.NetworkCallback
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
+import android.os.Handler
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.WifiChannelConfig
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventDispatcher
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import io.mockk.verifyOrder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -33,7 +53,7 @@ class WifiEventListenerTest {
     inner class Lifecycle {
         @Test
         fun `updateConfig stores new config without crash`() {
-            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true))
+            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), mockk())
             val config =
                 WifiChannelConfig(
                     enabled = true,
@@ -46,17 +66,335 @@ class WifiEventListenerTest {
 
         @Test
         fun `stop is safe to call without start`() {
-            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true))
+            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), mockk())
             listener.stop()
             // Should not throw — safe to call without start
         }
 
         @Test
         fun `stop is idempotent`() {
-            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true))
+            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), mockk())
             listener.stop()
             listener.stop()
             // Double stop should be safe
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Nested
+    @DisplayName("connection events")
+    inner class ConnectionEvents {
+        private val connectivity = mockk<ConnectivityManager>(relaxed = true)
+        private val request = mockk<NetworkRequest>()
+        private val context =
+            mockk<Context>(relaxed = true).also { context ->
+                every { context.applicationContext } returns context
+                every { context.getSystemService(WifiManager::class.java) } returns mockk(relaxed = true)
+                every { context.getSystemService(ConnectivityManager::class.java) } returns connectivity
+            }
+        private val callbacks = mutableListOf<NetworkCallback>()
+        private val events = mutableListOf<ChannelEvent>()
+        private val dispatcher =
+            mockk<EventDispatcher>().also { dispatcher ->
+                coEvery { dispatcher.dispatch(capture(events)) } returns Result.success(Unit)
+            }
+        private val scope = CoroutineScope(UnconfinedTestDispatcher())
+        private val handler = mockk<Handler>()
+        private val listener = WifiEventListener(dispatcher, scope, request, handler)
+        private val first = mockk<Network>()
+        private val second = mockk<Network>()
+
+        // The network of first as a later callback receives it: Android gives each callback its own Network object,
+        // equal by netId
+        private val firstAgain = mockk<Network>()
+
+        init {
+            every { connectivity.registerNetworkCallback(request, capture(callbacks), handler) } returns Unit
+            every { connectivity.getNetworkCapabilities(any()) } returns mockk()
+            every { first.hashCode() } returns FIRST_NET_ID
+            every { firstAgain.hashCode() } returns FIRST_NET_ID
+            every { first == firstAgain } returns true
+            every { firstAgain == first } returns true
+        }
+
+        @AfterEach
+        fun cancelScope() {
+            scope.cancel()
+        }
+
+        private fun start(config: WifiChannelConfig = WifiChannelConfig(enabled = true, ssids = setOf(HOME, OFFICE))) =
+            listener.start(config, context)
+
+        private fun wifi(
+            name: String,
+            accessPoint: String = HOME_BSSID,
+        ): NetworkCapabilities {
+            val info =
+                mockk<WifiInfo> {
+                    every { ssid } returns name
+                    every { bssid } returns accessPoint
+                }
+            return mockk { every { transportInfo } returns info }
+        }
+
+        private fun listed(
+            name: String,
+            accessPoint: String = HOME_BSSID,
+        ) = wifi("\"$name\"", accessPoint)
+
+        private fun hidden() = wifi(WifiManager.UNKNOWN_SSID, HIDDEN_BSSID)
+
+        private fun sent(): List<String> =
+            events.map { event ->
+                val data = event.data.jsonObject
+                listOf(
+                    event.type,
+                    data.getValue("eventType").jsonPrimitive.content,
+                    data.getValue("ssid").jsonPrimitive.content,
+                    data.getValue("bssid").jsonPrimitive.contentOrNull,
+                ).joinToString(" ")
+            }
+
+        @Test
+        fun `start registers one network callback for the WiFi request, on the handler, with location info`() {
+            start()
+
+            verify(exactly = 1) { connectivity.registerNetworkCallback(request, any<NetworkCallback>(), handler) }
+            assertEquals(1, callbacks.size)
+            assertEquals(NetworkCallback.FLAG_INCLUDE_LOCATION_INFO, (callbacks.single() as WifiNetworkCallback).flags)
+        }
+
+        @Test
+        fun `the listed network Android reports after the registration is sent as connected`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `further capability updates of the same network send nothing more`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `losing the reported network sends disconnected without a BSSID`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            callbacks.single().onLost(first)
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `a network that is not listed sends nothing, connected or lost`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed("Cafe"))
+            callbacks.single().onLost(first)
+
+            assertTrue(sent().isEmpty())
+        }
+
+        @Test
+        fun `capabilities without WiFi information send nothing`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, mockk { every { transportInfo } returns null })
+            callbacks.single().onLost(first)
+
+            assertTrue(sent().isEmpty())
+        }
+
+        @Test
+        fun `a hidden SSID sends nothing, connected or lost`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, hidden())
+            callbacks.single().onLost(first)
+
+            assertTrue(sent().isEmpty())
+        }
+
+        @Test
+        fun `an SSID hidden after the connection keeps the network connected until it is lost`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            callbacks.single().onCapabilitiesChanged(first, hidden())
+            callbacks.single().onLost(first)
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `a listed network named like the hidden SSID is still reported, as Android quotes a real SSID`() {
+            start(WifiChannelConfig(enabled = true, ssids = setOf(WifiManager.UNKNOWN_SSID)))
+
+            callbacks.single().onCapabilitiesChanged(first, listed(WifiManager.UNKNOWN_SSID))
+
+            assertEquals(listOf("wifi connected ${WifiManager.UNKNOWN_SSID} $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `switching between two listed networks sends connected for the new and disconnected for the old`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            callbacks.single().onCapabilitiesChanged(second, listed(OFFICE, OFFICE_BSSID))
+            callbacks.single().onLost(first)
+
+            assertEquals(
+                listOf(
+                    "wifi connected $HOME $HOME_BSSID",
+                    "wifi connected $OFFICE $OFFICE_BSSID",
+                    "wifi disconnected $HOME null",
+                ),
+                sent(),
+            )
+        }
+
+        @Test
+        fun `switching between two networks of the same SSID sends nothing until the last one is lost`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            callbacks.single().onCapabilitiesChanged(second, listed(HOME, OFFICE_BSSID))
+            callbacks.single().onLost(first)
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+
+            callbacks.single().onLost(second)
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `connected and disconnected are not sent with their toggles off`() {
+            start(
+                WifiChannelConfig(
+                    enabled = true,
+                    ssids = setOf(HOME),
+                    notifyOnConnected = false,
+                    notifyOnDisconnected = false,
+                ),
+            )
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            callbacks.single().onLost(first)
+
+            assertTrue(sent().isEmpty())
+        }
+
+        @Test
+        fun `a network removed from the list while connected sends no disconnected`() {
+            start()
+
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            listener.updateConfig(WifiChannelConfig(enabled = true, ssids = setOf(OFFICE)))
+            callbacks.single().onLost(first)
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `refreshConnectionState registers the new callback before unregistering the previous one`() {
+            start()
+
+            listener.refreshConnectionState()
+
+            assertEquals(2, callbacks.size)
+            assertNotSame(callbacks[0], callbacks[1])
+            assertEquals(NetworkCallback.FLAG_INCLUDE_LOCATION_INFO, (callbacks[1] as WifiNetworkCallback).flags)
+            verifyOrder {
+                connectivity.registerNetworkCallback(request, callbacks[0], handler)
+                connectivity.registerNetworkCallback(request, callbacks[1], handler)
+                connectivity.unregisterNetworkCallback(callbacks[0])
+            }
+            verify(exactly = 0) { connectivity.unregisterNetworkCallback(callbacks[1]) }
+        }
+
+        @Test
+        fun `refreshConnectionState reports a network whose SSID was hidden as connected`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, hidden())
+
+            listener.refreshConnectionState()
+            callbacks[1].onCapabilitiesChanged(firstAgain, listed(HOME))
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `refreshConnectionState does not report a network still connected again, and its later loss once`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+
+            listener.refreshConnectionState()
+            callbacks[1].onCapabilitiesChanged(firstAgain, listed(HOME))
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+
+            callbacks[1].onLost(firstAgain)
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `refreshConnectionState sends disconnected for a reported network Android no longer knows, once`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+            // Lost while its loss was still queued for the previous callback, which Android drops with it
+            every { connectivity.getNetworkCapabilities(first) } returns null
+
+            listener.refreshConnectionState()
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+
+            // A loss between the two registrations also reaches the new callback
+            callbacks[1].onLost(firstAgain)
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `refreshConnectionState keeps an SSID connected while another of its networks is still connected`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+            callbacks[0].onCapabilitiesChanged(second, listed(HOME, OFFICE_BSSID))
+            every { connectivity.getNetworkCapabilities(first) } returns null
+
+            listener.refreshConnectionState()
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `refreshConnectionState does nothing before start and after stop`() {
+            listener.refreshConnectionState()
+            verify(exactly = 0) { connectivity.registerNetworkCallback(any(), any<NetworkCallback>(), any()) }
+
+            start()
+            listener.stop()
+            listener.refreshConnectionState()
+
+            verify(exactly = 1) { connectivity.registerNetworkCallback(any(), any<NetworkCallback>(), any()) }
+        }
+
+        @Test
+        fun `stop unregisters the current callback and forgets the connected networks`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+            listener.refreshConnectionState()
+
+            listener.stop()
+
+            verify(exactly = 1) { connectivity.unregisterNetworkCallback(callbacks[0]) }
+            verify(exactly = 1) { connectivity.unregisterNetworkCallback(callbacks[1]) }
+            start()
+            callbacks[2].onCapabilitiesChanged(first, listed(HOME))
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi connected $HOME $HOME_BSSID"), sent())
         }
     }
 
@@ -140,5 +478,14 @@ class WifiEventListenerTest {
                     .get(null) as Long,
             )
         }
+    }
+
+    private companion object {
+        const val HOME = "Home"
+        const val OFFICE = "Office"
+        const val HOME_BSSID = "02:11:22:33:44:55"
+        const val OFFICE_BSSID = "02:66:77:88:99:aa"
+        const val HIDDEN_BSSID = "02:00:00:00:00:00"
+        const val FIRST_NET_ID = 100
     }
 }
