@@ -37,7 +37,8 @@ class RegisterFlowTest {
         tunnel: TunnelStatus,
         server: ServerStatus,
         config: ServerConfig = tunnelOn,
-    ) = RegisterFlow.waiting(target, RegisterSnapshot(config, tunnel, server))
+        serverWasUp: Boolean = false,
+    ) = RegisterFlow.waiting(target, RegisterSnapshot(config, tunnel, server), serverWasUp)
 
     private fun asking(
         enableOauth: Boolean,
@@ -151,6 +152,20 @@ class RegisterFlowTest {
         )
         val failed = RegisterFlowState.Failed(target, RegisterFailure.TunnelFailed)
         assertEquals(failed, waiting(TunnelStatus.Error("Failed to start ngrok: ERR_NGROK_334"), running))
+    }
+
+    @Test
+    @DisplayName("a server stopped after it was up during the wait ends it with nothing to say; before, it waits")
+    fun stoppedAfterUpEndsTheWait() {
+        listOf(ServerStatus.Stopping, ServerStatus.Stopped).forEach {
+            assertEquals(null, waiting(TunnelStatus.Disconnected, it, serverWasUp = true), it.toString())
+            assertEquals(waitingState, waiting(TunnelStatus.Disconnected, it, serverWasUp = false), it.toString())
+        }
+        assertEquals(waitingState, waiting(TunnelStatus.Connecting, running, serverWasUp = true))
+        assertEquals(
+            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed("port in use")),
+            waiting(TunnelStatus.Disconnected, ServerStatus.Error("port in use"), serverWasUp = true),
+        )
     }
 
     @Test

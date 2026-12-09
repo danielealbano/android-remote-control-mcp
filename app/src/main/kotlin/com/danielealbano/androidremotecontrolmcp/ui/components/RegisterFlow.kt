@@ -96,13 +96,16 @@ object RegisterFlow {
 
     /**
      * The wait for [target]'s URL with [snapshot]: [RegisterFlowState.Ready] once it can be registered, failed when
-     * the server fails or the tunnel has no working URL, else still waiting. A tunnel connected with no hostname yet
-     * keeps waiting: a Cloudflare token tunnel gets its hostnames in a later configuration update.
+     * the server fails or the tunnel has no working URL, null (the wait ends, nothing to say) when the server stopped
+     * after it was starting or running during the wait ([serverWasUp]: someone stopped it), else still waiting. A
+     * tunnel connected with no hostname yet keeps waiting: a Cloudflare token tunnel gets its hostnames in a later
+     * configuration update.
      */
     fun waiting(
         target: RegisterTarget,
         snapshot: RegisterSnapshot,
-    ): RegisterFlowState {
+        serverWasUp: Boolean = false,
+    ): RegisterFlowState? {
         val state = RegisterLinks.cardState(snapshot.config, snapshot.tunnelStatus, snapshot.serverStatus)
         val enabled = state as? RegisterCardState.TunnelEnabled
         val mcpUrl = enabled?.mcpUrl
@@ -120,6 +123,10 @@ object RegisterFlow {
 
             enabled?.url == TunnelUrl.Missing.TUNNEL_FAILED && !noHostnameYet -> {
                 RegisterFlowState.Failed(target, RegisterFailure.TunnelFailed)
+            }
+
+            enabled?.url == TunnelUrl.Missing.SERVER_STOPPED && serverWasUp -> {
+                null
             }
 
             else -> {
@@ -156,8 +163,8 @@ object RegisterFlow {
 
     /**
      * What the server needs: a start when it is not running (a failed one is started again), a restart when it runs
-     * or starts with other settings than the saved ones once OAuth is on, else nothing. A starting server has read
-     * the settings already, so turning OAuth on needs a restart.
+     * with other settings than the saved ones once OAuth is on, else nothing. A starting server has read the settings
+     * already, so turning OAuth on needs a restart; another change of the Access settings while it starts is not seen.
      */
     private fun serverAction(
         snapshot: RegisterSnapshot,

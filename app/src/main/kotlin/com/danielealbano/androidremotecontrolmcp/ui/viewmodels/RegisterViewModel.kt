@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
@@ -85,7 +86,10 @@ class RegisterViewModel
             waitJob = null
         }
 
-        /** Runs [prepare], then waits until [RegisterFlow.waiting] says the URL is ready or why it is not. */
+        /**
+         * Runs [prepare], then waits until [RegisterFlow.waiting] says the URL is ready or why it is not; a server that
+         * came up and stopped during the wait (stopped by someone) ends the flow.
+         */
         private fun waitForUrl(
             target: RegisterTarget,
             prepare: suspend () -> Unit,
@@ -98,10 +102,15 @@ class RegisterViewModel
                         if (refused != null) {
                             RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(refused))
                         } else {
+                            var serverWasUp = false
                             snapshot
                                 .filterNotNull()
-                                .map { RegisterFlow.waiting(target, it) }
-                                .first { it !is RegisterFlowState.Waiting }
+                                .map {
+                                    val status = it.serverStatus
+                                    serverWasUp = serverWasUp || status is ServerStatus.Starting ||
+                                        status is ServerStatus.Running
+                                    RegisterFlow.waiting(target, it, serverWasUp)
+                                }.first { it !is RegisterFlowState.Waiting }
                         }
                 }
         }

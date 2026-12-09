@@ -179,6 +179,24 @@ class RegisterViewModelTest {
         }
 
     @Test
+    @DisplayName("a server stopped from outside after it came up closes the flow")
+    fun stoppedFromOutsideClosesTheFlow() =
+        runTest(testDispatcher) {
+            server.value = ServerStatus.Starting
+            viewModel.register(target)
+            server.value = running
+            tunnel.value = TunnelStatus.Connecting
+            advanceUntilIdle()
+            assertEquals(RegisterFlowState.Waiting(target), viewModel.flow.value)
+
+            server.value = ServerStatus.Stopping
+            tunnel.value = TunnelStatus.Disconnected
+            server.value = ServerStatus.Stopped
+            advanceUntilIdle()
+            assertEquals(null, viewModel.flow.value)
+        }
+
+    @Test
     @DisplayName("a start Android refuses ends the wait with its reason")
     fun refusedStart() =
         runTest(testDispatcher) {
