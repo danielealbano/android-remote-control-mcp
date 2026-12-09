@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.channel
 
+import androidx.annotation.VisibleForTesting
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
@@ -23,7 +24,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import okhttp3.Dns
 import java.io.IOException
+import java.net.InetAddress
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,6 +63,10 @@ class EventDispatcherImpl
             }
         }
 
+        /** How the HTTP client resolves the endpoint's host name; replaced by the tests only. */
+        @VisibleForTesting
+        internal var dns: Dns = LoopbackDns()
+
         @Volatile
         private var client: HttpClient? = null
 
@@ -76,8 +83,12 @@ class EventDispatcherImpl
             this.endpointUrl = endpointUrl
             this.authToken = authToken
             // No Logging plugin installed — it would expose the auth token in logs
+            val resolver = dns
             client =
                 HttpClient(OkHttp) {
+                    engine {
+                        config { dns(resolver) }
+                    }
                     install(ContentNegotiation) {
                         json(Json { ignoreUnknownKeys = true })
                     }
@@ -164,3 +175,24 @@ class EventDispatcherImpl
             private const val CONNECT_TIMEOUT_MS = 3_000L
         }
     }
+
+/**
+ * Answers `localhost` with 127.0.0.1, as the phone's hosts file does, without the system resolver, which fails while
+ * the phone has no default network, as right after Wi-Fi drops, and would lose the event of an endpoint reached through
+ * adb reverse. Every other host name goes to [delegate].
+ */
+internal class LoopbackDns(
+    private val delegate: Dns = Dns.SYSTEM,
+) : Dns {
+    override fun lookup(hostname: String): List<InetAddress> =
+        if (hostname.equals(LOCALHOST, ignoreCase = true)) {
+            listOf(InetAddress.getByAddress(LOCALHOST, LOOPBACK_IPV4))
+        } else {
+            delegate.lookup(hostname)
+        }
+
+    private companion object {
+        const val LOCALHOST = "localhost"
+        val LOOPBACK_IPV4 = byteArrayOf(127, 0, 0, 1)
+    }
+}
