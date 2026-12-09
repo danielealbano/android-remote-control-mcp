@@ -87,7 +87,7 @@ class EventDispatcherImpl
             client =
                 HttpClient(OkHttp) {
                     engine {
-                        config { dns(resolver) }
+                        this.dns = resolver
                     }
                     install(ContentNegotiation) {
                         json(Json { ignoreUnknownKeys = true })

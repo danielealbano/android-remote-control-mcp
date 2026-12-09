@@ -425,6 +425,11 @@ class EventDispatcherImplTest {
         private val failing = Dns { hostname -> throw UnknownHostException(hostname.also { looked += it }) }
 
         @Test
+        fun `the dispatcher resolves through LoopbackDns`() {
+            assertTrue(EventDispatcherImpl(RecordingServerLogRepository()).dns is LoopbackDns)
+        }
+
+        @Test
         fun `localhost is 127_0_0_1 without the system resolver, whatever its case`() {
             val dns = LoopbackDns(failing)
 
