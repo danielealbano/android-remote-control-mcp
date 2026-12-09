@@ -373,7 +373,7 @@ class WifiEventListenerTest {
             listener.refreshConnectionState()
             assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
             verify(exactly = 1) {
-                handler.postDelayed(goneChecks.single(), WifiEventListener.GONE_NETWORK_CHECK_DELAY_MS)
+                handler.postDelayed(goneChecks.single(), WifiEventListener.GONE_NETWORK_CHECK_INTERVAL_MS)
             }
 
             // Android then processed the loss, delivered only to the unregistered callback
@@ -381,6 +381,27 @@ class WifiEventListenerTest {
             goneChecks.single().run()
 
             assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+            // Nothing is counted any more: no further check
+            assertEquals(1, goneChecks.size)
+        }
+
+        @Test
+        fun `the check repeats while Android has not reported to the new callback and a network is counted`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+            listener.refreshConnectionState()
+
+            // Android has not processed the loss yet
+            goneChecks[0].run()
+            assertEquals(2, goneChecks.size)
+            assertSame(goneChecks[0], goneChecks[1])
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+
+            every { connectivity.getNetworkCapabilities(first) } returns null
+            goneChecks[1].run()
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+            assertEquals(2, goneChecks.size)
         }
 
         @Test
@@ -395,21 +416,22 @@ class WifiEventListenerTest {
             assertSame(goneChecks[0], goneChecks[1])
             verifyOrder {
                 handler.removeCallbacks(goneChecks[0])
-                handler.postDelayed(goneChecks[0], WifiEventListener.GONE_NETWORK_CHECK_DELAY_MS)
+                handler.postDelayed(goneChecks[0], WifiEventListener.GONE_NETWORK_CHECK_INTERVAL_MS)
                 handler.removeCallbacks(goneChecks[0])
-                handler.postDelayed(goneChecks[0], WifiEventListener.GONE_NETWORK_CHECK_DELAY_MS)
+                handler.postDelayed(goneChecks[0], WifiEventListener.GONE_NETWORK_CHECK_INTERVAL_MS)
                 handler.removeCallbacks(goneChecks[0])
             }
         }
 
         @Test
-        fun `a new network of a counted SSID whose other network Android no longer knows reports the loss first`() {
+        fun `the first report of the new callback sends a dropped loss first, and ends the checks`() {
             start()
-            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
-            // Its loss was dropped with an unregistered callback
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+            listener.refreshConnectionState()
+            // Android processed the loss, delivered only to the unregistered callback, then registered the new one
             every { connectivity.getNetworkCapabilities(first) } returns null
 
-            callbacks.single().onCapabilitiesChanged(second, listed(HOME, OFFICE_BSSID))
+            callbacks[1].onCapabilitiesChanged(second, listed(HOME, OFFICE_BSSID))
 
             assertEquals(
                 listOf(
@@ -419,6 +441,34 @@ class WifiEventListenerTest {
                 ),
                 sent(),
             )
+            verify(exactly = 2) { handler.removeCallbacks(goneChecks.single()) }
+            // A check already running does not post another one
+            goneChecks.single().run()
+            assertEquals(1, goneChecks.size)
+        }
+
+        @Test
+        fun `the first report of the new callback for a hidden SSID also ends the checks`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+            listener.refreshConnectionState()
+
+            callbacks[1].onCapabilitiesChanged(firstAgain, hidden())
+            goneChecks.single().run()
+
+            assertEquals(1, goneChecks.size)
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+        }
+
+        @Test
+        fun `without a refresh a new network of a counted SSID does not check the other network`() {
+            start()
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+
+            callbacks.single().onCapabilitiesChanged(second, listed(HOME, OFFICE_BSSID))
+
+            verify(exactly = 0) { connectivity.getNetworkCapabilities(any()) }
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
         }
 
         @Test

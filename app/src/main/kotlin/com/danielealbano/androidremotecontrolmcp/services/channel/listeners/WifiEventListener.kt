@@ -49,7 +49,22 @@ class WifiEventListener(
     private var appContext: Context? = null
     private var scanReceiver: BroadcastReceiver? = null
     private var networkCallback: WifiNetworkCallback? = null
-    private val goneNetworkCheck = Runnable { reportGoneNetworks() }
+
+    // True from a refresh until the new callback reports for the first time, which proves Android registered it
+    private var awaitingRegistration = false
+
+    // Repeats while Android has not shown it registered the new callback and networks are still counted. A counted
+    // network that still exists is reported to the new callback once Android registers it, so the checks end then.
+    private val goneNetworkCheck =
+        object : Runnable {
+            override fun run() {
+                reportGoneNetworks()
+                if (awaitingRegistration && connectedNetworks.isNotEmpty()) {
+                    callbackHandler.postDelayed(this, GONE_NETWORK_CHECK_INTERVAL_MS)
+                }
+            }
+        }
+
     private var scanJob: Job? = null
     private var wifiManager: WifiManager? = null
     private var connectivityManager: ConnectivityManager? = null
@@ -106,8 +121,9 @@ class WifiEventListener(
      * reported as connected now, while one already reported is not reported twice. Registers a new network callback
      * before unregistering the previous one. A loss Android had not delivered yet reaches only the previous callback
      * and is dropped with it, and the new one never hears of a network already gone when Android registers it, which it
-     * does later and without telling, so a counted network Android no longer knows is reported as lost now and again
-     * [GONE_NETWORK_CHECK_DELAY_MS] later. Does nothing before [start] or after [stop].
+     * does later and without telling, so a counted network Android no longer knows is reported as lost now, at the
+     * first report of the new callback, and every [GONE_NETWORK_CHECK_INTERVAL_MS] until then. Does nothing before
+     * [start] or after [stop].
      */
     fun refreshConnectionState() {
         val manager = connectivityManager ?: return
@@ -117,11 +133,13 @@ class WifiEventListener(
         networkCallback = callback
         manager.unregisterNetworkCallback(previous)
         reportGoneNetworks()
+        awaitingRegistration = true
         callbackHandler.removeCallbacks(goneNetworkCheck)
-        callbackHandler.postDelayed(goneNetworkCheck, GONE_NETWORK_CHECK_DELAY_MS)
+        callbackHandler.postDelayed(goneNetworkCheck, GONE_NETWORK_CHECK_INTERVAL_MS)
     }
 
     fun stop() {
+        awaitingRegistration = false
         callbackHandler.removeCallbacks(goneNetworkCheck)
         scanJob?.cancel()
         scanJob = null
@@ -150,17 +168,20 @@ class WifiEventListener(
         network: Network,
         caps: NetworkCapabilities,
     ) {
+        // Any network, listed, hidden or not, is reported to a new callback, and only a new callback still reports
+        // after a refresh, as Android drops what was queued for the previous one
+        if (awaitingRegistration) {
+            awaitingRegistration = false
+            callbackHandler.removeCallbacks(goneNetworkCheck)
+            reportGoneNetworks()
+        }
         val wifiInfo = caps.transportInfo as? WifiInfo ?: return
         val cfg = currentConfig
         // A hidden SSID leaves the network as it was: onLost still ends it
         val ssid = listedSsid(wifiInfo, cfg) ?: return
-        val known = connectedNetworks[network] == ssid
-        // Another network counted for the SSID may be gone with its loss dropped (see refreshConnectionState): its
-        // disconnected goes first
-        if (!known && ssid in connectedNetworks.values) reportGoneNetworks()
-        connectedNetworks[network] = ssid
         // Once per SSID: not again for a known network, nor while another network of the SSID is connected
-        val newlyConnected = !known && connectedNetworks.values.count { it == ssid } == 1
+        val newlyConnected =
+            connectedNetworks.put(network, ssid) != ssid && connectedNetworks.values.count { it == ssid } == 1
         if (newlyConnected && cfg.notifyOnConnected) {
             scope.launch {
                 eventDispatcher.dispatch(ChannelEventFactory.wifi(ssid, "connected", wifiInfo.bssid))
@@ -244,8 +265,8 @@ class WifiEventListener(
         private const val TAG = "MCP:WifiEventListener"
         private const val SCAN_INTERVAL_MS = 120_000L // 2 minutes
 
-        // ConnectivityService handles a registration in milliseconds; this leaves it ample time
-        internal const val GONE_NETWORK_CHECK_DELAY_MS = 3_000L
+        // How often the counted networks are checked after a refresh, until the new callback first reports
+        internal const val GONE_NETWORK_CHECK_INTERVAL_MS = 3_000L
     }
 }
 
