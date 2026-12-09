@@ -626,7 +626,7 @@
     <string name="register_ask_restart">The server must restart to apply the changed Access settings. Restart it?</string>
     <string name="register_ask_oauth">Claude, ChatGPT and Gemini log in with OAuth. Turn on OAuth?</string>
     <string name="register_ask_oauth_start">Claude, ChatGPT and Gemini log in with OAuth, and the server must be running. Turn on OAuth and start the server?</string>
-    <string name="register_ask_oauth_restart">Claude, ChatGPT and Gemini log in with OAuth, and the server must restart to use it. Turn on OAuth and restart the server?</string>
+    <string name="register_ask_oauth_restart">Claude, ChatGPT and Gemini log in with OAuth, and the server must restart to apply the Access settings. Turn on OAuth and restart the server?</string>
     <string name="register_action_start">Start</string>
     <string name="register_action_restart">Restart</string>
     <string name="register_action_oauth">Turn on</string>
