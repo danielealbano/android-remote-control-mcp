@@ -11,19 +11,16 @@ import com.danielealbano.androidremotecontrolmcp.mcp.overrideBaseUrl
 import java.net.URLEncoder
 
 /**
- * A service the "Register with" card sends this server's MCP URL to. [stepsRes] says where to paste the URL when the
- * service's form cannot be filled in from a link, so the URL is copied first ([copiesUrl]).
+ * A service the "Register with" card sends this server's MCP URL to. The URL is always copied first; [stepsRes] says
+ * so, and where to paste it when the service's form cannot be filled in from a link.
  */
 enum class RegisterTarget(
     @StringRes val labelRes: Int,
-    @StringRes val stepsRes: Int?,
+    @StringRes val stepsRes: Int,
 ) {
-    CLAUDE(R.string.register_target_claude, null),
+    CLAUDE(R.string.register_target_claude, R.string.register_claude_steps),
     CHATGPT(R.string.register_target_chatgpt, R.string.register_chatgpt_steps),
     GEMINI(R.string.register_target_gemini, R.string.register_gemini_steps),
-    ;
-
-    val copiesUrl: Boolean get() = stepsRes != null
 }
 
 /** What the home-screen "Register with" card shows. */
@@ -110,11 +107,11 @@ object RegisterLinks {
             RegisterTarget.GEMINI -> GEMINI_URL
         }
 
-    /** The message once [target]'s page is [opened]: where to paste the copied URL, if needed; else that no app can. */
+    /** The message once [target]'s page is [opened]: the URL is copied (and where to paste it); else no app can. */
     fun messageAfterOpen(
         target: RegisterTarget,
         opened: Boolean,
-    ): Int? = if (opened) target.stepsRes else R.string.register_no_app
+    ): Int = if (opened) target.stepsRes else R.string.register_no_app
 
     /** Claude's add-custom-connector dialog with [name] and [mcpUrl] filled in. */
     fun claudeUrl(

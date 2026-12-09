@@ -75,12 +75,9 @@ class RegisterLinksTest {
     }
 
     @Test
-    @DisplayName("only ChatGPT and Gemini copy the URL and say where to paste it; no app shows its own message")
+    @DisplayName("each service says the URL is copied (and where to paste it); with no app, that none opens it")
     fun copyAndMessages() {
-        assertFalse(RegisterTarget.CLAUDE.copiesUrl)
-        assertTrue(RegisterTarget.CHATGPT.copiesUrl)
-        assertTrue(RegisterTarget.GEMINI.copiesUrl)
-        assertEquals(null, RegisterLinks.messageAfterOpen(RegisterTarget.CLAUDE, opened = true))
+        assertEquals(R.string.register_claude_steps, RegisterLinks.messageAfterOpen(RegisterTarget.CLAUDE, true))
         assertEquals(R.string.register_chatgpt_steps, RegisterLinks.messageAfterOpen(RegisterTarget.CHATGPT, true))
         assertEquals(R.string.register_gemini_steps, RegisterLinks.messageAfterOpen(RegisterTarget.GEMINI, true))
         RegisterTarget.entries.forEach {
