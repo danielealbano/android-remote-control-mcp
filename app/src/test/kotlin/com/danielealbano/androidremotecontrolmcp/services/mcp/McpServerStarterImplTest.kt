@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
@@ -110,7 +111,7 @@ class McpServerStarterImplTest {
     fun startingIsStoppedThenStarted() = stopThenStart(ServerStatus.Starting)
 
     @Test
-    @DisplayName("a failed server is stopped, then started once it reports stopped, so a new failure is a new status")
+    @DisplayName("a failed server is stopped, then started once it reports stopped")
     fun failedIsStoppedThenStarted() = stopThenStart(ServerStatus.Error("port in use"))
 
     @Test
@@ -153,6 +154,33 @@ class McpServerStarterImplTest {
             status.value = ServerStatus.Stopped
             runCurrent()
             sent(McpServerService.ACTION_START)
+        }
+
+    @Test
+    @DisplayName("a start Android refuses after the caller is gone is logged, and crashes nothing")
+    fun refusedStartWithTheCallerGone() =
+        runTest(UnconfinedTestDispatcher()) {
+            mockkObject(Logger)
+            try {
+                var calls = 0
+                every { context.startForegroundService(any()) } answers {
+                    // The stop goes through, the start is refused
+                    if (++calls > 1) throw IllegalStateException("not allowed in background")
+                    null
+                }
+                status.value = running
+                val starter = starter()
+                val caller = launch { starter.prepare(enableOauth = false, start = true) }
+                runCurrent()
+                caller.cancel()
+
+                status.value = ServerStatus.Stopped
+                runCurrent()
+                sent(McpServerService.ACTION_START)
+                verify { Logger.w(any(), match { it.contains("not allowed in background") }, any()) }
+            } finally {
+                unmockkObject(Logger)
+            }
         }
 
     @Test

@@ -14,7 +14,6 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterFlowState
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterSnapshot
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterTarget
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerAction
-import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -115,11 +114,6 @@ class RegisterViewModel
             } catch (e: IllegalStateException) {
                 // A cancellation is an IllegalStateException too: Cancel ends the wait, it is no failure
                 if (e is CancellationException) throw e
-                Logger.w(TAG, "The MCP server could not be started: ${e.message}")
                 e.message ?: e.javaClass.simpleName
             }
-
-        private companion object {
-            const val TAG = "MCP:RegisterViewModel"
-        }
     }

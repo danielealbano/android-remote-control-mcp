@@ -65,7 +65,13 @@ class McpServerStarterImpl
 
         private fun send(serviceAction: String) {
             val intent = Intent(context, McpServerService::class.java).apply { action = serviceAction }
-            context.startForegroundService(intent)
+            try {
+                context.startForegroundService(intent)
+            } catch (e: IllegalStateException) {
+                // Logged here: when the caller is gone, the exception reaches no one
+                Logger.w(TAG, "Android refused $serviceAction for the MCP server: ${e.message}")
+                throw e
+            }
         }
 
         private companion object {
