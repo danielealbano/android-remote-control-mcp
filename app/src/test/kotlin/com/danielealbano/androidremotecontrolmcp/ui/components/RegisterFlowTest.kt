@@ -138,7 +138,8 @@ class RegisterFlowTest {
         listOf(TunnelStatus.Disconnected, TunnelStatus.Connecting).forEach {
             assertEquals(waitingState, waiting(it, running), it.toString())
         }
-        // The old server still runs until the restart stops it, or the saved OAuth is not read yet
+        // A server that came up with other settings than the saved ones (changed while it started), or a saved OAuth
+        // not read yet
         assertEquals(waitingState, waiting(connected, running.copy(oauthEnabled = false)))
         assertEquals(waitingState, waiting(connected, running, oauthOff))
     }
