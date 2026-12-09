@@ -48,9 +48,15 @@ class LoggedToolRegistrarTest {
     // The MCP transport binds every request's session to its caller
     private val unbind = calls.bindSession(SESSION_ID, caller)
 
-    /** Registers [tool] and returns the handler the SDK holds for it, as the request's session invokes it. */
-    private fun register(tool: ToolHandler): ToolHandler {
-        LoggedToolRegistrar(sdk, serverLog, ToolCallIndicator.NONE, calls) { requestId }
+    /**
+     * Registers [tool], with [usageRecorder], and returns the handler the SDK holds for it, as the request's session
+     * invokes it.
+     */
+    private fun register(
+        usageRecorder: ToolUsageRecorder = ToolUsageRecorder.NONE,
+        tool: ToolHandler,
+    ): ToolHandler {
+        LoggedToolRegistrar(sdk, serverLog, ToolCallIndicator.NONE, calls, usageRecorder) { requestId }
             .addTool("tap", "android_tap", "taps", ToolSchema(), tool)
         val registered = sdk.tools.getValue("android_tap").handler
         return { registered(connection, it) }
@@ -117,6 +123,23 @@ class LoggedToolRegistrarTest {
             assertEquals(ok, handler(request))
 
             assertEquals(listOf(""), loggedMarkers())
+        }
+
+    @Test
+    fun `a successful call through the registrar tells the usage recorder`() =
+        runTest {
+            var successes = 0
+            val recorder =
+                object : ToolUsageRecorder {
+                    override fun onToolCallSucceeded() {
+                        successes++
+                    }
+                }
+            val handler = register(recorder) { ok }
+
+            assertEquals(ok, handler(request))
+
+            assertEquals(1, successes)
         }
 
     @Test

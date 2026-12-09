@@ -174,9 +174,13 @@
     <string name="about_version">v%1$s</string>
     <string name="about_author_section">Author</string>
     <string name="about_author_name">Daniele Salvatore Albano</string>
-    <string name="about_author_linkedin">linkedin.com/in/danielesalvatorealbano</string>
-    <string name="about_author_x">x.com/daniele_dll</string>
+    <string name="about_author_website">danielealbano.me</string>
+    <string name="about_author_x">X</string>
+    <string name="about_author_x_description">Profile on X</string>
+    <string name="about_author_linkedin">LinkedIn</string>
+    <string name="about_author_linkedin_description">Profile on LinkedIn</string>
     <string name="about_links_section">Links</string>
+    <string name="about_link_star">Star on GitHub</string>
     <string name="about_link_github">GitHub Repository</string>
     <string name="about_link_license">GNU GPLv3 or later</string>
     <string name="about_link_third_party_licenses">Third-party licenses</string>
@@ -188,6 +192,14 @@
     <string name="about_attribution_privacy_model">Privacy Mode PII detection model by Ai4Privacy (MIT license). Built with Llama.</string>
     <string name="about_attribution_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
     <string name="about_footer">Copyright 2026–2027 Daniele Salvatore Albano. Licensed under GPLv3 or later, without warranty.</string>
+
+    <!-- Star card -->
+    <string name="star_card_title">Enjoying Android Remote Control MCP?</string>
+    <string name="star_card_body">A star on GitHub helps other people find it.</string>
+    <string name="star_card_sure">Sure</string>
+    <string name="star_card_decline">Don\'t bother me</string>
+    <string name="star_card_sure_description">Sure, open the project on GitHub to star it</string>
+    <string name="star_card_decline_description">Don\'t bother me, never show this card again</string>
 
     <!-- Clipboard -->
     <string name="copied_to_clipboard">Copied to clipboard</string>

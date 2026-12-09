@@ -99,12 +99,15 @@ internal fun cancellableToolHandler(
  * coroutine is no longer active in the finally block), or the client cancelled the call (the
  * answer is [CANCELLED_BY_CLIENT_RESULT]). Parameters and free-form error text are NEVER logged
  * (tool errors can echo device-derived data such as URLs). try/finally keeps the wrapper fully
- * transparent — NO exception is caught (and no linting suppression is needed).
+ * transparent — NO exception is caught (and no linting suppression is needed). [toolUsageRecorder]
+ * is told of each call logged with the empty marker, after the log entry; its failures, like the
+ * indicator's, never change the call.
  */
 internal fun loggedToolHandler(
     serverLog: ServerLogRepository,
     toolName: String,
     toolCallIndicator: ToolCallIndicator = ToolCallIndicator.NONE,
+    toolUsageRecorder: ToolUsageRecorder = ToolUsageRecorder.NONE,
     handler: suspend (CallToolRequest) -> CallToolResult,
 ): suspend (CallToolRequest) -> CallToolResult =
     { request ->
@@ -118,17 +121,19 @@ internal fun loggedToolHandler(
         } finally {
             runCatching { toolCallIndicator.onToolCallFinished(toolName) }
             val result = completed
+            val marker =
+                when {
+                    !currentCoroutineContext().isActive || result === CANCELLED_BY_CLIENT_RESULT -> CANCELLED_MARKER
+                    result == null || result.isError == true -> FAILED_MARKER
+                    else -> ""
+                }
             serverLog.log(
                 type = ServerLogEntry.Type.TOOL_CALL,
-                message =
-                    when {
-                        !currentCoroutineContext().isActive || result === CANCELLED_BY_CLIENT_RESULT -> CANCELLED_MARKER
-                        result == null || result.isError == true -> FAILED_MARKER
-                        else -> ""
-                    },
+                message = marker,
                 toolName = toolName,
                 durationMs = (System.nanoTime() - startNs) / NANOS_PER_MILLI,
             )
+            if (marker.isEmpty()) runCatching { toolUsageRecorder.onToolCallSucceeded() }
         }
     }
 
@@ -137,6 +142,7 @@ internal fun loggedToolHandler(
  * through [inFlightToolCalls], which MUST be the instance the MCP transport cancels from: the log entry is decided
  * from the call's answer, so a cancelled call is logged as cancelled, however it was cancelled.
  * [currentRequestId] reads the JSON-RPC id of the request being handled (see [cancellableToolHandler]).
+ * [toolUsageRecorder] is told of every successful call (see [loggedToolHandler]).
  * A class method is used instead of a `Server` extension so the registration signature stays
  * within detekt's default `LongParameterList` function cap (5): `addTool` below has exactly 5
  * value parameters, and swapping `server` → `registrar` keeps every `registerXxxTools` function
@@ -147,6 +153,7 @@ class LoggedToolRegistrar internal constructor(
     private val serverLog: ServerLogRepository,
     private val toolCallIndicator: ToolCallIndicator,
     private val inFlightToolCalls: InFlightToolCalls,
+    private val toolUsageRecorder: ToolUsageRecorder,
     private val currentRequestId: suspend () -> RequestId?,
 ) {
     constructor(
@@ -154,7 +161,15 @@ class LoggedToolRegistrar internal constructor(
         serverLog: ServerLogRepository,
         toolCallIndicator: ToolCallIndicator = ToolCallIndicator.NONE,
         inFlightToolCalls: InFlightToolCalls,
-    ) : this(server, serverLog, toolCallIndicator, inFlightToolCalls, { currentRequestHandlerExtra()?.requestId })
+        toolUsageRecorder: ToolUsageRecorder = ToolUsageRecorder.NONE,
+    ) : this(
+        server,
+        serverLog,
+        toolCallIndicator,
+        inFlightToolCalls,
+        toolUsageRecorder,
+        { currentRequestHandlerExtra()?.requestId },
+    )
 
     /**
      * [Server.addTool] with per-call TOOL_CALL logging, cancellable by `notifications/cancelled` (see
@@ -172,7 +187,7 @@ class LoggedToolRegistrar internal constructor(
             // The caller is bound to this request's session, whether the session runs the call inline or launches it
             val caller = inFlightToolCalls.callerOf(sessionId)
             // Logging outermost: withContext refuses to start in a cancelled request, which is still logged then
-            loggedToolHandler(serverLog, toolName, toolCallIndicator) { call ->
+            loggedToolHandler(serverLog, toolName, toolCallIndicator, toolUsageRecorder) { call ->
                 if (caller == null) cancellable(call) else withContext(caller) { cancellable(call) }
             }(request)
         }

@@ -35,6 +35,11 @@ class AboutLegalNoticesTest {
     }
 
     @Test
+    fun `the website link opens the author's site`() {
+        assertEquals("https://danielealbano.me", AboutLinks.WEBSITE_URL)
+    }
+
+    @Test
     fun `repository links point to files that exist`() {
         listOf(AboutLinks.LICENSE_URL, AboutLinks.THIRD_PARTY_LICENSES_URL).forEach { url ->
             assertTrue(url.startsWith("${AboutLinks.GITHUB_URL}/blob/main/")) { "$url is not a repository link" }

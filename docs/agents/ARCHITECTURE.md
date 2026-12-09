@@ -182,6 +182,7 @@ graph TB
 | ShellProcessManagerImpl | Custom `CoroutineScope` (IO + `SupervisorJob` + exception handler) | App process (singleton); its children are cancelled at server stop |
 | McpServerStarterImpl  | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); turns OAuth on and starts or restarts the server for the "Register with" buttons, and finishes even when the screen that asked is gone |
 | IdempotencyStore      | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); runs each keyed contacts and calendar write and `place_call` once, a block not started yet is cancelled when its last caller leaves or the server stops |
+| StarPromptUsageRecorder | Custom `CoroutineScope` (IO + `SupervisorJob`) | App process (singleton); records a day with a successful tool call for the GitHub star card, at most one write per day, off the tool call's thread |
 
 ### Thread Safety
 

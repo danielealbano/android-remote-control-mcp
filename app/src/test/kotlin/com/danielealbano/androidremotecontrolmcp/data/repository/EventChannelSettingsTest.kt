@@ -155,6 +155,7 @@ class EventChannelSettingsTest {
                 io.mockk.mockk<DownloadSettings>(relaxed = true),
                 io.mockk.mockk<ShellSettings>(relaxed = true),
                 ContactsSettingsImpl(mockk(relaxed = true)),
+                StarPromptSettingsImpl(mockk(relaxed = true)),
             )
 
         @Test

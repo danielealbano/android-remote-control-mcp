@@ -179,6 +179,7 @@ class GeofenceConfigRepositoryTest {
                     DownloadSettingsImpl(dataStore, changeLogger),
                     ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
                     ContactsSettingsImpl(dataStore),
+                    StarPromptSettingsImpl(dataStore),
                 )
             settingsRepository.updateNotificationChannelEnabled(true)
 

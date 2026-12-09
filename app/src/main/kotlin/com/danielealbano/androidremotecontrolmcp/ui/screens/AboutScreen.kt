@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,11 +28,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -149,36 +155,8 @@ fun AboutScreen(
             )
             Spacer(Modifier.height(8.dp))
 
-            Text(
-                text = stringResource(R.string.about_author_name),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Spacer(Modifier.height(4.dp))
-
-            Text(
-                text = stringResource(R.string.about_author_linkedin),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier =
-                    Modifier.clickable(onClickLabel = openLink) {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AboutLinks.LINKEDIN_URL)))
-                        }
-                    },
-            )
-            Spacer(Modifier.height(4.dp))
-
-            Text(
-                text = stringResource(R.string.about_author_x),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier =
-                    Modifier.clickable(onClickLabel = openLink) {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AboutLinks.X_URL)))
-                        }
-                    },
-            )
+            AuthorWebsiteItem()
+            AuthorProfiles()
 
             Spacer(Modifier.height(16.dp))
             HorizontalDivider()
@@ -191,6 +169,7 @@ fun AboutScreen(
             )
             Spacer(Modifier.height(8.dp))
 
+            AboutLinkItem(R.string.about_link_star, Icons.Default.Star, AboutLinks.GITHUB_URL)
             AboutLinkItem(R.string.about_link_github, Icons.Default.Code, AboutLinks.GITHUB_URL)
             AboutLinkItem(R.string.about_link_license, Icons.Default.Description, AboutLinks.LICENSE_URL)
             AboutLinkItem(
@@ -258,6 +237,75 @@ fun AboutScreen(
             )
         }
     }
+}
+
+/**
+ * The author's website, first in the Author section, with its logo and the author's name; opens it in the browser,
+ * a no-op when no app handles ACTION_VIEW (never crash).
+ */
+@Composable
+private fun AuthorWebsiteItem() {
+    val context = LocalContext.current
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.about_author_website)) },
+        supportingContent = { Text(stringResource(R.string.about_author_name)) },
+        leadingContent = {
+            // Decorative: the website's name is the headline
+            Image(
+                painter = painterResource(R.drawable.ic_author_website),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+            )
+        },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        modifier =
+            Modifier.clickable(onClickLabel = stringResource(R.string.a11y_action_open_link)) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AboutLinks.WEBSITE_URL))) }
+            },
+    )
+}
+
+/** The author's profiles as pills below the website, lined up with the text of the list items. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AuthorProfiles() {
+    FlowRow(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AuthorProfileChip(R.string.about_author_x, R.string.about_author_x_description, AboutLinks.X_URL)
+        AuthorProfileChip(
+            R.string.about_author_linkedin,
+            R.string.about_author_linkedin_description,
+            AboutLinks.LINKEDIN_URL,
+        )
+    }
+}
+
+/**
+ * A profile pill that opens [url] in the browser, spoken as [descriptionRes]; a no-op when no app handles
+ * ACTION_VIEW (never crash). The chip keeps the 48dp touch target.
+ */
+@Composable
+private fun AuthorProfileChip(
+    @StringRes labelRes: Int,
+    @StringRes descriptionRes: Int,
+    url: String,
+) {
+    val context = LocalContext.current
+    val description = stringResource(descriptionRes)
+    AssistChip(
+        onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+        label = { Text(stringResource(labelRes)) },
+        trailingIcon = {
+            Icon(
+                Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(AssistChipDefaults.IconSize),
+            )
+        },
+        modifier = Modifier.semantics { contentDescription = description },
+    )
 }
 
 /** A "Links" row that opens [url] in the browser; a no-op when no app handles ACTION_VIEW (never crash). */

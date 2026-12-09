@@ -39,6 +39,19 @@ class LoggedToolHandlerTest {
         }
     }
 
+    private class CountingToolUsageRecorder(
+        private val failure: Exception? = null,
+    ) : ToolUsageRecorder {
+        var successes = 0
+
+        override fun onToolCallSucceeded() {
+            successes++
+            failure?.let { throw it }
+        }
+    }
+
+    private val ok = CallToolResult(content = listOf(TextContent(text = "ok")))
+
     @Test
     fun `success logs empty message with duration`() =
         runTest {
@@ -224,5 +237,90 @@ class LoggedToolHandlerTest {
             val entry = recorder.ofType(ServerLogEntry.Type.TOOL_CALL).single()
             assertEquals("cancelled", entry.message)
             assertEquals("tap", entry.toolName)
+        }
+
+    @Test
+    fun `success tells the usage recorder once`() =
+        runTest {
+            val usage = CountingToolUsageRecorder()
+            val handler = loggedToolHandler(RecordingServerLogRepository(), "tap", ToolCallIndicator.NONE, usage) { ok }
+
+            handler(request)
+
+            assertEquals(1, usage.successes)
+        }
+
+    @Test
+    fun `isError result does not tell the usage recorder`() =
+        runTest {
+            val usage = CountingToolUsageRecorder()
+            val handler =
+                loggedToolHandler(RecordingServerLogRepository(), "tap", ToolCallIndicator.NONE, usage) {
+                    CallToolResult(content = listOf(TextContent(text = "no")), isError = true)
+                }
+
+            handler(request)
+
+            assertEquals(0, usage.successes)
+        }
+
+    @Test
+    fun `thrown exception does not tell the usage recorder`() =
+        runTest {
+            val usage = CountingToolUsageRecorder()
+            val handler =
+                loggedToolHandler(RecordingServerLogRepository(), "tap", ToolCallIndicator.NONE, usage) {
+                    throw McpToolException.InvalidParams("boom")
+                }
+
+            val error = runCatching { handler(request) }.exceptionOrNull()
+
+            assertTrue(error is McpToolException.InvalidParams)
+            assertEquals(0, usage.successes)
+        }
+
+    @Test
+    fun `cancelled invocation does not tell the usage recorder`() =
+        runTest {
+            val usage = CountingToolUsageRecorder()
+            val handler =
+                loggedToolHandler(RecordingServerLogRepository(), "tap", ToolCallIndicator.NONE, usage) {
+                    delay(10_000)
+                    ok
+                }
+
+            val job = launch { handler(request) }
+            advanceTimeBy(100)
+            job.cancelAndJoin()
+
+            assertEquals(0, usage.successes)
+        }
+
+    @Test
+    fun `call cancelled by the client does not tell the usage recorder`() =
+        runTest {
+            val usage = CountingToolUsageRecorder()
+            val handler =
+                loggedToolHandler(RecordingServerLogRepository(), "tap", ToolCallIndicator.NONE, usage) {
+                    CANCELLED_BY_CLIENT_RESULT
+                }
+
+            handler(request)
+
+            assertEquals(0, usage.successes)
+        }
+
+    @Test
+    fun `usage recorder failures never change tool execution or logging`() =
+        runTest {
+            val log = RecordingServerLogRepository()
+            val usage = CountingToolUsageRecorder(failure = IllegalStateException("recorder down"))
+            val handler = loggedToolHandler(log, "tap", ToolCallIndicator.NONE, usage) { ok }
+
+            val result = handler(request)
+
+            assertEquals(ok, result)
+            assertEquals(1, usage.successes)
+            assertEquals("", log.ofType(ServerLogEntry.Type.TOOL_CALL).single().message)
         }
 }
