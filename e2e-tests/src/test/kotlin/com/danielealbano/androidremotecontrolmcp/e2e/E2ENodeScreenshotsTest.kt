@@ -11,10 +11,12 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.MethodOrderer
 import org.junit.jupiter.api.Order
@@ -35,6 +37,21 @@ import javax.imageio.ImageIO
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class E2ENodeScreenshotsTest {
     private val mcpClient = SharedAndroidContainer.mcpClient
+
+    /** The container's window and transition animation scales before this class turned them off. */
+    private var savedAnimationScales: Map<String, String> = emptyMap()
+
+    /** Turns the window animations off while this class runs: see [WindowAnimations] and [launchAndSettle]. */
+    @BeforeAll
+    fun turnOffWindowAnimations() {
+        savedAnimationScales = WindowAnimations.turnOff()
+    }
+
+    /** Restores the scales [turnOffWindowAnimations] saved. */
+    @AfterAll
+    fun restoreWindowAnimations() {
+        WindowAnimations.restore(savedAnimationScales)
+    }
 
     @BeforeEach
     fun ensureAccessibility() {

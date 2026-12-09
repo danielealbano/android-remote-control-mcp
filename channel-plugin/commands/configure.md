@@ -21,7 +21,8 @@ When invoked:
    LISTEN_PORT=<listen_port>
    PROMPT_TEMPLATE=<prompt_template>
 3. Set file permissions to 0o600 (owner read/write only)
-4. Inform the user they need to restart Claude Code with the --channels flag:
-   claude --channels plugin:android-remote-control@<marketplace>
-   or for development:
-   claude --dangerously-load-development-channels server:android-remote-control
+4. Inform the user they need to quit Claude Code and start it again, in an interactive session, with:
+   claude --dangerously-load-development-channels plugin:android-remote-control@android-remote-control-mcp
+   and confirm the development channels warning. During the channels research preview, --channels only loads
+   plugins on Anthropic's allowlist (or an organization's allowedChannelPlugins), and this plugin comes from the
+   android-remote-control-mcp marketplace, which is not on it.

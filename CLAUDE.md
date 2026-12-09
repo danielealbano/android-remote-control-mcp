@@ -13,14 +13,14 @@ If you have ANY question you MUST ask, if you have ANY doubt you MUST ask, if so
 ## MANDATORY: Read These First
 
 You MUST ALWAYS read these documents before ANY work:
-- **`docs/PROJECT.md`** — tech stack, dependencies, configuration, architecture, conventions, implementation guidelines. This is the source of truth for all technical decisions.
-- **`docs/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
+- **`docs/agents/PROJECT.md`** — tech stack, dependencies, configuration, architecture, conventions, implementation guidelines. This is the source of truth for all technical decisions.
+- **`docs/agents/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
 
 **Development Workflow Tools**:
-- **`docs/TOOLS.md`** — git, GitHub CLI (`gh`), and local CI (`act`) commands and conventions. You MUST follow the branching, commit, and PR conventions defined there.
+- **`docs/agents/TOOLS.md`** — git, GitHub CLI (`gh`), and local CI (`act`) commands and conventions. You MUST follow the branching, commit, and PR conventions defined there.
 
 **Additional Documentation**:
-- **`docs/MCP_TOOLS.md`** — MCP tools specification and usage documentation
+- **`docs/tools/`** — MCP tools specification and usage documentation, one page per category (`docs/tools/overview.md` lists them)
 
 ---
 
@@ -74,7 +74,7 @@ When asked to make a plan:
 -- YYYYMMDDhhmmss is determined via the date command
 
 ### Plan audience and style — ABSOLUTE RULE
-- Plans are written FOR AN LLM AGENT TO EXECUTE, NOT for human consumption. The implementing LLM reads `docs/PROJECT.md` and `docs/ARCHITECTURE.md` — the plan MUST NOT repeat information already in those documents.
+- Plans are written FOR AN LLM AGENT TO EXECUTE, NOT for human consumption. The implementing LLM reads `docs/agents/PROJECT.md` and `docs/agents/ARCHITECTURE.md` — the plan MUST NOT repeat information already in those documents.
 - Plans MUST be concise, precise, and machine-actionable. Every word must earn its place.
 - Anti-verbosity rules — NON-NEGOTIABLE:
   - NO "As a [role], I want [X] so that [Y]" narratives.
@@ -204,6 +204,7 @@ This project uses specialized subagents (defined in `.claude/agents/`) to enforc
 - No TODOs, no commented-out dead code, no "temporary hacks".
 - Changes are small, readable, and aligned with existing Kotlin/Android patterns.
 - MCP protocol compliance verified (if MCP tools are modified).
+- The user documentation in `docs/` matches the change (see "User documentation stays in sync with the code").
 
 ### Fix broken tests — ABSOLUTE RULE
 - You MUST fix ANY broken test, even if unrelated to your changes. Finish your current change first, then fix the broken test immediately.
@@ -391,8 +392,16 @@ This project uses **DataStore** (not Room database) for persisting settings. The
   `WindowPacker`, `OrtPiiModelRunner`, or the pinned model assets (`PrivacyModelAssets`) — you MUST re-run the
   effectiveness benchmark (`make privacy-benchmark`) and update `MEASURED_DETECTION_RATES` with the new
   corpus B (`ui-synthetic`) FULL-layer per-category recall values from the generated `report.md`.
-- If effectiveness numbers are also published in the README, they MUST be refreshed in the same change.
+- The same numbers are published in `docs/guides/privacy-mode.md` (the chart's category labels and bar values), and in the README if it ever shows them again: they MUST be refreshed in the same change.
 - You MUST NEVER leave stale published numbers after a detection-logic change. There are ZERO exceptions.
+
+### User documentation stays in sync with the code — ABSOLUTE RULE
+- The user documentation in `docs/` is published at https://arc.danielealbano.me; `docs/agents/` and `docs/plans/` are not.
+- Any change to an MCP tool (added, removed or renamed; its parameters, defaults, ranges, results, errors, permissions or behavior) MUST update its page in `docs/tools/` in the same change.
+- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` (the documentation sentence and the comparison table), and every tool count in `docs/agents/PROJECT.md`, in digits or in words (the totals in "MCP Tools Specification" and "Related Documentation", the "all N tool categories" mention, the "(N tools)" or "(1 tool)" heading and the table of each category, and the counts in the test descriptions, such as the calling tools `E2ECallsTest` expects hidden on a device without telephony), and the list of tool categories under "What to integration test" in this file.
+- Any change to what a user sees or does (settings and their defaults, permissions, setup, tunnels, OAuth, Privacy Mode, shell elevation, security behavior) MUST update the matching page in `docs/getting-started/` or `docs/guides/` in the same change.
+- A new page MUST be listed in `docs/README.md` (the site build fails otherwise), and the site MUST build without warnings: sync and build it from the `gh-pages` branch (`npm ci`, `npx playwright install --only-shell chromium`, which renders the Mermaid diagrams, `npm run sync -- <path-to-docs>`, `npm run build`, and `npm run test:site`, which checks the built site in the browser).
+- You MUST NEVER leave the documentation describing behavior the code no longer has. There are ZERO exceptions.
 
 ---
 
@@ -507,7 +516,7 @@ fun `findByText returns matching nodes`() {
 
 **What to integration test**:
 - Full HTTP stack: authentication (bearer token), Streamable HTTP transport, SDK protocol handling, tool dispatch,
-- All 7 tool categories (touch, element, gesture, screen, system, text, utility),
+- All 18 tool categories (screen introspection, touch actions, node actions, text input, system actions, gestures, utility, files, app management, camera, intents, notifications, location, sharing, shell, contacts, calls, calendar),
 - Error handling (tool exceptions returned as `CallToolResult(isError=true)`).
 
 **Mocking strategy**:

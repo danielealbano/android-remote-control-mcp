@@ -1,6 +1,5 @@
 package com.danielealbano.androidremotecontrolmcp.e2e
 
-import com.danielealbano.androidremotecontrolmcp.e2e.AndroidContainerSetup.execAdb
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.runBlocking
@@ -43,21 +42,13 @@ class E2EScrollToNodeTest {
      */
     @BeforeAll
     fun turnOffWindowAnimations() {
-        savedAnimationScales =
-            ANIMATION_SCALES.associateWith { execAdb("shell", "settings", "get", "global", it).trim() }
-        ANIMATION_SCALES.forEach { execAdb("shell", "settings", "put", "global", it, "0") }
+        savedAnimationScales = WindowAnimations.turnOff()
     }
 
-    /** Restores the scales [turnOffWindowAnimations] saved; one that was not set ("null") is deleted again. */
+    /** Restores the scales [turnOffWindowAnimations] saved. */
     @AfterAll
     fun restoreWindowAnimations() {
-        savedAnimationScales.forEach { (name, value) ->
-            if (value == "null") {
-                execAdb("shell", "settings", "delete", "global", name)
-            } else {
-                execAdb("shell", "settings", "put", "global", name, value)
-            }
-        }
+        WindowAnimations.restore(savedAnimationScales)
     }
 
     @BeforeEach
@@ -264,8 +255,5 @@ class E2EScrollToNodeTest {
 
         /** Reads in a row, each at least POLL_MS after the previous one (over a second in all), with the same ids. */
         const val STABLE_READS = 3
-
-        /** The global settings [E2EScrollToNodeTest.turnOffWindowAnimations] sets to 0. */
-        val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale")
     }
 }
