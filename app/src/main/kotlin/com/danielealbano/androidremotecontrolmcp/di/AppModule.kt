@@ -18,6 +18,8 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogReposi
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepositoryImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepositoryImpl
+import com.danielealbano.androidremotecontrolmcp.data.repository.StarPromptSettings
+import com.danielealbano.androidremotecontrolmcp.data.repository.StarPromptSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.geo.DbIpGeoResolver
 import com.danielealbano.androidremotecontrolmcp.geo.GeoIpResolver
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
@@ -30,6 +32,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordina
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinatorImpl
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthHttpFetcher
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OkHttpOAuthHttpFetcher
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyPipeline
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyPipelineImpl
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelStore
@@ -81,6 +84,7 @@ import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentI
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInboxImpl
 import com.danielealbano.androidremotecontrolmcp.services.shell.AppRestarter
 import com.danielealbano.androidremotecontrolmcp.services.shell.AppRestarterImpl
+import com.danielealbano.androidremotecontrolmcp.services.star.StarPromptUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.services.storage.DownloadHttpClient
 import com.danielealbano.androidremotecontrolmcp.services.storage.DownloadHttpClientImpl
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
@@ -220,6 +224,11 @@ abstract class RepositoryModule {
     @Singleton
     abstract fun bindContactsSettings(impl: ContactsSettingsImpl): ContactsSettings
 
+    /** Binds the GitHub star card's settings slice delegated to by [SettingsRepositoryImpl]. */
+    @Binds
+    @Singleton
+    abstract fun bindStarPromptSettings(impl: StarPromptSettingsImpl): StarPromptSettings
+
     /** Binds the persisted OAuth client registry. */
     @Binds
     @Singleton
@@ -250,6 +259,11 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindMcpServerStarter(impl: McpServerStarterImpl): McpServerStarter
+
+    /** Binds the recorder of the days with a successful tool call (GitHub star card). */
+    @Binds
+    @Singleton
+    abstract fun bindToolUsageRecorder(impl: StarPromptUsageRecorder): ToolUsageRecorder
 
     @Binds
     @Singleton
