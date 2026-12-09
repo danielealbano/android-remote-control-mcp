@@ -189,6 +189,14 @@
     <string name="about_attribution_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
     <string name="about_footer">Copyright 2026–2027 Daniele Salvatore Albano. Licensed under GPLv3 or later, without warranty.</string>
 
+    <!-- Star card -->
+    <string name="star_card_title">Enjoying Android Remote Control MCP?</string>
+    <string name="star_card_body">A star on GitHub helps other people find it.</string>
+    <string name="star_card_sure">Sure</string>
+    <string name="star_card_decline">Don\'t bother me</string>
+    <string name="star_card_sure_description">Sure, open the project on GitHub to star it</string>
+    <string name="star_card_decline_description">Don\'t bother me, never show this card again</string>
+
     <!-- Clipboard -->
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="server_details_clip_label">Server details</string>

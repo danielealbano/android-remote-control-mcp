@@ -662,6 +662,19 @@ class MainViewModel
             viewModelScope.launch(ioDispatcher) { settingsRepository.updateRegisterCardDismissed(true) }
         }
 
+        /**
+         * True while the GitHub star card is due ([SettingsRepository.starPromptDue]). Starts false, so the card does
+         * not flash up before the saved value is read.
+         */
+        val starCardDue: StateFlow<Boolean> =
+            settingsRepository.starPromptDue
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(FLOW_TIMEOUT_MS), false)
+
+        /** Hides the star card for good, whichever of its buttons was tapped. */
+        fun answerStarCard() {
+            viewModelScope.launch(ioDispatcher) { settingsRepository.answerStarPrompt() }
+        }
+
         val pendingApprovalCount: StateFlow<Int> =
             approvalCoordinator
                 .observePending()

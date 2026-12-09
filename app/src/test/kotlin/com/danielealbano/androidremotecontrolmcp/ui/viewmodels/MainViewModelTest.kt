@@ -75,6 +75,7 @@ class MainViewModelTest {
     private lateinit var tunnelStatusFlow: MutableStateFlow<TunnelStatus>
     private lateinit var pendingApprovalsFlow: MutableStateFlow<List<PendingApproval>>
     private lateinit var registerCardDismissedFlow: MutableStateFlow<Boolean>
+    private lateinit var starPromptDueFlow: MutableStateFlow<Boolean>
     private lateinit var viewModel: MainViewModel
 
     @BeforeEach
@@ -108,6 +109,8 @@ class MainViewModelTest {
         every { settingsRepository.serverConfig } returns configFlow
         registerCardDismissedFlow = MutableStateFlow(false)
         every { settingsRepository.registerCardDismissed } returns registerCardDismissedFlow
+        starPromptDueFlow = MutableStateFlow(false)
+        every { settingsRepository.starPromptDue } returns starPromptDueFlow
 
         tunnelManager = mockk(relaxed = true)
         every { tunnelManager.tunnelStatus } returns tunnelStatusFlow
@@ -169,6 +172,28 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             coVerify { settingsRepository.updateRegisterCardDismissed(true) }
+        }
+
+    @Test
+    fun `starCardDue starts hidden, then follows the saved value`() =
+        runTest {
+            viewModel.starCardDue.test {
+                assertFalse(awaitItem())
+                starPromptDueFlow.value = true
+                assertTrue(awaitItem())
+                starPromptDueFlow.value = false
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `answerStarCard records the answer`() =
+        runTest {
+            viewModel.answerStarCard()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { settingsRepository.answerStarPrompt() }
         }
 
     @Test

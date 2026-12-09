@@ -62,6 +62,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.PrivacyModeCard
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterWithSection
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerLogsSection
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerStatusCard
+import com.danielealbano.androidremotecontrolmcp.ui.components.StarCardSection
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelRenewalViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
@@ -106,6 +107,7 @@ fun ServerScreen(
     val isBatteryOptimizationIgnored by viewModel.isBatteryOptimizationIgnored.collectAsStateWithLifecycle()
     val pendingApprovalCount by viewModel.pendingApprovalCount.collectAsStateWithLifecycle()
     val registerCardDismissed by viewModel.registerCardDismissed.collectAsStateWithLifecycle()
+    val starCardDue by viewModel.starCardDue.collectAsStateWithLifecycle()
     val registerFlow by registerViewModel.flow.collectAsStateWithLifecycle()
 
     val channelConfig by channelViewModel.eventChannelConfig.collectAsStateWithLifecycle()
@@ -132,6 +134,13 @@ fun ServerScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
         ) {
+            // First when shown: it appears only after days of use, and either button hides it for good
+            StarCardSection(
+                due = starCardDue,
+                repositoryUrl = AboutLinks.GITHUB_URL,
+                onAnswer = viewModel::answerStarCard,
+            )
+
             if (!isAccessibilityEnabled) {
                 PermissionWarningCard(onClick = onNavigateToPermissions)
                 Spacer(Modifier.height(16.dp))
