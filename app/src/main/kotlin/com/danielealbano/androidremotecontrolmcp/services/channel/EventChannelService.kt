@@ -67,7 +67,9 @@ class EventChannelService : Service() {
     lateinit var callPartyResolver: CallPartyResolver
 
     private var notificationEventListener: NotificationEventListener? = null
-    private var wifiEventListener: WifiEventListener? = null
+
+    @VisibleForTesting
+    internal var wifiEventListener: WifiEventListener? = null
     private var callEventListener: CallEventListener? = null
 
     /** Set right after the listeners start, cleared on stop: [ACTION_REFRESH_SOURCES] is ignored while false. */
@@ -164,6 +166,8 @@ class EventChannelService : Service() {
                     Logger.w(TAG, "Foreground service type unchanged: ${e.javaClass.simpleName}")
                 }
             }
+            // Android hides the SSID without location access, so a network connected meanwhile is reported now
+            wifiEventListener?.refreshConnectionState()
         }
     }
 

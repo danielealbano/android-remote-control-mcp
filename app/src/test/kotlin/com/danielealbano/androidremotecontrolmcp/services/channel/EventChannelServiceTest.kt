@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.WifiEventListener
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -26,6 +27,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -238,6 +240,52 @@ class EventChannelServiceTest {
 
                 service.onDestroy()
                 assertFalse(service.listenersStarted)
+            } finally {
+                unmockkObject(CallsPermissions)
+                Dispatchers.resetMain()
+            }
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `ACTION_REFRESH_SOURCES has the WiFi listener report its networks again, once the listeners started`() {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            mockkObject(CallsPermissions)
+            try {
+                every { CallsPermissions.isCallsPermissionGranted(any()) } returns true
+                every { CallsPermissions.isCallingSupported(any()) } returns true
+                val wifi = WifiChannelConfig(enabled = true, ssids = setOf("Home"))
+                val settings = mockk<SettingsRepository>(relaxed = true)
+                coEvery { settings.getEventChannelConfig() } returns EventChannelConfig(enabled = true, wifi = wifi)
+                val listener = mockk<WifiEventListener>(relaxed = true)
+                val service =
+                    EventChannelService().apply {
+                        settingsRepository = settings
+                        eventDispatcher = mockk<EventDispatcher>(relaxed = true)
+                        geofenceController = mockk<GeofenceChannelController>(relaxed = true)
+                        serverLogRepository = mockk<ServerLogRepository>(relaxed = true)
+                        privacyToolGate = mockk<PrivacyToolGate>(relaxed = true)
+                        callsPlatform = mockk<CallsPlatform>(relaxed = true)
+                        callsManager = mockk<CallsManager>(relaxed = true)
+                        callPartyResolver = mockk<CallPartyResolver>(relaxed = true)
+                        wifiEventListener = listener
+                        // The mockable android.jar grants every permission: the location type stays
+                        foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    }
+                val intent = mockk<Intent> { every { action } returns EventChannelService.ACTION_REFRESH_SOURCES }
+
+                service.onStartCommand(intent, 0, 1)
+                verify(exactly = 0) { listener.refreshConnectionState() }
+
+                service.listenersStarted = true
+                service.onStartCommand(intent, 0, 2)
+                verifyOrder {
+                    listener.updateConfig(wifi)
+                    listener.refreshConnectionState()
+                }
+                verify(exactly = 1) { listener.refreshConnectionState() }
+
+                service.onDestroy()
             } finally {
                 unmockkObject(CallsPermissions)
                 Dispatchers.resetMain()

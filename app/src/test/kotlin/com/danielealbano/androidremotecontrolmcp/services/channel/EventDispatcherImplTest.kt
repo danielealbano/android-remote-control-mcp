@@ -18,12 +18,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Dns
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.net.InetAddress
+import java.net.UnknownHostException
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -411,6 +414,80 @@ class EventDispatcherImplTest {
                 dispatcher.stop()
 
                 assertTrue(serverLog.ofType(ServerLogEntry.Type.CHANNEL).isEmpty())
+            }
+    }
+
+    @Nested
+    @DisplayName("localhost resolution")
+    inner class LocalhostResolution {
+        // The system resolver while the phone has no default network
+        private val looked = mutableListOf<String>()
+        private val failing = Dns { hostname -> throw UnknownHostException(hostname.also { looked += it }) }
+
+        @Test
+        fun `the dispatcher resolves through LoopbackDns`() {
+            assertTrue(EventDispatcherImpl(RecordingServerLogRepository()).dns is LoopbackDns)
+        }
+
+        @Test
+        fun `localhost is 127_0_0_1 without the system resolver, whatever its case`() {
+            val dns = LoopbackDns(failing)
+
+            assertEquals(listOf("127.0.0.1"), dns.lookup("localhost").map { it.hostAddress })
+            assertEquals(listOf("127.0.0.1"), dns.lookup("LocalHost").map { it.hostAddress })
+            assertTrue(looked.isEmpty())
+        }
+
+        @Test
+        fun `every other host name goes to the system resolver`() {
+            val address = InetAddress.getByAddress("example.test", byteArrayOf(10, 0, 0, 7))
+            val dns = LoopbackDns { hostname -> listOf(address).also { looked += hostname } }
+
+            assertEquals(listOf(address), dns.lookup("example.test"))
+            assertEquals(listOf("example.test"), looked)
+        }
+
+        @Test
+        fun `dispatch reaches a localhost endpoint while the system resolver fails`() =
+            runTest {
+                val server =
+                    embeddedServer(Netty, port = 0) {
+                        routing {
+                            post("/event") {
+                                call.respond(HttpStatusCode.OK, """{"status":"ok"}""")
+                            }
+                        }
+                    }
+                server.start(wait = false)
+                val port =
+                    server.engine
+                        .resolvedConnectors()
+                        .first()
+                        .port
+
+                try {
+                    val dispatcher = EventDispatcherImpl(RecordingServerLogRepository())
+                    dispatcher.dns = LoopbackDns(failing)
+                    dispatcher.start("http://localhost:$port", "token")
+
+                    assertTrue(dispatcher.dispatch(testEvent).isSuccess)
+                    assertTrue(looked.isEmpty())
+                    dispatcher.stop()
+                } finally {
+                    server.stop(0, 0)
+                }
+            }
+
+        @Test
+        fun `dispatch resolves another host name through the system resolver`() =
+            runTest {
+                val dispatcher = EventDispatcherImpl(RecordingServerLogRepository())
+                dispatcher.dns = LoopbackDns(failing)
+                dispatcher.start("http://endpoint.test:9090", "token")
+
+                assertTrue(dispatcher.dispatch(testEvent).isFailure)
+                assertEquals(listOf("endpoint.test"), looked)
+                dispatcher.stop()
             }
     }
 }
