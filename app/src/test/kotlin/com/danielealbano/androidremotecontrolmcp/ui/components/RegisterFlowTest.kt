@@ -80,6 +80,16 @@ class RegisterFlowTest {
     }
 
     @Test
+    @DisplayName("a failed tunnel with something else to fix asks the fix first: OAuth, or a restart")
+    fun failedTunnelAsksTheFixFirst() {
+        val failed = TunnelStatus.Error("Failed to start ngrok: ERR_NGROK_334")
+        assertEquals(asking(true, ServerAction.NONE), tap(oauthOff, failed, running))
+        assertEquals(asking(false, ServerAction.RESTART), tap(tunnelOn, failed, running.copy(oauthEnabled = false)))
+        val overrideChanged = tunnelOn.copy(publicUrlOverride = "https://phone.example.org")
+        assertEquals(asking(false, ServerAction.RESTART), tap(overrideChanged, failed, running))
+    }
+
+    @Test
     @DisplayName("a starting server is waited for, or restarted to turn OAuth on (it read the settings already)")
     fun startingServer() {
         assertEquals(waitingState, tap(tunnelOn, TunnelStatus.Disconnected, ServerStatus.Starting))

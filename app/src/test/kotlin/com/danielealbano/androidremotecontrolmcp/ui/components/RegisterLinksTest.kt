@@ -139,7 +139,7 @@ class RegisterLinksTest {
     }
 
     @Test
-    @DisplayName("without a URL the card says to start the server, to wait for the tunnel, or that the tunnel failed")
+    @DisplayName("without a URL the card tells a stopped server, a tunnel coming up and a failed tunnel apart")
     fun missingUrl() {
         // A tunnel still shown connected after a stop never counts: the server's state decides first.
         val leftBehind = connected(TunnelEndpoint("https://abc.d.arc-tunnel.io", valid = true))

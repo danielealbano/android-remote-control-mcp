@@ -24,6 +24,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -194,6 +195,38 @@ class RegisterViewModelTest {
             server.value = ServerStatus.Stopped
             advanceUntilIdle()
             assertEquals(null, viewModel.flow.value)
+        }
+
+    @Test
+    @DisplayName("yes to OAuth alone with a failed tunnel turns it on, then shows the tunnel failure")
+    fun oauthAloneThenFailedTunnel() =
+        runTest(testDispatcher) {
+            server.value = running
+            tunnel.value = TunnelStatus.Error("Failed to start ngrok: ERR_NGROK_334")
+            config.value = config.value.copy(oauthEnabled = false)
+            viewModel.register(target)
+            assertEquals(RegisterFlowState.Asking(target, true, ServerAction.NONE), viewModel.flow.value)
+
+            viewModel.confirm()
+            prepared.complete(Unit)
+            config.value = config.value.copy(oauthEnabled = true)
+            advanceUntilIdle()
+            coVerify(exactly = 1) { starter.prepare(true, false) }
+            assertEquals(RegisterFlowState.Failed(target, RegisterFailure.TunnelFailed), viewModel.flow.value)
+        }
+
+    @Test
+    @DisplayName("a tap before the settings are read is ignored")
+    fun tapBeforeSettingsIgnored() =
+        runTest(testDispatcher) {
+            val repository = mockk<SettingsRepository>()
+            every { repository.serverConfig } returns MutableSharedFlow()
+            val tunnelManager = mockk<TunnelManager>()
+            every { tunnelManager.tunnelStatus } returns tunnel
+            val unread = RegisterViewModel(repository, tunnelManager, starter, mockk<Context>())
+
+            unread.register(target)
+            assertEquals(null, unread.flow.value)
         }
 
     @Test
