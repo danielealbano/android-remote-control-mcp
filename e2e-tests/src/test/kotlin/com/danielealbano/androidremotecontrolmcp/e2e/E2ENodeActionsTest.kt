@@ -5,6 +5,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.McpException
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -34,6 +35,12 @@ class E2ENodeActionsTest {
     /** The container's window and transition animation scales before this class turned them off. */
     private var savedAnimationScales: Map<String, String> = emptyMap()
 
+    /** The vote bar's id as last read: [onBar] reads it again when the device moved the content. */
+    private var barId = ""
+
+    /** The vote bar's row in the read that gave [barId], printed when a call misses it. */
+    private var barRow = ""
+
     companion object {
         private const val TOOL_PREFIX = AndroidContainerSetup.TOOL_NAME_PREFIX
         private const val TIMEOUT_MS = 30_000L
@@ -41,6 +48,9 @@ class E2ENodeActionsTest {
 
         /** Reads in a row, each at least POLL_INTERVAL_MS after the previous one, listing the vote bar with one id. */
         private const val STABLE_READS = 3
+
+        /** The moves of the content after the bar's id settled that a call follows before it gives up. */
+        private const val MOVE_RETRIES = 3
 
         /** The vote bar's line in the actions section. */
         private val VOTE_BAR_LINE = Regex("^\\* (node_[0-9a-f]+): Upvote¦Downvote$", RegexOption.MULTILINE)
@@ -70,81 +80,132 @@ class E2ENodeActionsTest {
             Thread.sleep(1_000)
             E2ETestApps.launchCustomActionsTestApp()
 
-            val screen = waitForSettledVoteBar()
+            val screen = waitForSettledVoteBar(votes = 0)
             assertNotNull(
                 screen,
                 "the vote bar should be listed under 'Nodes with actions', with one id in $STABLE_READS reads " +
                     "in a row, within ${TIMEOUT_MS}ms",
             )
-            val barId = VOTE_BAR_LINE.find(screen!!)!!.groupValues[1]
+            barId = VOTE_BAR_LINE.find(screen!!)!!.groupValues[1]
+            barRow = rowOf(screen, barId)
 
             // Listed only for its actions: no text, description or resource id, and not clickable.
-            val columns = screen.lines().single { it.startsWith("$barId\t") }.split('\t')
+            val columns = barRow.split('\t')
             assertEquals(listOf("-", "-", "-"), columns.subList(2, 5), "row: $columns")
             assertFalse(columns[6].split(',').contains("clk"), "row: $columns")
             assertTrue(columns[6].startsWith("on"), "row: $columns")
 
             val details =
-                textOf(mcpClient.callTool("${TOOL_PREFIX}get_node_details", mapOf("node_ids" to listOf(barId))))
+                onBar(
+                    votes = 0,
+                    call = { id ->
+                        textOf(mcpClient.callTool("${TOOL_PREFIX}get_node_details", mapOf("node_ids" to listOf(id))))
+                    },
+                    missed = { id, text -> text.lines()[1].startsWith("$id\tnot_found") },
+                )
             assertEquals("$barId\t-\t-\tfalse\tUpvote¦Downvote", details.lines()[1])
 
-            val found =
-                textOf(
-                    mcpClient.callTool(
-                        "${TOOL_PREFIX}find_nodes",
-                        mapOf("by" to "class_name", "value" to "android.view.View", "exact_match" to true),
-                    ),
-                )
             val bar =
-                Json
-                    .parseToJsonElement(found)
-                    .jsonObject["nodes"]!!
-                    .jsonArray
-                    .single { it.jsonObject["node_id"]!!.jsonPrimitive.content == barId }
+                onBar(
+                    votes = 0,
+                    call = { id ->
+                        viewNodes().singleOrNull { it.jsonObject["node_id"]!!.jsonPrimitive.content == id }
+                    },
+                    missed = { _, node -> node == null },
+                )
+            assertNotNull(bar, "find_nodes should list the vote bar $barId")
             assertEquals(
                 listOf("Upvote", "Downvote"),
-                bar.jsonObject["actions"]!!.jsonArray.map { it.jsonPrimitive.content },
+                bar!!.jsonObject["actions"]!!.jsonArray.map { it.jsonPrimitive.content },
             )
 
-            val upvote =
-                mcpClient.callTool(
-                    "${TOOL_PREFIX}perform_node_action",
-                    mapOf("node_id" to barId, "action" to "Upvote"),
-                )
+            val upvote = performOnBar(votes = 0, action = "Upvote")
             assertTrue(upvote.isError != true, textOf(upvote))
             assertEquals("Action 'Upvote' performed on node '$barId'", textOf(upvote))
             assertNotNull(waitForScreenState { it.contains("Votes: 1") }, "Upvote should raise the counter to 1")
 
-            val downvote =
-                mcpClient.callTool(
-                    "${TOOL_PREFIX}perform_node_action",
-                    mapOf("node_id" to barId, "action" to "Downvote"),
-                )
+            val downvote = performOnBar(votes = 1, action = "Downvote")
             assertTrue(downvote.isError != true, textOf(downvote))
             assertNotNull(waitForScreenState { it.contains("Votes: 0") }, "Downvote should bring the counter to 0")
 
-            val unknown =
-                mcpClient.callTool(
-                    "${TOOL_PREFIX}perform_node_action",
-                    mapOf("node_id" to barId, "action" to "Repost"),
-                )
+            val unknown = performOnBar(votes = 0, action = "Repost")
             assertEquals(true, unknown.isError)
             assertTrue(textOf(unknown).endsWith("Its actions: Upvote¦Downvote"), textOf(unknown))
         }
 
     private fun textOf(result: CallToolResult): String = stripUntrustedWarning((result.content[0] as TextContent).text)
 
+    /** The row of [id] in the node table of [screen], or a note when it has none. */
+    private fun rowOf(
+        screen: String,
+        id: String,
+    ): String = screen.lines().firstOrNull { it.startsWith("$id\t") } ?: "(no row for $id)"
+
+    /** The `android.view.View` nodes `find_nodes` lists. */
+    private suspend fun viewNodes(): JsonArray {
+        val found =
+            mcpClient.callTool(
+                "${TOOL_PREFIX}find_nodes",
+                mapOf("by" to "class_name", "value" to "android.view.View", "exact_match" to true),
+            )
+        return Json.parseToJsonElement(textOf(found)).jsonObject["nodes"]!!.jsonArray
+    }
+
+    /** Runs the vote bar's [action] with `perform_node_action`, the counter at [votes] ([onBar]). */
+    private suspend fun performOnBar(
+        votes: Int,
+        action: String,
+    ): CallToolResult =
+        onBar(
+            votes = votes,
+            call = { id ->
+                mcpClient.callTool("${TOOL_PREFIX}perform_node_action", mapOf("node_id" to id, "action" to action))
+            },
+            missed = { id, result -> result.isError == true && textOf(result).contains("Node '$id' not found") },
+        )
+
     /**
-     * Polls `get_screen_state` until "Votes: 0" shows and the vote bar is listed with the same id in [STABLE_READS]
-     * reads in a row, returning the last of them, or null after [TIMEOUT_MS]. Node ids hash the bounds of the node and
-     * of its ancestors, and after a launch the window keeps moving for a while: the first read that lists the bar can
-     * give an id that is gone by the next call (the loop of E2EScrollToNodeTest).
+     * Runs [call] with the vote bar's id ([barId]). Node ids hash the bounds of the node and of its ancestors, and the
+     * device can still move the content after the id held for [STABLE_READS] reads. When [missed] says the call did not
+     * find the id it was given, a new settled read, the counter at [votes], tells why: the bar listed under another id
+     * means the content moved, which is printed, and the call runs again with the new id, up to [MOVE_RETRIES] times;
+     * the bar listed under the same id, or not settling, means the tool missed it, and the result is returned as it is
+     * for the test to fail on.
      */
-    private suspend fun waitForSettledVoteBar(): String? {
+    private suspend fun <T> onBar(
+        votes: Int,
+        call: suspend (String) -> T,
+        missed: (String, T) -> Boolean,
+    ): T {
+        var moves = 0
+        while (true) {
+            val result = call(barId)
+            if (moves == MOVE_RETRIES || !missed(barId, result)) return result
+            val screen = waitForSettledVoteBar(votes)
+            val id = screen?.let { VOTE_BAR_LINE.find(it)?.groupValues?.get(1) }
+            println(
+                "[E2E] a call did not find the vote bar $barId, row before: $barRow; " +
+                    "row in a new read: ${if (screen != null && id != null) rowOf(screen, id) else "none"}",
+            )
+            if (screen == null || id == null || id == barId) return result
+            println("[E2E] the content moved after the vote bar's id settled, calling again (move ${moves + 1})")
+            barId = id
+            barRow = rowOf(screen, id)
+            moves++
+        }
+    }
+
+    /**
+     * Polls `get_screen_state` until "Votes: [votes]" shows and the vote bar is listed with the same id in
+     * [STABLE_READS] reads in a row, returning the last of them, or null after [TIMEOUT_MS]. Node ids hash the bounds
+     * of the node and of its ancestors, and after a launch the window keeps moving for a while: the first read that
+     * lists the bar can give an id that is gone by the next call (the loop of E2EScrollToNodeTest).
+     */
+    private suspend fun waitForSettledVoteBar(votes: Int): String? {
         var previousId: String? = null
         var stableReads = 0
         return waitForScreenState { screen ->
-            val id = if (screen.contains("Votes: 0")) VOTE_BAR_LINE.find(screen)?.groupValues?.get(1) else null
+            val id = if (screen.contains("Votes: $votes")) VOTE_BAR_LINE.find(screen)?.groupValues?.get(1) else null
             stableReads =
                 when {
                     id == null -> 0
