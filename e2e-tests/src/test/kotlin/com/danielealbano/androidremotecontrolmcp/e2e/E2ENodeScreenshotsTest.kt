@@ -108,16 +108,29 @@ class E2ENodeScreenshotsTest {
         return cut?.let { nodes + ("cut" to it) }
     }
 
+    /** The [nodes] a [read] found once settled, and the [read], to find them again after the device moved them. */
+    private class Settled(
+        val nodes: Map<String, JsonObject>,
+        val read: suspend () -> Map<String, JsonObject>?,
+    )
+
     /**
-     * Launches with [launch], then returns what [read] finds once the ids of every node it returns are the same in
-     * [STABLE_READS] reads in a row: node ids hash the bounds, and after a launch the content keeps moving for a while
-     * (the loop of E2EScrollToNodeTest).
+     * Launches with [launch], then returns what [read] finds once settled ([settle]): node ids hash the bounds, and
+     * after a launch the content keeps moving for a while (the loop of E2EScrollToNodeTest).
      */
     private suspend fun launchAndSettle(
         launch: () -> Unit,
         read: suspend () -> Map<String, JsonObject>?,
-    ): Map<String, JsonObject> {
+    ): Settled {
         launch()
+        return Settled(settle(read), read)
+    }
+
+    /**
+     * What [read] finds once the ids of every node it returns are the same in [STABLE_READS] reads in a row, within
+     * [LAUNCH_TIMEOUT_MS].
+     */
+    private suspend fun settle(read: suspend () -> Map<String, JsonObject>?): Map<String, JsonObject> {
         val deadline = System.currentTimeMillis() + LAUNCH_TIMEOUT_MS
         var previous: Map<String, String>? = null
         var stableReads = 0
@@ -140,10 +153,10 @@ class E2ENodeScreenshotsTest {
         error("the screen did not settle within ${LAUNCH_TIMEOUT_MS}ms, last read: $last")
     }
 
-    private suspend fun viewsSettled(vararg descs: String): Map<String, JsonObject> =
+    private suspend fun viewsSettled(vararg descs: String): Settled =
         launchAndSettle(E2ETestApps::launchNodeScreenshotTestApp) { byDesc(*descs) }
 
-    private suspend fun composeSettled(): Map<String, JsonObject> =
+    private suspend fun composeSettled(): Settled =
         launchAndSettle(E2ETestApps::launchNodeScreenshotComposeTestApp) { byDesc("compose_row_0", "compose_tall") }
 
     /** The line of [id] in 2 or 3 parts, with no note: the group is the number of parts. */
@@ -166,13 +179,40 @@ class E2ENodeScreenshotsTest {
         return result
     }
 
+    /**
+     * Shoots the nodes [keys] names in [settled], returning the nodes as last read with the result. Node ids hash the
+     * bounds, and the device can still move the content after the ids held for [STABLE_READS] reads. When the shot
+     * finds none of the nodes, so it neither scrolled nor captured anything, a new read tells why: a node listed under
+     * another id means the content moved, which is printed, and the nodes are shot again under their new ids once
+     * settled, up to [MOVE_RETRIES] times; a node listed under the same id, or no longer listed, means the tool missed
+     * it, and the result is returned as it is for the test to fail on.
+     */
+    private suspend fun shootSettled(
+        settled: Settled,
+        keys: List<String>,
+        allowScroll: Boolean,
+    ): Pair<Map<String, JsonObject>, CallToolResult> {
+        var nodes = settled.nodes
+        var moves = 0
+        while (true) {
+            val ids = keys.map { nodes.getValue(it).nodeId() }
+            val result = shoot(ids, allowScroll)
+            if (moves == MOVE_RETRIES || linesOf(result) != ids.map { "$it: not found" }) return nodes to result
+            val again = settled.read()
+            println("[E2E] get_node_screenshots found none of $ids; read before: $nodes; read after: $again")
+            if (again == null || keys.map { again.getValue(it).nodeId() } == ids) return nodes to result
+            println("[E2E] the content moved after the ids settled, shooting again (move ${moves + 1})")
+            moves++
+            nodes = settle(settled.read)
+        }
+    }
+
     @Test
     @Order(1)
     fun `a visible row comes as one JPEG of at most 700 px`() =
         runBlocking {
-            val id = viewsSettled("shot_row_0").getValue("shot_row_0").nodeId()
-
-            val result = shoot(listOf(id), allowScroll = false)
+            val (nodes, result) = shootSettled(viewsSettled("shot_row_0"), listOf("shot_row_0"), allowScroll = false)
+            val id = nodes.getValue("shot_row_0").nodeId()
 
             assertEquals(listOf("$id: image 1"), linesOf(result))
             val image = imagesOf(result).single()
@@ -186,9 +226,8 @@ class E2ENodeScreenshotsTest {
     @Order(2)
     fun `an off-screen row gets no image`() =
         runBlocking {
-            val id = viewsSettled("shot_row_30").getValue("shot_row_30").nodeId()
-
-            val result = shoot(listOf(id), allowScroll = false)
+            val (nodes, result) = shootSettled(viewsSettled("shot_row_30"), listOf("shot_row_30"), allowScroll = false)
+            val id = nodes.getValue("shot_row_30").nodeId()
 
             assertEquals(listOf("$id: not visible: off screen"), linesOf(result))
             assertTrue(imagesOf(result).isEmpty())
@@ -198,12 +237,11 @@ class E2ENodeScreenshotsTest {
     @Order(3)
     fun `the row cut by the bottom of the list is captured as shown, marked partial, and nothing moves`() =
         runBlocking {
-            val nodes = launchAndSettle(E2ETestApps::launchNodeScreenshotTestApp) { cutRowRead() }
-            val cut = nodes.getValue("cut")
+            val settled = launchAndSettle(E2ETestApps::launchNodeScreenshotTestApp) { cutRowRead() }
 
-            val result = shoot(listOf(cut.nodeId()), allowScroll = false)
+            val (nodes, result) = shootSettled(settled, listOf("cut"), allowScroll = false)
 
-            assertEquals(listOf("${cut.nodeId()}: image 1, $PARTIAL"), linesOf(result))
+            assertEquals(listOf("${nodes.getValue("cut").nodeId()}: image 1, $PARTIAL"), linesOf(result))
             assertEquals(1, imagesOf(result).size)
             val firstRow = nodes.getValue("shot_row_0")
             assertEquals(firstRow.getValue("bounds"), byDesc("shot_row_0")?.getValue("shot_row_0")?.getValue("bounds"))
@@ -213,12 +251,12 @@ class E2ENodeScreenshotsTest {
     @Order(4)
     fun `a far row and a visible row come as two images once the app scrolled`() =
         runBlocking {
-            val nodes = viewsSettled("shot_row_0", "shot_row_30")
+            val settled = viewsSettled("shot_row_0", "shot_row_30")
+
+            val (nodes, result) = shootSettled(settled, listOf("shot_row_30", "shot_row_0"), allowScroll = true)
+
             val far = nodes.getValue("shot_row_30").nodeId()
             val visible = nodes.getValue("shot_row_0").nodeId()
-
-            val result = shoot(listOf(far, visible), allowScroll = true)
-
             assertEquals(listOf(SCROLLED_NOTE, "$far: image 1", "$visible: image 2"), linesOf(result))
             assertEquals(2, imagesOf(result).size)
         }
@@ -227,9 +265,8 @@ class E2ENodeScreenshotsTest {
     @Order(5)
     fun `a block 1,6 screens tall comes in 2 or 3 parts`() =
         runBlocking {
-            val id = viewsSettled("tall_two").getValue("tall_two").nodeId()
-
-            val result = shoot(listOf(id), allowScroll = true)
+            val (nodes, result) = shootSettled(viewsSettled("tall_two"), listOf("tall_two"), allowScroll = true)
+            val id = nodes.getValue("tall_two").nodeId()
 
             val line = linesOf(result).last()
             val parts = twoOrThreeParts(id).find(line)
@@ -241,9 +278,8 @@ class E2ENodeScreenshotsTest {
     @Order(6)
     fun `a block 4 screens tall comes in 3 parts and continues`() =
         runBlocking {
-            val id = viewsSettled("tall_long").getValue("tall_long").nodeId()
-
-            val result = shoot(listOf(id), allowScroll = true)
+            val (nodes, result) = shootSettled(viewsSettled("tall_long"), listOf("tall_long"), allowScroll = true)
+            val id = nodes.getValue("tall_long").nodeId()
 
             assertEquals("$id: images 1-3: 3 overlapping parts, in order; the node continues", linesOf(result).last())
             assertEquals(3, imagesOf(result).size)
@@ -253,11 +289,11 @@ class E2ENodeScreenshotsTest {
     @Order(7)
     fun `rows off screen together are aligned and captured whole`() =
         runBlocking {
-            val nodes = viewsSettled("shot_row_20", "shot_row_21", "shot_row_22")
-            val ids = listOf("shot_row_20", "shot_row_21", "shot_row_22").map { nodes.getValue(it).nodeId() }
+            val keys = listOf("shot_row_20", "shot_row_21", "shot_row_22")
 
-            val result = shoot(ids, allowScroll = true)
+            val (nodes, result) = shootSettled(viewsSettled(*keys.toTypedArray()), keys, allowScroll = true)
 
+            val ids = keys.map { nodes.getValue(it).nodeId() }
             assertEquals(
                 listOf(SCROLLED_NOTE) + ids.mapIndexed { index, id -> "$id: image ${index + 1}" },
                 linesOf(result),
@@ -268,9 +304,8 @@ class E2ENodeScreenshotsTest {
     @Order(8)
     fun `a Compose block cut at the bottom may be partial without scrolling`() =
         runBlocking {
-            val id = composeSettled().getValue("compose_tall").nodeId()
-
-            val result = shoot(listOf(id), allowScroll = false)
+            val (nodes, result) = shootSettled(composeSettled(), listOf("compose_tall"), allowScroll = false)
+            val id = nodes.getValue("compose_tall").nodeId()
 
             assertEquals(listOf("$id: image 1, $MAY_BE_PARTIAL"), linesOf(result))
         }
@@ -279,9 +314,8 @@ class E2ENodeScreenshotsTest {
     @Order(9)
     fun `a Compose block cut at the bottom comes in 2 or 3 parts with scrolling`() =
         runBlocking {
-            val id = composeSettled().getValue("compose_tall").nodeId()
-
-            val result = shoot(listOf(id), allowScroll = true)
+            val (nodes, result) = shootSettled(composeSettled(), listOf("compose_tall"), allowScroll = true)
+            val id = nodes.getValue("compose_tall").nodeId()
 
             val line = linesOf(result).last()
             assertNotNull(twoOrThreeParts(id).find(line), line)
@@ -309,6 +343,9 @@ class E2ENodeScreenshotsTest {
 
         /** Reads in a row, each at least POLL_MS after the previous one, with the same ids. */
         const val STABLE_READS = 3
+
+        /** The moves of the content after the ids settled that a shot follows before it gives up. */
+        const val MOVE_RETRIES = 3
         const val MAX_IMAGE_SIDE = 700
         const val PARTIAL = "partial: cut by the edge of its scrolling container"
         const val MAY_BE_PARTIAL = "may be partial: it touches the edge of its scrolling container"
