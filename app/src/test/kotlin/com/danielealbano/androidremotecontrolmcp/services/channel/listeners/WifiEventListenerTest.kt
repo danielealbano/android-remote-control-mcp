@@ -33,6 +33,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -51,9 +52,13 @@ class WifiEventListenerTest {
     @Nested
     @DisplayName("lifecycle")
     inner class Lifecycle {
+        private val handler = mockk<Handler>(relaxed = true)
+
+        private fun idleListener() = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), handler)
+
         @Test
         fun `updateConfig stores new config without crash`() {
-            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), mockk())
+            val listener = idleListener()
             val config =
                 WifiChannelConfig(
                     enabled = true,
@@ -66,14 +71,14 @@ class WifiEventListenerTest {
 
         @Test
         fun `stop is safe to call without start`() {
-            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), mockk())
+            val listener = idleListener()
             listener.stop()
             // Should not throw — safe to call without start
         }
 
         @Test
         fun `stop is idempotent`() {
-            val listener = WifiEventListener(createMockDispatcher(), mockk(relaxed = true), mockk(), mockk())
+            val listener = idleListener()
             listener.stop()
             listener.stop()
             // Double stop should be safe
@@ -99,7 +104,8 @@ class WifiEventListenerTest {
                 coEvery { dispatcher.dispatch(capture(events)) } returns Result.success(Unit)
             }
         private val scope = CoroutineScope(UnconfinedTestDispatcher())
-        private val handler = mockk<Handler>()
+        private val handler = mockk<Handler>(relaxed = true)
+        private val goneChecks = mutableListOf<Runnable>()
         private val listener = WifiEventListener(dispatcher, scope, request, handler)
         private val first = mockk<Network>()
         private val second = mockk<Network>()
@@ -111,6 +117,7 @@ class WifiEventListenerTest {
         init {
             every { connectivity.registerNetworkCallback(request, capture(callbacks), handler) } returns Unit
             every { connectivity.getNetworkCapabilities(any()) } returns mockk()
+            every { handler.postDelayed(capture(goneChecks), any()) } returns true
             every { first.hashCode() } returns FIRST_NET_ID
             every { firstAgain.hashCode() } returns FIRST_NET_ID
             every { first == firstAgain } returns true
@@ -356,6 +363,62 @@ class WifiEventListenerTest {
             // A loss between the two registrations also reaches the new callback
             callbacks[1].onLost(firstAgain)
             assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `refreshConnectionState checks again later for a loss Android had not processed yet`() {
+            start()
+            callbacks[0].onCapabilitiesChanged(first, listed(HOME))
+
+            listener.refreshConnectionState()
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID"), sent())
+            verify(exactly = 1) {
+                handler.postDelayed(goneChecks.single(), WifiEventListener.GONE_NETWORK_CHECK_DELAY_MS)
+            }
+
+            // Android then processed the loss, delivered only to the unregistered callback
+            every { connectivity.getNetworkCapabilities(first) } returns null
+            goneChecks.single().run()
+
+            assertEquals(listOf("wifi connected $HOME $HOME_BSSID", "wifi disconnected $HOME null"), sent())
+        }
+
+        @Test
+        fun `a later refresh replaces the pending check, and stop cancels it`() {
+            start()
+
+            listener.refreshConnectionState()
+            listener.refreshConnectionState()
+            listener.stop()
+
+            assertEquals(2, goneChecks.size)
+            assertSame(goneChecks[0], goneChecks[1])
+            verifyOrder {
+                handler.removeCallbacks(goneChecks[0])
+                handler.postDelayed(goneChecks[0], WifiEventListener.GONE_NETWORK_CHECK_DELAY_MS)
+                handler.removeCallbacks(goneChecks[0])
+                handler.postDelayed(goneChecks[0], WifiEventListener.GONE_NETWORK_CHECK_DELAY_MS)
+                handler.removeCallbacks(goneChecks[0])
+            }
+        }
+
+        @Test
+        fun `a new network of a counted SSID whose other network Android no longer knows reports the loss first`() {
+            start()
+            callbacks.single().onCapabilitiesChanged(first, listed(HOME))
+            // Its loss was dropped with an unregistered callback
+            every { connectivity.getNetworkCapabilities(first) } returns null
+
+            callbacks.single().onCapabilitiesChanged(second, listed(HOME, OFFICE_BSSID))
+
+            assertEquals(
+                listOf(
+                    "wifi connected $HOME $HOME_BSSID",
+                    "wifi disconnected $HOME null",
+                    "wifi connected $HOME $OFFICE_BSSID",
+                ),
+                sent(),
+            )
         }
 
         @Test
