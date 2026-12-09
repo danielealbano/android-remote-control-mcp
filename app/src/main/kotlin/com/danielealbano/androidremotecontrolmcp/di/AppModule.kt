@@ -67,6 +67,8 @@ import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManag
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcherImpl
+import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarter
+import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarterImpl
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ApiLevelProvider
@@ -244,6 +246,10 @@ abstract class ServiceModule {
 
     @Binds
     abstract fun bindAppRestarter(impl: AppRestarterImpl): AppRestarter
+
+    @Binds
+    @Singleton
+    abstract fun bindMcpServerStarter(impl: McpServerStarterImpl): McpServerStarter
 
     @Binds
     @Singleton
