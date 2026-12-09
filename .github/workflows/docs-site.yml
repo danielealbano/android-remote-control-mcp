@@ -1,0 +1,142 @@
+name: Docs site
+
+# Publishes the docs site at https://arc.danielealbano.me to GitHub Pages, built from the docs/ folder of this
+# repository and the Starlight project of the gh-pages branch.
+#
+# - A release, published as such or promoted from a pre-release, publishes the docs of the release GitHub marks
+#   as latest, the one the install page and the update check of the app download, so the site matches the APK
+#   users get. A backport is published with --latest=false (docs/agents/TOOLS.md), so it stays out of both.
+# - A manual run from main publishes the docs of the latest release, or of main when asked to. A push to the
+#   gh-pages branch starts one, so a change of the site itself is published too.
+# - Pre-releases, such as the rolling edge build, never publish.
+#
+# No ref given as input is ever checked out here: the docs come from the latest release found through the API
+# or from main, the site from the gh-pages branch and the build action from the commit of this run, the manual
+# run is accepted only from main and the release event only for tags of the release grammar, since this
+# workflow runs with the permissions of the default branch. Pull requests are built by docs-site-preview.yml.
+
+on:
+  release:
+    # "released" fires when a release is published and when a pre-release becomes a release, never for a
+    # pre-release itself.
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      from_main:
+        description: Publish the docs of main instead of the latest release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-deploy
+  cancel-in-progress: false
+
+env:
+  # The tags release.yml accepts: vMAJOR.MINOR.PATCH with an optional -alpha, -beta or -rcN suffix, N >= 1.
+  RELEASE_TAG_PATTERN: '^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc0*[1-9][0-9]*))?$'
+
+jobs:
+  build:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag of the release
+        if: github.event_name == 'release'
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$EVENT_TAG" =~ $RELEASE_TAG_PATTERN ]]; then
+            echo "::error::The release tag '$EVENT_TAG' does not follow the release grammar, nothing is published"
+            exit 1
+          fi
+
+      - name: Find the latest release
+        id: release
+        if: github.event_name == 'release' || !inputs.from_main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+          if ! [[ "$tag" =~ $RELEASE_TAG_PATTERN ]]; then
+            echo "::error::The latest release has the tag '$tag', which does not follow the release grammar"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Publishing the docs of \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the docs of the release
+        if: steps.release.outcome == 'success'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: content
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Check out the docs of main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Check that the docs have the layout of the docs site
+        env:
+          DOCS_ROOT: ${{ steps.release.outcome == 'success' && 'content' || 'main-docs' }}
+          TAG: ${{ steps.release.outputs.tag || 'main' }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$DOCS_ROOT/docs/README.md" ]; then
+            echo "::error::$TAG predates the docs site (no docs/README.md), so publish the docs of main with from_main or wait for the next release"
+            exit 1
+          fi
+
+      - name: Check out the site
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+
+      - name: Check out the build action of this workflow's commit
+        uses: actions/checkout@v7
+        with:
+          path: workflow
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Build the site
+        uses: ./workflow/.github/actions/build-docs-site
+        with:
+          site-path: site
+          docs-path: ${{ steps.release.outcome == 'success' && 'content/docs' || 'main-docs/docs' }}
+          edit-docs-path: ${{ steps.release.outcome == 'success' && 'main-docs/docs' || '' }}
+          ref: ${{ steps.release.outputs.tag || 'main' }}
+
+      - name: Upload the site for GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

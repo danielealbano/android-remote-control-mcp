@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {"image": "01.png", "action": "click", "highlights": [{"x": 136, "y": 760, "width": 116, "height": 62}]},
+    {"image": "02.png", "action": "click", "highlights": [{"x": 80, "y": 770, "width": 560, "height": 64}, {"x": 244, "y": 1280, "width": 170, "height": 64}]},
+    {"image": "03.png", "action": "click", "highlights": [{"x": 80, "y": 696, "width": 512, "height": 64}, {"x": 80, "y": 1280, "width": 560, "height": 64}]},
+    {"image": "04.png", "action": "click", "highlights": [{"x": 533, "y": 316, "width": 163, "height": 64}]},
+    {"image": "05.png", "action": "click", "highlights": [{"x": 32, "y": 16, "width": 656, "height": 160}, {"x": 245, "y": 926, "width": 242, "height": 142}]},
+    {"image": "06.png", "action": "click", "highlights": [{"x": 242, "y": 716, "width": 236, "height": 152}, {"x": 351, "y": 981, "width": 204, "height": 80}]},
+    {"image": "07.png", "action": "look", "highlights": [{"x": 32, "y": 1264, "width": 656, "height": 128}]}
+  ]
+}

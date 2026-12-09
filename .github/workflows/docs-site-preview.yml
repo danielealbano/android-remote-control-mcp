@@ -1,0 +1,51 @@
+name: Docs site preview
+
+# Builds the docs site for a pull request that changes the docs, with the Starlight project of the gh-pages
+# branch, and uploads it as an artifact to preview, without publishing anything. Pull requests run without
+# the permissions of the default branch, so building the code they bring is safe here.
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/actions/build-docs-site/**'
+      - '.github/workflows/docs-site.yml'
+      - '.github/workflows/docs-site-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@v7
+        with:
+          path: content
+          persist-credentials: false
+
+      - name: Check out the site
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+
+      - name: Build the site
+        uses: ./content/.github/actions/build-docs-site
+        with:
+          site-path: site
+          docs-path: content/docs
+          ref: ${{ github.sha }}
+
+      - name: Upload the preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site-preview
+          path: site/dist
+          retention-days: 7

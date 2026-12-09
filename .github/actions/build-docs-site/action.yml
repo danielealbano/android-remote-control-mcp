@@ -1,0 +1,76 @@
+name: Build the docs site
+description: >-
+  Builds the docs site from a checkout of the gh-pages branch, which holds the Starlight project, and a checkout
+  of the docs/ folder of this repository. The caller checks both out; this action installs, tests, syncs and builds
+  the site, then tests the built site in a browser.
+
+inputs:
+  site-path:
+    description: Path of the checkout of the gh-pages branch
+    required: true
+  docs-path:
+    description: Path of the docs/ folder to build
+    required: true
+  ref:
+    description: Ref the links to repository files point to
+    required: true
+  edit-docs-path:
+    description: >-
+      Path of the docs/ folder of main, when the docs built come from a release, so only the pages that still
+      exist on main get an "Edit this page" link; empty when the docs built are those of main
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # No dependency cache: a cache shared with the default branch is a place where other code could be planted.
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: ${{ inputs.site-path }}/.nvmrc
+        package-manager-cache: false
+
+    - name: Install the site dependencies
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      run: npm ci
+
+    - name: Install the browser that renders the diagrams and runs the site tests
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      run: npx playwright install --with-deps --only-shell chromium
+
+    - name: Run the unit tests of the site
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      run: npm test
+
+    - name: Copy the docs into the site
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      env:
+        DOCS_PATH: ${{ inputs.docs-path }}
+        LINKS_REF: ${{ inputs.ref }}
+        EDIT_DOCS_PATH: ${{ inputs.edit-docs-path }}
+      run: |
+        set -euo pipefail
+        args=("$GITHUB_WORKSPACE/$DOCS_PATH" --ref "$LINKS_REF")
+        if [ -n "$EDIT_DOCS_PATH" ]; then
+          args+=(--edit-docs "$GITHUB_WORKSPACE/$EDIT_DOCS_PATH")
+        fi
+        npm run sync -- "${args[@]}"
+
+    - name: Build the site
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      env:
+        # The header shows the star count of the repository, read at build time with the token of the workflow,
+        # since unauthenticated requests from the runners share a small rate limit.
+        GITHUB_TOKEN: ${{ github.token }}
+      run: npm run build
+
+    - name: Test the built site in a browser
+      shell: bash
+      working-directory: ${{ inputs.site-path }}
+      run: npm run test:site

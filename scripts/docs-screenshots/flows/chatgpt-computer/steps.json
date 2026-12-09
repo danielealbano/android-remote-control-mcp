@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {"image": "01.png", "action": "click", "highlights": [{"x": 326, "y": 28, "width": 88, "height": 40}, {"x": 194, "y": 158, "width": 206, "height": 38}]},
+    {"image": "02.png", "action": "type", "text": "https://<name>.d.arc-tunnel.io/mcp", "highlights": [{"x": 34, "y": 171, "width": 690, "height": 45}, {"x": 34, "y": 378, "width": 690, "height": 45}, {"x": 52, "y": 794, "width": 26, "height": 26}, {"x": 540, "y": 888, "width": 184, "height": 44}]},
+    {"image": "03.png", "action": "click", "highlights": [{"x": 49, "y": 589, "width": 360, "height": 55}]},
+    {"image": "04.png", "action": "look", "highlights": [{"x": 187, "y": 284, "width": 122, "height": 70}]},
+    {"image": "05.png", "action": "click", "highlights": [{"x": 528, "y": 520, "width": 114, "height": 46}]},
+    {"image": "06.png", "action": "click", "highlights": [{"x": 242, "y": 716, "width": 236, "height": 152}, {"x": 351, "y": 981, "width": 204, "height": 80}]},
+    {"image": "07.png", "action": "type", "text": "@Android phone", "highlights": [{"x": 32, "y": 188, "width": 940, "height": 46}]}
+  ]
+}
