@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
@@ -35,7 +34,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -59,7 +57,6 @@ fun RegisterWithSection(
     if (dismissed) return
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     RegisterWithCard(
         state = RegisterLinks.cardState(serverConfig, tunnelStatus, serverStatus),
         onRegister = onRegister,
@@ -68,11 +65,10 @@ fun RegisterWithSection(
     RegisterFlowDialog(flow = flow, onConfirm = onConfirm, onClose = onClose)
     if (flow is RegisterFlowState.Ready) {
         LaunchedEffect(flow) {
-            // In the section's scope: closing the flow ends this effect, and the page must still open
-            scope.launch {
-                registerWith(context, clipboard, flow.target, flow.mcpUrl) {
-                    RegisterLinks.connectorName(serverConfig.deviceSlug, phoneName(context))
-                }
+            // Closed only once the page opened: an effect cancelled before (a configuration change) runs again, and
+            // nothing suspends after the page opens, so it never opens twice
+            registerWith(context, clipboard, flow.target, flow.mcpUrl) {
+                RegisterLinks.connectorName(serverConfig.deviceSlug, phoneName(context))
             }
             onClose()
         }
