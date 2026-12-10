@@ -49,11 +49,11 @@
     <string name="settings_access_title">Access</string>
     <!-- Settings tab: subtitle of the Access entry, listing what that page holds -->
     <string name="settings_access_subtitle">OAuth, bearer token, connected clients</string>
-    <!-- Settings tab: title of the Security entry, the page about HTTPS -->
+    <!-- Settings tab: title of the Security entry, the page about HTTPS, and the title of that page -->
     <string name="settings_security_title">Security</string>
     <!-- Settings tab: subtitle of the Security entry, listing what that page holds -->
     <string name="settings_security_subtitle">HTTPS, certificate</string>
-    <!-- Settings tab: title of the Tunnel entry, the page about reaching the server from the internet -->
+    <!-- Settings tab: title of the Tunnel entry, the page about reaching the server from the internet, and the title of that page -->
     <string name="settings_tunnel_title">Tunnel</string>
     <!-- E2E means end-to-end encrypted; Cloudflare and ngrok are product names -->
     <string name="settings_tunnel_subtitle">Free E2E tunnel, Cloudflare, ngrok</string>
@@ -61,9 +61,9 @@
     <string name="settings_mcp_tools_title">MCP Tools</string>
     <!-- Settings tab: subtitle of the MCP Tools entry -->
     <string name="settings_mcp_tools_subtitle">Enable or disable tools</string>
-    <!-- Settings, MCP Tools: shown under a category whose Android permission is not granted; tapping it opens the permission -->
+    <!-- Settings, MCP Tools: shown under a category whose Android permission is not granted; tapping it opens Settings, Permissions -->
     <string name="settings_mcp_tools_missing_permission">Permission not granted — these tools are hidden from clients. Tap to grant.</string>
-    <!-- Settings, MCP Tools: shown under a tool option whose Android permission is not granted; tapping it opens the permission -->
+    <!-- Settings, MCP Tools: shown under a tool option whose Android permission is not granted; tapping it opens Settings, Permissions -->
     <string name="settings_mcp_tools_param_missing_permission">Permission not granted — this option is unavailable. Tap to grant.</string>
     <!-- Settings, MCP Tools: note at the top of the page; the server is the MCP Server -->
     <string name="settings_mcp_tools_restart_note">Changes take effect on server restart</string>
@@ -94,7 +94,7 @@
     <string name="mcp_tools_category_notifications">Notifications</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (the phone's GPS position) -->
     <string name="mcp_tools_category_location">Location</string>
-    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (content shared to this app from other apps) -->
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (content other apps share to this app, and files shared through a temporary web link) -->
     <string name="mcp_tools_category_sharing">Sharing</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (running shell commands on the phone) -->
     <string name="mcp_tools_category_shell">Shell</string>
@@ -104,17 +104,17 @@
     <string name="mcp_tools_category_calls">Calls</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools -->
     <string name="mcp_tools_category_calendar">Calendar</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; presses the Back button of Android -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; presses the Home button of Android -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
     <string name="mcp_tool_press_home">Press Home</string>
     <!-- Presses the Recents (overview) button of Android -->
     <string name="mcp_tool_press_recents">Press Recents</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; pulls down the notification shade -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; pulls down the notification shade -->
     <string name="mcp_tool_open_notifications">Open Notifications</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; opens the Quick Settings panel of Android -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens the Quick Settings panel of Android -->
     <string name="mcp_tool_open_quick_settings">Open Quick Settings</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; hides the on-screen keyboard -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; hides the on-screen keyboard -->
     <string name="mcp_tool_dismiss_keyboard">Dismiss Keyboard</string>
     <!-- Tool that taps the screen: an action name, like a menu item -->
     <string name="mcp_tool_tap">Tap</string>
@@ -128,21 +128,21 @@
     <string name="mcp_tool_scroll">Scroll</string>
     <!-- Tool that pinches the screen to zoom: an action name -->
     <string name="mcp_tool_pinch">Pinch</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; performs a gesture drawn as a path of points -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; performs a gesture drawn as a path of points -->
     <string name="mcp_tool_custom_gesture">Custom Gesture</string>
     <!-- A node is an element on screen (button, text, field) -->
     <string name="mcp_tool_find_nodes">Find Nodes</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; clicks an element on screen (a node) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; clicks an element on screen (a node) -->
     <string name="mcp_tool_click_node">Click Node</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; long-clicks an element on screen (a node) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; long-clicks an element on screen (a node) -->
     <string name="mcp_tool_long_click_node">Long Click Node</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; performs an accessibility action on an element on screen (a node) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; performs an accessibility action on an element on screen (a node) -->
     <string name="mcp_tool_perform_node_action">Perform Node Action</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; taps an element on screen (a node) with a touch gesture -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; taps an element on screen (a node) with a touch gesture -->
     <string name="mcp_tool_tap_node">Tap Node</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; scrolls until an element on screen (a node) is visible -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; scrolls until an element (a node) comes into view -->
     <string name="mcp_tool_scroll_to_node">Scroll to Node</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; scrolls a scrollable element on screen (a node) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; scrolls a scrollable element on screen (a node) -->
     <string name="mcp_tool_scroll_node">Scroll Node</string>
     <!-- Types text at the end of a text field -->
     <string name="mcp_tool_type_append_text">Type Append Text</string>
@@ -152,77 +152,77 @@
     <string name="mcp_tool_type_replace_text">Type Replace Text</string>
     <!-- Clears a text field -->
     <string name="mcp_tool_type_clear_text">Type Clear Text</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; presses a key such as Enter or Delete -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses a key such as Enter or Delete -->
     <string name="mcp_tool_press_key">Press Key</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads the text on the clipboard -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the text on the clipboard -->
     <string name="mcp_tool_get_clipboard">Get Clipboard</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; puts text on the clipboard -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; puts text on the clipboard -->
     <string name="mcp_tool_set_clipboard">Set Clipboard</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; waits until an element on screen (a node) appears -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; waits until an element on screen (a node) appears -->
     <string name="mcp_tool_wait_for_node">Wait for Node</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; waits until the screen stops changing -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; waits until the screen stops changing -->
     <string name="mcp_tool_wait_for_idle">Wait for Idle</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads the details of an element on screen (a node) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the details of an element on screen (a node) -->
     <string name="mcp_tool_get_node_details">Get Node Details</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the folders the agent may use (Settings, Storage) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the folders the agent may use (Settings, Storage) -->
     <string name="mcp_tool_list_storage_locations">List Storage Locations</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the files of a folder -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the files of a folder -->
     <string name="mcp_tool_list_files">List Files</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_read_file">Read File</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_write_file">Write File</string>
     <!-- Appends text to a file -->
     <string name="mcp_tool_append_file">Append File</string>
     <!-- Replaces text inside a file -->
     <string name="mcp_tool_file_replace">File Replace</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; downloads a file from a web address -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; downloads a file from a web address -->
     <string name="mcp_tool_download_from_url">Download from URL</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_delete_file">Delete File</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_open_app">Open App</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the apps installed on the phone -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the apps installed on the phone -->
     <string name="mcp_tool_list_apps">List Apps</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_close_app">Close App</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the phone's cameras -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the phone's cameras -->
     <string name="mcp_tool_list_cameras">List Cameras</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the photo sizes a camera supports -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the photo sizes a camera supports -->
     <string name="mcp_tool_list_camera_photo_resolutions">List Camera Photo Resolutions</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the video sizes a camera supports -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the video sizes a camera supports -->
     <string name="mcp_tool_list_camera_video_resolutions">List Camera Video Resolutions</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; takes a photo and returns it to the agent -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; takes a photo and returns it to the agent -->
     <string name="mcp_tool_take_camera_photo">Take Camera Photo</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; takes a photo and saves it to a file -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; takes a photo and saves it to a file -->
     <string name="mcp_tool_save_camera_photo">Save Camera Photo</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; sends an Android intent (a message that starts apps and actions); keep Intent as the Android term -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sends an Android intent (a message that starts apps and actions); keep Intent as the Android term -->
     <string name="mcp_tool_send_intent">Send Intent</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; opens a link or address (URI) in the app that handles it -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens a link or address (URI) in the app that handles it -->
     <string name="mcp_tool_open_uri">Open URI</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the phone's notifications -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the phone's notifications -->
     <string name="mcp_tool_notification_list">Notification List</string>
     <!-- Opens a notification -->
     <string name="mcp_tool_notification_open">Notification Open</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; dismisses a notification -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; dismisses a notification -->
     <string name="mcp_tool_notification_dismiss">Notification Dismiss</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; snoozes a notification for a while -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; snoozes a notification for a while -->
     <string name="mcp_tool_notification_snooze">Notification Snooze</string>
     <!-- Taps an action button of a notification -->
     <string name="mcp_tool_notification_action">Notification Action</string>
     <!-- Replies to a notification -->
     <string name="mcp_tool_notification_reply">Notification Reply</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads what other apps shared to this app -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads what other apps shared to this app -->
     <string name="mcp_tool_get_shared_content">Get Shared Content</string>
     <!-- Shares a file through a temporary web link -->
     <string name="mcp_tool_share_file_via_web">Share File via Web</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads what is on screen (its elements and, optionally, a screenshot) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads what is on screen (its elements and, optionally, a screenshot) -->
     <string name="mcp_tool_get_screen_state">Get Screen State</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; takes screenshots of single elements on screen (nodes) -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; takes screenshots of single elements on screen (nodes) -->
     <string name="mcp_tool_get_node_screenshots">Get Node Screenshots</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; records a video and saves it to a file -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; records a video and saves it to a file -->
     <string name="mcp_tool_save_camera_video">Save Camera Video</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads the phone's GPS position -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the phone's GPS position -->
     <string name="mcp_tool_get_location">Get Location</string>
     <!-- Runs a shell command and waits for it -->
     <string name="mcp_tool_shell_exec">Shell Exec</string>
@@ -234,66 +234,66 @@
     <string name="mcp_tool_shell_kill">Shell Kill</string>
     <!-- Lists background shell commands -->
     <string name="mcp_tool_shell_list">Shell List</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the accounts contacts are stored in -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the accounts contacts are stored in -->
     <string name="mcp_tool_list_contact_accounts">List Contact Accounts</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_search_contacts">Search Contacts</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads one contact -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads one contact -->
     <string name="mcp_tool_get_contact">Get Contact</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_create_contact">Create Contact</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_update_contact">Update Contact</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_delete_contact">Delete Contact</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_list_contact_groups">List Contact Groups</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_create_contact_group">Create Contact Group</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_rename_contact_group">Rename Contact Group</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_delete_contact_group">Delete Contact Group</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; lists the SIMs and calling apps that can place calls -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the phone's SIMs that can place calls -->
     <string name="mcp_tool_list_phone_accounts">List Phone Accounts</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads the phone numbers of the SIMs -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the phone numbers of the SIMs -->
     <string name="mcp_tool_get_sim_phone_numbers">Get SIM Phone Numbers</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads whether a call is ringing or in progress -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads whether a call is ringing or in progress -->
     <string name="mcp_tool_get_call_state">Get Call State</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; starts a phone call -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; starts a phone call -->
     <string name="mcp_tool_place_call">Place Call</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; answers an incoming phone call -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; answers an incoming phone call -->
     <string name="mcp_tool_answer_call">Answer Call</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; rejects an incoming phone call -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; rejects an incoming phone call -->
     <string name="mcp_tool_reject_call">Reject Call</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; hangs up the current phone call -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; hangs up the current phone call -->
     <string name="mcp_tool_end_call">End Call</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; searches the history of calls -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; searches the history of calls -->
     <string name="mcp_tool_search_call_log">Search Call Log</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_list_calendars">List Calendars</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_create_calendar">Create Calendar</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_update_calendar">Update Calendar</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_delete_calendar">Delete Calendar</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_search_calendar_events">Search Calendar Events</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; reads one calendar event -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads one calendar event -->
     <string name="mcp_tool_get_calendar_event">Get Calendar Event</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_create_calendar_event">Create Calendar Event</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_update_calendar_event">Update Calendar Event</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item -->
     <string name="mcp_tool_delete_calendar_event">Delete Calendar Event</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch; an action name, like a menu item; accepts, declines or tentatively accepts an invitation -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; accepts, declines or tentatively accepts an invitation -->
     <string name="mcp_tool_respond_to_calendar_event">Respond to Calendar Event</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <string name="mcp_tool_param_include_screenshot">Include screenshot</string>
-    <!-- Settings, MCP Tools: switch under the Save Camera Video tool; on, recorded videos include sound -->
+    <!-- Settings, MCP Tools: switch under the Save Camera Video tool; on, the AI agent may record sound with the video; off, videos never have sound -->
     <string name="mcp_tool_param_audio">Include audio</string>
     <!-- Lets the location tool wait for a new GPS position instead of the last known one -->
     <string name="mcp_tool_param_fresh_fix">Allow fresh GPS fix</string>
@@ -302,11 +302,11 @@
     <string name="settings_permissions_title">Permissions</string>
     <!-- Settings tab: subtitle of the Permissions entry, listing some of the permissions it holds -->
     <string name="settings_permissions_subtitle">Accessibility, camera, microphone</string>
-    <!-- Settings tab: title of the Storage entry, the page about the folders the AI agent can use -->
+    <!-- Settings tab: title of the Storage entry, the page about the folders the AI agent can use, and the title of that page -->
     <string name="settings_storage_title">Storage</string>
     <!-- Settings tab: subtitle of the Storage entry, listing what that page holds -->
     <string name="settings_storage_subtitle">Storage locations, file limits</string>
-    <!-- Settings tab: title of the Shell entry, the page about shell commands; Shell is the technical term -->
+    <!-- Settings tab: title of the Shell entry, the page about shell commands, and the title of that page; Shell is the technical term -->
     <string name="settings_shell_title">Shell</string>
     <!-- Settings tab: subtitle of the Shell entry, listing what that page holds -->
     <string name="settings_shell_subtitle">Shell commands, elevation, limits</string>
@@ -391,9 +391,9 @@
     <string name="server_status_running">Running</string>
     <!-- Status of the MCP Server or of the Event Channel: not running -->
     <string name="server_status_stopped">Stopped</string>
-    <!-- Server tab: status of the MCP Server or of the Event Channel while it starts -->
+    <!-- Server tab: status of the MCP Server while it starts -->
     <string name="server_status_starting">Starting…</string>
-    <!-- Server tab: status of the MCP Server or of the Event Channel while it stops -->
+    <!-- Server tab: status of the MCP Server while it stops -->
     <string name="server_status_stopping">Stopping…</string>
     <!-- %1$s is an error of the MCP Server or of the Event Channel, in the user's language when it is the app's own, else as received, often in English -->
     <string name="server_status_error">Error: %1$s</string>
@@ -722,9 +722,9 @@
     <string name="remote_access_arc_tunnel_enroll_dialog_title">Set up the free E2E tunnel?</string>
     <!-- Settings, Tunnel: text of the dialog that asks to confirm setting up the free E2E tunnel -->
     <string name="remote_access_arc_tunnel_enroll_dialog_body">This device gets its own name and public certificate. It takes about 10–30 seconds on average.</string>
-    <!-- Settings, Tunnel: button of the dialog; sets up the free E2E tunnel -->
+    <!-- Settings, Tunnel: confirm button of the dialogs that set up the free E2E tunnel and that give it a new name; goes ahead -->
     <string name="remote_access_arc_tunnel_enroll_dialog_continue">Continue</string>
-    <!-- Settings, Tunnel: button of the dialog; does not set up the free E2E tunnel -->
+    <!-- Settings, Tunnel: cancel button of the dialogs that set up the free E2E tunnel and that give it a new name; changes nothing -->
     <string name="remote_access_arc_tunnel_enroll_dialog_cancel">Cancel</string>
     <!-- Settings, Tunnel: title of the dialog that asks to confirm replacing the tunnel name (its public URL) with a new one -->
     <string name="remote_access_arc_tunnel_rotate_dialog_title">Get a new name?</string>
@@ -734,13 +734,13 @@
     <string name="remote_access_arc_tunnel_enrolling">Setting up the tunnel…</string>
     <!-- %1$s is an error message, in English -->
     <string name="remote_access_arc_tunnel_enroll_failed">Setup failed: %1$s</string>
-    <!-- Settings, Tunnel: button that tries setting up the free E2E tunnel again after it failed -->
+    <!-- Settings, Tunnel and Server tab: button that tries again after setting up the free E2E tunnel or renewing its certificate failed -->
     <string name="remote_access_arc_tunnel_retry">Retry</string>
-    <!-- Settings, Tunnel and Server tab: progress text while the certificate of the free E2E tunnel is renewed -->
+    <!-- Settings, Tunnel, Server tab and a dialog over every screen: progress text while the certificate of the free E2E tunnel is renewed -->
     <string name="remote_access_arc_tunnel_renewing">Renewing the tunnel certificate…</string>
     <!-- %1$s is an error message, in English -->
     <string name="remote_access_arc_tunnel_renewal_failed">Certificate renewal failed: %1$s</string>
-    <!-- Settings, Tunnel and Server tab: button that stops the certificate renewal of the free E2E tunnel and the MCP Server with it -->
+    <!-- Settings, Tunnel, Server tab and a dialog over every screen: button that stops the certificate renewal of the free E2E tunnel and the MCP Server with it -->
     <string name="remote_access_arc_tunnel_renewal_cancel">Cancel and stop server</string>
     <!-- Settings, Tunnel: note shown when HTTPS is on and the free E2E tunnel is chosen -->
     <string name="remote_access_https_note_arc_tunnel">HTTPS stays enabled for local clients; the free E2E tunnel uses its own certificate.</string>
@@ -785,7 +785,7 @@
     <string name="storage_location_add_dialog_no_selection">No directory selected</string>
     <!-- Settings, Storage: button of the dialog that adds the folder -->
     <string name="storage_location_add_dialog_add">Add</string>
-    <!-- Settings, Storage: button of the dialog; adds nothing -->
+    <!-- Settings, Storage: cancel button of the dialogs that add a folder and that edit its description; changes nothing -->
     <string name="storage_location_add_dialog_cancel">Cancel</string>
     <!-- Settings, Storage: error shown when the picked folder is already in the list -->
     <string name="storage_location_add_dialog_duplicate">This directory is already added.</string>
@@ -822,9 +822,9 @@
     <string name="storage_builtin_locations_description">Always available. Use MediaStore to read and write files without additional setup.</string>
     <!-- Header of the folders the user added -->
     <string name="storage_user_locations_title">User Locations</string>
-    <!-- Settings, Storage: button that opens Android Settings to grant the app access to all files -->
+    <!-- Settings, Storage: button under a built-in folder that asks Android for access to all its photos, videos or audio files -->
     <string name="storage_builtin_grant_all_files">Grant access to all files</string>
-    <!-- Settings, Storage: shown in place of the button once access to all files is granted -->
+    <!-- Settings, Storage: text of the same button, disabled, once access to all the files of that folder is granted -->
     <string name="storage_builtin_all_files_granted">All files access granted</string>
     <!-- Button: opens Android's all files access settings -->
     <string name="storage_builtin_manage_access">Manage access</string>
@@ -1137,7 +1137,7 @@
     <string name="about_auto_update_label">Automatically check for updates</string>
     <!-- About tab: button that checks for a new version of the app now -->
     <string name="about_check_updates_button">Check for updates</string>
-    <!-- About tab: shown while the app checks for a new version -->
+    <!-- About tab: spoken by screen readers for the spinner inside the Check for updates button while the app checks for a new version -->
     <string name="about_update_checking">Checking for updates…</string>
     <!-- About tab: shown when no newer version of the app exists -->
     <string name="about_update_up_to_date">You\'re on the latest version</string>
@@ -1189,9 +1189,9 @@
     <string name="privacy_benchmark_running">Measuring on-device performance… you can keep using the app or turn Privacy Mode off; the measurement finishes on its own</string>
     <!-- Settings, Privacy Mode: progress text while Privacy Mode is turning on -->
     <string name="privacy_enable_preparing">Preparing Privacy Mode…</string>
-    <!-- Settings, Privacy Mode: heading of the chart of measured detection rates per category -->
+    <!-- Settings, Privacy Mode: heading of the list of measured detection rates, one per category -->
     <string name="privacy_detection_rates_header">Measured detection rates</string>
-    <!-- Settings, Privacy Mode: caption under the chart of detection rates -->
+    <!-- Settings, Privacy Mode: text under the list of detection rates -->
     <string name="privacy_detection_rates_caption">Share of personal data items detected per category, measured with the project\'s effectiveness benchmark on realistic UI-style content across 8 languages. Actual results vary with content and language.</string>
     <!-- Settings, Privacy Mode: heading of the list of the kinds of personal data hidden -->
     <string name="privacy_categories_header">Protected categories</string>
@@ -1213,7 +1213,7 @@
     <string name="privacy_mode_header">Redaction style</string>
     <!-- Settings, Privacy Mode: option that replaces each personal data item with a placeholder that stays the same, so tools can still use it -->
     <string name="privacy_mode_pseudonymize">Pseudonymize (consistent placeholders, tools keep working)</string>
-    <!-- Settings, Privacy Mode: option that removes personal data items entirely -->
+    <!-- Settings, Privacy Mode: option that replaces each personal data item with a marker naming only its category -->
     <string name="privacy_mode_redact">Fully redact</string>
     <!-- Settings, Privacy Mode: heading of the choice of how placeholders look -->
     <string name="privacy_format_header">Placeholder format</string>
