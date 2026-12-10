@@ -36,7 +36,10 @@ class AboutLegalNoticesTest {
 
     @Test
     fun `the website link opens the author's site`() {
-        assertEquals("https://danielealbano.me", AboutLinks.WEBSITE_URL)
+        assertEquals(
+            "https://danielealbano.me/?utm_source=android-remote-control-mcp&utm_medium=app",
+            AboutLinks.WEBSITE_URL,
+        )
     }
 
     @Test
