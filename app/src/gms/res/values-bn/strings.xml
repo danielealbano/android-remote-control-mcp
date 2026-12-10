@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">বিজ্ঞপ্তি, Wi-Fi, কল ও জিওফেন্স ইভেন্ট ফরওয়ার্ড করা</string>
+    <string name="permission_location_rationale">GPS অবস্থান পড়া এবং জিওফেন্স ট্রিগার করা।</string>
+    <string name="permission_background_location">ব্যাকগ্রাউন্ড লোকেশন</string>
+    <string name="permission_background_location_open_settings">সেটিংস খুলুন</string>
+    <string name="permission_background_location_open_settings_spoken">অনুমতি দেওয়া হয়নি, সেটিংস খুলুন</string>
+    <string name="permission_background_location_rationale">অ্যাপটি ব্যাকগ্রাউন্ডে থাকার সময় জিওফেন্স ইভেন্ট পাঠানো।</string>
+    <string name="geofence_events">জিওফেন্স ইভেন্ট</string>
+    <string name="geofence_add_zone">জোন যোগ করুন</string>
+    <string name="geofence_delete_zone">%1$s মুছুন</string>
+    <string name="geofence_edit_action">এডিট করুন</string>
+    <string name="geofence_my_location">আমার লোকেশন</string>
+    <string name="geofence_search">সার্চ করুন</string>
+    <string name="geofence_list_title">জিওফেন্স জোন</string>
+    <string name="geofence_list_empty">কোনো জিওফেন্স জোন কনফিগার করা নেই</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">জোন মুছবেন?</string>
+    <string name="geofence_delete_dialog_message">“%1$s” মুছবেন?</string>
+    <string name="geofence_delete_dialog_confirm">মুছুন</string>
+    <string name="geofence_delete_dialog_cancel">বাতিল করুন</string>
+    <string name="geofence_edit_zone_title">জোন এডিট করুন</string>
+    <string name="geofence_add_zone_title">জোন যোগ করুন</string>
+    <string name="geofence_save">সেভ করুন</string>
+    <string name="geofence_zone_name_placeholder">জোনের নাম</string>
+    <string name="geofence_notifications_label">বিজ্ঞপ্তি</string>
+    <string name="geofence_notify_enter">প্রবেশ</string>
+    <string name="geofence_notify_exit">প্রস্থান</string>
+    <string name="geofence_radius">ব্যাসার্ধ: %1$s</string>
+    <string name="geofence_search_placeholder">ঠিকানা সার্চ করুন</string>
+    <string name="geofence_radius_miles">%1$.1f মাইল</string>
+    <string name="geofence_radius_feet">%1$d ফুট</string>
+    <string name="geofence_radius_kilometers">%1$.1f কিমি</string>
+    <string name="geofence_radius_meters">%1$d মি</string>
+</resources>

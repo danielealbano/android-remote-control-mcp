@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">转发通知、Wi-Fi、通话和地理围栏事件</string>
+    <string name="permission_location_rationale">读取 GPS 位置并触发地理围栏。</string>
+    <string name="permission_background_location">后台位置信息</string>
+    <string name="permission_background_location_open_settings">打开设置</string>
+    <string name="permission_background_location_open_settings_spoken">未授予，打开设置</string>
+    <string name="permission_background_location_rationale">当应用在后台运行时发送地理围栏事件。</string>
+    <string name="geofence_events">地理围栏事件</string>
+    <string name="geofence_add_zone">添加区域</string>
+    <string name="geofence_delete_zone">删除%1$s</string>
+    <string name="geofence_edit_action">修改</string>
+    <string name="geofence_my_location">我的位置</string>
+    <string name="geofence_search">搜索</string>
+    <string name="geofence_list_title">地理围栏区域</string>
+    <string name="geofence_list_empty">未配置任何地理围栏区域</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">要删除区域吗？</string>
+    <string name="geofence_delete_dialog_message">要删除“%1$s”吗？</string>
+    <string name="geofence_delete_dialog_confirm">删除</string>
+    <string name="geofence_delete_dialog_cancel">取消</string>
+    <string name="geofence_edit_zone_title">修改区域</string>
+    <string name="geofence_add_zone_title">添加区域</string>
+    <string name="geofence_save">保存</string>
+    <string name="geofence_zone_name_placeholder">区域名称</string>
+    <string name="geofence_notifications_label">通知</string>
+    <string name="geofence_notify_enter">进入</string>
+    <string name="geofence_notify_exit">离开</string>
+    <string name="geofence_radius">半径：%1$s</string>
+    <string name="geofence_search_placeholder">搜索地址</string>
+    <string name="geofence_radius_miles">%1$.1f 英里</string>
+    <string name="geofence_radius_feet">%1$d 英尺</string>
+    <string name="geofence_radius_kilometers">%1$.1f 公里</string>
+    <string name="geofence_radius_meters">%1$d 米</string>
+</resources>
