@@ -16,10 +16,6 @@ data class ListenerSettingsCheck(
     /** The problem that keeps the server from starting, or null when it can start. */
     val startProblem: SettingProblem?
         get() = specificAddressError ?: tunnelPortError
-
-    /** The English text of [startProblem], or null when the server can start. */
-    val startError: String?
-        get() = startProblem?.message
 }
 
 /**

@@ -51,8 +51,8 @@ class McpListenerRulesImplTest {
     inner class SpecificIp {
         @Test
         fun `Localhost and All networks need no address`() {
-            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.LOCALHOST)).startError)
-            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.NETWORK)).startError)
+            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.LOCALHOST)).startProblem?.message)
+            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.NETWORK)).startProblem?.message)
         }
 
         @Test
@@ -64,12 +64,12 @@ class McpListenerRulesImplTest {
 
         @Test
         fun `an empty address is refused`() {
-            assertEquals("Enter the IP address to bind to", rules.check(specific("  ")).startError)
+            assertEquals("Enter the IP address to bind to", rules.check(specific("  ")).startProblem?.message)
         }
 
         @Test
         fun `anything but an IP literal is refused`() {
-            val error = rules.check(specific("phone.local")).startError
+            val error = rules.check(specific("phone.local")).startProblem?.message
 
             assertEquals("\"phone.local\" is not an IPv4 or IPv6 address", error)
         }
@@ -78,7 +78,7 @@ class McpListenerRulesImplTest {
         fun `an IPv6 link-local address is refused with the reason`() {
             assertEquals(
                 "IPv6 link-local addresses (fe80::/10) cannot be used: binding to one needs an interface name",
-                rules.check(specific("fe80::1")).startError,
+                rules.check(specific("fe80::1")).startProblem?.message,
             )
         }
 
@@ -117,7 +117,10 @@ class McpListenerRulesImplTest {
 
         @Test
         fun `an address the device does not have is refused`() {
-            assertEquals("10.0.0.9 is not an address of this device", rules.check(specific("10.0.0.9")).startError)
+            assertEquals(
+                "10.0.0.9 is not an address of this device",
+                rules.check(specific("10.0.0.9")).startProblem?.message,
+            )
         }
 
         @Test
@@ -149,7 +152,7 @@ class McpListenerRulesImplTest {
             assertNull(rules.tunnelListenerPort(ServerConfig(httpsEnabled = true)))
             val arc = tunnel(https = true, provider = TunnelProviderType.ARC_TUNNEL)
             assertNull(rules.tunnelListenerPort(arc))
-            assertNull(rules.check(arc).startError)
+            assertNull(rules.check(arc).startProblem?.message)
         }
 
         @Test
@@ -170,7 +173,7 @@ class McpListenerRulesImplTest {
         fun `another tunnel port gets a listener of its own`() {
             assertEquals(49200, rules.tunnelListenerPort(tunnel(tunnelPort = 49200)))
             assertEquals(49200, rules.tunnelListenerPort(tunnel(https = true, tunnelPort = 49200)))
-            assertNull(rules.check(tunnel(https = true, tunnelPort = 49200)).startError)
+            assertNull(rules.check(tunnel(https = true, tunnelPort = 49200)).startProblem?.message)
         }
 
         @Test
@@ -178,7 +181,7 @@ class McpListenerRulesImplTest {
             val config = tunnel(BindingAddress.SPECIFIC, "192.168.1.20", https = true)
 
             assertEquals(ServerConfig.DEFAULT_PORT, rules.tunnelListenerPort(config))
-            assertNull(rules.check(config).startError)
+            assertNull(rules.check(config).startProblem?.message)
         }
 
         @Test
@@ -193,7 +196,6 @@ class McpListenerRulesImplTest {
                     check.tunnelPortError?.message,
                 )
                 assertEquals(check.tunnelPortError, check.startProblem)
-                assertEquals(check.tunnelPortError?.message, check.startError)
             }
         }
 
@@ -208,7 +210,7 @@ class McpListenerRulesImplTest {
 
         @Test
         fun `a disabled tunnel never blocks the start`() {
-            assertNull(rules.check(tunnel(https = true).copy(tunnelEnabled = false)).startError)
+            assertNull(rules.check(tunnel(https = true).copy(tunnelEnabled = false)).startProblem?.message)
         }
     }
 
@@ -220,7 +222,7 @@ class McpListenerRulesImplTest {
         val check = noLoopback.check(tunnel(BindingAddress.SPECIFIC, "127.0.0.1", https = true))
 
         assertNotNull(check.tunnelPortError)
-        assertEquals("127.0.0.1 is not an address of this device", check.startError)
+        assertEquals("127.0.0.1 is not an address of this device", check.startProblem?.message)
     }
 
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
