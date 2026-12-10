@@ -33,9 +33,12 @@ class TranslationsTest {
 
     @Test
     fun `the app ships exactly the agreed languages, in both source sets`() {
-        SourceSet.entries.forEach { sourceSet ->
-            assertEquals(SHIPPED_LANGUAGES, localeDirs(sourceSet).map { it.name }.toSet(), sourceSet.name)
-        }
+        val main = localeDirs(SourceSet.MAIN).map { it.name }.toSet()
+        val gms = localeDirs(SourceSet.GMS).map { it.name }.toSet()
+
+        assertEquals(SHIPPED_LANGUAGES + OVERRIDE_ONLY_LANGUAGES, main)
+        // A language that only overrides some strings has a gms file only when it overrides gms strings
+        assertEquals(SHIPPED_LANGUAGES, gms - OVERRIDE_ONLY_LANGUAGES)
     }
 
     @Test
@@ -80,8 +83,8 @@ class TranslationsTest {
 
     private companion object {
         /**
-         * The languages the app is translated into: other variants fall back to these through Android's own
-         * fallback, Canadian French to French and Hong Kong Chinese to Traditional Chinese.
+         * The languages the app is fully translated into: other variants fall back to these through Android's own
+         * fallback, string by string.
          */
         val SHIPPED_LANGUAGES =
             setOf(
@@ -105,7 +108,10 @@ class TranslationsTest {
                 "values-te",
             )
 
-        /** Languages that only override the words that differ from their parent language. */
+        /**
+         * Languages that only override the strings whose words differ from their parent language, which gives them
+         * the rest: Canadian French over French, Hong Kong Chinese over Traditional Chinese of Taiwan.
+         */
         val OVERRIDE_ONLY_LANGUAGES = setOf("values-fr-rCA", "values-zh-rHK")
     }
 }

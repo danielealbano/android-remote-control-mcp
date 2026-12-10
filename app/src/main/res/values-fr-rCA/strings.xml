@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_consent_message">Le mode Confidentialité nécessite un modèle de détection d\'environ 154 MB, téléchargé une seule fois depuis Hugging Face (le modèle à code source ouvert ai4privacy) et vérifié par somme de contrôle. Continuer ?</string>
+    <string name="privacy_category_emails">Adresses courriel</string>
+    <string name="privacy_calls_disclosed">Les outils d\'appels renvoient les noms des cartes SIM, les fournisseurs de services et le propre numéro du téléphone sans modification.</string>
+</resources>
