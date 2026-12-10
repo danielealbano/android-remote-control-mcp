@@ -148,8 +148,8 @@ class McpServerService : Service() {
     /** Posts the ongoing notification again in a new language, while started: Android keeps the old one. */
     @VisibleForTesting
     internal val notificationLanguages =
-        LanguageChangeCallback {
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
+        LanguageChangeCallback { context ->
+            context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
         }
 
     override fun onCreate() {

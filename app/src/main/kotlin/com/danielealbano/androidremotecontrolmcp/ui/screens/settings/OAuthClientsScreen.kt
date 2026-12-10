@@ -181,11 +181,16 @@ private fun clientDetail(client: OAuthClient): String =
     if (OAuthPolicy.isMetadataDocumentClientId(client.clientId)) {
         pluralStringResource(R.plurals.oauth_clients_connections, client.connections.size, client.connections.size)
     } else {
-        when (client.applicationType) {
-            "web" -> stringResource(R.string.oauth_clients_type_web)
-            "native" -> stringResource(R.string.oauth_clients_type_native)
-            else -> client.applicationType ?: "—"
-        }
+        oauthClientTypeRes(client.applicationType)?.let { stringResource(it) } ?: client.applicationType ?: "—"
+    }
+
+/** The text of a client's registered type, web or native, or null for a type to show as it is. */
+@StringRes
+internal fun oauthClientTypeRes(applicationType: String?): Int? =
+    when (applicationType) {
+        "web" -> R.string.oauth_clients_type_web
+        "native" -> R.string.oauth_clients_type_native
+        else -> null
     }
 
 @Composable

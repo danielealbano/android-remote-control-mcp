@@ -296,15 +296,15 @@
     <!-- Option: listen on one specific IP address of the phone -->
     <string name="config_binding_specific">Specific IP</string>
     <string name="config_specific_ip_label">IP address to bind to</string>
-    <!-- Error under the IP address field of Settings, General, when it is empty -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start, when the address is empty -->
     <string name="bind_address_error_empty">Enter the IP address to bind to</string>
-    <!-- %1$s is the text the user typed -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; %1$s is the text the user typed -->
     <string name="bind_address_error_not_ip">\"%1$s\" is not an IPv4 or IPv6 address</string>
-    <!-- fe80::/10 is an address range: keep it as is -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; fe80::/10 is an address range: keep it as is -->
     <string name="bind_address_error_link_local">IPv6 link-local addresses (fe80::/10) cannot be used: binding to one needs an interface name</string>
-    <!-- %1$s is the zone index the user typed after the address, such as %wlan0 -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; %1$s is the zone index the user typed after the address, such as %wlan0 -->
     <string name="bind_address_error_zone_index">Remove the zone index (%1$s): this address does not need one</string>
-    <!-- %1$s is an IP address -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; %1$s is an IP address -->
     <string name="bind_address_error_not_on_device">%1$s is not an address of this device</string>
     <!-- The network port the server listens on -->
     <string name="config_port_label">Port</string>
@@ -431,11 +431,11 @@
     <string name="server_arc_tunnel_status_body">The tunnel service reports: %1$s.</string>
     <!-- %1$s is the state the tunnel status page reports, already translated (such as degraded or down), or in English when unknown; %2$s the affected parts of the service, in English -->
     <string name="server_arc_tunnel_status_body_affected">The tunnel service reports: %1$s. Affected: %2$s.</string>
-    <!-- A state the tunnel status page reports, shown in The tunnel service reports: …: the service works, but slower or with errors -->
+    <!-- On the Server tab alert and in its notification, after The tunnel service reports: the service works, but slower or with errors -->
     <string name="arc_tunnel_state_degraded">degraded</string>
-    <!-- A state the tunnel status page reports, shown in The tunnel service reports: …: the service does not work -->
+    <!-- On the Server tab alert and in its notification, after The tunnel service reports: the service does not work -->
     <string name="arc_tunnel_state_downtime">down</string>
-    <!-- A state the tunnel status page reports, shown in The tunnel service reports: …: the service is down for planned maintenance -->
+    <!-- On the Server tab alert and in its notification, after The tunnel service reports: the service is down for planned maintenance -->
     <string name="arc_tunnel_state_maintenance">under maintenance</string>
     <!-- Button: opens the tunnel status page -->
     <string name="server_arc_tunnel_status_action">View status</string>
@@ -522,7 +522,7 @@
     <string name="remote_access_tunnel_local_port_label">Tunnel local port</string>
     <!-- %1$s is an address such as http://localhost:8081 -->
     <string name="remote_access_tunnel_local_port_hint">Cloudflare and ngrok forward to %1$s</string>
-    <!-- %1$d is the server port -->
+    <!-- Error under the tunnel local port field of Settings, Tunnel, and on the Server tab after Cannot start; %1$d is the server port -->
     <string name="tunnel_port_error_needs_own_listener">With HTTPS on, the tunnel needs a plain HTTP listener of its own: choose a tunnel port other than the server port (%1$d)</string>
     <string name="remote_access_no_route_configured">No route configured</string>
     <string name="remote_access_route_misconfigured">Route does not point to this server</string>
@@ -622,33 +622,33 @@
     <string name="storage_builtin_all_files_granted">All files access granted</string>
     <!-- Button: opens Android's all files access settings -->
     <string name="storage_builtin_manage_access">Manage access</string>
-    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the Downloads folder, as Android names it in your language -->
     <string name="storage_builtin_downloads">Downloads</string>
-    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the Pictures folder, as Android names it in your language -->
     <string name="storage_builtin_pictures">Pictures</string>
-    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the Movies folder, as Android names it in your language -->
     <string name="storage_builtin_movies">Movies</string>
-    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the Music folder, as Android names it in your language -->
     <string name="storage_builtin_music">Music</string>
-    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language; DCIM is the folder's name: keep it -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the camera folder; DCIM is the folder's name: keep it -->
     <string name="storage_builtin_dcim">Camera (DCIM)</string>
-    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the Recordings folder, as Android names it in your language -->
     <string name="storage_builtin_recordings">Recordings</string>
-    <!-- A built-in folder (%1$s) and what the AI agent can read in it: only the files this app created -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: a folder (%1$s) of which the AI agent can read only the files this app created -->
     <string name="storage_builtin_owned_only">%1$s - Only owned files</string>
-    <!-- A built-in folder (%1$s) and what the AI agent can read in it: every file -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: a folder (%1$s) of which the AI agent can read every file -->
     <string name="storage_builtin_all_files">%1$s - All files</string>
-    <!-- A built-in folder (%1$s) and what the AI agent can read in it: only the photos and videos the user picked in Android's permission dialog -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: a folder (%1$s) of which the AI agent can read only the photos and videos the user picked in Android's permission dialog -->
     <string name="storage_builtin_selected_only">%1$s - Selected files only</string>
-    <!-- A built-in folder (%1$s) and what the AI agent can read in it: every file of the kinds %2$s, and only the files this app created of the kinds %3$s; both are kinds such as images or videos -->
+    <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: a folder (%1$s) of which the AI agent can read every file of the kinds %2$s, and only the files this app created of the kinds %3$s; both are kinds such as images or videos -->
     <string name="storage_builtin_mixed">%1$s - All %2$s, owned %3$s</string>
-    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <!-- In Settings, Storage, Built-in Locations: a kind of file, plural, shown after All or owned -->
     <string name="storage_file_kind_files">files</string>
-    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <!-- In Settings, Storage, Built-in Locations: a kind of file, plural, shown after All or owned -->
     <string name="storage_file_kind_images">images</string>
-    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <!-- In Settings, Storage, Built-in Locations: a kind of file, plural, shown after All or owned -->
     <string name="storage_file_kind_videos">videos</string>
-    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <!-- In Settings, Storage, Built-in Locations: a kind of file, plural, shown after All or owned -->
     <string name="storage_file_kind_audio">audio</string>
     <string name="storage_file_size_limit_label">File Size Limit (MB)</string>
     <!-- Error under the file size limit field of Settings, Storage, when it is empty -->
@@ -662,15 +662,15 @@
     <string name="storage_download_timeout_error">Download timeout must be between %1$d and %2$d seconds</string>
     <!-- Error under the file size limit or the download timeout field -->
     <string name="storage_error_not_a_number">Must be a number</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
     <string name="storage_error_add">Failed to add storage location: %1$s</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
     <string name="storage_error_remove">Failed to remove storage location: %1$s</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
     <string name="storage_error_update_description">Failed to update description: %1$s</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
     <string name="storage_error_update_write">Failed to update write permission: %1$s</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
     <string name="storage_error_update_delete">Failed to update delete permission: %1$s</string>
     <string name="storage_allow_http_downloads_label">Allow HTTP Downloads</string>
     <string name="storage_allow_http_downloads_description">Allow downloading files from unencrypted HTTP URLs (less secure)</string>
@@ -772,7 +772,7 @@
     <string name="access_no_auth_warning_title">Server has NO authentication</string>
     <string name="access_no_auth_warning_body">Anyone who can reach the server has full control of this device.</string>
     <string name="access_internet_exposure_warning_title">Reachable over the internet</string>
-    <!-- Warning in Settings, Access and on the Server tab; Android Remote Control MCP is the app's name: keep it as is -->
+    <!-- Warning in Settings, Access; Android Remote Control MCP is the app's name: keep it as is -->
     <string name="access_internet_exposure_warning_body">A tunnel is active and authentication is off, so Android Remote Control MCP can be accessed over the internet without any checks — anyone with the URL has full control of this device. Enable OAuth or the bearer token.</string>
     <string name="access_disable_auth_dialog_title">Disable all authentication?</string>
     <string name="access_disable_auth_dialog_body">This leaves the server with NO authentication. Anyone who can reach it has full control. Continue?</string>
@@ -801,9 +801,9 @@
     <string name="oauth_clients_revoke_named">Revoke %1$s</string>
     <!-- Shown when a client did not give its name -->
     <string name="oauth_clients_unknown_client">Unknown</string>
-    <!-- The type of an AI client that connected with OAuth: it runs on a web server -->
+    <!-- In Settings, Access, Connected clients: the type of an AI client that runs on a web server -->
     <string name="oauth_clients_type_web">Web application</string>
-    <!-- The type of an AI client that connected with OAuth: it runs on the user's computer or phone -->
+    <!-- In Settings, Access, Connected clients: the type of an AI client that runs on the user's computer or phone -->
     <string name="oauth_clients_type_native">Native application</string>
     <!-- How many connections an AI client has, in Settings, Access, Connected clients -->
     <plurals name="oauth_clients_connections">
@@ -835,7 +835,7 @@
     <string name="approval_expired">Request expired</string>
     <!-- %1$s is a domain name -->
     <string name="approval_other_domain_warning">This app identifies itself from %1$s, a different domain. Approve only if you expected this.</string>
-    <!-- Where a connection request comes from: a city (%1$s, in English) and its country (%2$s, in the user's language) -->
+    <!-- On the Connection requests screen, where a request comes from: a city (%1$s, in English) and its country (%2$s, in the user's language) -->
     <string name="approval_origin_city_country">%1$s, %2$s</string>
     <string name="approval_loopback_warning">The access goes to an app on the computer where the login page is open. Approve only if you started this login there yourself.</string>
 
@@ -866,7 +866,6 @@
     <string name="notification_arc_tunnel_enroll_body">Getting a name and a certificate for this device…</string>
 
     <!-- Update banner at the top of every tab, and the Updates section of the About tab -->
-    <!-- %1$s is a version number -->
     <!-- Update banner at the top of every tab; %1$s is a version number -->
     <string name="update_banner_text">Update available: v%1$s — tap to view</string>
     <!-- What a screen reader speaks for update_banner_text, which adds its own "double tap to open in browser" -->

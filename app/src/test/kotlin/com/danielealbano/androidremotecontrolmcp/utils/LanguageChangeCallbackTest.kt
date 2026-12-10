@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -25,7 +26,11 @@ class LanguageChangeCallbackTest {
     @Test
     fun `it runs only when the languages change while registered, and registers once`() {
         var changes = 0
-        val callback = LanguageChangeCallback { changes++ }
+        val callback =
+            LanguageChangeCallback { followed ->
+                assertSame(context, followed)
+                changes++
+            }
 
         callback.onConfigurationChanged(configurationIn("it-IT"))
         assertEquals(0, changes, "not registered yet")

@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -323,13 +324,7 @@ private fun ClientOriginRow(
 ) {
     val flag = CountryDisplay.flag(geo?.countryCode)
     val country = CountryDisplay.name(geo?.countryCode)
-    val city = geo?.city
-    val place =
-        if (city != null && country != null) {
-            stringResource(R.string.approval_origin_city_country, city, country)
-        } else {
-            city ?: country.orEmpty()
-        }
+    val place = originPlace(geo?.city, country, LocalResources.current)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (place.isNotEmpty()) {
             Text(

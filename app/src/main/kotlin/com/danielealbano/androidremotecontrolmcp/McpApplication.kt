@@ -35,7 +35,7 @@ class McpApplication :
     lateinit var workerFactory: HiltWorkerFactory
 
     // Android keeps channel names and descriptions in the language they were registered in
-    private val channelLanguages = LanguageChangeCallback { McpNotificationChannels.createAll(this) }
+    private val channelLanguages = LanguageChangeCallback { context -> McpNotificationChannels.createAll(context) }
 
     // On-demand WorkManager initialization (the default initializer is removed in the manifest) so the
     // Hilt-provided worker factory is used for @HiltWorker construction. Built once (lazy): workerFactory

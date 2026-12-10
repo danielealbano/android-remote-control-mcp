@@ -90,8 +90,9 @@ class EventChannelService : Service() {
     /** Posts the ongoing notification again in a new language, while the channel runs: Android keeps the old one. */
     @VisibleForTesting
     internal val notificationLanguages =
-        LanguageChangeCallback {
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildForegroundNotification())
+        LanguageChangeCallback { context ->
+            val notificationManager = context.getSystemService(NotificationManager::class.java)
+            notificationManager.notify(NOTIFICATION_ID, buildForegroundNotification())
         }
 
     override fun onBind(intent: Intent?): IBinder? = null
