@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
+    <!-- Intents: the clock app's set alarm and set timer intents (AlarmClock.ACTION_SET_ALARM, ACTION_SET_TIMER) -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Camera -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
