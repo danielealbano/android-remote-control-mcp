@@ -11,7 +11,7 @@ internal object AboutLinks {
     const val TUNNEL_SERVER_REPOSITORY_URL = "https://github.com/danielealbano/android-remote-control-mcp-tunneld"
     const val LINKEDIN_URL = "https://linkedin.com/in/danielesalvatorealbano"
     const val X_URL = "https://x.com/daniele_dll"
-    const val WEBSITE_URL = "https://danielealbano.me"
+    const val WEBSITE_URL = "https://danielealbano.me/?utm_source=android-remote-control-mcp&utm_medium=app"
     const val DBIP_URL = "https://db-ip.com"
     const val PRIVACY_MODEL_URL =
         "https://huggingface.co/ai4privacy/llama-ai4privacy-multilingual-categorical-anonymiser-openpii"
