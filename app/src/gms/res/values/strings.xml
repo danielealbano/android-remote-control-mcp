@@ -10,31 +10,43 @@
     <string name="permission_background_location_open_settings">Open Settings</string>
     <!-- Spoken by screen readers for the button: the permission is not granted, and the button opens Android Settings -->
     <string name="permission_background_location_open_settings_spoken">Not granted, open settings</string>
+    <!-- Settings, Permissions: why the app needs the background location permission -->
     <string name="permission_background_location_rationale">Send geofence events while the app is in the background.</string>
     <!-- Settings, Event Channel: the entry for geofence events (entering or leaving a zone on the map) -->
     <string name="geofence_events">Geofence Events</string>
+    <!-- Settings, Event Channel, Geofence Zones: spoken by screen readers for the + button that adds a zone -->
     <string name="geofence_add_zone">Add Zone</string>
     <!-- Spoken by screen readers; %1$s is the name of a zone -->
     <string name="geofence_delete_zone">Delete %1$s</string>
     <!-- The action a screen reader names for a zone row, lowercase ("double tap to edit") -->
     <string name="geofence_edit_action">edit</string>
+    <!-- Settings, Event Channel, geofence map: spoken by screen readers for the button that centers the map on the phone's position -->
     <string name="geofence_my_location">My location</string>
     <!-- Button: searches the address typed in the search field -->
     <string name="geofence_search">Search</string>
+    <!-- Settings, Event Channel: title of the page listing the geofence zones (areas on the map) -->
     <string name="geofence_list_title">Geofence Zones</string>
+    <!-- Settings, Event Channel, Geofence Zones: shown when no zone has been added -->
     <string name="geofence_list_empty">No geofence zones configured</string>
     <!-- Latitude and longitude of the zone (%1$.4f, %2$.4f) and its radius with its unit (%3$s, such as 150 m); in a language that writes decimals with a comma, separate the two numbers with ; instead of , -->
     <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
     <!-- Latitude and longitude of the marker on the map; in a language that writes decimals with a comma, separate the two numbers with ; instead of , -->
     <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <!-- Settings, Event Channel, Geofence Zones: title of the dialog that asks to confirm deleting a zone -->
     <string name="geofence_delete_dialog_title">Delete zone?</string>
     <!-- %1$s is the name of a zone -->
     <string name="geofence_delete_dialog_message">Delete \"%1$s\"?</string>
+    <!-- Settings, Event Channel, Geofence Zones: button of the dialog that deletes the zone -->
     <string name="geofence_delete_dialog_confirm">Delete</string>
+    <!-- Settings, Event Channel, Geofence Zones: button of the dialog; keeps the zone -->
     <string name="geofence_delete_dialog_cancel">Cancel</string>
+    <!-- Settings, Event Channel: title of the map screen when it edits an existing zone -->
     <string name="geofence_edit_zone_title">Edit Zone</string>
+    <!-- Settings, Event Channel: title of the map screen when it adds a new zone -->
     <string name="geofence_add_zone_title">Add Zone</string>
+    <!-- Settings, Event Channel, geofence map: button that saves the zone -->
     <string name="geofence_save">Save</string>
+    <!-- Settings, Event Channel, geofence map: hint inside the empty field for the name of the zone -->
     <string name="geofence_zone_name_placeholder">Zone name</string>
     <!-- Header of the Enter and Exit choices below -->
     <string name="geofence_notifications_label">Notifications</string>
