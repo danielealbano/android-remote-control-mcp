@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP சேவையகம்,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,நிகழ்வுச் சேனல்,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,தனியுரிமைப் பயன்முறை,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,இலவச E2E டன்னல்,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,டன்னல்,a connection that makes the phone's server reachable from the internet
+tunnel provider,டன்னல் வழங்குநர்,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,சேவையகம் தாவல்,"the first tab of the app, named Server"
+Settings,அமைப்புகள்,the Settings tab of the app and its pages
+About,அறிமுகம்,the About tab of the app
+Access,அணுகல்,the Settings page about how AI clients authenticate
+Security,பாதுகாப்பு,the Settings page about HTTPS
+Storage,சேமிப்பகம்,the Settings page about the folders the AI agent can use
+Permissions,அனுமதிகள்,the Settings page about Android permissions
+MCP Tools,MCP கருவிகள்,the Settings page listing the tools an AI agent can use
+Shell,ஷெல்,the Settings page about running shell commands
+tool,கருவி,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,கருவி அழைப்பு,one use of a tool by the AI agent
+AI agent,AI ஏஜென்ட்,the AI that controls the phone
+AI client,AI கிளையன்ட்,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,பியரர் டோக்கன்,a fixed secret token that AI clients send to connect
+auth token,அங்கீகார டோக்கன்,a secret the Event Channel sends to its web address
+endpoint,எண்ட்பாயிண்ட்,the web address the Event Channel sends events to
+public URL,பொது URL,the internet address of the server
+connected clients,இணைக்கப்பட்ட கிளையன்ட்கள்,the AI clients that connected with OAuth
+connection request,இணைப்புக் கோரிக்கை,"an AI client asking to connect, which the user approves or denies"
+storage location,சேமிப்பக இடம்,a folder the AI agent can read or write
+built-in locations,உள்ளமைந்த இடங்கள்,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,உயர் சலுகைக் கட்டளை,a shell command run with higher privileges through Shizuku or su
+allowlist,அனுமதிப் பட்டியல்,the patterns of elevated commands that run without asking
+blocklist,தடுப்புப் பட்டியல்,the patterns of commands that are always refused
+accessibility service,அணுகல்தன்மைச் சேவை,"the accessibility service of this app, in Android Settings"
+notification listener,அறிவிப்பு அணுகல்,Android's notification access permission
+battery optimization,பேட்டரி மேம்படுத்தல்,Android's battery optimization
+certificate,சான்றிதழ்,an HTTPS certificate
+device slug,சாதனக் குறும்பெயர்,"a short name for this phone, used in links and connector names"
+geofence,ஜியோஃபென்ஸ்,an area on the map that sends an event when the phone enters or leaves it
+zone,மண்டலம்,a geofence area
+server logs,சேவையகப் பதிவுகள்,the log of what the server did
+redaction,தனிப்பட்ட தரவு மறைப்பு,hiding personal data
+pseudonymize,புனைப்பெயராக்கு,to replace personal data with consistent placeholders
+placeholder,ஒதுக்கிடம்,a stand-in text that replaces a piece of personal data
+detection model,கண்டறிதல் மாடல்,the on-device model that finds personal data
+Running,இயங்குகிறது,status of a service that is running
+Stopped,நிறுத்தப்பட்டது,status of a service that is not running
+Start,தொடங்கு,button that starts a service
+Stop,நிறுத்து,button that stops a service
+Grant,அனுமதி,button that grants a permission
+Dismiss,நிராகரி,button that hides a card or an alert
+Retry,மீண்டும் முயல்,button that tries an action again
+Revoke,அணுகலை ரத்துசெய்,button that removes an AI client's access

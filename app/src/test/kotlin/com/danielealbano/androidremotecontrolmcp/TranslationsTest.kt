@@ -1,7 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp
 
+import com.danielealbano.androidremotecontrolmcp.testutil.RegionalGlossary
 import com.danielealbano.androidremotecontrolmcp.testutil.TranslationChecks
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -63,6 +65,37 @@ class TranslationsTest {
         assertEquals(emptyList<String>(), missing)
     }
 
+    @Test
+    fun `a regional language never shows a word its glossary replaces`() {
+        val left =
+            REGIONAL_PARENTS.flatMap { (regional, parent) ->
+                val words = RegionalGlossary.replacedWords(glossaryFile(regional).readText())
+                SourceSet.entries.flatMap { sourceSet ->
+                    val overrideFile = File(resDir(sourceSet), "$regional/strings.xml")
+                    val override = if (overrideFile.isFile) TranslationChecks.parse(overrideFile) else emptyMap()
+                    val parentStrings = TranslationChecks.parse(File(resDir(sourceSet), "$parent/strings.xml"))
+                    RegionalGlossary
+                        .wordsLeft(parentStrings, override, words)
+                        .map { "${sourceSet.name.lowercase()}/$regional: $it" }
+                }
+            }
+
+        assertEquals(emptyList<String>(), left)
+    }
+
+    @Test
+    fun `every language has a glossary, and the full translations translate the same terms`() {
+        val terms =
+            (SHIPPED_LANGUAGES + OVERRIDE_ONLY_LANGUAGES).associateWith { folder ->
+                val file = glossaryFile(folder)
+                assertTrue(file.isFile, "${file.path} is missing")
+                RegionalGlossary.rows(file.readText()).drop(1).map { it.first() }
+            }
+
+        assertTrue(terms.values.none { it.isEmpty() }, "an empty glossary")
+        assertEquals(1, SHIPPED_LANGUAGES.map { terms.getValue(it) }.distinct().size)
+    }
+
     /** A source set of the app with its own string resources. */
     private enum class SourceSet(
         val resDir: String,
@@ -76,6 +109,20 @@ class TranslationsTest {
             .listFiles { dir -> dir.isDirectory && dir.name.startsWith("values-") && File(dir, "strings.xml").isFile }
             .orEmpty()
             .sortedBy { it.name }
+
+    // translations/glossary/<code>.csv, the code being the folder's language tag (values-b+es+419 is es-419)
+    private fun glossaryFile(folder: String): File {
+        val code =
+            folder
+                .removePrefix("values-")
+                .removePrefix("b+")
+                .replace('+', '-')
+                .replace("-r", "-")
+        val dir =
+            listOf(File("../translations/glossary"), File("translations/glossary")).firstOrNull { it.isDirectory }
+                ?: fail("translations/glossary not found from ${File(".").absolutePath}")
+        return File(dir, "$code.csv")
+    }
 
     private fun resDir(sourceSet: SourceSet): File =
         listOf(File(sourceSet.resDir), File("app", sourceSet.resDir)).firstOrNull { it.isDirectory }
@@ -113,5 +160,8 @@ class TranslationsTest {
          * the rest: Canadian French over French, Hong Kong Chinese over Traditional Chinese of Taiwan.
          */
         val OVERRIDE_ONLY_LANGUAGES = setOf("values-fr-rCA", "values-zh-rHK")
+
+        /** Each language of [OVERRIDE_ONLY_LANGUAGES] with the language that gives it every other string. */
+        val REGIONAL_PARENTS = mapOf("values-fr-rCA" to "values-fr", "values-zh-rHK" to "values-zh-rTW")
     }
 }

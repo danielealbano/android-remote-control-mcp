@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,Serveur MCP,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,Canal d'événements,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,Mode Confidentialité,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,tunnel E2E gratuit,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,tunnel,a connection that makes the phone's server reachable from the internet
+tunnel provider,fournisseur de tunnel,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,onglet Serveur,"the first tab of the app, named Server"
+Settings,Paramètres,the Settings tab of the app and its pages
+About,À propos,the About tab of the app
+Access,Accès,the Settings page about how AI clients authenticate
+Security,Sécurité,the Settings page about HTTPS
+Storage,Stockage,the Settings page about the folders the AI agent can use
+Permissions,Autorisations,the Settings page about Android permissions
+MCP Tools,Outils MCP,the Settings page listing the tools an AI agent can use
+Shell,Shell,the Settings page about running shell commands
+tool,outil,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,appel d'outil,one use of a tool by the AI agent
+AI agent,agent IA,the AI that controls the phone
+AI client,client IA,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,jeton de support,a fixed secret token that AI clients send to connect
+auth token,jeton d'authentification,a secret the Event Channel sends to its web address
+endpoint,point de terminaison,the web address the Event Channel sends events to
+public URL,URL publique,the internet address of the server
+connected clients,clients connectés,the AI clients that connected with OAuth
+connection request,demande de connexion,"an AI client asking to connect, which the user approves or denies"
+storage location,emplacement de stockage,a folder the AI agent can read or write
+built-in locations,emplacements intégrés,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,commande avec privilèges élevés,a shell command run with higher privileges through Shizuku or su
+allowlist,liste d'autorisation,the patterns of elevated commands that run without asking
+blocklist,liste de blocage,the patterns of commands that are always refused
+accessibility service,service d'accessibilité,"the accessibility service of this app, in Android Settings"
+notification listener,accès aux notifications,Android's notification access permission
+battery optimization,optimisation de la batterie,Android's battery optimization
+certificate,certificat,an HTTPS certificate
+device slug,identifiant court de l'appareil,"a short name for this phone, used in links and connector names"
+geofence,périmètre virtuel,an area on the map that sends an event when the phone enters or leaves it
+zone,zone,a geofence area
+server logs,journaux du serveur,the log of what the server did
+redaction,masquage,hiding personal data
+pseudonymize,pseudonymiser,to replace personal data with consistent placeholders
+placeholder,substitut,a stand-in text that replaces a piece of personal data
+detection model,modèle de détection,the on-device model that finds personal data
+Running,En cours d'exécution,status of a service that is running
+Stopped,Arrêté,status of a service that is not running
+Start,Démarrer,button that starts a service
+Stop,Arrêter,button that stops a service
+Grant,Autoriser,button that grants a permission
+Dismiss,Ignorer,button that hides a card or an alert
+Retry,Réessayer,button that tries an action again
+Revoke,Révoquer,button that removes an AI client's access

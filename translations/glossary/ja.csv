@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP サーバー,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,イベント チャンネル,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,プライバシー モード,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,無料の E2E トンネル,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,トンネル,a connection that makes the phone's server reachable from the internet
+tunnel provider,トンネル プロバイダ,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,［サーバー］タブ,"the first tab of the app, named Server"
+Settings,設定,the Settings tab of the app and its pages
+About,概要,the About tab of the app
+Access,アクセス,the Settings page about how AI clients authenticate
+Security,セキュリティ,the Settings page about HTTPS
+Storage,ストレージ,the Settings page about the folders the AI agent can use
+Permissions,権限,the Settings page about Android permissions
+MCP Tools,MCP ツール,the Settings page listing the tools an AI agent can use
+Shell,シェル,the Settings page about running shell commands
+tool,ツール,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,ツール呼び出し,one use of a tool by the AI agent
+AI agent,AI エージェント,the AI that controls the phone
+AI client,AI クライアント,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,署名なしトークン,a fixed secret token that AI clients send to connect
+auth token,認証トークン,a secret the Event Channel sends to its web address
+endpoint,エンドポイント,the web address the Event Channel sends events to
+public URL,公開 URL,the internet address of the server
+connected clients,接続済みクライアント,the AI clients that connected with OAuth
+connection request,接続リクエスト,"an AI client asking to connect, which the user approves or denies"
+storage location,保存場所,a folder the AI agent can read or write
+built-in locations,標準の保存場所,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,昇格コマンド,a shell command run with higher privileges through Shizuku or su
+allowlist,許可リスト,the patterns of elevated commands that run without asking
+blocklist,ブロックリスト,the patterns of commands that are always refused
+accessibility service,ユーザー補助サービス,"the accessibility service of this app, in Android Settings"
+notification listener,通知へのアクセス,Android's notification access permission
+battery optimization,電池の最適化,Android's battery optimization
+certificate,証明書,an HTTPS certificate
+device slug,デバイス スラッグ,"a short name for this phone, used in links and connector names"
+geofence,ジオフェンス,an area on the map that sends an event when the phone enters or leaves it
+zone,ゾーン,a geofence area
+server logs,サーバーログ,the log of what the server did
+redaction,秘匿化,hiding personal data
+pseudonymize,仮名化,to replace personal data with consistent placeholders
+placeholder,プレースホルダ,a stand-in text that replaces a piece of personal data
+detection model,検出モデル,the on-device model that finds personal data
+Running,実行中,status of a service that is running
+Stopped,停止中,status of a service that is not running
+Start,開始,button that starts a service
+Stop,停止,button that stops a service
+Grant,許可,button that grants a permission
+Dismiss,閉じる,button that hides a card or an alert
+Retry,再試行,button that tries an action again
+Revoke,取り消す,button that removes an AI client's access

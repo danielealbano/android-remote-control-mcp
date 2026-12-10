@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP 服务器,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,事件通道,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,隐私模式,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,免费 E2E 隧道,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,隧道,a connection that makes the phone's server reachable from the internet
+tunnel provider,隧道提供商,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,“服务器”标签页,"the first tab of the app, named Server"
+Settings,设置,the Settings tab of the app and its pages
+About,关于,the About tab of the app
+Access,访问,the Settings page about how AI clients authenticate
+Security,安全,the Settings page about HTTPS
+Storage,存储,the Settings page about the folders the AI agent can use
+Permissions,权限,the Settings page about Android permissions
+MCP Tools,MCP 工具,the Settings page listing the tools an AI agent can use
+Shell,Shell,the Settings page about running shell commands
+tool,工具,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,工具调用,one use of a tool by the AI agent
+AI agent,AI 智能体,the AI that controls the phone
+AI client,AI 客户端,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,不记名令牌,a fixed secret token that AI clients send to connect
+auth token,身份验证令牌,a secret the Event Channel sends to its web address
+endpoint,端点,the web address the Event Channel sends events to
+public URL,公开 URL,the internet address of the server
+connected clients,已连接的客户端,the AI clients that connected with OAuth
+connection request,连接请求,"an AI client asking to connect, which the user approves or denies"
+storage location,存储位置,a folder the AI agent can read or write
+built-in locations,内置位置,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,提权命令,a shell command run with higher privileges through Shizuku or su
+allowlist,许可名单,the patterns of elevated commands that run without asking
+blocklist,屏蔽名单,the patterns of commands that are always refused
+accessibility service,无障碍服务,"the accessibility service of this app, in Android Settings"
+notification listener,通知使用权,Android's notification access permission
+battery optimization,电池优化,Android's battery optimization
+certificate,证书,an HTTPS certificate
+device slug,设备短名称,"a short name for this phone, used in links and connector names"
+geofence,地理围栏,an area on the map that sends an event when the phone enters or leaves it
+zone,区域,a geofence area
+server logs,服务器日志,the log of what the server did
+redaction,隐去处理,hiding personal data
+pseudonymize,假名化,to replace personal data with consistent placeholders
+placeholder,占位符,a stand-in text that replaces a piece of personal data
+detection model,检测模型,the on-device model that finds personal data
+Running,运行中,status of a service that is running
+Stopped,已停止,status of a service that is not running
+Start,启动,button that starts a service
+Stop,停止,button that stops a service
+Grant,授予,button that grants a permission
+Dismiss,关闭,button that hides a card or an alert
+Retry,重试,button that tries an action again
+Revoke,撤消,button that removes an AI client's access
