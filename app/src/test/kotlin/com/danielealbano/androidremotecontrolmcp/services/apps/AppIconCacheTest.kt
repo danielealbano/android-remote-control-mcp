@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.os.LocaleList
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -12,16 +13,23 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.util.Locale
 
 @DisplayName("AppIconCache")
 class AppIconCacheTest {
     private lateinit var pm: PackageManager
+    private lateinit var appLocales: LocaleList
     private lateinit var cache: AppIconCache
 
     @BeforeEach
     fun setUp() {
         pm = mockk()
-        val context = mockk<Context> { every { packageManager } returns pm }
+        appLocales = mockk { every { get(0) } returns Locale.ITALY }
+        val context =
+            mockk<Context> {
+                every { packageManager } returns pm
+                every { resources.configuration.locales } returns appLocales
+            }
         cache = AppIconCache(context)
     }
 
@@ -44,6 +52,8 @@ class AppIconCacheTest {
         val apps = cache.getLaunchableApps()
 
         assertEquals(listOf("com.a" to "Alpha", "com.e" to "Élan", "com.z" to "Zeta"), apps)
+        // The order is the one of the app's language, not of the device's default locale
+        verify { appLocales[0] }
     }
 
     @Test

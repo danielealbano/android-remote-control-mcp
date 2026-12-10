@@ -122,7 +122,8 @@ class AppIconCache
         }
 
         /**
-         * Returns launchable apps sorted alphabetically by name.
+         * Returns launchable apps sorted alphabetically by name, in the order of the app's language: [refresh], which
+         * the Notification Filter runs each time it opens, sorts them again after a language change.
          * Each pair is (packageId, appName).
          */
         private fun getLaunchableAppsSorted(pm: PackageManager): List<Pair<String, String>> {
@@ -138,7 +139,7 @@ class AppIconCache
                     if (label.isBlank() || label == pkgName) return@mapNotNull null
                     pkgName to label
                 }.distinctBy { it.first }
-                .sortedWith(compareBy(Collator.getInstance()) { it.second })
+                .sortedWith(compareBy(Collator.getInstance(context.resources.configuration.locales[0])) { it.second })
         }
 
         companion object {

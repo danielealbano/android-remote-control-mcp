@@ -5,9 +5,20 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.time.Instant
+import java.util.Date
+import java.util.Locale
 
 @DisplayName("OAuthClientsScreen helpers")
 class OAuthClientsScreenHelpersTest {
+    @Test
+    fun `a client's dates are the medium date of the user's language`() {
+        // Noon UTC is the same day in every time zone the test can run in
+        val date = Date(Instant.parse("2026-03-15T12:00:00Z").toEpochMilli())
+
+        assertEquals("15 mar 2026", clientDateFormat(Locale.ITALY).format(date))
+    }
+
     @Test
     fun `a web or native client type has its text, any other type shows as it is`() {
         assertEquals(R.string.oauth_clients_type_web, oauthClientTypeRes("web"))
