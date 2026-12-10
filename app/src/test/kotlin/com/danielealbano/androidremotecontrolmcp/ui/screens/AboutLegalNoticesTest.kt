@@ -40,6 +40,11 @@ class AboutLegalNoticesTest {
     }
 
     @Test
+    fun `the support link opens the author's GitHub Sponsors profile`() {
+        assertEquals("https://github.com/sponsors/danielealbano", AboutLinks.SPONSORS_URL)
+    }
+
+    @Test
     fun `repository links point to files that exist`() {
         listOf(AboutLinks.LICENSE_URL, AboutLinks.THIRD_PARTY_LICENSES_URL).forEach { url ->
             assertTrue(url.startsWith("${AboutLinks.GITHUB_URL}/blob/main/")) { "$url is not a repository link" }
