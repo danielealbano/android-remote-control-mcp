@@ -660,7 +660,7 @@
     <string name="storage_download_timeout_required">Download timeout is required</string>
     <!-- Error under the download timeout field of Settings, Storage; %1$d and %2$d are the limits in seconds, currently 10 and 300 -->
     <string name="storage_download_timeout_error">Download timeout must be between %1$d and %2$d seconds</string>
-    <!-- Error under the file size limit or the download timeout field -->
+    <!-- Error under the file size limit or the download timeout field of Settings, Storage -->
     <string name="storage_error_not_a_number">Must be a number</string>
     <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
     <string name="storage_error_add">Failed to add storage location: %1$s</string>
@@ -844,6 +844,7 @@
     <!-- Android Settings, Notifications: description of the Connection approvals category -->
     <string name="notification_channel_oauth_approval_description">Heads-up notification for pending OAuth connection approvals</string>
     <string name="notification_oauth_approval_title">Connection request pending</string>
+    <!-- Text of the Connection request pending notification; %1$d is how many connection requests wait for approval -->
     <plurals name="notification_oauth_approval_body">
         <item quantity="one">%1$d request waiting — tap to review</item>
         <item quantity="other">%1$d requests waiting — tap to review</item>

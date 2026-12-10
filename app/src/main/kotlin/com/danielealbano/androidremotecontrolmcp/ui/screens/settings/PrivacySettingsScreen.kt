@@ -264,7 +264,8 @@ private fun DetectionRatesSection() {
         style = MaterialTheme.typography.titleSmall,
     )
     Spacer(Modifier.height(8.dp))
-    val collator = remember(LocalConfiguration.current.locales[0]) { Collator.getInstance() }
+    val locale = LocalConfiguration.current.locales[0]
+    val collator = remember(locale) { Collator.getInstance(locale) }
     PiiCategory.entries
         .map { category -> category to stringResource(categoryLabel(category)) }
         .sortedWith(compareBy(collator) { (_, label) -> label })
@@ -279,7 +280,7 @@ private fun DetectionRatesSection() {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = formatDetectionRate(MEASURED_DETECTION_RATES.getValue(category)),
+                    text = formatDetectionRate(MEASURED_DETECTION_RATES.getValue(category), locale),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

@@ -62,6 +62,8 @@ class ArcTunnelServiceAlertsImplTest {
         every { anyConstructed<NotificationCompat.Builder>().build() } returns notification
         every { statusChannelBuilder().build() } returns notification
         every { context.getString(R.string.server_arc_tunnel_status_title) } returns "Title"
+        every { resources.configuration } returns
+            mockk { every { locales } returns mockk { every { get(0) } returns Locale.ITALIAN } }
         every { resources.getString(R.string.arc_tunnel_state_degraded) } returns "degradato"
         every { resources.getString(R.string.server_arc_tunnel_status_body, *anyVararg()) } returns "Generic"
         every { resources.getString(R.string.server_arc_tunnel_status_body_affected, *anyVararg()) } returns "Affected"

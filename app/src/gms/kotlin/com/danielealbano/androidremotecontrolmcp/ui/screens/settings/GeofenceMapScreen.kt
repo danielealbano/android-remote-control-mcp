@@ -103,18 +103,22 @@ private fun createCircleMarkerIcon(context: android.content.Context): BitmapDraw
     return BitmapDrawable(context.resources, bitmap)
 }
 
-/** [meters] in the units of the user's region: meters or kilometers, else feet or miles. */
+/** Whether the user's region measures in feet and miles rather than meters and kilometers. */
+private fun usesImperialUnits(): Boolean =
+    android.icu.util.LocaleData
+        .getMeasurementSystem(
+            android.icu.util.ULocale
+                .forLocale(Locale.getDefault()),
+        ) !=
+        android.icu.util.LocaleData.MeasurementSystem.SI
+
+/** [meters] in the units of the user's region ([imperial]): meters or kilometers, else feet or miles. */
 internal fun formatRadius(
     meters: Float,
     resources: Resources,
-): String {
-    val measureSystem =
-        android.icu.util.LocaleData.getMeasurementSystem(
-            android.icu.util.ULocale
-                .forLocale(Locale.getDefault()),
-        )
-    val useImperial = measureSystem != android.icu.util.LocaleData.MeasurementSystem.SI
-    return if (useImperial) {
+    imperial: Boolean = usesImperialUnits(),
+): String =
+    if (imperial) {
         val feet = meters * METERS_TO_FEET
         if (feet >= FEET_PER_MILE) {
             resources.getString(R.string.geofence_radius_miles, feet / FEET_PER_MILE)
@@ -128,7 +132,6 @@ internal fun formatRadius(
             resources.getString(R.string.geofence_radius_meters, meters.roundToInt())
         }
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

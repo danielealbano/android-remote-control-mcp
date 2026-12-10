@@ -2,7 +2,6 @@
 
 package com.danielealbano.androidremotecontrolmcp.ui.screens.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +47,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ALL_TOOL_CATEGORIES
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ParamEntry
-import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCategory
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolEntry
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle

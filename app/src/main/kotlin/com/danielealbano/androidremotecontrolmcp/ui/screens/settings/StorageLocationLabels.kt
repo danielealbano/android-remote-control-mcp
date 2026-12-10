@@ -44,7 +44,11 @@ internal fun builtinLocationLabel(
 private fun fileKinds(
     kinds: List<String>,
     resources: Resources,
-): String = formatList(kinds.map { kind -> FILE_KIND_NAMES[kind]?.let(resources::getString) ?: kind })
+): String =
+    formatList(
+        kinds.map { kind -> FILE_KIND_NAMES[kind]?.let(resources::getString) ?: kind },
+        resources.configuration.locales[0],
+    )
 
 /** The name of each built-in location, in the user's language. */
 internal val BUILTIN_LOCATION_NAMES: Map<BuiltinStorageLocation, Int> =

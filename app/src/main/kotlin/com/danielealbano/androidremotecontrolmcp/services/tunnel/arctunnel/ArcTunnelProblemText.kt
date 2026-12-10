@@ -17,7 +17,8 @@ fun arcTunnelProblemText(
     return if (problem.affected.isEmpty()) {
         resources.getString(R.string.server_arc_tunnel_status_body, state)
     } else {
-        resources.getString(R.string.server_arc_tunnel_status_body_affected, state, formatList(problem.affected))
+        val affected = formatList(problem.affected, resources.configuration.locales[0])
+        resources.getString(R.string.server_arc_tunnel_status_body_affected, state, affected)
     }
 }
 

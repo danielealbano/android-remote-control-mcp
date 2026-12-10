@@ -12,6 +12,7 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.util.Locale
 
 @DisplayName("Storage location labels")
 class StorageLocationLabelsTest {
@@ -53,6 +54,8 @@ class StorageLocationLabelsTest {
     @Test
     fun `a built-in location is named from its parts in the user's language, a folder the user added as given`() {
         val resources = mockk<Resources>()
+        every { resources.configuration } returns
+            mockk { every { locales } returns mockk { every { get(0) } returns Locale.ITALIAN } }
         every { resources.getString(R.string.storage_builtin_dcim) } returns "Fotocamera (DCIM)"
         every { resources.getString(R.string.storage_file_kind_images) } returns "immagini"
         every { resources.getString(R.string.storage_file_kind_videos) } returns "video"

@@ -25,6 +25,8 @@ class ArcTunnelProblemTextTest {
         mockkStatic(ListFormatter::class)
         every { ListFormatter.getInstance(any<Locale>()) } returns listFormatter
         every { listFormatter.format(listOf("Tunnels", "Database")) } returns "Tunnels e Database"
+        every { resources.configuration } returns
+            mockk { every { locales } returns mockk { every { get(0) } returns Locale.ITALIAN } }
         every { resources.getString(R.string.arc_tunnel_state_degraded) } returns "rallentato"
         every { resources.getString(R.string.arc_tunnel_state_downtime) } returns "non funzionante"
         every { resources.getString(R.string.arc_tunnel_state_maintenance) } returns "in manutenzione"
