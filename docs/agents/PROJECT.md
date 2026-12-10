@@ -170,6 +170,7 @@ The typical startup flow: User opens app → enables Accessibility Service in An
 - `app/src/test/kotlin/` — Unit tests and JVM-based integration tests
 - `app/src/test/kotlin/.../integration/` — Integration tests (Ktor `testApplication`, no emulator)
 - `e2e-tests/` — E2E tests (redroid/Podman, JVM-only module)
+- `scripts/translations/` — the translation scripts (`translate.py`, `regional.py`, `translations.py`, their prompts and tests); `translations/glossary/` — the glossary of each language (see "Translations (UI)")
 - `gradle/libs.versions.toml` — Gradle version catalog
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`
 - `Makefile`, `CLAUDE.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
@@ -660,6 +661,15 @@ HomeScreen contains a TopAppBar, then a scrollable layout with: ServerStatusCard
 - Dates, numbers, lists, country names and sorting follow the user's locale (`DateFormat.getBestDateTimePattern`, `NumberFormat`, `formatList`, `Locale.getDisplayCountry`, `Collator`), taken from the configuration of the screen's resources (`LocalConfiguration.current.locales[0]`, `resources.configuration.locales[0]`), never from `Locale.getDefault()`, which did not follow a language set for the app alone (`cmd locale set-app-locales`) on a test phone. Android keeps notification categories and posted notifications in the language they were made in: `McpNotificationChannels` registers every category again, and the MCP server and the Event Channel post their ongoing notification again, on a language change (`LanguageChangeCallback`); other notifications, which last until tapped or answered, and the free E2E tunnel's enrollment progress, which lasts seconds, keep the language they were posted in.
 - `TranslationsTest` checks that the app ships exactly the agreed languages and every translation in `values-*/strings.xml` (coverage, format specifiers, escapes, the gms strings) with `TranslationChecks`, whose checks `TranslationChecksTest` proves; any other test that needs a language uses Italian.
 - Canadian French (`values-fr-rCA`) and Hong Kong Chinese (`values-zh-rHK`) only override the strings whose words differ from French (`values-fr`) and from the Traditional Chinese of Taiwan (`values-zh-rTW`), which Android gives them for every other string. An override holds the whole string, so a change to the parent's translation of an overridden string goes into the override too, and overriding a main string that gms has its own text of needs the gms override as well (`TranslationsTest` checks it).
+- Files: `values-{it,fr,de,es,b+es+419,pt,pt-rBR,zh-rCN,zh-rTW,ko,ru,ja,hi,ta,ms,bn,mr,te}/strings.xml` in `app/src/main/res` and `app/src/gms/res`, plus the two regional overrides above.
+- Glossary: `translations/glossary/<code>.csv` (Weblate's CSV glossary format: `source`, `target`, `developer_comments`) gives each recurring term of the app (Event Channel, Privacy Mode, bearer token...) its one translation, the same terms in every language, with what each means; `fr-CA.csv` and `zh-HK.csv` list the regional words, each "instead of" the parent's word, and `TranslationsTest` fails when a regional string still shows a replaced word.
+- Updating: the scripts send the strings with their notes, the glossary and the rules of `scripts/translations/system_prompt.txt` (`regional_prompt.txt`) to `claude -p --bare` (Sonnet, no tools), with the Claude Code OAuth token file given as `--token-file`, and keep their work files in `build/translations/`:
+  - new strings: `python3 -I scripts/translations/translate.py --token-file <file> --missing all`;
+  - changed strings: `python3 -I scripts/translations/translate.py --token-file <file> --names <name>[,<name>...] all`;
+  - after either: `python3 -I scripts/translations/regional.py --token-file <file> --names <the same names> all`, which decides again whether each region needs its own version and checks every regional string for replaced words (`--check` only checks);
+  - a removed string is deleted from every `values-*/strings.xml` (`TranslationsTest` fails on leftovers);
+  - a new language: its glossary CSV (the same `source` and `developer_comments`), its entry in `LANGUAGES` of `scripts/translations/translations.py`, `translate.py --all-strings <code>`, then `SHIPPED_LANGUAGES` in `TranslationsTest`;
+  - then run `TranslationsTest` and the scripts' tests (`python3 -m unittest discover -s scripts/translations`).
 
 ### Compose Best Practices
 
