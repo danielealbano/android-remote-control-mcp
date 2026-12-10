@@ -1,13 +1,18 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -49,30 +54,27 @@ class EventChannelSettingsImpl
             key: String,
             oldValue: Boolean,
             newValue: Boolean,
-            subject: String,
+            @StringRes subject: Int,
         ) {
-            settingsChangeLogger.submit(key, oldValue.toString(), newValue.toString()) { _, n ->
-                "$subject ${if (n.toBoolean()) "enabled" else "disabled"}"
-            }
+            settingsChangeLogger.submitToggle(key, oldValue, newValue, subject)
         }
 
         override suspend fun updateEventChannelEnabled(enabled: Boolean) {
             val (old, new) = updateConfig { it.copy(enabled = enabled) }
-            logToggle("channel_enabled", old.enabled, new.enabled, "Event channel")
+            logToggle("channel_enabled", old.enabled, new.enabled, R.string.log_subject_event_channel)
         }
 
         override suspend fun updateEventChannelEndpointUrl(url: String) {
             val (old, new) = updateConfig { it.copy(endpointUrl = url) }
             settingsChangeLogger.submit("channel_endpoint", old.endpointUrl, new.endpointUrl) { o, n ->
-                "Event channel endpoint changed $o → $n"
+                uiText(R.string.log_channel_endpoint_changed, o, n)
             }
         }
 
         override suspend fun updateEventChannelAuthToken(token: String) {
             val (old, new) = updateConfig { it.copy(authToken = token) }
-            settingsChangeLogger.submit("channel_auth_token", old.authToken, new.authToken) { _, _ ->
-                "Event channel auth token changed"
-            }
+            val render = changedSecret(R.string.log_channel_auth_token_changed)
+            settingsChangeLogger.submit("channel_auth_token", old.authToken, new.authToken, render)
         }
 
         override suspend fun generateNewEventChannelAuthToken(): String {
@@ -106,7 +108,7 @@ class EventChannelSettingsImpl
                 "channel_notifications",
                 old.notifications.enabled,
                 new.notifications.enabled,
-                "Notification events",
+                R.string.log_subject_notification_events,
             )
         }
 
@@ -116,7 +118,7 @@ class EventChannelSettingsImpl
                 "channel_notif_filter_mode",
                 old.notifications.filterMode.name,
                 new.notifications.filterMode.name,
-            ) { o, n -> "Notification filter mode changed $o → $n" }
+            ) { o, n -> uiText(R.string.log_notification_filter_mode_changed, o, n) }
         }
 
         override suspend fun updateNotificationFilterApps(apps: Set<String>) {
@@ -125,18 +127,25 @@ class EventChannelSettingsImpl
                 "channel_notif_filter_apps",
                 old.notifications.filterApps,
                 new.notifications.filterApps,
-                "Notification filter apps changed",
+                R.string.log_notification_filter_apps_changed,
+                R.plurals.log_count_apps,
             )
         }
 
         override suspend fun updateWifiChannelEnabled(enabled: Boolean) {
             val (old, new) = updateConfig { it.copy(wifi = it.wifi.copy(enabled = enabled)) }
-            logToggle("channel_wifi", old.wifi.enabled, new.wifi.enabled, "Wi-Fi events")
+            logToggle("channel_wifi", old.wifi.enabled, new.wifi.enabled, R.string.log_subject_wifi_events)
         }
 
         override suspend fun updateWifiSsids(ssids: Set<String>) {
             val (old, new) = updateConfig { it.copy(wifi = it.wifi.copy(ssids = ssids)) }
-            logSetChange("channel_wifi_ssids", old.wifi.ssids, new.wifi.ssids, "Wi-Fi monitored SSIDs changed")
+            logSetChange(
+                "channel_wifi_ssids",
+                old.wifi.ssids,
+                new.wifi.ssids,
+                R.string.log_wifi_ssids_changed,
+                R.plurals.log_count_networks,
+            )
         }
 
         override suspend fun updateWifiNotifyOnDiscovered(enabled: Boolean) {
@@ -145,13 +154,13 @@ class EventChannelSettingsImpl
                 "channel_wifi_discovered",
                 old.wifi.notifyOnDiscovered,
                 new.wifi.notifyOnDiscovered,
-                "Wi-Fi notify-on-discovered",
+                R.string.log_subject_wifi_discovered,
             )
         }
 
         override suspend fun updateWifiNotifyOnLost(enabled: Boolean) {
             val (old, new) = updateConfig { it.copy(wifi = it.wifi.copy(notifyOnLost = enabled)) }
-            logToggle("channel_wifi_lost", old.wifi.notifyOnLost, new.wifi.notifyOnLost, "Wi-Fi notify-on-lost")
+            logToggle("channel_wifi_lost", old.wifi.notifyOnLost, new.wifi.notifyOnLost, R.string.log_subject_wifi_lost)
         }
 
         override suspend fun updateWifiNotifyOnConnected(enabled: Boolean) {
@@ -160,7 +169,7 @@ class EventChannelSettingsImpl
                 "channel_wifi_connected",
                 old.wifi.notifyOnConnected,
                 new.wifi.notifyOnConnected,
-                "Wi-Fi notify-on-connected",
+                R.string.log_subject_wifi_connected,
             )
         }
 
@@ -170,13 +179,13 @@ class EventChannelSettingsImpl
                 "channel_wifi_disconnected",
                 old.wifi.notifyOnDisconnected,
                 new.wifi.notifyOnDisconnected,
-                "Wi-Fi notify-on-disconnected",
+                R.string.log_subject_wifi_disconnected,
             )
         }
 
         override suspend fun updateCallsChannelEnabled(enabled: Boolean) {
             val (old, new) = updateConfig { it.copy(calls = it.calls.copy(enabled = enabled)) }
-            logToggle("channel_calls", old.calls.enabled, new.calls.enabled, "Call events")
+            logToggle("channel_calls", old.calls.enabled, new.calls.enabled, R.string.log_subject_call_events)
         }
 
         override suspend fun updateCallsNotifyOnRinging(enabled: Boolean) {
@@ -185,7 +194,7 @@ class EventChannelSettingsImpl
                 "channel_calls_ringing",
                 old.calls.notifyOnRinging,
                 new.calls.notifyOnRinging,
-                "Calls notify-on-ringing",
+                R.string.log_subject_calls_ringing,
             )
         }
 
@@ -195,13 +204,18 @@ class EventChannelSettingsImpl
                 "channel_calls_started",
                 old.calls.notifyOnStarted,
                 new.calls.notifyOnStarted,
-                "Calls notify-on-started",
+                R.string.log_subject_calls_started,
             )
         }
 
         override suspend fun updateCallsNotifyOnEnded(enabled: Boolean) {
             val (old, new) = updateConfig { it.copy(calls = it.calls.copy(notifyOnEnded = enabled)) }
-            logToggle("channel_calls_ended", old.calls.notifyOnEnded, new.calls.notifyOnEnded, "Calls notify-on-ended")
+            logToggle(
+                "channel_calls_ended",
+                old.calls.notifyOnEnded,
+                new.calls.notifyOnEnded,
+                R.string.log_subject_calls_ended,
+            )
         }
 
         override suspend fun updateCallsNotifyOnMissed(enabled: Boolean) {
@@ -210,7 +224,7 @@ class EventChannelSettingsImpl
                 "channel_calls_missed",
                 old.calls.notifyOnMissed,
                 new.calls.notifyOnMissed,
-                "Calls notify-on-missed",
+                R.string.log_subject_calls_missed,
             )
         }
 
@@ -223,10 +237,13 @@ class EventChannelSettingsImpl
             key: String,
             old: Set<String>,
             new: Set<String>,
-            label: String,
+            @StringRes text: Int,
+            @PluralsRes count: Int,
         ) {
             settingsChangeLogger.submit(key, serializeSet(old), serializeSet(new)) { o, n ->
-                "$label ${serializedSetCount(o)} → ${serializedSetCount(n)}"
+                val before = serializedSetCount(o)
+                val after = serializedSetCount(n)
+                uiText(text, pluralText(count, before, before), pluralText(count, after, after))
             }
         }
 

@@ -4,7 +4,7 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
-import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName

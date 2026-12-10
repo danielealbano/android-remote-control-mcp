@@ -29,6 +29,8 @@ import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -336,8 +338,8 @@ private fun Context.channelServiceTypeFor(fromUi: Boolean): Int =
         fromUi,
     )
 
-internal fun channelStartedLogMessage(endpointUrl: String): String = "Event channel started (endpoint: $endpointUrl)"
+internal fun channelStartedLogMessage(endpointUrl: String): UiText = uiText(R.string.log_channel_started, endpointUrl)
 
-internal const val CHANNEL_STOPPED_LOG_MESSAGE = "Event channel stopped"
+internal val CHANNEL_STOPPED_LOG_MESSAGE = uiText(R.string.log_channel_stopped)
 
-internal const val CHANNEL_START_FAILED_LOG_MESSAGE = "Event channel failed to start: endpoint URL is empty"
+internal val CHANNEL_START_FAILED_LOG_MESSAGE = uiText(R.string.log_channel_start_failed_no_endpoint)

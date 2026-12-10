@@ -1,6 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 
 /**
  * Who is asking at `/authorize`: the name and logo to show, the host whose favicon stands in for a missing logo (the
@@ -37,7 +40,7 @@ internal suspend fun registeredRequester(
         ?.takeIf { redirectUri in it.redirectUris && OAuthPolicy.isAllowedRedirectUri(redirectUri) }
         ?.let { client ->
             AuthorizeRequester(
-                displayName = client.clientName ?: host(redirectUri) ?: "Unknown",
+                displayName = client.clientName ?: host(redirectUri) ?: clientId,
                 logoUri = OAuthPolicy.displayLogoUri(clientId, client.logoUri),
                 metadataDocument = null,
             )
@@ -57,7 +60,9 @@ internal suspend fun metadataDocumentRequester(
         is ClientMetadataResult.Invalid -> {
             deps.serverLog.log(
                 ServerLogEntry.Type.OAUTH,
-                "OAuth client metadata document refused (${loggable(clientId)}): ${result.reason}",
+                R.string.log_oauth_metadata_refused,
+                loggable(clientId),
+                result.reason,
             )
             null
         }
@@ -82,7 +87,7 @@ private suspend fun checkMetadataDocument(
     val documentHost = OAuthPolicy.metadataDocumentHost(clientId)
     val result =
         if (documentHost == null) {
-            ClientMetadataResult.Invalid("not on a supported app domain")
+            ClientMetadataResult.Invalid(uiText(R.string.log_metadata_unsupported_domain))
         } else {
             ClientMetadataDocuments.load(deps.httpFetcher, clientId)
         }
@@ -93,11 +98,13 @@ private suspend fun checkMetadataDocument(
         }
 
         !OAuthPolicy.isListedRedirectUri(redirectUri, document.redirectUris) -> {
-            ClientMetadataResult.Invalid("redirect URI ${loggable(redirectUri)} is not in it")
+            ClientMetadataResult.Invalid(uiText(R.string.log_metadata_redirect_uri_not_listed, loggable(redirectUri)))
         }
 
         !OAuthPolicy.isAllowedMetadataDocumentRedirect(documentHost, redirectUri) -> {
-            ClientMetadataResult.Invalid("redirect URI ${loggable(redirectUri)} is not allowed for $documentHost")
+            ClientMetadataResult.Invalid(
+                uiText(R.string.log_metadata_redirect_uri_not_allowed, loggable(redirectUri), documentHost),
+            )
         }
 
         else -> {

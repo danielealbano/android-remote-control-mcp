@@ -1,31 +1,8 @@
-package com.danielealbano.androidremotecontrolmcp.ui.components
+package com.danielealbano.androidremotecontrolmcp.data.model
 
-import android.content.res.Resources
-import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
-import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
-
-/**
- * Text for the user that a view model holds without a [android.content.Context]: a string resource and its format
- * arguments, resolved in the user's language when shown.
- *
- * @property resId The string resource.
- * @property args The format arguments of [resId], in order.
- */
-data class UiText(
-    @StringRes val resId: Int,
-    val args: List<Any> = emptyList(),
-) {
-    /** This text in the user's language. */
-    @Composable
-    fun resolve(): String = stringResource(resId, *args.toTypedArray())
-
-    /** This text in the language of [resources]. */
-    fun resolve(resources: Resources): String = resources.getString(resId, *args.toTypedArray())
-}
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 
 /** This problem as text for the user, in their language. */
 fun SettingProblem.toUiText(): UiText = UiText(SETTING_PROBLEM_TEXT.getValue(reason), args)
@@ -36,7 +13,7 @@ fun SettingProblem.toUiText(): UiText = UiText(SETTING_PROBLEM_TEXT.getValue(rea
  */
 fun Throwable.toSettingErrorText(): UiText =
     (this as? InvalidSettingException)?.problem?.toUiText()
-        ?: UiText(R.string.setting_error_untranslated, listOf(message ?: javaClass.simpleName))
+        ?: textAsReceived(message ?: javaClass.simpleName)
 
 /** The text of each [SettingProblem.Reason], whose format arguments are the problem's args. */
 internal val SETTING_PROBLEM_TEXT: Map<SettingProblem.Reason, Int> =

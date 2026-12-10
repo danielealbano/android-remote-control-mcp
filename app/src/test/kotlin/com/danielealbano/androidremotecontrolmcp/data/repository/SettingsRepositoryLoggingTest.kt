@@ -96,6 +96,30 @@ class SettingsRepositoryLoggingTest {
         }
 
     @Test
+    fun `secret settings log their change with none of their values, not even as unused format arguments`() =
+        testScope.runTest {
+            repository.updateBearerTokenEnabled(true)
+            repository.updateBearerToken("secret-bearer")
+            repository.updateNgrokAuthtoken("secret-ngrok")
+            repository.updateCloudflareTunnelToken("secret-cloudflare")
+            repository.updateEventChannelAuthToken("secret-channel")
+            advanceUntilIdle()
+
+            assertEquals(
+                setOf(
+                    "Bearer token changed",
+                    "ngrok authtoken changed",
+                    "Cloudflare tunnel token changed",
+                    "Event channel auth token changed",
+                ),
+                settingsMessages().toSet(),
+            )
+            val texts = serverLog.textsOfType(ServerLogEntry.Type.SETTINGS)
+            assertEquals(4, texts.size)
+            texts.forEach { assertEquals(emptyList<Any>(), it?.args, it.toString()) }
+        }
+
+    @Test
     fun `updateToolEnabled logs tool disabled`() =
         testScope.runTest {
             repository.updateToolEnabled("tap", false)
@@ -143,7 +167,7 @@ class SettingsRepositoryLoggingTest {
 
             repository.updateNotificationFilterApps(setOf("com.b"))
             advanceUntilIdle()
-            assertEquals("Notification filter apps changed 1 → 1", settingsMessages().single())
+            assertEquals("Notification filter apps changed 1 app → 1 app", settingsMessages().single())
         }
 
     @Test

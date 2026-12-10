@@ -32,6 +32,13 @@ class TranslationsTest {
     }
 
     @Test
+    fun `the app ships exactly the agreed languages, in both source sets`() {
+        SourceSet.entries.forEach { sourceSet ->
+            assertEquals(SHIPPED_LANGUAGES, localeDirs(sourceSet).map { it.name }.toSet(), sourceSet.name)
+        }
+    }
+
+    @Test
     fun `every full translation of the main strings has its gms strings too`() {
         val main = localeDirs(SourceSet.MAIN).map { it.name }.toSet()
         val gms = localeDirs(SourceSet.GMS).map { it.name }.toSet()
@@ -72,6 +79,32 @@ class TranslationsTest {
             ?: fail("${sourceSet.resDir} not found from ${File(".").absolutePath}")
 
     private companion object {
+        /**
+         * The languages the app is translated into: other variants fall back to these through Android's own
+         * fallback, Canadian French to French and Hong Kong Chinese to Traditional Chinese.
+         */
+        val SHIPPED_LANGUAGES =
+            setOf(
+                "values-it",
+                "values-fr",
+                "values-de",
+                "values-es",
+                "values-b+es+419",
+                "values-pt",
+                "values-pt-rBR",
+                "values-zh-rCN",
+                "values-zh-rTW",
+                "values-ko",
+                "values-ru",
+                "values-ja",
+                "values-hi",
+                "values-ta",
+                "values-ms",
+                "values-bn",
+                "values-mr",
+                "values-te",
+            )
+
         /** Languages that only override the words that differ from their parent language. */
         val OVERRIDE_ONLY_LANGUAGES = setOf("values-fr-rCA", "values-zh-rHK")
     }

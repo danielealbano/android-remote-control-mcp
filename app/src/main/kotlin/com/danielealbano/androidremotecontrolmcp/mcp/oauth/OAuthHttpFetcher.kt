@@ -1,7 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelHttp
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -37,7 +41,7 @@ sealed interface FetchResult {
 
     /** [reason] says why, for the server log (e.g. `HTTP 403`, `larger than 5120 bytes`, `timed out`). */
     class Failed(
-        val reason: String,
+        val reason: UiText,
     ) : FetchResult
 }
 
@@ -79,9 +83,9 @@ class OkHttpOAuthHttpFetcher internal constructor(
     ): FetchResult {
         val httpUrl = url.toHttpUrlOrNull()
         return when {
-            httpUrl == null -> FetchResult.Failed("not a URL")
-            !httpUrl.isHttps -> FetchResult.Failed("not https")
-            LogoUrlPolicy.isIpLiteral(httpUrl.host) -> FetchResult.Failed("an IP-literal host")
+            httpUrl == null -> FetchResult.Failed(uiText(R.string.log_fetch_not_url))
+            !httpUrl.isHttps -> FetchResult.Failed(uiText(R.string.log_fetch_not_https))
+            LogoUrlPolicy.isIpLiteral(httpUrl.host) -> FetchResult.Failed(uiText(R.string.log_fetch_ip_literal))
             else -> download(httpUrl, accept, maxBytes)
         }
     }
@@ -116,12 +120,12 @@ class OkHttpOAuthHttpFetcher internal constructor(
     ): FetchResult {
         val source = response.body.source()
         return when {
-            response.code != HTTP_OK -> FetchResult.Failed("HTTP ${response.code}")
+            response.code != HTTP_OK -> FetchResult.Failed(uiText(R.string.log_fetch_http_status, "${response.code}"))
 
             // Asking for one byte more than the limit: getting it means the body is too large.
-            source.request(maxBytes + 1L) -> FetchResult.Failed("larger than $maxBytes bytes")
+            source.request(maxBytes + 1L) -> FetchResult.Failed(uiText(R.string.log_fetch_too_large, "$maxBytes"))
 
-            source.buffer.size == 0L -> FetchResult.Failed("empty")
+            source.buffer.size == 0L -> FetchResult.Failed(uiText(R.string.log_fetch_empty))
 
             else -> FetchResult.Fetched(FetchedBody(response.header("Content-Type"), source.buffer.readByteArray()))
         }
@@ -130,13 +134,27 @@ class OkHttpOAuthHttpFetcher internal constructor(
     private fun failureReason(
         failure: IOException,
         timedOut: Boolean,
-    ): String =
+    ): UiText =
         when {
-            timedOut || failure is SocketTimeoutException -> "timed out"
-            failure is UnknownHostException -> failure.message ?: "unknown host"
-            failure is SSLException -> "TLS failed"
-            failure is InterruptedIOException -> "interrupted"
-            else -> failure.javaClass.simpleName
+            timedOut || failure is SocketTimeoutException -> {
+                uiText(R.string.log_fetch_timed_out)
+            }
+
+            failure is UnknownHostException -> {
+                failure.message?.let(::textAsReceived) ?: uiText(R.string.log_fetch_unknown_host)
+            }
+
+            failure is SSLException -> {
+                uiText(R.string.log_fetch_tls_failed)
+            }
+
+            failure is InterruptedIOException -> {
+                uiText(R.string.log_fetch_interrupted)
+            }
+
+            else -> {
+                textAsReceived(failure.javaClass.simpleName)
+            }
         }
 
     internal companion object {

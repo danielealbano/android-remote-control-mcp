@@ -4,6 +4,8 @@ import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
+import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -211,7 +213,12 @@ class ShizukuShellBackendTest {
 
             connections.single().onServiceDisconnected(null)
 
-            assertEquals(ShellExit(null, "Shizuku stopped"), withTimeout(WAIT_MS) { shell.exit.await() })
+            assertEquals(
+                ShellExit(null, "Shizuku stopped", uiText(R.string.log_shell_exit_shizuku_stopped)),
+                withTimeout(WAIT_MS) {
+                    shell.exit.await()
+                },
+            )
         }
 
     @Test
@@ -223,7 +230,12 @@ class ShizukuShellBackendTest {
 
             val second = backend.spawn(2, "b")
 
-            assertEquals(ShellExit(null, "Shizuku stopped"), withTimeout(WAIT_MS) { first.exit.await() })
+            assertEquals(
+                ShellExit(null, "Shizuku stopped", uiText(R.string.log_shell_exit_shizuku_stopped)),
+                withTimeout(WAIT_MS) {
+                    first.exit.await()
+                },
+            )
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
             assertEquals(2, connections.size)
             assertFalse(second.exit.isCompleted)
@@ -248,7 +260,12 @@ class ShizukuShellBackendTest {
             backend.releaseAll()
 
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
-            assertEquals(ShellExit(null, "The server stopped"), withTimeout(WAIT_MS) { shell.exit.await() })
+            assertEquals(
+                ShellExit(null, "The server stopped", uiText(R.string.log_shell_exit_server_stopped)),
+                withTimeout(WAIT_MS) {
+                    shell.exit.await()
+                },
+            )
         }
 
     @Test
@@ -259,7 +276,12 @@ class ShizukuShellBackendTest {
 
             val shell = backend.spawn(1, "a")
 
-            assertEquals(ShellExit(null, "The server stopped"), withTimeout(WAIT_MS) { shell.exit.await() })
+            assertEquals(
+                ShellExit(null, "The server stopped", uiText(R.string.log_shell_exit_server_stopped)),
+                withTimeout(WAIT_MS) {
+                    shell.exit.await()
+                },
+            )
         }
 
     @Test

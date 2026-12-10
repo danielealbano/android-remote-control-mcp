@@ -1,9 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -51,10 +53,15 @@ class ElevatedShellSelectorTest {
         notReady.forEach { state ->
             every { shizukuStatus.state() } returns state
 
-            val error = assertThrows<McpToolException.PermissionDenied> { selector.select() }
+            val refused = assertThrows<ShellStartRefusedException> { selector.select() }
+            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, refused.error)
 
             assertTrue(error.message.orEmpty().contains(shizukuUnavailableReason(state)), error.message)
             assertTrue(error.message.orEmpty().contains("su was not found"), error.message)
+            assertEquals(
+                "Elevated commands cannot run: ${shizukuUnavailableReason(state)}, and su was not found.",
+                EnglishStrings.format(refused.logText),
+            )
         }
     }
 

@@ -11,9 +11,9 @@ import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
-import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope

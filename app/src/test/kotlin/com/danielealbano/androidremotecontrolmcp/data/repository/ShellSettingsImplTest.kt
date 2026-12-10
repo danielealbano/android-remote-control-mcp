@@ -268,7 +268,7 @@ class ShellSettingsImplTest {
                     "Elevated shell commands allowed",
                     "Auto-allow of elevated shell commands enabled",
                     "Shell setting shell_output_per_call_kib changed from 64 to 8",
-                    "Shell blocklist updated (1 patterns)",
+                    "Shell blocklist updated (1 pattern)",
                 ),
                 messages.toSet(),
             )

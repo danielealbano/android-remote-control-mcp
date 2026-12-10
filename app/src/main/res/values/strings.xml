@@ -279,8 +279,10 @@
     <string name="server_status_stopped">Stopped</string>
     <string name="server_status_starting">Starting…</string>
     <string name="server_status_stopping">Stopping…</string>
-    <!-- %1$s is an error message of the MCP Server or of the Event Channel, in English -->
+    <!-- %1$s is an error of the MCP Server or of the Event Channel, in the user's language when it is the app's own, else as received, often in English -->
     <string name="server_status_error">Error: %1$s</string>
+    <!-- Error of the MCP Server, shown on the Server tab and in the server log: the server failed to start and the error said nothing more -->
+    <string name="server_error_unknown_start">Unknown error starting server</string>
     <!-- %1$s is the reason the server cannot start, already translated -->
     <string name="server_start_blocked">Cannot start: %1$s</string>
     <!-- Button: starts the service -->
@@ -296,20 +298,20 @@
     <!-- Option: listen on one specific IP address of the phone -->
     <string name="config_binding_specific">Specific IP</string>
     <string name="config_specific_ip_label">IP address to bind to</string>
-    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start, when the address is empty -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog, when the address is empty -->
     <string name="bind_address_error_empty">Enter the IP address to bind to</string>
-    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; %1$s is the text the user typed -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog; %1$s is the text the user typed -->
     <string name="bind_address_error_not_ip">\"%1$s\" is not an IPv4 or IPv6 address</string>
-    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; fe80::/10 is an address range: keep it as is -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog; fe80::/10 is an address range: keep it as is -->
     <string name="bind_address_error_link_local">IPv6 link-local addresses (fe80::/10) cannot be used: binding to one needs an interface name</string>
-    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; %1$s is the zone index the user typed after the address, such as %wlan0 -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog; %1$s is the zone index the user typed after the address, such as %wlan0 -->
     <string name="bind_address_error_zone_index">Remove the zone index (%1$s): this address does not need one</string>
-    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start; %1$s is an IP address -->
+    <!-- Error under the IP address field of Settings, General, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog; %1$s is an IP address -->
     <string name="bind_address_error_not_on_device">%1$s is not an address of this device</string>
     <!-- The network port the server listens on -->
     <string name="config_port_label">Port</string>
-    <!-- Shows a validation error that has no translation, as is: not translated -->
-    <string name="setting_error_untranslated" translatable="false">%1$s</string>
+    <!-- Shows text from elsewhere, such as an error from another app or server, as is: not translated -->
+    <string name="text_as_received" translatable="false">%1$s</string>
     <!-- Error under a port field (Settings, General and Settings, Tunnel) when it is empty -->
     <string name="port_error_required">Port is required</string>
     <!-- Error under a port field (Settings, General and Settings, Tunnel) -->
@@ -522,7 +524,7 @@
     <string name="remote_access_tunnel_local_port_label">Tunnel local port</string>
     <!-- %1$s is an address such as http://localhost:8081 -->
     <string name="remote_access_tunnel_local_port_hint">Cloudflare and ngrok forward to %1$s</string>
-    <!-- Error under the tunnel local port field of Settings, Tunnel, and on the Server tab after Cannot start; %1$d is the server port -->
+    <!-- Error under the tunnel local port field of Settings, Tunnel, and on the Server tab after Cannot start or Error:, in the server log after Server error: and in the Register with dialog; %1$d is the server port -->
     <string name="tunnel_port_error_needs_own_listener">With HTTPS on, the tunnel needs a plain HTTP listener of its own: choose a tunnel port other than the server port (%1$d)</string>
     <string name="remote_access_no_route_configured">No route configured</string>
     <string name="remote_access_route_misconfigured">Route does not point to this server</string>
@@ -898,12 +900,14 @@
     <!-- %1$d is a percentage and %% is the percent sign -->
     <string name="privacy_download_progress">Downloading model… %1$d%%</string>
     <string name="privacy_download_verifying">Verifying download…</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- %1$s is why: in the user's language when it is the app's own reason, else the error as received, often in English -->
     <string name="privacy_download_failed">Model download failed: %1$s</string>
+    <!-- Inserted after Model download failed: on the Privacy Mode screen when the error said nothing more -->
+    <string name="privacy_download_no_detail">no details</string>
     <!-- Status of Privacy Mode -->
     <string name="privacy_status_ready">Active — model loaded</string>
     <string name="privacy_status_deterministic">Active — pattern detection only (model categories disabled)</string>
-    <!-- Status of Privacy Mode; %1$s is the reason, in English -->
+    <!-- Status of Privacy Mode; %1$s is the reason: in the user's language when it is the app's own, else as received, often in English -->
     <string name="privacy_status_unavailable">UNAVAILABLE: %1$s</string>
     <!-- Status of Privacy Mode -->
     <string name="privacy_status_disabled">Disabled</string>
@@ -984,7 +988,7 @@
     <string name="register_failed_accessibility">Turn on the accessibility service first. The server cannot start without it.</string>
     <!-- Server screen means the Server tab: use the same translation as the tab -->
     <string name="register_failed_tunnel">The tunnel has no working public URL. Check the tunnel status on the Server screen.</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- %1$s is why: in the user's language when it is the app's own, such as a setting's problem, else as received, often in English -->
     <string name="register_failed_server">The server could not start: %1$s</string>
 
     <!-- Elevated shell commands: the notification and the screen that ask the user to approve one -->
@@ -1069,4 +1073,435 @@
     <!-- Spoken by screen readers; %1$s is a pattern -->
     <string name="shell_pattern_remove">Remove %1$s</string>
     <string name="shell_patterns_empty">No patterns</string>
+
+    <!-- Server log: an entry is written in the app's language when it happens and keeps it; the values inside (addresses, names, commands, setting values, errors from elsewhere) are inserted as is -->
+    <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: on -->
+    <string name="log_setting_enabled">%1$s enabled</string>
+    <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: off -->
+    <string name="log_setting_disabled">%1$s disabled</string>
+    <!-- Server log entry; Stands for an empty value in a settings change -->
+    <string name="log_value_none">(none)</string>
+    <!-- Server log entry; %1$s is the tool's technical id, inserted as is -->
+    <string name="log_tool_disabled">Tool \'%1$s\' disabled</string>
+    <!-- Server log entry; %1$s is the tool's technical id, inserted as is -->
+    <string name="log_tool_enabled">Tool \'%1$s\' enabled</string>
+    <!-- Server log entry; %1$s is the parameter's technical name and %2$s the tool's technical id, inserted as is -->
+    <string name="log_tool_param_disabled">Parameter \'%1$s\' of tool \'%2$s\' disabled</string>
+    <!-- Server log entry; %1$s is the parameter's technical name and %2$s the tool's technical id, inserted as is -->
+    <string name="log_tool_param_enabled">Parameter \'%1$s\' of tool \'%2$s\' enabled</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_privacy_mode">Privacy mode</string>
+    <!-- Server log entry; %1$s is the category's technical name, inserted as is -->
+    <string name="log_privacy_category_disabled">Privacy category \'%1$s\' disabled</string>
+    <!-- Server log entry; %1$s is the category's technical name, inserted as is -->
+    <string name="log_privacy_category_enabled">Privacy category \'%1$s\' enabled</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_privacy_redaction_mode_changed">Privacy redaction mode changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_privacy_placeholder_format_changed">Privacy placeholder format changed %1$s → %2$s</string>
+    <!-- Server log entry; Setting name -->
+    <string name="log_subject_oauth" translatable="false">OAuth</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_bearer_token_auth">Bearer token auth</string>
+    <!-- Server log entry -->
+    <string name="log_bearer_token_changed">Bearer token changed</string>
+    <!-- Server log entry; %1$s is the old address and %2$s the new one, each inserted as is, or (none), its own string, when empty -->
+    <string name="log_public_url_override_changed">Public URL override changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_port_changed">Port changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_binding_address_changed">Binding address changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_specific_bind_address_changed">Specific bind address changed \'%1$s\' → \'%2$s\'</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_tunnel_local_port_changed">Tunnel local port changed %1$s → %2$s</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_auto_start">Auto-start on boot</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_hide_from_recents">Hide from recents</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_tool_call_indicator">Tool-call indicator</string>
+    <!-- Server log entry; Setting name -->
+    <string name="log_subject_https" translatable="false">HTTPS</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_certificate_source_changed">Certificate source changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_certificate_hostname_changed">Certificate hostname changed %1$s → %2$s</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_tunnel">Remote access tunnel</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_tunnel_provider_changed">Tunnel provider changed %1$s → %2$s</string>
+    <!-- Server log entry; ngrok is a product name -->
+    <string name="log_ngrok_authtoken_changed">ngrok authtoken changed</string>
+    <!-- Server log entry; ngrok is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_ngrok_domain_changed">ngrok domain changed %1$s → %2$s</string>
+    <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_cloudflare_tunnel_mode_changed">Cloudflare tunnel mode changed %1$s → %2$s</string>
+    <!-- Server log entry; Cloudflare is a product name -->
+    <string name="log_cloudflare_tunnel_token_changed">Cloudflare tunnel token changed</string>
+    <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare tunnel extra arguments changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; MB is megabytes -->
+    <string name="log_file_size_limit_changed">File size limit changed %1$s → %2$s MB</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; s is seconds -->
+    <string name="log_download_timeout_changed">Download timeout changed %1$s → %2$s s</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_device_slug_changed">Device slug changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the description the user gave the location, inserted as is -->
+    <string name="log_storage_location_added">Storage location added: %1$s</string>
+    <!-- Server log entry; %1$s is the description the user gave the location, inserted as is -->
+    <string name="log_storage_location_removed">Storage location removed: %1$s</string>
+    <!-- Server log entry; %1$s is the old description the user gave the storage location and %2$s the new one, inserted as is -->
+    <string name="log_storage_location_renamed">Storage location renamed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s is the description the user gave the location, or the technical id of a built-in location, inserted as is -->
+    <string name="log_storage_write_allowed">Storage location \'%1$s\' write access allowed</string>
+    <!-- Server log entry; %1$s is the description the user gave the location, or the technical id of a built-in location, inserted as is -->
+    <string name="log_storage_write_revoked">Storage location \'%1$s\' write access revoked</string>
+    <!-- Server log entry; %1$s is the description the user gave the location, or the technical id of a built-in location, inserted as is -->
+    <string name="log_storage_delete_allowed">Storage location \'%1$s\' delete access allowed</string>
+    <!-- Server log entry; %1$s is the description the user gave the location, or the technical id of a built-in location, inserted as is -->
+    <string name="log_storage_delete_revoked">Storage location \'%1$s\' delete access revoked</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_event_channel">Event channel</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_notification_events">Notification events</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_wifi_events">Wi-Fi events</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_wifi_discovered">Wi-Fi notify-on-discovered</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_wifi_lost">Wi-Fi notify-on-lost</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_wifi_connected">Wi-Fi notify-on-connected</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_wifi_disconnected">Wi-Fi notify-on-disconnected</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_call_events">Call events</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_calls_ringing">Calls notify-on-ringing</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_calls_started">Calls notify-on-started</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_calls_ended">Calls notify-on-ended</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_calls_missed">Calls notify-on-missed</string>
+    <!-- Server log entry; %1$s is the old URL and %2$s the new one -->
+    <string name="log_channel_endpoint_changed">Event channel endpoint changed %1$s → %2$s</string>
+    <!-- Server log entry -->
+    <string name="log_channel_auth_token_changed">Event channel auth token changed</string>
+    <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_notification_filter_mode_changed">Notification filter mode changed %1$s → %2$s</string>
+    <!-- Server log entry; %1$s and %2$s are the old and the new number of apps, each its own plural string, such as 3 apps -->
+    <string name="log_notification_filter_apps_changed">Notification filter apps changed %1$s → %2$s</string>
+    <!-- Server log entry; how many apps, inserted in the notification filter change entry; %1$d is the number -->
+    <plurals name="log_count_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <!-- Server log entry; SSIDs are Wi-Fi network names; %1$s and %2$s are the old and the new number of networks, each its own plural string, such as 3 networks -->
+    <string name="log_wifi_ssids_changed">Wi-Fi monitored SSIDs changed %1$s → %2$s</string>
+    <!-- Server log entry; how many Wi-Fi networks, inserted in the monitored SSIDs change entry; %1$d is the number -->
+    <plurals name="log_count_networks">
+        <item quantity="one">%1$d network</item>
+        <item quantity="other">%1$d networks</item>
+    </plurals>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the old address and %2$s the new one -->
+    <string name="log_arc_tunnel_base_address_changed">Free E2E tunnel base address changed %1$s → %2$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_arc_tunnel_ct_check">Free E2E tunnel certificate check</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_arc_tunnel_status_check">Free E2E tunnel status check</string>
+    <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: allowed -->
+    <string name="log_setting_allowed">%1$s allowed</string>
+    <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: not allowed -->
+    <string name="log_setting_disallowed">%1$s disallowed</string>
+    <!-- Server log entry; Settings change; %1$s is the name of a setting (its own string), so write it to read correctly whatever the name, for example as Name: blocked -->
+    <string name="log_setting_blocked">%1$s blocked</string>
+    <!-- Server log entry; Setting name, inserted in the allowed or disallowed entry -->
+    <string name="log_subject_shell_elevation">Elevated shell commands</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
+    <string name="log_subject_shell_auto_allow">Auto-allow of elevated shell commands</string>
+    <!-- Server log entry; %1$d is how many patterns the list has -->
+    <plurals name="log_shell_blocklist_updated">
+        <item quantity="one">Shell blocklist updated (%1$d pattern)</item>
+        <item quantity="other">Shell blocklist updated (%1$d patterns)</item>
+    </plurals>
+    <!-- Server log entry; %1$d is how many patterns the list has -->
+    <plurals name="log_shell_allowlist_updated">
+        <item quantity="one">Shell allowlist updated (%1$d pattern)</item>
+        <item quantity="other">Shell allowlist updated (%1$d patterns)</item>
+    </plurals>
+    <!-- Server log entry; %1$s is the setting's technical key, %2$s the old value and %3$s the new one, all inserted as is -->
+    <string name="log_shell_setting_changed">Shell setting %1$s changed from %2$s to %3$s</string>
+    <!-- Server log entry; Setting name, inserted in the allowed or disallowed entry -->
+    <string name="log_subject_http_downloads">HTTP downloads</string>
+    <!-- Server log entry; Setting name, inserted in the allowed or disallowed entry -->
+    <string name="log_subject_unverified_https">Unverified HTTPS certificates</string>
+    <!-- Server log entry; Setting name, inserted in the blocked or allowed entry -->
+    <string name="log_subject_local_network_downloads">Downloads from local network addresses</string>
+    <!-- Why Privacy Mode is unavailable, inserted after UNAVAILABLE: on the Privacy Mode screen and in the server log -->
+    <string name="privacy_reason_model_not_downloaded">detection model not downloaded</string>
+    <!-- Why Privacy Mode is unavailable, inserted after UNAVAILABLE: on the Privacy Mode screen and in the server log -->
+    <string name="privacy_reason_model_failed_to_load">detection model failed to load</string>
+    <!-- Why Privacy Mode is unavailable, inserted after UNAVAILABLE: on the Privacy Mode screen, and after Model download failed: -->
+    <string name="privacy_reason_model_download_failed">model download failed</string>
+    <!-- Why the Privacy Mode model download failed, inserted after Model download failed: and UNAVAILABLE: on the Privacy Mode screen; %1$s is a file name -->
+    <string name="privacy_reason_checksum_mismatch">checksum mismatch for %1$s</string>
+    <!-- Why the Privacy Mode model download failed, inserted after Model download failed: and UNAVAILABLE: on the Privacy Mode screen; %1$s is a file name -->
+    <string name="privacy_reason_save_failed">%1$s could not be saved</string>
+    <!-- Server log entry -->
+    <string name="log_server_starting">Server starting</string>
+    <!-- Server log entry; %1$s:%2$s is the address and port the server listens on, inserted as is -->
+    <string name="log_server_started">Server started on %1$s:%2$s</string>
+    <!-- Server log entry -->
+    <string name="log_server_stopping">Server stopping</string>
+    <!-- Server log entry -->
+    <string name="log_server_stopped">Server stopped</string>
+    <!-- Server log entry; %1$s is the error: in the user's language when it is the app's own, such as a setting's problem, else as received, often in English -->
+    <string name="log_server_error">Server error: %1$s</string>
+    <!-- Server log entry; The on-device detection model is in use -->
+    <string name="log_privacy_ready_model">Privacy mode ready (model)</string>
+    <!-- Server log entry; Only the rule-based detectors are in use, no model -->
+    <string name="log_privacy_ready_deterministic">Privacy mode ready (deterministic only)</string>
+    <!-- Server log entry; %1$s is the reason; data-returning tools are the AI agent's tools that return data from the phone -->
+    <string name="log_privacy_unavailable">Privacy mode UNAVAILABLE: %1$s — data-returning tools are blocked</string>
+    <!-- Server log entry -->
+    <string name="log_privacy_disabled">Privacy mode disabled</string>
+    <!-- Server log entry -->
+    <string name="log_tunnel_connecting">Tunnel connecting…</string>
+    <!-- Server log entry; %1$s is the tunnel's public address or addresses -->
+    <string name="log_tunnel_connected">Tunnel connected: %1$s</string>
+    <!-- Server log entry; %1$s is the error as received from the tunnel provider, often in English -->
+    <string name="log_tunnel_error">Tunnel error: %1$s</string>
+    <!-- Server log entry -->
+    <string name="log_tunnel_stopped">Tunnel stopped</string>
+    <!-- Server log entry; %1$s is the URL events are sent to -->
+    <string name="log_channel_started">Event channel started (endpoint: %1$s)</string>
+    <!-- Server log entry -->
+    <string name="log_channel_stopped">Event channel stopped</string>
+    <!-- Server log entry -->
+    <string name="log_channel_start_failed_no_endpoint">Event channel failed to start: endpoint URL is empty</string>
+    <!-- Server log entry; %1$s is the error: in the user's language when it is the app's own, else as received, often in English -->
+    <string name="log_channel_error">Event channel error: %1$s</string>
+    <!-- Server log entry -->
+    <string name="log_channel_recovered">Event channel recovered</string>
+    <!-- Server log entry; Shown next to the tool's name and duration in the server log when the call failed -->
+    <string name="log_tool_call_failed">failed</string>
+    <!-- Server log entry; Shown next to the tool's name and duration in the server log when the call was cancelled -->
+    <string name="log_tool_call_cancelled">cancelled</string>
+    <!-- Server log entry; %1$s is the network address the request came from -->
+    <string name="log_auth_failed">Authentication failed from %1$s</string>
+    <!-- Server log entry; a request with a wrong or missing token came from an address the app could not read -->
+    <string name="log_auth_failed_unknown_address">Authentication failed from an unknown address</string>
+    <!-- Server log entry; ADB is Android Debug Bridge, a developer tool -->
+    <string name="log_adb_config_received">Configuration update received via ADB</string>
+    <!-- Server log entry; an AI client's login code was refused; %1$s is the client's id, inserted as is, or no client_id, its own string, and %2$s the reason, its own string -->
+    <string name="log_oauth_code_refused">OAuth code refused (%1$s): %2$s</string>
+    <!-- Server log entry; stands for a missing client id, inserted in the brackets of the code refused entry; client_id is an OAuth technical name, keep it as is -->
+    <string name="log_oauth_no_client_id">no client_id</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_tokens_issued">OAuth tokens issued to %1$s</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_token_refreshed">OAuth token refreshed for %1$s</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry: the request had no code -->
+    <string name="log_oauth_refusal_no_code">no code</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry -->
+    <string name="log_oauth_refusal_unknown_code">unknown, used or expired code</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry; redirect_uri is an OAuth technical name, keep it as is -->
+    <string name="log_oauth_refusal_redirect_uri">redirect_uri differs</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry; client_id is an OAuth technical name, keep it as is; Authorization is the name of an HTTP header -->
+    <string name="log_oauth_refusal_no_client_id_header_sent">no client_id (Authorization header sent)</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry; client_id is an OAuth technical name, keep it as is; Authorization is the name of an HTTP header -->
+    <string name="log_oauth_refusal_no_client_id_header_absent">no client_id (Authorization header absent)</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry; client_id is an OAuth technical name, keep it as is -->
+    <string name="log_oauth_refusal_client_id">client_id differs</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry; %1$s is the address of the resource the client asked for, inserted as is -->
+    <string name="log_oauth_refusal_resource">resource %1$s differs</string>
+    <!-- Why an AI client's login code was refused, inserted after the colon of the code refused entry; PKCE is an OAuth technical name, keep it as is -->
+    <string name="log_oauth_refusal_pkce">PKCE verifier does not match</string>
+    <!-- Server log entry; %1$s is the list of redirect addresses refused, one or more, inserted as is -->
+    <string name="log_oauth_redirect_uris_rejected">OAuth client registration rejected, refused redirect URIs: %1$s</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_client_registered">OAuth client registered: %1$s</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_authorization_requested">OAuth authorization requested by %1$s</string>
+    <!-- Server log entry; %1$s is the AI client's name and %2$s the network address and place the request came from -->
+    <string name="log_oauth_authorization_requested_from">OAuth authorization requested by %1$s from %2$s</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded -->
+    <string name="log_fetch_not_url">not a URL</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded -->
+    <string name="log_fetch_not_https">not https</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded; an IP-literal host is a numeric network address used instead of a name -->
+    <string name="log_fetch_ip_literal">an IP-literal host</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded; %1$s is the HTTP status code: not translated -->
+    <string name="log_fetch_http_status" translatable="false">HTTP %1$s</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded; %1$s is the size limit in bytes, inserted as is -->
+    <string name="log_fetch_too_large">too large (byte limit: %1$s)</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded: the file was empty -->
+    <string name="log_fetch_empty">empty</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded -->
+    <string name="log_fetch_timed_out">timed out</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded -->
+    <string name="log_fetch_unknown_host">unknown host</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded; TLS is the encryption of the connection -->
+    <string name="log_fetch_tls_failed">TLS failed</string>
+    <!-- Server log entry; why a client's metadata document could not be downloaded, inserted after the colon of could not be downloaded -->
+    <string name="log_fetch_interrupted">interrupted</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; %1$s is why -->
+    <string name="log_metadata_not_downloaded">could not be downloaded: %1$s</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused -->
+    <string name="log_metadata_not_json_object">not a JSON object</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; client_id, client_name, redirect_uris, authorization_code and none are technical names, keep them as is -->
+    <string name="log_metadata_no_client_name">it has no client_name</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; client_id, client_name, redirect_uris, authorization_code and none are technical names, keep them as is -->
+    <string name="log_metadata_client_id_not_url">its client_id is not its URL</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; %1$s is the name of a field in the file, inserted as is -->
+    <string name="log_metadata_not_string_list">%1$s is not a list of strings</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; client_id, client_name, redirect_uris, authorization_code and none are technical names, keep them as is -->
+    <string name="log_metadata_no_redirect_uris">it has no redirect_uris</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; client_id, client_name, redirect_uris, authorization_code and none are technical names, keep them as is -->
+    <string name="log_metadata_code_grant_not_allowed">authorization_code not allowed</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; code is a technical value, keep it as is -->
+    <string name="log_metadata_code_response_not_allowed">response type code not allowed</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; client_id, client_name, redirect_uris, authorization_code and none are technical names, keep them as is -->
+    <string name="log_metadata_public_auth_not_allowed">token endpoint auth method none not allowed</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused -->
+    <string name="log_metadata_has_secret">it has a client secret</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused: stands for a missing content type, inserted after not served as JSON: -->
+    <string name="log_metadata_no_content_type">none</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; %1$s is the content type the server sent -->
+    <string name="log_metadata_not_served_as_json">not served as JSON: %1$s</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused -->
+    <string name="log_metadata_unsupported_domain">not on a supported app domain</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; %1$s is the address -->
+    <string name="log_metadata_redirect_uri_not_listed">redirect URI %1$s is not in it</string>
+    <!-- Server log entry; Why an AI client's metadata document (a JSON file describing the client) was refused; %1$s is the address and %2$s the website the file is on -->
+    <string name="log_metadata_redirect_uri_not_allowed">redirect URI %1$s is not allowed for %2$s</string>
+    <!-- Server log entry; %1$s is the client's id (a web address) and %2$s the reason -->
+    <string name="log_oauth_metadata_refused">OAuth client metadata document refused (%1$s): %2$s</string>
+    <!-- Server log entry; %1$s is the AI client's name and %2$d the minutes it was idle -->
+    <plurals name="log_oauth_client_active_again">
+        <item quantity="one">OAuth client \'%1$s\' active again after %2$d min</item>
+        <item quantity="other">OAuth client \'%1$s\' active again after %2$d min</item>
+    </plurals>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_authorization_approved">OAuth authorization approved for %1$s</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_authorization_expired">OAuth authorization for %1$s expired</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_authorization_denied">OAuth authorization denied for %1$s</string>
+    <!-- Server log entry; %1$s is the AI client's name and %2$d the most connections a client may have -->
+    <string name="log_oauth_connection_ended_too_many">OAuth connection ended for %1$s: too many connections (limit: %2$d)</string>
+    <!-- Server log entry; %1$s is the AI client's name -->
+    <string name="log_oauth_client_revoked">OAuth client revoked: %1$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted -->
+    <string name="log_arc_tunnel_cert_renewed_installed">Free E2E tunnel certificate renewed and installed</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
+    <string name="log_arc_tunnel_renewal_failed">Free E2E tunnel renewal failed: %1$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted -->
+    <string name="log_arc_tunnel_renewed_at_start">Free E2E tunnel certificate renewed at start</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
+    <string name="log_arc_tunnel_cert_renewal_failed">Free E2E tunnel certificate renewal failed: %1$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error, often as received in English -->
+    <string name="log_arc_tunnel_chain_check_failed">Free E2E tunnel certificate chain check failed, starting with the current certificate: %1$s</string>
+    <!-- Server log entry; why a certificate check failed, inserted after the colon of the chain check failed entry; %1$d is a number of seconds -->
+    <plurals name="log_arc_tunnel_no_certificate">
+        <item quantity="one">no certificate within %1$d s</item>
+        <item quantity="other">no certificate within %1$d s</item>
+    </plurals>
+    <!-- Server log entry; E2E means end-to-end encrypted -->
+    <string name="log_arc_tunnel_chain_complete">Free E2E tunnel certificate chain checked: complete</string>
+    <!-- Server log entry; E2E means end-to-end encrypted -->
+    <string name="log_arc_tunnel_chain_incomplete_renewing">Free E2E tunnel certificate chain is incomplete: renewing the certificate</string>
+    <!-- Server log entry; E2E means end-to-end encrypted -->
+    <string name="log_arc_tunnel_chain_renewed">Free E2E tunnel certificate renewed to replace the incomplete chain</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the tunnel's public address -->
+    <string name="log_arc_tunnel_enrolled">Free E2E tunnel enrolled: %1$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
+    <string name="log_arc_tunnel_enrollment_failed">Free E2E tunnel enrollment failed: %1$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$s is the error as received, often in English -->
+    <string name="log_arc_tunnel_cert_not_saved">Free E2E tunnel certificate renewed but could not be saved, in use until the next start: %1$s</string>
+    <!-- Server log entry; E2E means end-to-end encrypted; %1$d is how many certificates the chain has; intermediates are intermediate certificates -->
+    <plurals name="log_arc_tunnel_chain_incomplete_issued">
+        <item quantity="one">Free E2E tunnel certificate chain is incomplete (%1$d certificate): clients that do not fetch intermediates may refuse it until the next renewal</item>
+        <item quantity="other">Free E2E tunnel certificate chain is incomplete (%1$d certificates): clients that do not fetch intermediates may refuse it until the next renewal</item>
+    </plurals>
+    <!-- Server log entry; Why a shell process ended, inserted in brackets after its exit code -->
+    <string name="log_shell_exit_server_stopped">The server stopped</string>
+    <!-- Server log entry; Shizuku is an app name; why a shell process ended, inserted in brackets after its exit code -->
+    <string name="log_shell_exit_shizuku_stopped">Shizuku stopped</string>
+    <!-- Server log entry; elevated means run with more privileges; %1$s says how it was allowed (its own string, such as approved by the user), %2$s is why it did not start (its own string, or an error as received), %3$s is the AI agent's justification and %4$s the command, both inserted as is; keep the | separators and the justification before the command -->
+    <string name="log_shell_not_started">Elevated command %1$s but not started (%2$s) | justification: %3$s | command: %4$s</string>
+    <!-- Server log entry; elevated means run with more privileges; %1$s says how it was allowed (its own string, such as approved by the user), %2$s is the process number, %3$s the backend name (shizuku or su), %4$s the AI agent's justification and %5$s the command, these four inserted as is; keep the | separators and the justification before the command -->
+    <string name="log_shell_starting">Elevated command %1$s, process %2$s via %3$s | justification: %4$s | command: %5$s</string>
+    <!-- Server log entry; %1$s is the process number and %2$s why -->
+    <string name="log_shell_failed_to_start">Elevated process %1$s did not start: %2$s</string>
+    <!-- Server log entry; %1$s is the process number, %2$s how it ended (its own string, such as exited) and %3$s the exit code -->
+    <string name="log_shell_ended">Elevated process %1$s ended: %2$s, exit code %3$s</string>
+    <!-- Server log entry; %1$s is the process number, %2$s how it ended (its own string, such as exited), %3$s the exit code and %4$s why it failed -->
+    <string name="log_shell_ended_failure">Elevated process %1$s ended: %2$s, exit code %3$s (%4$s)</string>
+    <!-- Server log entry; Stands for a missing exit code, inserted after exit code -->
+    <string name="log_shell_exit_code_none">none</string>
+    <!-- Server log entry; How an elevated command was allowed: every elevated command is allowed by a setting; inserted after Elevated command -->
+    <string name="log_shell_grant_auto_allowed">auto-allowed</string>
+    <!-- Server log entry; How an elevated command was allowed: it matched the allowlist; inserted after Elevated command -->
+    <string name="log_shell_grant_allowlisted">allowlisted</string>
+    <!-- Server log entry; How an elevated command was allowed: the user approved it; inserted after Elevated command -->
+    <string name="log_shell_grant_approved">approved by the user</string>
+    <!-- Server log entry; How a shell process ended, inserted after ended: -->
+    <string name="log_shell_state_running">running</string>
+    <!-- Server log entry; How a shell process ended: it finished on its own; inserted after ended: -->
+    <string name="log_shell_state_exited">exited</string>
+    <!-- Server log entry; How a shell process ended: it was stopped; inserted after ended: -->
+    <string name="log_shell_state_killed">killed</string>
+    <!-- Server log entry; How a shell process ended: it ran past its time limit; inserted after ended: -->
+    <string name="log_shell_state_timed_out">timed out</string>
+    <!-- Server log entry; How a shell process ended: it failed; inserted after ended: -->
+    <string name="log_shell_state_failed">failed</string>
+    <!-- Server log entry; Why an elevated command was refused, inserted in brackets; %1$s is the pattern, inserted as is -->
+    <string name="log_shell_refusal_blocklist">the command matches the shell blocklist pattern \'%1$s\'.</string>
+    <!-- Server log entry; Why an elevated command was refused, inserted in brackets -->
+    <string name="log_shell_refusal_disabled">elevated commands are disabled in the app\'s Shell settings.</string>
+    <!-- Server log entry; Why an elevated command was refused, inserted in brackets -->
+    <string name="log_shell_refusal_no_notifications">the app cannot ask the user to approve this elevated command because its notifications are off.</string>
+    <!-- Server log entry; why an elevated command was refused, inserted in the brackets of the refused entry; %1$d is a number of seconds -->
+    <plurals name="log_shell_refusal_timed_out">
+        <item quantity="one">the user did not answer the approval request within %1$d s.</item>
+        <item quantity="other">the user did not answer the approval request within %1$d s.</item>
+    </plurals>
+    <!-- Server log entry; Why an elevated command was refused, inserted in brackets -->
+    <string name="log_shell_refusal_cancelled">the MCP server is stopping, so the approval was cancelled.</string>
+    <!-- Server log entry; Why an elevated command was refused, inserted in brackets -->
+    <string name="log_shell_refusal_denied">the user denied this elevated command.</string>
+    <!-- Server log entry; %1$s is why (its own string), %2$s the AI agent's justification and %3$s the command, both inserted as is; keep the | separators and the justification before the command -->
+    <string name="log_shell_command_refused">Elevated command refused (%1$s) | justification: %2$s | command: %3$s</string>
+    <!-- Server log entry; why an elevated command did not start, inserted in the brackets of the not started entry; su is a program name; %1$s says why Shizuku cannot be used (its own string) -->
+    <string name="log_shell_no_backend">Elevated commands cannot run: %1$s, and su was not found.</string>
+    <!-- Server log entry; Why an elevated command did not start, inserted in brackets; %1$d is the limit -->
+    <string name="log_shell_reason_too_many_running">too many shell processes already running (limit: %1$d)</string>
+    <!-- Server log entry; Why an elevated command did not start, inserted in brackets -->
+    <string name="log_shell_reason_server_not_running">The MCP server is not running; the command did not start</string>
+    <!-- Server log entry; why an elevated process did not start, inserted after the colon of the did not start entry; %1$s is the backend name (shizuku or su) and %2$s the error as received, often in English -->
+    <string name="log_shell_could_not_start_through">The command could not start through %1$s: %2$s</string>
+    <!-- Server log entry; Shizuku is an app name; inserted after Elevated commands cannot run: -->
+    <string name="log_shizuku_not_installed">Shizuku is not installed</string>
+    <!-- Server log entry; Shizuku is an app name; inserted after Elevated commands cannot run: -->
+    <string name="log_shizuku_not_running">Shizuku is not running, or has not connected to the app yet</string>
+    <!-- Server log entry; Shizuku is an app name; inserted after Elevated commands cannot run:; Restart app is the name of a button -->
+    <string name="log_shizuku_needs_restart">Shizuku cannot connect until the app restarts, because elevation was turned on after the app started (tap Restart app in the app\'s Shell settings)</string>
+    <!-- Server log entry; Shizuku is an app name; inserted after Elevated commands cannot run: -->
+    <string name="log_shizuku_outdated">Shizuku is older than version 13 and must be updated</string>
+    <!-- Server log entry; Shizuku is an app name; inserted after Elevated commands cannot run: -->
+    <string name="log_shizuku_not_granted">Shizuku has not granted access to the app (grant it in the app\'s Shell settings)</string>
+    <!-- Server log entry; Shizuku is an app name -->
+    <string name="log_shizuku_ready">Shizuku is ready</string>
+    <!-- Server log entry; %1$d is the most AI clients the app keeps and %2$s the name of the client removed to make room -->
+    <string name="log_oauth_client_evicted">OAuth client removed (too many clients, limit: %1$d): %2$s</string>
+
+    <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint failed with no further detail -->
+    <string name="channel_error_unknown">Unknown error</string>
+    <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint could not be reached -->
+    <string name="channel_error_unreachable">Unreachable</string>
+    <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint's health check answered with an error; %1$s is the HTTP status code -->
+    <string name="channel_error_health_check">Health check failed: HTTP %1$s</string>
 </resources>

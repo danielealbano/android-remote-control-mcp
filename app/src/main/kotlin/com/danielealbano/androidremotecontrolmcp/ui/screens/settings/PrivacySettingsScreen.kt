@@ -46,6 +46,7 @@ import com.danielealbano.androidremotecontrolmcp.privacy.model.DownloadState
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.PrivacyViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import java.text.Collator
 import java.text.NumberFormat
 import java.util.Locale
@@ -329,7 +330,7 @@ private fun PrivacyProgressSection(
 
         is DownloadState.Failed -> {
             Text(
-                text = stringResource(R.string.privacy_download_failed, downloadState.reason),
+                text = uiText(R.string.privacy_download_failed, downloadState.text).resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -400,7 +401,7 @@ private fun statusText(status: PrivacyModeStatus): String =
     when (status) {
         is PrivacyModeStatus.Ready -> stringResource(R.string.privacy_status_ready)
         is PrivacyModeStatus.ReadyDeterministicOnly -> stringResource(R.string.privacy_status_deterministic)
-        is PrivacyModeStatus.Unavailable -> stringResource(R.string.privacy_status_unavailable, status.reason)
+        is PrivacyModeStatus.Unavailable -> uiText(R.string.privacy_status_unavailable, status.text).resolve()
         is PrivacyModeStatus.Disabled -> stringResource(R.string.privacy_status_disabled)
     }
 

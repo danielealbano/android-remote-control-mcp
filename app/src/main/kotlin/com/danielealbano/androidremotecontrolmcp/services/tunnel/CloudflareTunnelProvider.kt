@@ -120,7 +120,8 @@ class CloudflareTunnelProvider
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 Log.e(TAG, "Failed to start cloudflared process", e)
-                _status.value = TunnelStatus.Error("Failed to start cloudflared: ${e.message}")
+                val reason = e.message ?: e.javaClass.simpleName
+                _status.value = TunnelStatus.Error("Failed to start cloudflared: $reason")
                 process = null
             }
         }
@@ -163,7 +164,8 @@ class CloudflareTunnelProvider
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 Log.e(TAG, "Failed to start cloudflared process", e)
-                _status.value = TunnelStatus.Error("Failed to start cloudflared: ${e.message}")
+                val reason = e.message ?: e.javaClass.simpleName
+                _status.value = TunnelStatus.Error("Failed to start cloudflared: $reason")
                 process = null
             }
         }

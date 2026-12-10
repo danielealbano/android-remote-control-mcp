@@ -1,8 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.integration
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.FetchResult
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.FetchedBody
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthHttpFetcher
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -22,8 +25,8 @@ class FakeOAuthHttpFetcher(
         requested += url
         val body = bodies[url]
         return when {
-            body == null -> FetchResult.Failed(NOT_SERVED)
-            body.bytes.size > maxBytes -> FetchResult.Failed("larger than $maxBytes bytes")
+            body == null -> FetchResult.Failed(textAsReceived(NOT_SERVED))
+            body.bytes.size > maxBytes -> FetchResult.Failed(uiText(R.string.log_fetch_too_large, "$maxBytes"))
             else -> FetchResult.Fetched(body)
         }
     }

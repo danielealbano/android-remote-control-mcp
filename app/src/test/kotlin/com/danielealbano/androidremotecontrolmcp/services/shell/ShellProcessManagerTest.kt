@@ -1,11 +1,13 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
@@ -371,6 +373,28 @@ class ShellProcessManagerTest {
         }
 
     @Test
+    fun `a refused start logs its own text while the agent gets its English error`() =
+        runBlocking {
+            selectElevated = {
+                throw ShellStartRefusedException(
+                    McpToolException.PermissionDenied("Elevated commands cannot run: English for the agent"),
+                    uiText(R.string.log_shell_no_backend, uiText(R.string.log_shizuku_not_installed)),
+                )
+            }
+
+            val error = assertThrows<McpToolException.PermissionDenied> { runBlocking { start("id", elevated = true) } }
+
+            assertEquals("Elevated commands cannot run: English for the agent", error.message)
+            assertTrue(
+                shellMessages().single().contains(
+                    "not started (Elevated commands cannot run: Shizuku is not installed, and su was not found.)",
+                ),
+                shellMessages().toString(),
+            )
+            assertTrue(manager.list().isEmpty())
+        }
+
+    @Test
     fun `elevated start and end are audited`() =
         runBlocking {
             start("id", waitMs = 0, elevated = true)
@@ -485,6 +509,47 @@ class ShellProcessManagerTest {
                 1,
                 shellMessages().count { it == "Elevated process 3 ended: killed, exit code none (The server stopped)" },
             )
+            // The app's own reason, not the English one shown as received
+            assertTrue(
+                log.textsOfType(ServerLogEntry.Type.SHELL).contains(
+                    uiText(
+                        R.string.log_shell_ended_failure,
+                        "3",
+                        uiText(R.string.log_shell_state_killed),
+                        uiText(R.string.log_shell_exit_code_none),
+                        uiText(R.string.log_shell_exit_server_stopped),
+                    ),
+                ),
+                log.textsOfType(ServerLogEntry.Type.SHELL).toString(),
+            )
+        }
+
+    @Test
+    fun `an elevated command refused while the server is not running logs the app's own reason`() =
+        runBlocking {
+            val other = newManager()
+            try {
+                val error =
+                    assertThrows<McpToolException.ActionFailed> {
+                        runBlocking { start("id", elevated = true, target = other) }
+                    }
+
+                assertEquals("The MCP server is not running; the command did not start", error.message)
+                assertEquals(
+                    listOf(
+                        uiText(
+                            R.string.log_shell_not_started,
+                            uiText(R.string.log_shell_grant_auto_allowed),
+                            uiText(R.string.log_shell_reason_server_not_running),
+                            "why",
+                            "id",
+                        ),
+                    ),
+                    log.textsOfType(ServerLogEntry.Type.SHELL),
+                )
+            } finally {
+                other.shutdown()
+            }
         }
 
     @Test

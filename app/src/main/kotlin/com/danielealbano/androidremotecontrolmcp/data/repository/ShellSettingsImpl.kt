@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_CAP_KIB
 import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_CAP_MIB
 import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_LIMITS
@@ -14,6 +15,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellPatternKind
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShizukuProviderSwitch
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -86,9 +89,9 @@ class ShellSettingsImpl
                     SHELL_ELEVATION_ENABLED_KEY.name,
                     old,
                     enabled,
-                    "Elevated shell commands",
-                    "allowed",
-                    "disallowed",
+                    R.string.log_subject_shell_elevation,
+                    R.string.log_setting_allowed,
+                    R.string.log_setting_disallowed,
                 )
                 shizukuProviderSwitch.setEnabled(enabled)
             }
@@ -106,7 +109,7 @@ class ShellSettingsImpl
                     SHELL_AUTO_ALLOW_ELEVATION_KEY.name,
                     old,
                     enabled,
-                    "Auto-allow of elevated shell commands",
+                    R.string.log_subject_shell_auto_allow,
                 )
             }
         }
@@ -123,14 +126,15 @@ class ShellSettingsImpl
             kind: ShellPatternKind,
             change: (List<String>) -> List<String>,
         ) {
-            val key = if (kind == ShellPatternKind.BLOCKLIST) SHELL_BLOCKLIST_KEY else SHELL_ALLOWLIST_KEY
-            val subject = if (kind == ShellPatternKind.BLOCKLIST) "Shell blocklist" else "Shell allowlist"
+            val blocklist = kind == ShellPatternKind.BLOCKLIST
+            val key = if (blocklist) SHELL_BLOCKLIST_KEY else SHELL_ALLOWLIST_KEY
+            val text = if (blocklist) R.plurals.log_shell_blocklist_updated else R.plurals.log_shell_allowlist_updated
             dataStore.edit { prefs ->
                 val old = prefs[key]?.let(::parseShellPatternsOrNull).orEmpty()
                 val normalized = normalizeShellPatterns(change(old))
                 prefs[key] = Json.encodeToString(SHELL_PATTERNS_SERIALIZER, normalized)
                 settingsChangeLogger.submit(key.name, old.joinToString("\n"), normalized.joinToString("\n")) { _, _ ->
-                    "$subject updated (${normalized.size} patterns)"
+                    pluralText(text, normalized.size, normalized.size)
                 }
             }
         }
@@ -158,7 +162,7 @@ class ShellSettingsImpl
             val old = current.limit(limit)
             prefs[shellLimitKey(limit)] = value
             settingsChangeLogger.submit(limit.key, old.toString(), value.toString()) { o, n ->
-                "Shell setting ${limit.key} changed from $o to $n"
+                uiText(R.string.log_shell_setting_changed, limit.key, o, n)
             }
             return Result.success(value)
         }

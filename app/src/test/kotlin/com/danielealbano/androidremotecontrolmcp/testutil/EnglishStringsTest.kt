@@ -1,7 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.testutil
 
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -31,5 +32,12 @@ class EnglishStringsTest {
 
         assertEquals("Port must be between 1 and 65535", EnglishStrings.format(outOfRange))
         assertEquals("port_error_out_of_range", EnglishStrings.nameOf(R.string.port_error_out_of_range))
+    }
+
+    @Test
+    fun `it formats a plural in its English form, one for 1 and other for any other number`() {
+        assertEquals("1 app", EnglishStrings.format(pluralText(R.plurals.log_count_apps, 1, 1)))
+        assertEquals("0 apps", EnglishStrings.format(pluralText(R.plurals.log_count_apps, 0, 0)))
+        assertEquals("2 apps", EnglishStrings.format(pluralText(R.plurals.log_count_apps, 2, 2)))
     }
 }

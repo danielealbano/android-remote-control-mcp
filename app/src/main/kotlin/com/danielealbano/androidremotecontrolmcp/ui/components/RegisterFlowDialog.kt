@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 
 private const val PROGRESS_SIZE_DP = 16
 
@@ -95,7 +96,7 @@ private fun FailedDialog(
         when (val failure = failed.failure) {
             RegisterFailure.AccessibilityOff -> stringResource(R.string.register_failed_accessibility)
             RegisterFailure.TunnelFailed -> stringResource(R.string.register_failed_tunnel)
-            is RegisterFailure.ServerFailed -> stringResource(R.string.register_failed_server, failure.message)
+            is RegisterFailure.ServerFailed -> uiText(R.string.register_failed_server, failure.text).resolve()
         }
     AlertDialog(
         onDismissRequest = onClose,

@@ -9,8 +9,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
-import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

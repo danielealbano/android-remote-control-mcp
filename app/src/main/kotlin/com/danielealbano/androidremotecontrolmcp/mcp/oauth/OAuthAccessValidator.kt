@@ -1,8 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -46,10 +49,11 @@ class OAuthAccessValidator(
                 val idleMs = now - client.lastUsedAtMs
                 if (idleMs >= OAuthPolicy.IDLE_SESSION_LOG_THRESHOLD_MS) {
                     val name = loggable(client.clientName ?: client.clientId)
+                    val minutes = idleMs / MILLIS_PER_MINUTE
+                    val quantity = minutes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                     serverLog.log(
                         ServerLogEntry.Type.OAUTH,
-                        "OAuth client '$name' active again after " +
-                            "${idleMs / MILLIS_PER_MINUTE} min",
+                        pluralText(R.plurals.log_oauth_client_active_again, quantity, name, minutes),
                     )
                 }
                 clientRepository.touchLastUsed(claims.clientId, now, claims.connectionId)

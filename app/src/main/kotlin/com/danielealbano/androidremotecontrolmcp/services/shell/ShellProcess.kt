@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +58,7 @@ data class ShellProcessSnapshot(
     val startedAtMs: Long,
     val endedAtMs: Long?,
     val totalBytes: Long,
+    val failureText: UiText? = null,
 )
 
 data class ShellProcessPage(
@@ -95,6 +98,7 @@ internal class ShellProcess(
     private var stopReason: ShellProcessState? = null
     private var exitCode: Int? = null
     private var failure: String? = null
+    private var failureText: UiText? = null
     private var endedAtMs: Long? = null
 
     val isRunning: Boolean
@@ -162,6 +166,7 @@ internal class ShellProcess(
         if (!isRunning) return false
         exitCode = exit.code
         failure = exit.reason
+        failureText = exit.reasonText ?: exit.reason?.let(::textAsReceived)
         endedAtMs = nowMs
         val state = stopReason ?: if (exit.code == null) ShellProcessState.FAILED else ShellProcessState.EXITED
         progress.update { it.copy(state = state) }
@@ -192,6 +197,7 @@ internal class ShellProcess(
             startedAtMs = startedAtMs,
             endedAtMs = endedAtMs,
             totalBytes = current.totalBytes,
+            failureText = failureText,
         )
     }
 }

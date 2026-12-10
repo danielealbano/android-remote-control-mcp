@@ -22,10 +22,10 @@ import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
+import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
-import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic

@@ -36,10 +36,10 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
-import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.Runs
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -1275,7 +1275,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals(
-                UiText(R.string.setting_error_untranslated, listOf("Something else")),
+                UiText(R.string.text_as_received, listOf("Something else")),
                 viewModel.deviceSlugError.value,
             )
             coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }

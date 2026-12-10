@@ -1,8 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 
 internal const val BYTES_PER_KIB = 1024
 
@@ -20,9 +22,12 @@ internal class ShellProcessTable {
     ): ShellProcess {
         val maxRunning = config.limit(ShellLimit.MAX_RUNNING_PROCESSES)
         if (processes.values.count { it.isRunning } >= maxRunning) {
-            throw McpToolException.ActionFailed(
-                "$maxRunning shell processes are already running (the limit); wait for one to end or stop one " +
-                    "with the shell kill tool",
+            throw ShellStartRefusedException(
+                McpToolException.ActionFailed(
+                    "$maxRunning shell processes are already running (the limit); wait for one to end or stop one " +
+                        "with the shell kill tool",
+                ),
+                uiText(R.string.log_shell_reason_too_many_running, maxRunning),
             )
         }
         val process =

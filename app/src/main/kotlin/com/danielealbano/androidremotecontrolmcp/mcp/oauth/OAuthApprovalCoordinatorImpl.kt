@@ -1,7 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,12 +74,14 @@ class OAuthApprovalCoordinatorImpl
                     if (entry.state == ApprovalState.APPROVED) {
                         serverLog.log(
                             ServerLogEntry.Type.OAUTH,
-                            "OAuth authorization approved for ${loggable(entry.approval.clientName)}",
+                            R.string.log_oauth_authorization_approved,
+                            loggable(entry.approval.clientName),
                         )
                     } else {
                         serverLog.log(
                             ServerLogEntry.Type.OAUTH,
-                            "OAuth authorization for ${loggable(entry.approval.clientName)} expired",
+                            R.string.log_oauth_authorization_expired,
+                            loggable(entry.approval.clientName),
                         )
                     }
                 }
@@ -91,7 +95,8 @@ class OAuthApprovalCoordinatorImpl
                     it.state = ApprovalState.DENIED
                     serverLog.log(
                         ServerLogEntry.Type.OAUTH,
-                        "OAuth authorization denied for ${loggable(it.approval.clientName)}",
+                        R.string.log_oauth_authorization_denied,
+                        loggable(it.approval.clientName),
                     )
                 }
                 refreshPendingLocked()
@@ -108,7 +113,8 @@ class OAuthApprovalCoordinatorImpl
                     entry.state = ApprovalState.EXPIRED
                     serverLog.log(
                         ServerLogEntry.Type.OAUTH,
-                        "OAuth authorization for ${loggable(entry.approval.clientName)} expired",
+                        R.string.log_oauth_authorization_expired,
+                        loggable(entry.approval.clientName),
                     )
                     refreshPendingLocked()
                 }
@@ -123,7 +129,8 @@ class OAuthApprovalCoordinatorImpl
                     if (entry.state == ApprovalState.PENDING) {
                         serverLog.log(
                             ServerLogEntry.Type.OAUTH,
-                            "OAuth authorization for ${loggable(entry.approval.clientName)} expired",
+                            R.string.log_oauth_authorization_expired,
+                            loggable(entry.approval.clientName),
                         )
                     }
                     iterator.remove()

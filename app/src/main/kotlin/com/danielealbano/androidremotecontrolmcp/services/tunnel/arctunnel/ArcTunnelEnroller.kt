@@ -1,8 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
@@ -189,11 +192,8 @@ class ArcTunnelEnroller(
         if (complete) return
         val count = publicChain.size
         Log.w(TAG, "the issued chain of ${identity.name} (certificates: $count) does not reach a trusted root")
-        serverLog.log(
-            ServerLogEntry.Type.TUNNEL,
-            "Free E2E tunnel certificate chain is incomplete (certificates: $count): clients that do not fetch " +
-                "intermediates may refuse it until the next renewal",
-        )
+        val text = pluralText(R.plurals.log_arc_tunnel_chain_incomplete_issued, count, count)
+        serverLog.log(ServerLogEntry.Type.TUNNEL, text)
     }
 
     companion object {

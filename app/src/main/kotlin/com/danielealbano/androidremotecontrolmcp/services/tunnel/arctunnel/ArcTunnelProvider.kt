@@ -1,12 +1,14 @@
 package com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelListenerHost
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelProvider
 import kotlinx.coroutines.CancellationException
@@ -282,7 +284,7 @@ class ArcTunnelProvider
             result.onSuccess {
                 s.certSwap.done(started)
                 if (s.connected.get()) _status.value = connectedStatus(s)
-                serverLog.log(ServerLogEntry.Type.TUNNEL, "Free E2E tunnel certificate renewed and installed")
+                serverLog.log(ServerLogEntry.Type.TUNNEL, R.string.log_arc_tunnel_cert_renewed_installed)
             }
             result.onFailure {
                 if (it is CancellationException) throw it
@@ -290,7 +292,8 @@ class ArcTunnelProvider
                 // unbound the status stays with the reconnect (Connecting, then the bind-timeout error).
                 Log.e(TAG, "Tunnel listener restart failed; retrying at the next poll", it)
                 if (s.connected.get()) {
-                    _status.value = TunnelStatus.Error("Listener restart failed; retrying: ${it.message}")
+                    val reason = it.message ?: it.javaClass.simpleName
+                    _status.value = TunnelStatus.Error("Listener restart failed; retrying: $reason")
                 }
             }
         }
@@ -356,7 +359,8 @@ class ArcTunnelProvider
                     throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "renewal failed; keeping the current certificate", e)
-                    serverLog.log(ServerLogEntry.Type.TUNNEL, "Free E2E tunnel renewal failed: ${e.message}")
+                    val reason = e.message ?: e.javaClass.simpleName
+                    serverLog.log(ServerLogEntry.Type.TUNNEL, R.string.log_arc_tunnel_renewal_failed, reason)
                 }
             }
 

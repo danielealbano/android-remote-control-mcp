@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -9,6 +10,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.AvailableUpdate
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
@@ -31,6 +33,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfi
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -251,22 +255,22 @@ private fun logToolPermissionsDiff(
     new: ToolPermissionsConfig,
 ) {
     (new.disabledTools - old.disabledTools).forEach { tool ->
-        logger.submit("tool:$tool", "enabled", "disabled") { _, _ -> "Tool '$tool' disabled" }
+        logger.submit("tool:$tool", "enabled", "disabled") { _, _ -> uiText(R.string.log_tool_disabled, tool) }
     }
     (old.disabledTools - new.disabledTools).forEach { tool ->
-        logger.submit("tool:$tool", "disabled", "enabled") { _, _ -> "Tool '$tool' enabled" }
+        logger.submit("tool:$tool", "disabled", "enabled") { _, _ -> uiText(R.string.log_tool_enabled, tool) }
     }
     (new.disabledParams.keys + old.disabledParams.keys).forEach { tool ->
         val oldParams = old.disabledParams[tool].orEmpty()
         val newParams = new.disabledParams[tool].orEmpty()
         (newParams - oldParams).forEach { param ->
             logger.submit("param:$tool:$param", "enabled", "disabled") { _, _ ->
-                "Parameter '$param' of tool '$tool' disabled"
+                uiText(R.string.log_tool_param_disabled, param, tool)
             }
         }
         (oldParams - newParams).forEach { param ->
             logger.submit("param:$tool:$param", "disabled", "enabled") { _, _ ->
-                "Parameter '$param' of tool '$tool' enabled"
+                uiText(R.string.log_tool_param_enabled, param, tool)
             }
         }
     }
@@ -278,28 +282,26 @@ private fun logPrivacyModeDiff(
     new: PrivacyModeConfig,
 ) {
     if (old.enabled != new.enabled) {
-        logger.submit("privacy_enabled", old.enabled.toString(), new.enabled.toString()) { _, n ->
-            "Privacy mode ${if (n.toBoolean()) "enabled" else "disabled"}"
-        }
+        logger.submitToggle("privacy_enabled", old.enabled, new.enabled, R.string.log_subject_privacy_mode)
     }
     (new.disabledCategories - old.disabledCategories).forEach { category ->
         logger.submit("privacy_category:${category.name}", "enabled", "disabled") { _, _ ->
-            "Privacy category '${category.name}' disabled"
+            uiText(R.string.log_privacy_category_disabled, category.name)
         }
     }
     (old.disabledCategories - new.disabledCategories).forEach { category ->
         logger.submit("privacy_category:${category.name}", "disabled", "enabled") { _, _ ->
-            "Privacy category '${category.name}' enabled"
+            uiText(R.string.log_privacy_category_enabled, category.name)
         }
     }
     if (old.redactionMode != new.redactionMode) {
         logger.submit("privacy_redaction_mode", old.redactionMode.name, new.redactionMode.name) { o, n ->
-            "Privacy redaction mode changed $o → $n"
+            uiText(R.string.log_privacy_redaction_mode_changed, o, n)
         }
     }
     if (old.placeholderFormat != new.placeholderFormat) {
         logger.submit("privacy_placeholder_format", old.placeholderFormat.name, new.placeholderFormat.name) { o, n ->
-            "Privacy placeholder format changed $o → $n"
+            uiText(R.string.log_privacy_placeholder_format_changed, o, n)
         }
     }
 }
@@ -369,7 +371,7 @@ class SettingsRepositoryImpl
             coalesceKey: String,
             newValue: T,
             default: T,
-            render: (old: String, new: String) -> String,
+            render: (old: String, new: String) -> UiText,
         ) {
             dataStore.edit { prefs ->
                 val old = prefs[key] ?: default
@@ -378,22 +380,28 @@ class SettingsRepositoryImpl
             }
         }
 
+        /** Persists a secret setting and logs [text], which never shows its values. */
+        private suspend fun logSecretChange(
+            key: Preferences.Key<String>,
+            coalesceKey: String,
+            newValue: String,
+            @StringRes text: Int,
+        ) = logScalarChange(key, coalesceKey, newValue, "", changedSecret(text))
+
         private fun logToggle(
             key: String,
             oldValue: Boolean,
             newValue: Boolean,
-            subject: String,
-            onWord: String = "enabled",
-            offWord: String = "disabled",
+            @StringRes subject: Int,
         ) {
-            settingsChangeLogger.submitToggle(key, oldValue, newValue, subject, onWord, offWord)
+            settingsChangeLogger.submitToggle(key, oldValue, newValue, subject)
         }
 
         override suspend fun updateOauthEnabled(enabled: Boolean) {
             dataStore.edit { prefs ->
                 val old = prefs[OAUTH_ENABLED_KEY] ?: true
                 prefs[OAUTH_ENABLED_KEY] = enabled
-                logToggle("oauth_enabled", old, enabled, "OAuth")
+                logToggle("oauth_enabled", old, enabled, R.string.log_subject_oauth)
             }
         }
 
@@ -401,18 +409,19 @@ class SettingsRepositoryImpl
             dataStore.edit { prefs ->
                 val old = prefs[BEARER_TOKEN_ENABLED_KEY] ?: true
                 prefs[BEARER_TOKEN_ENABLED_KEY] = enabled
-                logToggle("bearer_token_enabled", old, enabled, "Bearer token auth")
+                logToggle("bearer_token_enabled", old, enabled, R.string.log_subject_bearer_token_auth)
                 if (enabled && prefs[BEARER_TOKEN_KEY].isNullOrEmpty()) {
                     val generated = generateTokenString()
                     prefs[BEARER_TOKEN_KEY] = generated
-                    settingsChangeLogger.submit("bearer_token", "", generated) { _, _ -> "Bearer token changed" }
+                    val render = changedSecret(R.string.log_bearer_token_changed)
+                    settingsChangeLogger.submit("bearer_token", "", generated, render)
                 }
             }
         }
 
         override suspend fun updatePublicUrlOverride(url: String) =
             logScalarChange(PUBLIC_URL_OVERRIDE_KEY, "public_url_override", url, "") { o, n ->
-                "Public URL override changed ${o.ifEmpty { "(none)" }} → ${n.ifEmpty { "(none)" }}"
+                uiText(R.string.log_public_url_override_changed, o.orNone(), n.orNone())
             }
 
         override fun validatePublicUrlOverride(url: String): Result<String> {
@@ -454,7 +463,7 @@ class SettingsRepositoryImpl
         }
 
         override suspend fun updatePort(port: Int) =
-            logScalarChange(PORT_KEY, "port", port, ServerConfig.DEFAULT_PORT) { o, n -> "Port changed $o → $n" }
+            logScalarChange(PORT_KEY, "port", port, ServerConfig.DEFAULT_PORT, changed(R.string.log_port_changed))
 
         override suspend fun updateBindingAddress(bindingAddress: BindingAddress) =
             logScalarChange(
@@ -462,22 +471,21 @@ class SettingsRepositoryImpl
                 "binding_address",
                 bindingAddress.name,
                 BindingAddress.LOCALHOST.name,
-            ) { o, n ->
-                "Binding address changed $o → $n"
-            }
+                changed(R.string.log_binding_address_changed),
+            )
 
         override suspend fun updateSpecificBindAddress(address: String) =
             logScalarChange(SPECIFIC_BIND_ADDRESS_KEY, "specific_bind_address", address, "") { o, n ->
-                "Specific bind address changed '$o' → '$n'"
+                uiText(R.string.log_specific_bind_address_changed, o, n)
             }
 
         override suspend fun updateTunnelLocalPort(port: Int) =
             logScalarChange(TUNNEL_LOCAL_PORT_KEY, "tunnel_local_port", port, ServerConfig.DEFAULT_PORT) { o, n ->
-                "Tunnel local port changed $o → $n"
+                uiText(R.string.log_tunnel_local_port_changed, o, n)
             }
 
         override suspend fun updateBearerToken(token: String) =
-            logScalarChange(BEARER_TOKEN_KEY, "bearer_token", token, "") { _, _ -> "Bearer token changed" }
+            logSecretChange(BEARER_TOKEN_KEY, "bearer_token", token, R.string.log_bearer_token_changed)
 
         override suspend fun generateNewBearerToken(): String {
             val token = generateTokenString()
@@ -489,7 +497,7 @@ class SettingsRepositoryImpl
             dataStore.edit { prefs ->
                 val old = prefs[AUTO_START_KEY] ?: false
                 prefs[AUTO_START_KEY] = enabled
-                logToggle("auto_start", old, enabled, "Auto-start on boot")
+                logToggle("auto_start", old, enabled, R.string.log_subject_auto_start)
             }
         }
 
@@ -497,7 +505,7 @@ class SettingsRepositoryImpl
             dataStore.edit { prefs ->
                 val old = prefs[HIDE_FROM_RECENTS_KEY] ?: false
                 prefs[HIDE_FROM_RECENTS_KEY] = enabled
-                logToggle("hide_from_recents", old, enabled, "Hide from recents")
+                logToggle("hide_from_recents", old, enabled, R.string.log_subject_hide_from_recents)
             }
         }
 
@@ -505,7 +513,7 @@ class SettingsRepositoryImpl
             dataStore.edit { prefs ->
                 val old = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true
                 prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] = enabled
-                logToggle("tool_call_indicator", old, enabled, "Tool-call indicator")
+                logToggle("tool_call_indicator", old, enabled, R.string.log_subject_tool_call_indicator)
             }
         }
 
@@ -520,7 +528,7 @@ class SettingsRepositoryImpl
             dataStore.edit { prefs ->
                 val old = prefs[HTTPS_ENABLED_KEY] ?: false
                 prefs[HTTPS_ENABLED_KEY] = enabled
-                logToggle("https_enabled", old, enabled, "HTTPS")
+                logToggle("https_enabled", old, enabled, R.string.log_subject_https)
             }
         }
 
@@ -530,9 +538,8 @@ class SettingsRepositoryImpl
                 "certificate_source",
                 source.name,
                 CertificateSource.AUTO_GENERATED.name,
-            ) { o, n ->
-                "Certificate source changed $o → $n"
-            }
+                changed(R.string.log_certificate_source_changed),
+            )
 
         override suspend fun updateCertificateHostname(hostname: String) =
             logScalarChange(
@@ -540,16 +547,15 @@ class SettingsRepositoryImpl
                 "certificate_hostname",
                 hostname,
                 ServerConfig.DEFAULT_CERTIFICATE_HOSTNAME,
-            ) { o, n ->
-                "Certificate hostname changed $o → $n"
-            }
+                changed(R.string.log_certificate_hostname_changed),
+            )
 
         override suspend fun updateTunnelEnabled(enabled: Boolean) {
             dataStore.edit { prefs ->
                 val old = prefs[TUNNEL_ENABLED_KEY] ?: false
                 prefs[TUNNEL_ENABLED_KEY] = enabled
                 if (enabled && !old) prefs.remove(REGISTER_CARD_DISMISSED_KEY)
-                logToggle("tunnel_enabled", old, enabled, "Remote access tunnel")
+                logToggle("tunnel_enabled", old, enabled, R.string.log_subject_tunnel)
             }
         }
 
@@ -559,15 +565,14 @@ class SettingsRepositoryImpl
                 "tunnel_provider",
                 provider.name,
                 TunnelProviderType.ARC_TUNNEL.name,
-            ) { o, n ->
-                "Tunnel provider changed $o → $n"
-            }
+                changed(R.string.log_tunnel_provider_changed),
+            )
 
         override suspend fun updateNgrokAuthtoken(authtoken: String) =
-            logScalarChange(NGROK_AUTHTOKEN_KEY, "ngrok_authtoken", authtoken, "") { _, _ -> "ngrok authtoken changed" }
+            logSecretChange(NGROK_AUTHTOKEN_KEY, "ngrok_authtoken", authtoken, R.string.log_ngrok_authtoken_changed)
 
         override suspend fun updateNgrokDomain(domain: String) =
-            logScalarChange(NGROK_DOMAIN_KEY, "ngrok_domain", domain, "") { o, n -> "ngrok domain changed $o → $n" }
+            logScalarChange(NGROK_DOMAIN_KEY, "ngrok_domain", domain, "", changed(R.string.log_ngrok_domain_changed))
 
         override suspend fun updateCloudflareTunnelMode(mode: CloudflareTunnelMode) =
             logScalarChange(
@@ -575,14 +580,16 @@ class SettingsRepositoryImpl
                 "cloudflare_tunnel_mode",
                 mode.name,
                 CloudflareTunnelMode.FREE.name,
-            ) { o, n ->
-                "Cloudflare tunnel mode changed $o → $n"
-            }
+                changed(R.string.log_cloudflare_tunnel_mode_changed),
+            )
 
         override suspend fun updateCloudflareTunnelToken(token: String) =
-            logScalarChange(CLOUDFLARE_TUNNEL_TOKEN_KEY, "cloudflare_tunnel_token", token, "") { _, _ ->
-                "Cloudflare tunnel token changed"
-            }
+            logSecretChange(
+                CLOUDFLARE_TUNNEL_TOKEN_KEY,
+                "cloudflare_tunnel_token",
+                token,
+                R.string.log_cloudflare_tunnel_token_changed,
+            )
 
         override suspend fun updateCloudflareTunnelExtraArgs(extraArgs: String) =
             logScalarChange(
@@ -590,9 +597,8 @@ class SettingsRepositoryImpl
                 "cloudflare_tunnel_extra_args",
                 extraArgs,
                 "",
-            ) { o, n ->
-                "Cloudflare tunnel extra arguments changed $o → $n"
-            }
+                changed(R.string.log_cloudflare_tunnel_extra_args_changed),
+            )
 
         override suspend fun updateFileSizeLimit(limitMb: Int) =
             logScalarChange(
@@ -600,9 +606,8 @@ class SettingsRepositoryImpl
                 "file_size_limit",
                 limitMb,
                 ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB,
-            ) { o, n ->
-                "File size limit changed $o → $n MB"
-            }
+                changed(R.string.log_file_size_limit_changed),
+            )
 
         override fun validateFileSizeLimit(limitMb: Int): Result<Int> =
             if (limitMb in ServerConfig.MIN_FILE_SIZE_LIMIT_MB..ServerConfig.MAX_FILE_SIZE_LIMIT_MB) {
@@ -623,12 +628,11 @@ class SettingsRepositoryImpl
                 "download_timeout",
                 seconds,
                 ServerConfig.DEFAULT_DOWNLOAD_TIMEOUT_SECONDS,
-            ) { o, n ->
-                "Download timeout changed $o → $n s"
-            }
+                changed(R.string.log_download_timeout_changed),
+            )
 
         override suspend fun updateDeviceSlug(slug: String) =
-            logScalarChange(DEVICE_SLUG_KEY, "device_slug", slug, "") { o, n -> "Device slug changed $o → $n" }
+            logScalarChange(DEVICE_SLUG_KEY, "device_slug", slug, "", changed(R.string.log_device_slug_changed))
 
         override suspend fun updateToolPermissionsConfig(config: ToolPermissionsConfig) {
             dataStore.edit { prefs ->
@@ -826,7 +830,7 @@ class SettingsRepositoryImpl
                 existing.add(location)
                 prefs[AUTHORIZED_LOCATIONS_KEY] = serializeStoredLocationsJson(existing)
                 settingsChangeLogger.submit("storage_add:${location.id}", "absent", "present") { _, _ ->
-                    "Storage location added: ${location.description}"
+                    uiText(R.string.log_storage_location_added, location.description)
                 }
             }
         }
@@ -839,7 +843,7 @@ class SettingsRepositoryImpl
                 prefs[AUTHORIZED_LOCATIONS_KEY] = serializeStoredLocationsJson(existing)
                 if (removed != null) {
                     settingsChangeLogger.submit("storage_remove:$locationId", "present", "absent") { _, _ ->
-                        "Storage location removed: ${removed.description}"
+                        uiText(R.string.log_storage_location_removed, removed.description)
                     }
                 }
             }
@@ -857,7 +861,7 @@ class SettingsRepositoryImpl
                     existing[index] = existing[index].copy(description = description)
                     prefs[AUTHORIZED_LOCATIONS_KEY] = serializeStoredLocationsJson(existing)
                     settingsChangeLogger.submit("storage_desc:$locationId", oldDescription, description) { o, n ->
-                        "Storage location renamed $o → $n"
+                        uiText(R.string.log_storage_location_renamed, o, n)
                     }
                 } else {
                     Log.w(TAG, "updateLocationDescription: location ${sanitizeLocationId(locationId)} not found, no-op")
@@ -882,7 +886,7 @@ class SettingsRepositoryImpl
                         old.toString(),
                         allowWrite.toString(),
                     ) { _, n ->
-                        "Storage location '$description' write access ${if (n.toBoolean()) "allowed" else "revoked"}"
+                        storageAccessText(description, write = true, allowed = n.toBoolean())
                     }
                 } else {
                     Log.w(TAG, "updateLocationAllowWrite: location ${sanitizeLocationId(locationId)} not found, no-op")
@@ -907,7 +911,7 @@ class SettingsRepositoryImpl
                         old.toString(),
                         allowDelete.toString(),
                     ) { _, n ->
-                        "Storage location '$description' delete access ${if (n.toBoolean()) "allowed" else "revoked"}"
+                        storageAccessText(description, write = false, allowed = n.toBoolean())
                     }
                 } else {
                     Log.w(TAG, "updateLocationAllowDelete: location ${sanitizeLocationId(locationId)} not found, no-op")
@@ -932,7 +936,7 @@ class SettingsRepositoryImpl
                     existing.allowWrite.toString(),
                     allowWrite.toString(),
                 ) { _, n ->
-                    "Storage location '$locationId' write access ${if (n.toBoolean()) "allowed" else "revoked"}"
+                    storageAccessText(locationId, write = true, allowed = n.toBoolean())
                 }
             }
         }
@@ -951,7 +955,7 @@ class SettingsRepositoryImpl
                     existing.allowDelete.toString(),
                     allowDelete.toString(),
                 ) { _, n ->
-                    "Storage location '$locationId' delete access ${if (n.toBoolean()) "allowed" else "revoked"}"
+                    storageAccessText(locationId, write = false, allowed = n.toBoolean())
                 }
             }
         }

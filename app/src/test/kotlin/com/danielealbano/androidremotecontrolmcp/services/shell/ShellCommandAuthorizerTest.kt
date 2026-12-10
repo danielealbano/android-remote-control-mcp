@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -7,6 +8,9 @@ import com.danielealbano.androidremotecontrolmcp.services.shell.approval.Elevati
 import com.danielealbano.androidremotecontrolmcp.services.shell.approval.ElevationApprovalNotifier
 import com.danielealbano.androidremotecontrolmcp.services.shell.approval.ElevationVerdict
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -67,8 +71,13 @@ class ShellCommandAuthorizerTest {
         runTest {
             val config = elevationOn.copy(autoAllowElevation = true, blocklist = listOf("*reboot*"))
 
-            refusal(request("id; reboot"), config)
+            val message = refusal(request("id; reboot"), config)
 
+            assertEquals("Refused: the command matches the shell blocklist pattern '*reboot*'.", message)
+            assertEquals(
+                listOf(refusedText(uiText(R.string.log_shell_refusal_blocklist, "*reboot*"), "id; reboot")),
+                log.textsOfType(SHELL),
+            )
             assertEquals(
                 listOf(
                     "Elevated command refused (the command matches the shell blocklist pattern '*reboot*'.) | " +
@@ -83,8 +92,8 @@ class ShellCommandAuthorizerTest {
         runTest {
             val message = refusal(request("id"), ShellConfig())
 
-            assertTrue(message.contains("Shell settings"), message)
-            assertEquals(1, shellMessages().size)
+            assertEquals("Refused: elevated commands are disabled in the app's Shell settings.", message)
+            assertEquals(listOf(refusedText(uiText(R.string.log_shell_refusal_disabled))), log.textsOfType(SHELL))
         }
 
     @Test
@@ -152,7 +161,19 @@ class ShellCommandAuthorizerTest {
             assertEquals("Refused: the user denied this elevated command.", denied)
             assertEquals("Refused: the user did not answer the approval request within 60 seconds.", timedOut)
             assertEquals("Refused: the MCP server is stopping, so the approval was cancelled.", cancelled)
-            assertEquals(3, shellMessages().size)
+            assertEquals(
+                listOf(
+                    refusedText(uiText(R.string.log_shell_refusal_denied)),
+                    refusedText(pluralText(R.plurals.log_shell_refusal_timed_out, 60, 60L)),
+                    refusedText(uiText(R.string.log_shell_refusal_cancelled)),
+                ),
+                log.textsOfType(SHELL),
+            )
+            assertEquals(
+                "Elevated command refused (the user did not answer the approval request within 60 s.) | " +
+                    "justification: j | command: id",
+                shellMessages()[1],
+            )
         }
 
     @Test
@@ -162,11 +183,24 @@ class ShellCommandAuthorizerTest {
 
             val message = refusal(request("id"), elevationOn)
 
-            assertTrue(message.contains("notifications are off"), message)
+            assertEquals(
+                "Refused: the app cannot ask the user to approve this elevated command because its notifications " +
+                    "are off.",
+                message,
+            )
+            val refused = refusedText(uiText(R.string.log_shell_refusal_no_notifications))
+            assertEquals(listOf(refused), log.textsOfType(SHELL))
             coVerify(exactly = 0) { approvals.request(any(), any(), any()) }
         }
 
+    /** The log text of an elevated command refused for [reason]. */
+    private fun refusedText(
+        reason: UiText,
+        command: String = "id",
+    ): UiText = uiText(R.string.log_shell_command_refused, reason, "j", command)
+
     private companion object {
         const val BUDGET_MS = 90_000L
+        val SHELL = ServerLogEntry.Type.SHELL
     }
 }

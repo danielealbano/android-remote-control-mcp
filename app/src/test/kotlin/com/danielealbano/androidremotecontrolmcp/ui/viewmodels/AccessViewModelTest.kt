@@ -9,7 +9,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reaso
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.URL_NOT_HTTP
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
-import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk

@@ -302,7 +302,7 @@ class McpServerTunnelListenerTest {
             }
 
             assertEquals(
-                "Authentication failed from unknown",
+                "Authentication failed from an unknown address",
                 serverLog.entries.last { it.type == ServerLogEntry.Type.AUTH }.message,
                 "$protocol",
             )
@@ -377,7 +377,7 @@ class McpServerTunnelListenerTest {
         client.newCall(request).execute().use { assertEquals(HTTP_UNAUTHORIZED, it.code) }
 
         assertEquals(
-            "Authentication failed from unknown",
+            "Authentication failed from an unknown address",
             serverLog.entries.last { it.type == ServerLogEntry.Type.AUTH }.message,
         )
         holds.forEach { it.close() }
