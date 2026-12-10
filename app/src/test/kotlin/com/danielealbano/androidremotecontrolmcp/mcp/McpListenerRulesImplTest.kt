@@ -51,8 +51,8 @@ class McpListenerRulesImplTest {
     inner class SpecificIp {
         @Test
         fun `Localhost and All networks need no address`() {
-            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.LOCALHOST)).startProblem?.message)
-            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.NETWORK)).startProblem?.message)
+            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.LOCALHOST)).startProblem)
+            assertNull(rules.check(ServerConfig(bindingAddress = BindingAddress.NETWORK)).startProblem)
         }
 
         @Test
@@ -152,7 +152,7 @@ class McpListenerRulesImplTest {
             assertNull(rules.tunnelListenerPort(ServerConfig(httpsEnabled = true)))
             val arc = tunnel(https = true, provider = TunnelProviderType.ARC_TUNNEL)
             assertNull(rules.tunnelListenerPort(arc))
-            assertNull(rules.check(arc).startProblem?.message)
+            assertNull(rules.check(arc).startProblem)
         }
 
         @Test
@@ -173,7 +173,7 @@ class McpListenerRulesImplTest {
         fun `another tunnel port gets a listener of its own`() {
             assertEquals(49200, rules.tunnelListenerPort(tunnel(tunnelPort = 49200)))
             assertEquals(49200, rules.tunnelListenerPort(tunnel(https = true, tunnelPort = 49200)))
-            assertNull(rules.check(tunnel(https = true, tunnelPort = 49200)).startProblem?.message)
+            assertNull(rules.check(tunnel(https = true, tunnelPort = 49200)).startProblem)
         }
 
         @Test
@@ -181,7 +181,7 @@ class McpListenerRulesImplTest {
             val config = tunnel(BindingAddress.SPECIFIC, "192.168.1.20", https = true)
 
             assertEquals(ServerConfig.DEFAULT_PORT, rules.tunnelListenerPort(config))
-            assertNull(rules.check(config).startProblem?.message)
+            assertNull(rules.check(config).startProblem)
         }
 
         @Test
@@ -210,7 +210,7 @@ class McpListenerRulesImplTest {
 
         @Test
         fun `a disabled tunnel never blocks the start`() {
-            assertNull(rules.check(tunnel(https = true).copy(tunnelEnabled = false)).startProblem?.message)
+            assertNull(rules.check(tunnel(https = true).copy(tunnelEnabled = false)).startProblem)
         }
     }
 

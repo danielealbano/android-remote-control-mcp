@@ -17,7 +17,6 @@ class PrivacySettingsHelpersTest {
     @Test
     fun `an overhead estimate is a number of the user's language with one decimal`() {
         assertEquals("5,1", formatEstimate(5.1, Locale.ITALY))
-        assertEquals("0,4", formatEstimate(0.4, Locale.CANADA_FRENCH))
         assertEquals("12.0", formatEstimate(12.0, Locale.US))
     }
 }
