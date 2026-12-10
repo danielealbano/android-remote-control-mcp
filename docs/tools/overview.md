@@ -1,11 +1,11 @@
 # Tool reference
 
-The server exposes 93 tools in 18 categories, and every one of them is a standard MCP tool, so a client lists them with `tools/list` and calls them with `tools/call` on the `/mcp` endpoint, passing the arguments described in the page of its category.
+The server exposes 94 tools in 18 categories, and every one of them is a standard MCP tool, so a client lists them with `tools/list` and calls them with `tools/call` on the `/mcp` endpoint, passing the arguments described in the page of its category.
 
 | Category | Tools |
 |---|---|
 | [Screen introspection](screen-introspection.md) | `android_get_screen_state`, `android_get_node_screenshots` |
-| [System actions](system-actions.md) | `android_press_back`, `android_press_home`, `android_press_recents`, `android_open_notifications`, `android_open_quick_settings`, `android_dismiss_keyboard` |
+| [System actions](system-actions.md) | `android_press_back`, `android_press_home`, `android_press_recents`, `android_open_notifications`, `android_open_quick_settings`, `android_lock_screen`, `android_dismiss_keyboard` |
 | [Touch actions](touch-actions.md) | `android_tap`, `android_long_press`, `android_double_tap`, `android_swipe`, `android_scroll` |
 | [Gestures](gestures.md) | `android_pinch`, `android_custom_gesture` |
 | [Node actions](node-actions.md) | `android_find_nodes`, `android_click_node`, `android_long_click_node`, `android_perform_node_action`, `android_tap_node`, `android_scroll_to_node`, `android_scroll_node` |

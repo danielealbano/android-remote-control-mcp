@@ -42,7 +42,7 @@ The application is a **service-based Android app** that exposes an MCP server ov
 - **Type**: Android `AccessibilityService`
 - **Purpose**: Introspect UI hierarchy of all apps and perform actions
 - **Lifecycle**: Runs as long as enabled in Android Settings (Accessibility)
-- **Capabilities**: Traverse accessibility tree (full depth), find elements by text/content description/resource ID/class name, perform actions (click, long-click, scroll, swipe, type text via InputConnection), execute global actions (back, home, recents, notifications, quick settings)
+- **Capabilities**: Traverse accessibility tree (full depth), find elements by text/content description/resource ID/class name, perform actions (click, long-click, scroll, swipe, type text via InputConnection), execute global actions (back, home, recents, notifications, quick settings, lock screen)
 - **Implementation**: Extends `android.accessibilityservice.AccessibilityService`, registers for all event types and all packages, stores singleton instance for inter-service communication, uses coroutines for non-blocking operations
 
 #### 2. McpServerService
@@ -238,7 +238,7 @@ Tool errors are returned as `CallToolResult(isError = true)` with an error messa
 
 ## MCP Tools Specification
 
-The MCP server exposes 93 tools across 18 categories. For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
+The MCP server exposes 94 tools across 18 categories. For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
 
 > **Tool Naming Convention**: All tool names are prefixed with `android_` by default (e.g., `android_tap`, `android_find_nodes`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`). See [the tool reference](../tools/overview.md) for details.
 
@@ -291,7 +291,7 @@ The MCP server exposes 93 tools across 18 categories. For the parameters of ever
 | `android_type_clear_text` | Clear all text from field via select-all + delete | Target | — |
 | `android_press_key` | Press a specific key | `key` (string: ENTER/BACK/DEL/HOME/TAB/SPACE) | — |
 
-### 5. System Action Tools (6 tools)
+### 5. System Action Tools (7 tools)
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
@@ -300,6 +300,7 @@ The MCP server exposes 93 tools across 18 categories. For the parameters of ever
 | `android_press_recents` | Open recent apps | None |
 | `android_open_notifications` | Pull down notification shade | None |
 | `android_open_quick_settings` | Open quick settings panel | None |
+| `android_lock_screen` | Lock the screen | None |
 | `android_dismiss_keyboard` | Dismiss the on-screen soft keyboard if open | None |
 
 ### 6. Gesture Tools (2 tools)
@@ -1008,7 +1009,7 @@ All common development tasks are accessible via `make <target>`. Run `make help`
 
 - **[TOOLS.md](TOOLS.md)** — Git branching conventions, commit format, PR creation, GitHub CLI commands, and local CI testing with `act`
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Detailed application architecture: component interactions, service lifecycle diagrams, threading model, inter-service communication patterns
-- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 93 tools
+- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 94 tools
 
 ---
 
