@@ -11,7 +11,9 @@ import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -173,19 +175,19 @@ class EventChannelSettingsTest {
         @Test
         fun `validateEndpointUrl rejects empty string`() {
             val result = repo.validateEndpointUrl("")
-            assertEquals(
-                SettingProblem(SettingProblem.Reason.ENDPOINT_URL_EMPTY, "Endpoint URL cannot be empty"),
-                (result.exceptionOrNull() as InvalidSettingException).problem,
-            )
+            val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+            assertEquals(SettingProblem.Reason.ENDPOINT_URL_EMPTY, problem.reason)
+            assertEquals("Endpoint URL cannot be empty", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
         }
 
         @Test
         fun `validateEndpointUrl rejects a URL that is not http or https`() {
             val result = repo.validateEndpointUrl("ftp://example.com")
-            assertEquals(
-                SettingProblem(SettingProblem.Reason.URL_NOT_HTTP, "URL must use http or https protocol"),
-                (result.exceptionOrNull() as InvalidSettingException).problem,
-            )
+            val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+            assertEquals(SettingProblem.Reason.URL_NOT_HTTP, problem.reason)
+            assertEquals("URL must use http or https protocol", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
         }
 
         @Test

@@ -464,7 +464,7 @@ class MainViewModel
                     refreshStorageLocations()
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to add storage location", e)
-                    _storageError.tryEmit(UiText(R.string.storage_error_add, listOf(e.describe())))
+                    _storageError.tryEmit(UiText(R.string.storage_error_add, listOf("${e.message}")))
                 }
             }
         }
@@ -477,7 +477,7 @@ class MainViewModel
                     refreshStorageLocations()
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to remove storage location $locationId", e)
-                    _storageError.tryEmit(UiText(R.string.storage_error_remove, listOf(e.describe())))
+                    _storageError.tryEmit(UiText(R.string.storage_error_remove, listOf("${e.message}")))
                 }
             }
         }
@@ -493,7 +493,7 @@ class MainViewModel
                     refreshStorageLocations()
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to update description for $locationId", e)
-                    _storageError.tryEmit(UiText(R.string.storage_error_update_description, listOf(e.describe())))
+                    _storageError.tryEmit(UiText(R.string.storage_error_update_description, listOf("${e.message}")))
                 }
             }
         }
@@ -514,7 +514,7 @@ class MainViewModel
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to update allowWrite for $locationId", e)
                     refreshStorageLocations()
-                    _storageError.tryEmit(UiText(R.string.storage_error_update_write, listOf(e.describe())))
+                    _storageError.tryEmit(UiText(R.string.storage_error_update_write, listOf("${e.message}")))
                 }
             }
         }
@@ -535,7 +535,7 @@ class MainViewModel
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to update allowDelete for $locationId", e)
                     refreshStorageLocations()
-                    _storageError.tryEmit(UiText(R.string.storage_error_update_delete, listOf(e.describe())))
+                    _storageError.tryEmit(UiText(R.string.storage_error_update_delete, listOf("${e.message}")))
                 }
             }
         }
@@ -709,6 +709,3 @@ class MainViewModel
             private const val FLOW_TIMEOUT_MS = 5_000L
         }
     }
-
-/** What went wrong, for a message to the user: the exception message, or its type when it has none. */
-private fun Throwable.describe(): String = message ?: javaClass.simpleName

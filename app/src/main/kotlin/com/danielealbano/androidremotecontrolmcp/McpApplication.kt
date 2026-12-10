@@ -12,6 +12,7 @@ import com.danielealbano.androidremotecontrolmcp.services.shell.ShizukuProviderS
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceAlertsImpl
 import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckScheduler
 import com.danielealbano.androidremotecontrolmcp.startup.runFlavorStartupMigrations
+import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.jakewharton.processphoenix.ProcessPhoenix
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -78,7 +79,11 @@ class McpApplication :
         osmConfig.osmdroidTileCache = cacheDir.resolve("osmdroid")
     }
 
+    // Android keeps channel names and descriptions in the language they were registered in
+    private val channelLanguages = LanguageChangeCallback { createNotificationChannels() }
+
     private fun createNotificationChannels() {
+        channelLanguages.register(this)
         val notificationManager = getSystemService(NotificationManager::class.java)
 
         val mcpServerChannel =

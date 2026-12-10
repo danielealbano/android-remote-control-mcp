@@ -67,6 +67,14 @@ internal data class ToolCategory(
     val tools: List<ToolEntry>,
 )
 
+/** The name Settings, MCP Tools shows for the tool [toolName], or null for a tool it does not list. */
+@StringRes
+internal fun toolDisplayNameRes(toolName: String): Int? = TOOL_DISPLAY_NAMES[toolName]
+
+private val TOOL_DISPLAY_NAMES: Map<String, Int> by lazy {
+    ALL_TOOL_CATEGORIES.flatMap { it.tools }.associate { it.toolName to it.displayName }
+}
+
 internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
     listOf(
         ToolCategory(

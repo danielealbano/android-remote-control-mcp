@@ -109,7 +109,7 @@ private fun ServerLogEntryRow(entry: ServerLogEntry) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${entry.durationMs ?: 0}ms",
+                    text = stringResource(R.string.server_logs_duration_ms, entry.durationMs ?: 0),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

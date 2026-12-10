@@ -4,6 +4,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
+import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -133,6 +135,8 @@ class McpListenerRulesImplTest {
 
                 assertEquals(input.second, problem?.reason, input.first)
                 assertEquals(args, problem?.args, input.first)
+                // The screens show the same English as the server
+                assertEquals(problem?.message, EnglishStrings.format(problem!!.toUiText()), input.first)
             }
         }
     }
@@ -199,6 +203,7 @@ class McpListenerRulesImplTest {
 
             assertEquals(SettingProblem.Reason.TUNNEL_PORT_NEEDS_OWN_LISTENER, problem?.reason)
             assertEquals(listOf(8080), problem?.args)
+            assertEquals(problem?.message, EnglishStrings.format(problem!!.toUiText()))
         }
 
         @Test

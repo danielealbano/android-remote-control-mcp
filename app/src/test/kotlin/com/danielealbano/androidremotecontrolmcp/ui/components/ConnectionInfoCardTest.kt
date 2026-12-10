@@ -7,15 +7,20 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType.A
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType.CLOUDFLARE
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewalState
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-// The English formats of the connection string lines (strings.xml connection_text_*)
+// The English formats of the connection string lines, as strings.xml has them
 private val ENGLISH_FORMATS =
-    ConnectionStringFormats(url = "URL: %1\$s", tunnel = "Tunnel: %1\$s", bearerToken = "Bearer Token: %1\$s")
+    ConnectionStringFormats(
+        url = EnglishStrings.text("connection_text_url"),
+        tunnel = EnglishStrings.text("connection_text_tunnel"),
+        bearerToken = EnglishStrings.text("connection_text_bearer_token"),
+    )
 
 /**
  * Unit tests verifying ConnectionInfoCard URL/connection-string logic and the

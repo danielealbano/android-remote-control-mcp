@@ -429,7 +429,7 @@ class SettingsRepositoryImpl
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                val detail = e.message ?: e.javaClass.simpleName
+                val detail = "${e.message}"
                 invalidSetting(URL_INVALID, "Invalid URL format: $detail", detail)
             }
         }

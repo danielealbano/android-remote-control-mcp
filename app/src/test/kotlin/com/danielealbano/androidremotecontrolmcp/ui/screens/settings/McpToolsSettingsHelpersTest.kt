@@ -5,12 +5,22 @@ import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissi
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 @DisplayName("McpToolsSettings helpers")
 class McpToolsSettingsHelpersTest {
+    @Test
+    fun `every listed tool has its Settings name, and a tool not listed has none`() {
+        ALL_TOOL_CATEGORIES.flatMap { it.tools }.forEach {
+            assertEquals(it.displayName, toolDisplayNameRes(it.toolName))
+        }
+        assertEquals(R.string.mcp_tool_tap, toolDisplayNameRes("tap"))
+        assertNull(toolDisplayNameRes("not_a_tool"))
+    }
+
     @Test
     fun `the contacts category lists the contacts tools and follows the contacts permission`() {
         val contacts = ALL_TOOL_CATEGORIES.single { it.header == R.string.mcp_tools_category_contacts }

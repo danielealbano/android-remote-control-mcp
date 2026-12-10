@@ -266,7 +266,7 @@ private fun channelStatusToText(
         when (status) {
             is ChannelConnectionStatus.Idle -> stringResource(R.string.channel_status_idle)
             is ChannelConnectionStatus.Active -> stringResource(R.string.channel_status_active)
-            is ChannelConnectionStatus.Error -> status.message
+            is ChannelConnectionStatus.Error -> stringResource(R.string.server_status_error, status.message)
         }
     }
 

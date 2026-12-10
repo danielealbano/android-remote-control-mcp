@@ -95,7 +95,7 @@ class EventChannelSettingsImpl
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                val detail = e.message ?: e.javaClass.simpleName
+                val detail = "${e.message}"
                 invalidSetting(SettingProblem.Reason.URL_INVALID, "Invalid URL format: $detail", detail)
             }
         }

@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
@@ -56,6 +57,7 @@ fun GeofenceListScreen(
     var zoneToDelete by remember { mutableStateOf<GeofenceZone?>(null) }
     val streetNames = remember { mutableStateMapOf<String, String>() }
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     // Reverse geocode all zones
     LaunchedEffect(config.zones) {
@@ -65,30 +67,8 @@ fun GeofenceListScreen(
                 try {
                     @Suppress("DEPRECATION")
                     val results = Geocoder(context).getFromLocation(zone.latitude, zone.longitude, 1)
-                    val address = results?.firstOrNull()
-                    val street =
-                        if (address != null) {
-                            buildString {
-                                address.thoroughfare?.let { append(it) }
-                                address.subThoroughfare?.let {
-                                    if (isNotEmpty()) append(" ")
-                                    append(it)
-                                }
-                                val cityParts =
-                                    listOfNotNull(
-                                        address.postalCode,
-                                        address.locality ?: address.subAdminArea,
-                                    )
-                                if (cityParts.isNotEmpty()) {
-                                    if (isNotEmpty()) append(", ")
-                                    append(cityParts.joinToString(" "))
-                                }
-                                if (isEmpty()) address.getAddressLine(0)?.let { append(it) }
-                            }
-                        } else {
-                            ""
-                        }
-                    streetNames[zone.id] = street
+                    // As the geocoder writes it, in the order of the address's country
+                    streetNames[zone.id] = results?.firstOrNull()?.getAddressLine(0).orEmpty()
                 } catch (_: IOException) {
                     streetNames[zone.id] = ""
                 }
@@ -129,7 +109,7 @@ fun GeofenceListScreen(
                             R.string.geofence_zone_summary,
                             zone.latitude,
                             zone.longitude,
-                            zone.radiusMeters.toInt(),
+                            formatRadius(zone.radiusMeters, resources),
                         )
                     ListItem(
                         headlineContent = { Text(zone.name) },

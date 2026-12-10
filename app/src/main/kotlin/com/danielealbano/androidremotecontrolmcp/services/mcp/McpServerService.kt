@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
@@ -43,6 +44,7 @@ import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.ui.MainActivity
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -142,9 +144,18 @@ class McpServerService : Service() {
     @Volatile
     private var lastIntentWasStop = false
 
+    // The ongoing notification keeps the language it was posted in: post it again in the new one
+    private val notificationLanguages =
+        LanguageChangeCallback {
+            if (!lastIntentWasStop) {
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
+            }
+        }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
+        notificationLanguages.register(this)
         Log.i(TAG, "McpServerService created")
     }
 
@@ -439,6 +450,7 @@ class McpServerService : Service() {
         instance = null
 
         updateStatus(ServerStatus.Stopped)
+        notificationLanguages.unregister(this)
         Log.i(TAG, "McpServerService destroyed")
 
         super.onDestroy()

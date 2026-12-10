@@ -103,7 +103,8 @@ private fun createCircleMarkerIcon(context: android.content.Context): BitmapDraw
     return BitmapDrawable(context.resources, bitmap)
 }
 
-private fun formatRadius(
+/** [meters] in the units of the user's region: meters or kilometers, else feet or miles. */
+internal fun formatRadius(
     meters: Float,
     resources: Resources,
 ): String {
@@ -168,29 +169,8 @@ fun GeofenceMapScreen(
             try {
                 @Suppress("DEPRECATION")
                 val results = Geocoder(context).getFromLocation(lat, lon, 1)
-                val address = results?.firstOrNull()
-                val resolved =
-                    if (address != null) {
-                        buildString {
-                            address.thoroughfare?.let { append(it) }
-                            address.subThoroughfare?.let {
-                                if (isNotEmpty()) append(" ")
-                                append(it)
-                            }
-                            val cityParts =
-                                listOfNotNull(
-                                    address.postalCode,
-                                    address.locality ?: address.subAdminArea,
-                                )
-                            if (cityParts.isNotEmpty()) {
-                                if (isNotEmpty()) append(", ")
-                                append(cityParts.joinToString(" "))
-                            }
-                            if (isEmpty()) address.getAddressLine(0)?.let { append(it) }
-                        }
-                    } else {
-                        ""
-                    }
+                // As the geocoder writes it, in the order of the address's country
+                val resolved = results?.firstOrNull()?.getAddressLine(0).orEmpty()
                 withContext(Dispatchers.Main) { streetName = resolved }
             } catch (_: IOException) {
                 withContext(Dispatchers.Main) { streetName = "" }

@@ -4,7 +4,7 @@
     <string name="share_target_label" translatable="false">Android Remote Control MCP</string>
 
     <!-- Android Settings, Accessibility: the description of this app's accessibility service -->
-    <string name="accessibility_service_description">Provides remote control capabilities via MCP protocol. Allows introspecting UI elements and performing actions on the device.</string>
+    <string name="accessibility_service_description">Provides remote control capabilities via MCP. Allows introspecting UI elements and performing actions on the device.</string>
 
     <!-- Android Settings, Notifications: notification categories of this app, and their notifications -->
     <string name="notification_channel_mcp_server_name">MCP Server</string>
@@ -31,7 +31,9 @@
     <string name="a11y_action_open_link">open in browser</string>
     <!-- A service on the server card, read as one ("MCP Server, Running"), and its button ("Stop MCP Server") -->
     <string name="server_service_status">%1$s, %2$s</string>
+    <!-- Spoken by screen readers for the Start button of a service; %1$s is MCP Server or Event Channel -->
     <string name="server_service_start">Start %1$s</string>
+    <!-- Spoken by screen readers for the Stop button of a service; %1$s is MCP Server or Event Channel -->
     <string name="server_service_stop">Stop %1$s</string>
     <!-- A permission's action button, with the permission's name ("Camera: Grant") -->
     <string name="permission_action_description">%1$s: %2$s</string>
@@ -80,11 +82,17 @@
     <string name="mcp_tool_open_notifications">Open Notifications</string>
     <string name="mcp_tool_open_quick_settings">Open Quick Settings</string>
     <string name="mcp_tool_dismiss_keyboard">Dismiss Keyboard</string>
+    <!-- Tool that taps the screen: an action name, like a menu item -->
     <string name="mcp_tool_tap">Tap</string>
+    <!-- Tool that long-presses the screen: an action name -->
     <string name="mcp_tool_long_press">Long Press</string>
+    <!-- Tool that double-taps the screen: an action name -->
     <string name="mcp_tool_double_tap">Double Tap</string>
+    <!-- Tool that swipes on the screen: an action name -->
     <string name="mcp_tool_swipe">Swipe</string>
+    <!-- Tool that scrolls the screen: an action name (the verb, not the noun) -->
     <string name="mcp_tool_scroll">Scroll</string>
+    <!-- Tool that pinches the screen to zoom: an action name -->
     <string name="mcp_tool_pinch">Pinch</string>
     <string name="mcp_tool_custom_gesture">Custom Gesture</string>
     <!-- A node is an element on screen (button, text, field) -->
@@ -141,8 +149,8 @@
     <string name="mcp_tool_get_shared_content">Get Shared Content</string>
     <!-- Shares a file through a temporary web link -->
     <string name="mcp_tool_share_file_via_web">Share File via Web</string>
-    <string name="mcp_tool_get_screen_state">Get screen state</string>
-    <string name="mcp_tool_get_node_screenshots">Get node screenshots</string>
+    <string name="mcp_tool_get_screen_state">Get Screen State</string>
+    <string name="mcp_tool_get_node_screenshots">Get Node Screenshots</string>
     <string name="mcp_tool_save_camera_video">Save Camera Video</string>
     <string name="mcp_tool_get_location">Get Location</string>
     <!-- Runs a shell command and waits for it -->
@@ -209,6 +217,7 @@
     <string name="about_author_linkedin" translatable="false">LinkedIn</string>
     <string name="about_author_linkedin_description">Profile on LinkedIn</string>
     <string name="about_support_body">Android Remote Control MCP and its end-to-end encrypted tunnel are free, and I pay for the tunnel servers myself, so a star or a sponsorship helps keep both going.</string>
+    <!-- Button: gives the project a star on GitHub (to star is GitHub's verb for it) -->
     <string name="about_support_star">Star the project</string>
     <string name="about_support_sponsor">Support the project</string>
     <!-- Spoken for the buttons above, naming where each one goes -->
@@ -227,7 +236,7 @@
     <string name="about_attributions_section">Attributions</string>
     <!-- Legal attribution required by the data license: keep DB-IP, db-ip.com and CC BY 4.0 as they are -->
     <string name="about_attribution_dbip">IP geolocation data by DB-IP (db-ip.com), licensed under CC BY 4.0.</string>
-    <!-- Legal attribution: keep Ai4Privacy, MIT and Llama as they are -->
+    <!-- Legal attribution: keep Ai4Privacy and MIT as they are, and keep the sentence Built with Llama. exactly in English, as the Llama license requires -->
     <string name="about_attribution_privacy_model">Privacy Mode PII detection model by Ai4Privacy (MIT license). Built with Llama.</string>
     <!-- Legal attribution required by Google for the Android robot -->
     <string name="about_attribution_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
@@ -254,17 +263,17 @@
     <!-- Name of a service of the app that sends phone events to a web address -->
     <string name="event_channel_name">Event Channel</string>
     <string name="server_services_status_title">Services Status</string>
-    <!-- Status of the Event Channel: not running -->
+    <!-- Status of the Event Channel: on, but it has not reached its endpoint yet -->
     <string name="channel_status_idle">Idle</string>
-    <!-- Status of the Event Channel: running -->
+    <!-- Status of the Event Channel: on and reaching its endpoint -->
     <string name="channel_status_active">Active</string>
-    <!-- Status of the MCP Server -->
+    <!-- Status of the MCP Server: running -->
     <string name="server_status_running">Running</string>
-    <!-- Status of the MCP Server -->
+    <!-- Status of the MCP Server or of the Event Channel: not running -->
     <string name="server_status_stopped">Stopped</string>
     <string name="server_status_starting">Starting…</string>
     <string name="server_status_stopping">Stopping…</string>
-    <!-- %1$s is an error message, in English -->
+    <!-- %1$s is an error message of the MCP Server or of the Event Channel, in English -->
     <string name="server_status_error">Error: %1$s</string>
     <!-- %1$s is the reason the server cannot start, already translated -->
     <string name="server_start_blocked">Cannot start: %1$s</string>
@@ -290,19 +299,24 @@
     <string name="bind_address_error_zone_index">Remove the zone index (%1$s): this address does not need one</string>
     <!-- %1$s is an IP address -->
     <string name="bind_address_error_not_on_device">%1$s is not an address of this device</string>
+    <!-- The network port the server listens on -->
     <string name="config_port_label">Port</string>
     <!-- Shows a validation error that has no translation, as is: not translated -->
     <string name="setting_error_untranslated" translatable="false">%1$s</string>
     <string name="port_error_required">Port is required</string>
     <string name="port_error_not_a_number">Port must be a number</string>
+    <!-- %1$d and %2$d are the port limits, 1 and 65535 -->
     <string name="port_error_out_of_range">Port must be between %1$d and %2$d</string>
     <!-- A short name for this phone, used in links and connector names -->
     <string name="config_device_slug_label">Device Slug (optional)</string>
     <!-- Examples of device slugs: keep pixel7 and work_phone as they are -->
     <string name="config_device_slug_hint">e.g., pixel7, work_phone</string>
+    <!-- %1$d is the maximum length, currently 20 -->
     <string name="device_slug_error_too_long">Device slug must be at most %1$d characters</string>
     <string name="device_slug_error_invalid">Device slug can only contain letters, digits, and underscores</string>
+    <!-- Spoken by screen readers for the eye icon of a secret field (Server tab, Settings, Tunnel) -->
     <string name="config_token_show">Show token</string>
+    <!-- Spoken by screen readers for the eye icon of a secret field (Server tab, Settings, Tunnel) -->
     <string name="config_token_hide">Hide token</string>
     <string name="config_auto_start_label">Auto-start on boot</string>
     <!-- Switch: hides the app from Android's recent apps screen -->
@@ -310,8 +324,8 @@
     <string name="config_hide_from_recents_description">Exclude the app from Android\'s recent apps overview.</string>
     <!-- Switch: shows a small banner while an AI agent uses the phone -->
     <string name="config_tool_call_indicator_label">Show tool-call indicator</string>
-    <string name="config_tool_call_indicator_description">Display a privacy-safe overlay while the MCP controls this device.</string>
-    <!-- Small banner at the top of the screen while an AI agent uses the phone; %1$s is the name of the tool it uses, in English -->
+    <string name="config_tool_call_indicator_description">Display a privacy-safe overlay while an MCP client controls this device.</string>
+    <!-- Small banner at the top of the screen while an AI agent uses the phone; %1$s is the name of the tool it uses, as in Settings, MCP Tools -->
     <string name="tool_call_indicator_text">MCP controlling · %1$s</string>
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <string name="config_certificate_title">HTTPS Certificate</string>
@@ -324,7 +338,8 @@
 
     <!-- Settings, General: dialog shown before the server is made reachable from the network -->
     <string name="network_warning_title">Network Exposure Warning</string>
-    <string name="network_warning_message">Binding to 0.0.0.0 or to a specific IP address makes the MCP server accessible to:\n\n\u2022 All devices on your current WiFi network, or on the network of that address (a VPN, for example)\n\u2022 Devices connected to your hotspot\n\u2022 Potentially other devices depending on network configuration\n\nThis is a SECURITY RISK on public/untrusted networks.\n\nOnly use this option on trusted private networks.</string>
+    <!-- Keep the line breaks and the bullets as they are -->
+    <string name="network_warning_message">Binding to 0.0.0.0 or to a specific IP address makes the MCP server accessible to:\n\n\u2022 All devices on your current Wi-Fi network, or on the network of that address (a VPN, for example)\n\u2022 Devices connected to your hotspot\n\u2022 Potentially other devices depending on network configuration\n\nThis is a SECURITY RISK on public/untrusted networks.\n\nOnly use this option on trusted private networks.</string>
     <!-- Button -->
     <string name="network_warning_confirm">I Understand, Continue</string>
     <string name="network_warning_cancel">Cancel</string>
@@ -350,13 +365,15 @@
     <string name="permission_calendar">Calendar</string>
 
     <!-- Settings, Permissions: section headers -->
+    <!-- Header of a list of permissions -->
     <string name="permission_section_required_title">Required</string>
     <string name="permission_section_required_subtitle">Needed for the app to control your device.</string>
     <!-- Header: permissions needed only by some features -->
     <string name="permission_section_required_if_title">Required if you use a feature</string>
     <string name="permission_section_required_if_subtitle">Grant only the capabilities you plan to use.</string>
+    <!-- Header of a list of permissions -->
     <string name="permission_section_optional_title">Optional</string>
-    <string name="permission_section_optional_subtitle">Nice to have; everything works without it.</string>
+    <string name="permission_section_optional_subtitle">Nice to have; everything works without them.</string>
     <!-- Permissions screen: per-permission rationale (default / foss values) -->
     <string name="permission_accessibility_rationale">Reads the screen and performs taps, swipes, and typing.</string>
     <string name="permission_notifications_rationale">OAuth approval prompts, Event Channel alerts, and server status.</string>
@@ -395,6 +412,7 @@
     <string name="server_arc_tunnel_ct_alert_change_name">Change name</string>
     <!-- Button: hides the alert -->
     <string name="server_arc_tunnel_ct_alert_dismiss">Dismiss</string>
+    <!-- Title of the alert on the Server tab and of its notification -->
     <string name="server_arc_tunnel_status_title">Free tunnel service problem</string>
     <!-- %1$s is the problem the tunnel status page reports, in English (for example major outage) -->
     <string name="server_arc_tunnel_status_body">The tunnel service reports: %1$s.</string>
@@ -410,7 +428,7 @@
 
     <!-- Server tab and Logs screen: the server log, with filter chips by log type -->
     <string name="server_logs_title">Server Logs</string>
-    <!-- %1$d is a duration in milliseconds -->
+    <!-- %1$d is a duration in milliseconds, on the Logs screen and in the Server tab's recent logs -->
     <string name="server_logs_duration_ms">%1$dms</string>
     <string name="server_logs_empty">No log entries yet</string>
     <!-- Button: opens the full log -->
@@ -421,22 +439,22 @@
     <!-- Button: deletes all log entries -->
     <string name="server_logs_clear_dialog_confirm">Clear</string>
     <string name="server_logs_clear_dialog_cancel">Cancel</string>
-    <!-- Filter chip: log entries of the tools the AI agent used -->
+    <!-- Filter chip on the Logs screen and type tag of each entry: the tools the AI agent used -->
     <string name="server_logs_type_tool_call">Tool calls</string>
-    <!-- Filter chip -->
+    <!-- Filter chip on the Logs screen and type tag of each entry -->
     <string name="server_logs_type_tunnel">Tunnel</string>
-    <!-- Filter chip -->
+    <!-- Filter chip on the Logs screen and type tag of each entry -->
     <string name="server_logs_type_server">Server</string>
     <string name="server_logs_type_oauth" translatable="false">OAuth</string>
-    <!-- Filter chip: authentication -->
+    <!-- Filter chip on the Logs screen and type tag of each entry: authentication -->
     <string name="server_logs_type_auth">Auth</string>
-    <!-- Filter chip: the Event Channel -->
+    <!-- Filter chip on the Logs screen and type tag of each entry: the Event Channel -->
     <string name="server_logs_type_channel">Channel</string>
-    <!-- Filter chip: changes to the settings -->
+    <!-- Filter chip on the Logs screen and type tag of each entry: changes to the settings -->
     <string name="server_logs_type_settings">Settings</string>
-    <!-- Filter chip: Privacy Mode -->
+    <!-- Filter chip on the Logs screen and type tag of each entry: Privacy Mode -->
     <string name="server_logs_type_privacy">Privacy</string>
-    <!-- Filter chip: shell commands -->
+    <!-- Filter chip on the Logs screen and type tag of each entry: shell commands -->
     <string name="server_logs_type_shell">Shell</string>
 
     <!-- Settings, Tunnel: the tunnel that makes the server reachable from the internet -->
@@ -452,12 +470,16 @@
     <string name="remote_access_ngrok_authtoken_show">Show authtoken</string>
     <string name="remote_access_ngrok_authtoken_hide">Hide authtoken</string>
     <string name="remote_access_ngrok_domain_label">Domain (optional)</string>
-    <string name="remote_access_ngrok_domain_hint">Leave empty for auto-assigned</string>
+    <string name="remote_access_ngrok_domain_hint">Leave empty for an auto-assigned domain</string>
+    <!-- Status of the tunnel -->
     <string name="remote_access_status_disconnected">Disconnected</string>
+    <!-- Status of the tunnel -->
     <string name="remote_access_status_connecting">Connecting…</string>
+    <!-- Status of the tunnel -->
     <string name="remote_access_status_connected">Connected</string>
     <!-- %1$s is an error message, in English -->
     <string name="remote_access_status_error">Error: %1$s</string>
+    <!-- Label of the public address of the server, in Settings, Tunnel and in the Server tab's connection card -->
     <string name="remote_access_public_url_label">Public URL</string>
     <string name="remote_access_cloudflare_mode_label">Cloudflare Mode</string>
     <!-- Option: the free (no cost) Cloudflare tunnel -->
@@ -471,7 +493,7 @@
     <string name="remote_access_cloudflare_extra_args_hint" translatable="false">--edge region1.v2.argotunnel.com:7844</string>
     <!-- The flag in parentheses is a command-line flag of cloudflared: keep it as is -->
     <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g. specify --edge to bypass DNS issues)</string>
-    <!-- Public Hostname and Service are the names of fields in the Cloudflare dashboard -->
+    <!-- Public Hostname and Service are field names in the Cloudflare dashboard: keep them in English -->
     <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <string name="remote_access_cloudflare_service_url_copy">Copy service URL</string>
     <!-- Label of the copied address in the Android clipboard -->
@@ -494,6 +516,7 @@
     <string name="remote_access_arc_tunnel_url_label">Public URL</string>
     <string name="remote_access_arc_tunnel_status_link">Tunnel status</string>
     <string name="remote_access_arc_tunnel_status_check_label">Tunnel service status check</string>
+    <!-- Server screen means the Server tab: use the same translation as the tab -->
     <string name="remote_access_arc_tunnel_status_check_description">With the free tunnel on, checks the public status page at most every 30 minutes while the server is running or the Server screen is open, and warns if the service reports a problem</string>
     <!-- Button: gets a new tunnel name (host name) for this phone -->
     <string name="remote_access_arc_tunnel_url_refresh">Get a new name</string>
@@ -518,6 +541,7 @@
     <!-- Server tab: the connection info card with the server address, its buttons, and the text Copy All and Share produce -->
     <string name="connection_info_title">Connection Info</string>
     <string name="connection_info_ip">IP Address</string>
+    <!-- The network port the server listens on -->
     <string name="connection_info_port">Port</string>
     <string name="connection_info_url" translatable="false">URL</string>
     <!-- The bearer token clients use to connect -->
@@ -578,9 +602,11 @@
     <string name="storage_builtin_manage_access">Manage access</string>
     <string name="storage_file_size_limit_label">File Size Limit (MB)</string>
     <string name="storage_file_size_limit_required">File size limit is required</string>
+    <!-- %1$d and %2$d are the limits in MB, currently 1 and 500 -->
     <string name="storage_file_size_limit_error">File size limit must be between %1$d and %2$d MB</string>
     <string name="storage_download_timeout_label">Download Timeout (seconds)</string>
     <string name="storage_download_timeout_required">Download timeout is required</string>
+    <!-- %1$d and %2$d are the limits in seconds, currently 10 and 300 -->
     <string name="storage_download_timeout_error">Download timeout must be between %1$d and %2$d seconds</string>
     <!-- Error under the file size limit or the download timeout field -->
     <string name="storage_error_not_a_number">Must be a number</string>
@@ -604,7 +630,7 @@
     <!-- Server tab: dialog shown when the Event Channel is started without an endpoint -->
     <string name="channel_not_configured_dialog_title">Endpoint URL not set</string>
     <!-- Settings → Event Channel is a path in the app: translate both names as in the Settings tab -->
-    <string name="channel_not_configured_dialog_body">Configure the event channel endpoint URL in Settings → Event Channel before starting the service. The auth token is optional and can be left empty if your endpoint does not require it.</string>
+    <string name="channel_not_configured_dialog_body">Configure the Event Channel endpoint URL in Settings → Event Channel before starting the service. The auth token is optional and can be left empty if your endpoint does not require it.</string>
     <string name="channel_not_configured_dialog_ok">OK</string>
 
     <!-- Settings, Event Channel: the service that sends phone events (notifications, Wi-Fi, calls) to a web address, and its sub-pages Notification Filter, WiFi Monitor and Calls Monitor -->
@@ -612,53 +638,54 @@
     <string name="channel_endpoint_url_error_empty">Endpoint URL cannot be empty</string>
     <!-- A secret the Event Channel sends to the endpoint -->
     <string name="channel_auth_token_label">Auth Token</string>
-    <string name="channel_auto_start_label">Auto-start at boot</string>
-    <string name="channel_auto_start_description">Start event channel when device boots</string>
+    <string name="channel_auto_start_label">Auto-start on boot</string>
+    <string name="channel_auto_start_description">Start the Event Channel when the device boots</string>
     <string name="channel_event_sources_section">Event Sources</string>
     <string name="notification_filter_title">Notification Filter</string>
     <string name="notification_filter_search_label">Search apps</string>
     <!-- Filter mode: forwards the notifications of every app (short uppercase label) -->
     <string name="notification_filter_mode_all">ALL</string>
     <!-- Filter mode: forwards only the notifications of the selected apps (short uppercase label) -->
-    <string name="notification_filter_mode_whitelist">WHITELIST</string>
+    <string name="notification_filter_mode_whitelist">ALLOWLIST</string>
     <!-- Filter mode: forwards the notifications of every app except the selected ones (short uppercase label) -->
-    <string name="notification_filter_mode_blacklist">BLACKLIST</string>
+    <string name="notification_filter_mode_blacklist">BLOCKLIST</string>
     <plurals name="notification_filter_selected_count">
         <item quantity="one">%1$d app selected</item>
         <item quantity="other">%1$d apps selected</item>
     </plurals>
-    <string name="wifi_monitor_title">WiFi Monitor</string>
+    <string name="wifi_monitor_title">Wi-Fi Monitor</string>
     <string name="wifi_monitor_ssid_label" translatable="false">SSID</string>
     <!-- Switch: sends an event when a Wi-Fi network appears -->
-    <string name="wifi_monitor_notify_discovered">Notify on discovered</string>
+    <string name="wifi_monitor_notify_discovered">Notify when discovered</string>
     <!-- Switch: sends an event when a Wi-Fi network disappears -->
-    <string name="wifi_monitor_notify_lost">Notify on lost</string>
+    <string name="wifi_monitor_notify_lost">Notify when lost</string>
     <!-- Switch: sends an event when the phone connects to a Wi-Fi network -->
-    <string name="wifi_monitor_notify_connected">Notify on connected</string>
+    <string name="wifi_monitor_notify_connected">Notify when connected</string>
     <!-- Switch: sends an event when the phone disconnects from a Wi-Fi network -->
-    <string name="wifi_monitor_notify_disconnected">Notify on disconnected</string>
+    <string name="wifi_monitor_notify_disconnected">Notify when disconnected</string>
     <!-- Note under the discovered and lost switches -->
     <string name="wifi_monitor_scan_based">Scan-based, may be delayed</string>
     <!-- Note under the connected and disconnected switches -->
     <string name="wifi_monitor_real_time">Real-time</string>
-    <string name="wifi_monitor_throttling_note">WiFi scan events (discovered/lost) may be delayed up to 30 minutes in background due to Android scan throttling. Connection events are real-time.</string>
+    <string name="wifi_monitor_throttling_note">Wi-Fi scan events (discovered/lost) may be delayed up to 30 minutes in the background due to Android scan throttling. Connection events are real-time.</string>
     <string name="channel_notification_events">Notification Events</string>
-    <string name="channel_wifi_events">WiFi Events</string>
+    <string name="channel_wifi_events">Wi-Fi Events</string>
     <string name="channel_call_events">Call Events</string>
+    <!-- Calls is the name of the permission in Settings, Permissions: use the same translation -->
     <string name="channel_calls_needs_permission">Needs the Calls permission</string>
     <string name="channel_calls_not_supported">This device cannot make calls</string>
     <string name="calls_monitor_title">Calls Monitor</string>
     <!-- Switch: sends an event when a call rings -->
-    <string name="calls_monitor_notify_ringing">Notify on ringing</string>
+    <string name="calls_monitor_notify_ringing">Notify when ringing</string>
     <string name="calls_monitor_notify_ringing_description">An incoming call rings, also while another call is in progress</string>
     <!-- Switch: sends an event when a call starts -->
-    <string name="calls_monitor_notify_started">Notify on started</string>
+    <string name="calls_monitor_notify_started">Notify when started</string>
     <string name="calls_monitor_notify_started_description">An incoming call is answered, or an outgoing call starts dialing</string>
     <!-- Switch: sends an event when a call ends -->
-    <string name="calls_monitor_notify_ended">Notify on ended</string>
+    <string name="calls_monitor_notify_ended">Notify when ended</string>
     <string name="calls_monitor_notify_ended_description">A call ends, with its call log type and duration</string>
     <!-- Switch: sends an event when a call is missed -->
-    <string name="calls_monitor_notify_missed">Notify on missed</string>
+    <string name="calls_monitor_notify_missed">Notify when missed</string>
     <string name="calls_monitor_notify_missed_description">An incoming call is missed (a rejected call is sent as ended)</string>
     <string name="channel_auth_token_show">Show auth token</string>
     <string name="channel_auth_token_hide">Hide auth token</string>
@@ -685,10 +712,11 @@
     <string name="url_error_not_http">URL must use http or https protocol</string>
     <!-- %1$s is the reason the address is invalid, in English -->
     <string name="url_error_invalid">Invalid URL format: %1$s</string>
+    <!-- Warning in Settings, Access and on the Server tab -->
     <string name="access_no_auth_warning_title">Server has NO authentication</string>
     <string name="access_no_auth_warning_body">Anyone who can reach the server has full control of this device.</string>
     <string name="access_internet_exposure_warning_title">Reachable over the internet</string>
-    <string name="access_internet_exposure_warning_body">A tunnel is active and authentication is off, so Android Remote Control can be accessed over the internet without any checks — anyone with the URL has full control of this device. Enable OAuth or the bearer token.</string>
+    <string name="access_internet_exposure_warning_body">A tunnel is active and authentication is off, so Android Remote Control MCP can be accessed over the internet without any checks — anyone with the URL has full control of this device. Enable OAuth or the bearer token.</string>
     <string name="access_disable_auth_dialog_title">Disable all authentication?</string>
     <string name="access_disable_auth_dialog_body">This leaves the server with NO authentication. Anyone who can reach it has full control. Continue?</string>
     <!-- Button -->
@@ -716,6 +744,10 @@
     <string name="oauth_clients_revoke_named">Revoke %1$s</string>
     <!-- Shown when a client did not give its name -->
     <string name="oauth_clients_unknown_client">Unknown</string>
+    <!-- The type of an AI client that connected with OAuth: it runs on a web server -->
+    <string name="oauth_clients_type_web">Web application</string>
+    <!-- The type of an AI client that connected with OAuth: it runs on the user's computer or phone -->
+    <string name="oauth_clients_type_native">Native application</string>
     <plurals name="oauth_clients_connections">
         <item quantity="one">%1$d connection</item>
         <item quantity="other">%1$d connections</item>
@@ -745,6 +777,8 @@
     <string name="approval_expired">Request expired</string>
     <!-- %1$s is a domain name -->
     <string name="approval_other_domain_warning">This app identifies itself from %1$s, a different domain. Approve only if you expected this.</string>
+    <!-- Where a connection request comes from: a city (%1$s, in English) and its country (%2$s, in the user's language) -->
+    <string name="approval_origin_city_country">%1$s, %2$s</string>
     <string name="approval_loopback_warning">The access goes to an app on the computer where the login page is open. Approve only if you started this login there yourself.</string>
 
     <!-- Notifications and their categories in Android Settings, Notifications -->
@@ -778,7 +812,7 @@
     <string name="about_updates_section">Updates</string>
     <string name="about_auto_update_label">Automatically check for updates</string>
     <string name="about_check_updates_button">Check for updates</string>
-    <string name="about_update_checking">Checking for updates</string>
+    <string name="about_update_checking">Checking for updates…</string>
     <string name="about_update_up_to_date">You\'re on the latest version</string>
     <string name="about_update_check_failed">Couldn\'t check for updates. Try again later.</string>
     <string name="about_update_dev_build">Update checks are disabled for development builds</string>
@@ -788,7 +822,7 @@
     <string name="about_update_found_spoken">Version %1$s is available</string>
 
     <!-- Settings tab: subtitle of the Event Channel entry -->
-    <string name="event_channel_subtitle">Notifications and WiFi event forwarding</string>
+    <string name="event_channel_subtitle">Notification, Wi-Fi and call event forwarding</string>
 
     <!-- Settings, Privacy Mode: hides personal data on screen from the AI provider, with an on-device detection model -->
     <string name="settings_privacy_title">Privacy Mode</string>
@@ -812,7 +846,7 @@
     <!-- Status of Privacy Mode -->
     <string name="privacy_status_disabled">Disabled</string>
     <!-- %1$s is a number of seconds, such as 0.4 -->
-    <string name="privacy_benchmark_estimate">MCP tools will take approximately +%1$s s on average (estimated for 100 on-screen elements)</string>
+    <string name="privacy_benchmark_estimate">MCP tools will take about %1$s s longer on average (estimated for 100 on-screen elements)</string>
     <string name="privacy_benchmark_running">Measuring on-device performance… you can keep using the app or turn Privacy Mode off; the measurement finishes on its own</string>
     <string name="privacy_enable_preparing">Preparing Privacy Mode…</string>
     <string name="privacy_detection_rates_header">Measured detection rates</string>
@@ -858,21 +892,23 @@
     <string name="register_card_tunnel_failed">The tunnel has no working public URL. Check the tunnel status below.</string>
     <!-- Shown after a tap on the Claude button, which copied the server URL -->
     <string name="register_claude_steps">URL copied.</string>
-    <!-- + is a button on the ChatGPT page and Add custom MCP server its menu item, as ChatGPT names them in English -->
+    <!-- + is a button on the ChatGPT page; keep its menu item Add custom MCP server in English, as written -->
     <string name="register_chatgpt_steps">URL copied. Tap +, Add custom MCP server.</string>
     <!-- + is a button on the Gemini page -->
     <string name="register_gemini_steps">URL copied. Tap + and paste it.</string>
     <string name="register_no_app">No app can open the link.</string>
     <!-- Label of the copied text in the Android clipboard -->
     <string name="register_clip_label">MCP server URL</string>
-    <!-- Spoken by screen readers; %1$s is the name of an AI service -->
+    <!-- Title of the dialog a Register with button opens, also spoken by screen readers for the button; %1$s is the name of an AI service -->
     <string name="register_button_description">Register with %1$s</string>
     <string name="register_ask_start">The server must be running for the registration to work. Start it?</string>
     <string name="register_ask_restart">The server must restart to apply the changed Access settings. Restart it?</string>
     <string name="register_ask_oauth">Claude, ChatGPT and Gemini log in with OAuth. Turn on OAuth?</string>
     <string name="register_ask_oauth_start">Claude, ChatGPT and Gemini log in with OAuth, and the server must be running. Turn on OAuth and start the server?</string>
     <string name="register_ask_oauth_restart">Claude, ChatGPT and Gemini log in with OAuth, and the server must restart to apply the Access settings. Turn on OAuth and restart the server?</string>
+    <!-- Button: starts the server -->
     <string name="register_action_start">Start</string>
+    <!-- Button: restarts the server -->
     <string name="register_action_restart">Restart</string>
     <!-- Button: turns on OAuth -->
     <string name="register_action_oauth">Turn on</string>
@@ -880,6 +916,7 @@
     <string name="register_action_close">Close</string>
     <string name="register_waiting_url">Waiting for the tunnel URL.</string>
     <string name="register_failed_accessibility">Turn on the accessibility service first. The server cannot start without it.</string>
+    <!-- Server screen means the Server tab: use the same translation as the tab -->
     <string name="register_failed_tunnel">The tunnel has no working public URL. Check the tunnel status on the Server screen.</string>
     <!-- %1$s is an error message, in English -->
     <string name="register_failed_server">The server could not start: %1$s</string>
@@ -926,10 +963,11 @@
     <!-- Shizuku is an app and su a command: keep both names; adb is the Android Debug Bridge -->
     <string name="shell_elevation_switch_description">Lets an MCP client ask to run a single command as the adb shell user through Shizuku (as root when Shizuku runs as root) or, when Shizuku is not usable, as root through su. Off by default.</string>
     <string name="shell_shizuku_label" translatable="false">Shizuku</string>
+    <!-- Status of Shizuku -->
     <string name="shell_shizuku_not_installed">Not installed</string>
     <string name="shell_shizuku_not_running">Not running, or not connected yet</string>
     <string name="shell_shizuku_needs_restart">Elevated commands were turned on after the app started, so Shizuku cannot connect yet. Restart the app to connect it: running commands stop and a running server starts again.</string>
-    <string name="shell_shizuku_outdated">Too old (version 13 or later needed), update Shizuku</string>
+    <string name="shell_shizuku_outdated">Too old (version 13 or later needed): update Shizuku</string>
     <string name="shell_shizuku_not_granted">Access not granted. If no prompt appears, allow this app in the Shizuku app.</string>
     <!-- %1$d is a numeric user id (uid) -->
     <string name="shell_shizuku_ready">Ready, commands run as uid %1$d</string>
@@ -938,6 +976,7 @@
     <!-- Button: restarts this app -->
     <string name="shell_shizuku_restart">Restart app</string>
     <string name="shell_su_label" translatable="false">su</string>
+    <!-- Status of the su command -->
     <string name="shell_su_not_found">Not found</string>
     <!-- %1$s is the path of the su command -->
     <string name="shell_su_found">Found at %1$s</string>

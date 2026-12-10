@@ -27,6 +27,7 @@ import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.Noti
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.WifiEventListener
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.shouldRunCallEvents
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -87,6 +88,13 @@ class EventChannelService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    // The channel name and the ongoing notification keep the language they were made in: make them again
+    private val notificationLanguages =
+        LanguageChangeCallback {
+            createNotificationChannel()
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildForegroundNotification())
+        }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(
@@ -108,6 +116,7 @@ class EventChannelService : Service() {
         val type = channelServiceTypeFor(fromUi)
         startForeground(NOTIFICATION_ID, buildForegroundNotification(), type)
         foregroundServiceType = type
+        notificationLanguages.register(this)
 
         serviceScope.launch {
             val config = settingsRepository.getEventChannelConfig()
@@ -279,6 +288,7 @@ class EventChannelService : Service() {
             startLogged = false
         }
         serviceScope.cancel()
+        notificationLanguages.unregister(this)
         _serviceStatus.value = ChannelConnectionStatus.Idle
         Logger.i(TAG, "Event channel service destroyed")
         super.onDestroy()

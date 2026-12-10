@@ -323,7 +323,13 @@ private fun ClientOriginRow(
 ) {
     val flag = CountryDisplay.flag(geo?.countryCode)
     val country = CountryDisplay.name(geo?.countryCode)
-    val place = listOfNotNull(geo?.city, country).joinToString(", ")
+    val city = geo?.city
+    val place =
+        if (city != null && country != null) {
+            stringResource(R.string.approval_origin_city_country, city, country)
+        } else {
+            city ?: country.orEmpty()
+        }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (place.isNotEmpty()) {
             Text(

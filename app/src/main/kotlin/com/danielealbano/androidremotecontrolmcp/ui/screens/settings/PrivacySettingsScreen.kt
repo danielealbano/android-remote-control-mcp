@@ -44,6 +44,8 @@ import com.danielealbano.androidremotecontrolmcp.privacy.model.DownloadState
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.PrivacyViewModel
+import java.text.NumberFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -273,7 +275,7 @@ private fun DetectionRatesSection() {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = MEASURED_DETECTION_RATES.getValue(category),
+                    text = formatDetectionRate(MEASURED_DETECTION_RATES.getValue(category)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -418,13 +420,25 @@ private const val PERCENT_DIVISOR = 100f
  * ABSOLUTE RULE (see CLAUDE.md "Privacy detection effectiveness table"): whenever ANY privacy
  * detection logic changes, the benchmark MUST be re-run and these values updated from report.md.
  */
-private val MEASURED_DETECTION_RATES: Map<PiiCategory, String> =
+private val MEASURED_DETECTION_RATES: Map<PiiCategory, Double> =
     mapOf(
-        PiiCategory.CREDENTIALS to "90.9%",
-        PiiCategory.CARDS_AND_IBAN to "75.3%",
-        PiiCategory.EMAILS to "100.0%",
-        PiiCategory.PHONE_NUMBERS to "84.4%",
-        PiiCategory.NAMES to "0.8%",
-        PiiCategory.ADDRESSES to "77.9%",
-        PiiCategory.NATIONAL_IDS to "93.0%",
+        PiiCategory.CREDENTIALS to 90.9,
+        PiiCategory.CARDS_AND_IBAN to 75.3,
+        PiiCategory.EMAILS to 100.0,
+        PiiCategory.PHONE_NUMBERS to 84.4,
+        PiiCategory.NAMES to 0.8,
+        PiiCategory.ADDRESSES to 77.9,
+        PiiCategory.NATIONAL_IDS to 93.0,
     )
+
+/** [percent] (such as 90.9) as a percentage of the user's language, with one decimal (90.9% or 90,9 %). */
+internal fun formatDetectionRate(
+    percent: Double,
+    locale: Locale = Locale.getDefault(),
+): String =
+    NumberFormat
+        .getPercentInstance(locale)
+        .apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+        }.format(percent / PERCENT_DIVISOR)

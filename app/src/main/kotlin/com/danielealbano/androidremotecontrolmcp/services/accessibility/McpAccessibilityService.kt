@@ -24,6 +24,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.toolDisplayNameRes
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -254,7 +255,7 @@ class McpAccessibilityService : AccessibilityService() {
     private fun showToolCallIndicatorInternal(toolName: String) {
         val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val textView = (toolCallIndicatorView as? TextView) ?: createToolCallIndicatorView()
-        textView.text = getString(R.string.tool_call_indicator_text, formatToolName(toolName))
+        textView.text = getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName))
         if (toolCallIndicatorView == null) {
             runCatching {
                 windowManager.addView(textView, createToolCallIndicatorLayoutParams())
@@ -452,6 +453,10 @@ class McpAccessibilityService : AccessibilityService() {
 }
 
 internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+/** The name of [toolName] in the user's language, as Settings, MCP Tools shows it, or its formatted id for others. */
+private fun Context.toolCallIndicatorName(toolName: String): String =
+    toolDisplayNameRes(toolName)?.let(::getString) ?: formatToolName(toolName)
 
 /**
  * Returns true if [eventType] is a structural window change after which cached node bounds may be

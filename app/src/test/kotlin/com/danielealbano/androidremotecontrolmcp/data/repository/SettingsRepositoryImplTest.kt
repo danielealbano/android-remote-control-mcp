@@ -23,7 +23,9 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -729,7 +731,11 @@ class SettingsRepositoryImplTest {
                     repository.validatePublicUrlOverride("ftp://host.example") to
                         SettingProblem(SettingProblem.Reason.URL_NOT_HTTP, "URL must use http or https protocol"),
                 )
-            expected.forEach { (result, problem) -> assertEquals(problem, problemOf(result)) }
+            expected.forEach { (result, problem) ->
+                assertEquals(problem, problemOf(result))
+                // The screens show the same English as adb and the server
+                assertEquals(problem.message, EnglishStrings.format(problem.toUiText()), problem.reason.name)
+            }
         }
 
         @Test
@@ -738,6 +744,7 @@ class SettingsRepositoryImplTest {
 
             assertEquals(SettingProblem.Reason.URL_INVALID, problem.reason)
             assertEquals("Invalid URL format: ${problem.args.single()}", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
         }
     }
 

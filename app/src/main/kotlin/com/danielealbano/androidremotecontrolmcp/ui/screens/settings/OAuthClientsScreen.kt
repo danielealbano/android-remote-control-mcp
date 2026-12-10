@@ -181,7 +181,11 @@ private fun clientDetail(client: OAuthClient): String =
     if (OAuthPolicy.isMetadataDocumentClientId(client.clientId)) {
         pluralStringResource(R.plurals.oauth_clients_connections, client.connections.size, client.connections.size)
     } else {
-        client.applicationType ?: "—"
+        when (client.applicationType) {
+            "web" -> stringResource(R.string.oauth_clients_type_web)
+            "native" -> stringResource(R.string.oauth_clients_type_native)
+            else -> client.applicationType ?: "—"
+        }
     }
 
 @Composable
