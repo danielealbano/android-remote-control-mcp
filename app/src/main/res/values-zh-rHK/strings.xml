@@ -12,7 +12,7 @@
     <string name="about_support_sponsor">支持項目</string>
     <string name="about_support_star_description">在 GitHub 上為項目加星號</string>
     <string name="about_support_sponsor_description">透過 GitHub 贊助支持項目</string>
-    <string name="about_attribution_android_robot">Android 機器人是根據 Google 創作並分享的作品加以複製或修改，並依據《共享創意署名 3.0 授權》所述條款使用。</string>
+    <string name="about_attribution_android_robot">Android 機械人是根據 Google 創作並分享的作品加以複製或修改，並依據《創作共用署名 3.0 授權》所述條款使用。</string>
     <string name="star_card_sure_description">好啊，開啟 GitHub 上的項目並加星號</string>
     <string name="config_binding_address_label">綁定位址</string>
     <string name="config_binding_network">網絡 (0.0.0.0)</string>
@@ -62,6 +62,7 @@
     <string name="update_banner_text">有可用的更新：v%1$s——輕按即可查看</string>
     <string name="about_update_found">版本 %1$s 已推出——輕按即可查看發佈內容</string>
     <string name="privacy_detection_rates_caption">各類別中成功偵測到的個人資料項目比例，是以本項目的成效基準測試，針對 8 種語言的擬真介面樣式內容測得。實際結果會因內容和語言而異。</string>
+    <string name="privacy_category_emails">電郵地址</string>
     <string name="privacy_category_national_ids">身份證號和證件</string>
     <string name="privacy_calls_disclosed">通話工具會原封不動地傳回 SIM 卡名稱、流動網絡供應商和手機本身的號碼。</string>
     <string name="register_chatgpt_steps">已複製網址。輕按 +，再選「Add custom MCP server」。</string>
