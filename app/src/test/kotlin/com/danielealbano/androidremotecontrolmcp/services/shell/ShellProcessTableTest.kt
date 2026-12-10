@@ -3,9 +3,11 @@ package com.danielealbano.androidremotecontrolmcp.services.shell
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -39,7 +41,7 @@ class ShellProcessTableTest {
         val config = limited(ShellLimit.MAX_RUNNING_PROCESSES, 1)
         register(config)
 
-        assertThrows<McpToolException.ActionFailed> { register(config) }
+        assertThrows<ShellStartRefusedException> { register(config) }
 
         assertEquals(1, registered.size)
     }
@@ -50,9 +52,11 @@ class ShellProcessTableTest {
         register(config)
         register(config)
 
-        val error = assertThrows<McpToolException.ActionFailed> { register(config) }
+        val refused = assertThrows<ShellStartRefusedException> { register(config) }
+        val error = assertInstanceOf(McpToolException.ActionFailed::class.java, refused.error)
 
         assertTrue(error.message.orEmpty().contains("2 shell processes"), error.message)
+        assertEquals("too many shell processes already running (limit: 2)", EnglishStrings.format(refused.logText))
     }
 
     @Test

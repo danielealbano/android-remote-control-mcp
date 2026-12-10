@@ -1,11 +1,17 @@
 package com.danielealbano.androidremotecontrolmcp.services.channel
 
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -53,11 +59,11 @@ class EventDispatcherImpl
                 when {
                     status is ChannelConnectionStatus.Error &&
                         (previous as? ChannelConnectionStatus.Error)?.message != status.message -> {
-                        serverLog.log(ServerLogEntry.Type.CHANNEL, "Event channel error: ${status.message}")
+                        serverLog.log(ServerLogEntry.Type.CHANNEL, R.string.log_channel_error, status.text)
                     }
 
                     status is ChannelConnectionStatus.Active && previous is ChannelConnectionStatus.Error -> {
-                        serverLog.log(ServerLogEntry.Type.CHANNEL, "Event channel recovered")
+                        serverLog.log(ServerLogEntry.Type.CHANNEL, R.string.log_channel_recovered)
                     }
                 }
             }
@@ -137,7 +143,7 @@ class EventDispatcherImpl
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
                     val msg = e.message ?: "Unknown error"
-                    setStatus(ChannelConnectionStatus.Error(msg))
+                    setStatus(ChannelConnectionStatus.Error(msg, errorText(e.message, R.string.channel_error_unknown)))
                     Logger.w(TAG, "Dispatch error: $msg")
                     Result.failure(e)
                 }
@@ -157,17 +163,25 @@ class EventDispatcherImpl
                         Result.success(Unit)
                     } else {
                         val msg = "Health check failed: HTTP ${response.status.value}"
-                        setStatus(ChannelConnectionStatus.Error(msg))
+                        val text = uiText(R.string.channel_error_health_check, "${response.status.value}")
+                        setStatus(ChannelConnectionStatus.Error(msg, text))
                         Result.failure(IOException(msg))
                     }
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
                     val msg = e.message ?: "Unreachable"
-                    setStatus(ChannelConnectionStatus.Error(msg))
+                    val text = errorText(e.message, R.string.channel_error_unreachable)
+                    setStatus(ChannelConnectionStatus.Error(msg, text))
                     Result.failure(e)
                 }
             }
+
+        /** The error [message] as received, or the app's own [fallback] text when there is none. */
+        private fun errorText(
+            message: String?,
+            @StringRes fallback: Int,
+        ): UiText = message?.let(::textAsReceived) ?: uiText(fallback)
 
         companion object {
             private const val TAG = "MCP:EventDispatcher"

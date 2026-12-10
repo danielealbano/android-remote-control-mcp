@@ -149,21 +149,35 @@ internal fun connectionServerUrl(
 }
 
 /**
- * Builds the Copy-all / Share connection string. The URL line is included only when there is a [serverUrl]; one
- * tunnel line is included per connected public endpoint in [tunnelEndpoints] (ALL endpoints, including any flagged
- * as invalid; empty when the tunnel is not connected or has no route); the bearer token line is included only when
- * [bearerToken] is non-empty.
+ * The formats of the lines of the connection string, in the user's language, each with one `%1$s` for its value.
+ *
+ * @property url The line of the server URL.
+ * @property tunnel The line of a tunnel URL.
+ * @property bearerToken The line of the bearer token.
+ */
+internal data class ConnectionStringFormats(
+    val url: String,
+    val tunnel: String,
+    val bearerToken: String,
+)
+
+/**
+ * Builds the Copy-all / Share connection string, its lines written with [formats]. The URL line is included only
+ * when there is a [serverUrl]; one tunnel line is included per connected public endpoint in [tunnelEndpoints] (ALL
+ * endpoints, including any flagged as invalid; empty when the tunnel is not connected or has no route); the bearer
+ * token line is included only when [bearerToken] is non-empty.
  */
 internal fun buildConnectionString(
     serverUrl: String?,
     tunnelEndpoints: List<TunnelEndpoint>,
     bearerToken: String,
+    formats: ConnectionStringFormats,
 ): String =
     buildList {
-        serverUrl?.let { add("URL: $it") }
-        tunnelEndpoints.forEach { add("Tunnel: ${it.url}/mcp") }
+        serverUrl?.let { add(formats.url.format(it)) }
+        tunnelEndpoints.forEach { add(formats.tunnel.format("${it.url}/mcp")) }
         if (bearerToken.isNotEmpty()) {
-            add("Bearer Token: $bearerToken")
+            add(formats.bearerToken.format(bearerToken))
         }
     }.joinToString("\n")
 
@@ -284,6 +298,12 @@ fun ConnectionInfoCard(
                     serverUrl = serverUrl,
                     tunnelEndpoints = (rowContent as? TunnelRowContent.Connected)?.endpoints ?: emptyList(),
                     bearerToken = bearerToken,
+                    formats =
+                        ConnectionStringFormats(
+                            url = stringResource(R.string.connection_text_url),
+                            tunnel = stringResource(R.string.connection_text_tunnel),
+                            bearerToken = stringResource(R.string.connection_text_bearer_token),
+                        ),
                 )
             Row(
                 modifier = Modifier.align(Alignment.End),

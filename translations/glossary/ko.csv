@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP 서버,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,이벤트 채널,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,개인 정보 보호 모드,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,무료 E2E 터널,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,터널,a connection that makes the phone's server reachable from the internet
+tunnel provider,터널 제공업체,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,서버 탭,"the first tab of the app, named Server"
+Settings,설정,the Settings tab of the app and its pages
+About,정보,the About tab of the app
+Access,액세스,the Settings page about how AI clients authenticate
+Security,보안,the Settings page about HTTPS
+Storage,저장공간,the Settings page about the folders the AI agent can use
+Permissions,권한,the Settings page about Android permissions
+MCP Tools,MCP 도구,the Settings page listing the tools an AI agent can use
+Shell,셸,the Settings page about running shell commands
+tool,도구,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,도구 호출,one use of a tool by the AI agent
+AI agent,AI 에이전트,the AI that controls the phone
+AI client,AI 클라이언트,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,Bearer 토큰,a fixed secret token that AI clients send to connect
+auth token,인증 토큰,a secret the Event Channel sends to its web address
+endpoint,엔드포인트,the web address the Event Channel sends events to
+public URL,공개 URL,the internet address of the server
+connected clients,연결된 클라이언트,the AI clients that connected with OAuth
+connection request,연결 요청,"an AI client asking to connect, which the user approves or denies"
+storage location,저장 위치,a folder the AI agent can read or write
+built-in locations,기본 제공 위치,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,권한 상승 명령어,a shell command run with higher privileges through Shizuku or su
+allowlist,허용 목록,the patterns of elevated commands that run without asking
+blocklist,차단 목록,the patterns of commands that are always refused
+accessibility service,접근성 서비스,"the accessibility service of this app, in Android Settings"
+notification listener,알림 액세스,Android's notification access permission
+battery optimization,배터리 최적화,Android's battery optimization
+certificate,인증서,an HTTPS certificate
+device slug,기기 슬러그,"a short name for this phone, used in links and connector names"
+geofence,지오펜스,an area on the map that sends an event when the phone enters or leaves it
+zone,구역,a geofence area
+server logs,서버 로그,the log of what the server did
+redaction,개인 정보 가리기,hiding personal data
+pseudonymize,가명 처리,to replace personal data with consistent placeholders
+placeholder,자리표시자,a stand-in text that replaces a piece of personal data
+detection model,감지 모델,the on-device model that finds personal data
+Running,실행 중,status of a service that is running
+Stopped,중지됨,status of a service that is not running
+Start,시작,button that starts a service
+Stop,중지,button that stops a service
+Grant,허용,button that grants a permission
+Dismiss,닫기,button that hides a card or an alert
+Retry,다시 시도,button that tries an action again
+Revoke,취소,button that removes an AI client's access

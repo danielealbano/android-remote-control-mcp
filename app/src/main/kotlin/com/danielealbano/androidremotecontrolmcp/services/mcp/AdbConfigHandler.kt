@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.InetAddresses
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
@@ -12,6 +13,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfi
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
@@ -62,7 +64,7 @@ class AdbConfigHandler(
         // ADB keeps the new default tunnel provider.
         settingsRepository.ensureAuthModelMigrated()
         Log.i(TAG, "Received ADB configuration broadcast")
-        serverLogRepository.log(ServerLogEntry.Type.SETTINGS, "Configuration update received via ADB")
+        serverLogRepository.log(ServerLogEntry.Type.SETTINGS, R.string.log_adb_config_received)
 
         applyBearerToken(intent)
         applyOauthEnabled(intent)

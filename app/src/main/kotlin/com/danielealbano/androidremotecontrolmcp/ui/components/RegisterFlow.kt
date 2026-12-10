@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 
 /** What the server needs before the services can log in: nothing, a start, or a restart with the saved settings. */
 enum class ServerAction { NONE, START, RESTART }
@@ -17,9 +18,9 @@ sealed interface RegisterFailure {
     /** The tunnel failed, or its hostnames do not reach this server. */
     data object TunnelFailed : RegisterFailure
 
-    /** The server failed to start: [message]. */
+    /** The server failed to start, [text] saying why to the user. */
     data class ServerFailed(
-        val message: String,
+        val text: UiText,
     ) : RegisterFailure
 }
 
@@ -118,7 +119,7 @@ object RegisterFlow {
             }
 
             server is ServerStatus.Error -> {
-                RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(server.message))
+                RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(server.text))
             }
 
             enabled?.url == TunnelUrl.Missing.TUNNEL_FAILED && !noHostnameYet -> {

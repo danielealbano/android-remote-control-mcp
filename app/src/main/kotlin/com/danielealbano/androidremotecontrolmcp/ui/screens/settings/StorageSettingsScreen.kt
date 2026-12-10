@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,9 +89,10 @@ fun StorageSettingsScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val resources = LocalResources.current
     LaunchedEffect(Unit) {
         viewModel.storageError.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(message.resolve(resources))
         }
     }
 
@@ -260,7 +262,7 @@ fun StorageSettingsScreen(
                     onValueChange = viewModel::updateFileSizeLimit,
                     label = { Text(stringResource(R.string.storage_file_size_limit_label)) },
                     isError = fileSizeLimitError != null,
-                    supportingText = fileSizeLimitError?.let { { Text(it) } },
+                    supportingText = fileSizeLimitError?.let { { Text(it.resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -273,7 +275,7 @@ fun StorageSettingsScreen(
                     onValueChange = viewModel::updateDownloadTimeout,
                     label = { Text(stringResource(R.string.storage_download_timeout_label)) },
                     isError = downloadTimeoutError != null,
-                    supportingText = downloadTimeoutError?.let { { Text(it) } },
+                    supportingText = downloadTimeoutError?.let { { Text(it.resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -663,6 +665,7 @@ private fun BuiltinStorageLocationRow(
     onAllowDeleteChange: (Boolean) -> Unit,
     onRequestPermission: (List<String>) -> Unit,
 ) {
+    val label = storageLocationLabel(location, LocalResources.current)
     Column(
         modifier =
             Modifier
@@ -670,7 +673,7 @@ private fun BuiltinStorageLocationRow(
                 .padding(vertical = 4.dp),
     ) {
         Text(
-            text = location.name,
+            text = label,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
         )
@@ -688,7 +691,7 @@ private fun BuiltinStorageLocationRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Spoken with the location's name, on the label (the row reads it): rows of several locations look alike
-            val allowWriteOn = stringResource(R.string.storage_location_allow_write_on, location.name)
+            val allowWriteOn = stringResource(R.string.storage_location_allow_write_on, label)
             Row(
                 modifier =
                     Modifier.toggleable(
@@ -710,7 +713,7 @@ private fun BuiltinStorageLocationRow(
                     onCheckedChange = null,
                 )
             }
-            val allowDeleteOn = stringResource(R.string.storage_location_allow_delete_on, location.name)
+            val allowDeleteOn = stringResource(R.string.storage_location_allow_delete_on, label)
             Row(
                 modifier =
                     Modifier.toggleable(

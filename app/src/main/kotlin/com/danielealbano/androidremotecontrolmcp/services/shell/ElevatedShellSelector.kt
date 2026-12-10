@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import javax.inject.Inject
 
 class ElevatedShellSelector
@@ -16,9 +18,20 @@ class ElevatedShellSelector
         fun select(): ShellBackend {
             val state = shizukuStatus.state()
             return when {
-                state is ShizukuState.Ready -> shizuku
-                su.locate() != null -> su
-                else -> throw McpToolException.PermissionDenied(noBackendMessage(state))
+                state is ShizukuState.Ready -> {
+                    shizuku
+                }
+
+                su.locate() != null -> {
+                    su
+                }
+
+                else -> {
+                    throw ShellStartRefusedException(
+                        McpToolException.PermissionDenied(noBackendMessage(state)),
+                        uiText(R.string.log_shell_no_backend, uiText(shizukuUnavailableText(state))),
+                    )
+                }
             }
         }
     }

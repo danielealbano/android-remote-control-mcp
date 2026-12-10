@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_mcp_tools_missing_permission">Autorisation non accordée : ces outils sont masqués pour les clients. Touchez pour autoriser.</string>
+    <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Touchez pour autoriser.</string>
+    <string name="mcp_tool_tap">Toucher</string>
+    <string name="permission_accessibility_rationale">Lire l\'écran, toucher, balayer et saisir du texte.</string>
+    <string name="storage_location_no_locations">Aucun emplacement de stockage ajouté. Touchez + pour en ajouter un.</string>
+    <plurals name="notification_oauth_approval_body">
+        <item quantity="one">%1$d demande en attente — touchez pour l\'examiner</item>
+        <item quantity="many">%1$d de demandes en attente — touchez pour les examiner</item>
+        <item quantity="other">%1$d demandes en attente — touchez pour les examiner</item>
+    </plurals>
+    <string name="notification_update_available_body">La version %1$s est disponible — touchez pour la consulter</string>
+    <string name="notification_arc_tunnel_ct_body">Un certificat pour %1$s a été délivré à une autre clé — touchez pour vérifier</string>
+    <string name="update_banner_text">Mise à jour disponible : v%1$s — touchez pour voir</string>
+    <string name="about_update_found">La version %1$s est disponible — touchez pour la consulter</string>
+    <string name="privacy_consent_message">Le mode Confidentialité nécessite un modèle de détection d\'environ 154 MB, téléchargé une seule fois depuis Hugging Face (le modèle à code source ouvert ai4privacy) et vérifié par somme de contrôle. Continuer ?</string>
+    <string name="privacy_category_emails">Adresses courriel</string>
+    <string name="privacy_calls_disclosed">Les outils d\'appels renvoient les noms des cartes SIM, les fournisseurs de services et le propre numéro du téléphone sans modification.</string>
+    <string name="register_chatgpt_steps">URL copiée. Touchez +, Add custom MCP server.</string>
+    <string name="register_gemini_steps">URL copiée. Touchez + et collez-la.</string>
+    <string name="log_shizuku_needs_restart">Shizuku ne peut pas se connecter avant le redémarrage de l\'application, car l\'élévation des privilèges a été activée après son démarrage (touchez Redémarrer l\'application dans les paramètres Shell de l\'application)</string>
+</resources>

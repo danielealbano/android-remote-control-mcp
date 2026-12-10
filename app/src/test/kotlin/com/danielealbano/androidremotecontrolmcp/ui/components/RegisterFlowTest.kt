@@ -6,6 +6,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -158,8 +160,13 @@ class RegisterFlowTest {
             waiting(connected, withOverride, override),
         )
         assertEquals(
-            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed("port in use")),
+            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(textAsReceived("port in use"))),
             waiting(TunnelStatus.Disconnected, ServerStatus.Error("port in use")),
+        )
+        val unknown = uiText(R.string.server_error_unknown_start)
+        assertEquals(
+            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(unknown)),
+            waiting(TunnelStatus.Disconnected, ServerStatus.Error("Unknown error starting server", unknown)),
         )
         val failed = RegisterFlowState.Failed(target, RegisterFailure.TunnelFailed)
         assertEquals(failed, waiting(TunnelStatus.Error("Failed to start ngrok: ERR_NGROK_334"), running))
@@ -174,7 +181,7 @@ class RegisterFlowTest {
         }
         assertEquals(waitingState, waiting(TunnelStatus.Connecting, running, serverWasUp = true))
         assertEquals(
-            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed("port in use")),
+            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(textAsReceived("port in use"))),
             waiting(TunnelStatus.Disconnected, ServerStatus.Error("port in use"), serverWasUp = true),
         )
     }

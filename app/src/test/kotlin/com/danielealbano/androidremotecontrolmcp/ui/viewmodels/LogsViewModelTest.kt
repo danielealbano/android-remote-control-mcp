@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 import app.cash.turbine.test
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 import io.mockk.coVerify
 import io.mockk.spyk
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ class LogsViewModelTest {
     @Test
     fun `recentServerLogs exposes 5 newest entries`() =
         runTest(dispatcher) {
-            repeat(7) { repo.log(ServerLogEntry.Type.SERVER, "m$it") }
+            repeat(7) { repo.log(ServerLogEntry.Type.SERVER, textAsReceived("m$it")) }
 
             viewModel.recentServerLogs.test {
                 advanceUntilIdle()
@@ -56,9 +57,9 @@ class LogsViewModelTest {
     @Test
     fun `filteredIndex newest first with all types default`() =
         runTest(dispatcher) {
-            repo.log(ServerLogEntry.Type.SERVER, "s")
-            repo.log(ServerLogEntry.Type.TOOL_CALL, "", toolName = "tap")
-            repo.log(ServerLogEntry.Type.SETTINGS, "cfg")
+            repo.log(ServerLogEntry.Type.SERVER, textAsReceived("s"))
+            repo.log(ServerLogEntry.Type.TOOL_CALL, null, toolName = "tap")
+            repo.log(ServerLogEntry.Type.SETTINGS, textAsReceived("cfg"))
 
             viewModel.filteredIndex.test {
                 advanceUntilIdle()
@@ -78,8 +79,8 @@ class LogsViewModelTest {
     @Test
     fun `toggleType filters entries`() =
         runTest(dispatcher) {
-            repo.log(ServerLogEntry.Type.SERVER, "s")
-            repo.log(ServerLogEntry.Type.SETTINGS, "cfg")
+            repo.log(ServerLogEntry.Type.SERVER, textAsReceived("s"))
+            repo.log(ServerLogEntry.Type.SETTINGS, textAsReceived("cfg"))
 
             viewModel.filteredIndex.test {
                 advanceUntilIdle()
@@ -102,7 +103,7 @@ class LogsViewModelTest {
     @Test
     fun `clearLogs empties index`() =
         runTest(dispatcher) {
-            repo.log(ServerLogEntry.Type.SERVER, "s")
+            repo.log(ServerLogEntry.Type.SERVER, textAsReceived("s"))
 
             viewModel.filteredIndex.test {
                 advanceUntilIdle()
@@ -119,7 +120,7 @@ class LogsViewModelTest {
     @Test
     fun `entryAt caches loaded entries`() =
         runTest(dispatcher) {
-            repo.log(ServerLogEntry.Type.SERVER, "s")
+            repo.log(ServerLogEntry.Type.SERVER, textAsReceived("s"))
             val ref = repo.readIndex().first()
 
             viewModel.entryAt(ref)

@@ -11,11 +11,13 @@ import com.danielealbano.androidremotecontrolmcp.data.model.AppInfo
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
+import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -61,8 +63,8 @@ class ChannelViewModel
 
         private val _endpointUrlInput = MutableStateFlow("")
         val endpointUrlInput: StateFlow<String> = _endpointUrlInput.asStateFlow()
-        private val _endpointUrlError = MutableStateFlow<String?>(null)
-        val endpointUrlError: StateFlow<String?> = _endpointUrlError.asStateFlow()
+        private val _endpointUrlError = MutableStateFlow<UiText?>(null)
+        val endpointUrlError: StateFlow<UiText?> = _endpointUrlError.asStateFlow()
         private val _authTokenInput = MutableStateFlow("")
         val authTokenInput: StateFlow<String> = _authTokenInput.asStateFlow()
 
@@ -116,7 +118,7 @@ class ChannelViewModel
                     settingsRepository.updateEventChannelEndpointUrl(url)
                 }
             } else {
-                _endpointUrlError.value = result.exceptionOrNull()?.message
+                _endpointUrlError.value = result.exceptionOrNull()?.toSettingErrorText()
             }
         }
 

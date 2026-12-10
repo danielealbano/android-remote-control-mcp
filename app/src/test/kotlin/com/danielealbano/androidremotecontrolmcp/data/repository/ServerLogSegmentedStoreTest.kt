@@ -97,16 +97,17 @@ class ServerLogSegmentedStoreTest {
         }
 
     @Test
-    fun `message truncated to the 500-byte entry budget at utf8 boundary`() =
+    fun `message truncated to the 1500-byte entry budget at utf8 boundary`() =
         runTest {
             val store = store()
-            store.append(1L, ServerLogEntry.Type.SERVER, "€".repeat(300), null, null)
+            store.append(1L, ServerLogEntry.Type.SERVER, "€".repeat(600), null, null)
 
             val ref = store.readIndex().first()
             assertTrue(ref.messageLen <= ServerLogSegmentedStore.MAX_ENTRY_DATA_BYTES)
             val message = store.readEntry(ref).message
             assertFalse(message.contains('�'))
             assertTrue(message.toByteArray(Charsets.UTF_8).size <= ServerLogSegmentedStore.MAX_ENTRY_DATA_BYTES)
+            assertEquals("€".repeat(500), message)
         }
 
     @Test

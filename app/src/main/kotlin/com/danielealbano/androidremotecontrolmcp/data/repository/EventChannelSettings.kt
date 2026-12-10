@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import kotlinx.coroutines.flow.Flow
 
@@ -37,7 +38,7 @@ interface EventChannelSettings {
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated URL, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated URL, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateEndpointUrl(url: String): Result<String>
 

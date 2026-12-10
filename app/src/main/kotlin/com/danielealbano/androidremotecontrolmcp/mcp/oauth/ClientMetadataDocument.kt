@@ -1,5 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
+import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -26,7 +30,7 @@ sealed interface ClientMetadataResult {
 
     /** [reason] is for the server log; it never reaches the client. */
     data class Invalid(
-        val reason: String,
+        val reason: UiText,
     ) : ClientMetadataResult
 }
 
@@ -41,7 +45,7 @@ object ClientMetadataDocuments {
     ): ClientMetadataResult =
         when (val result = fetcher.get(clientId, JSON_MEDIA_TYPE, OAuthPolicy.MAX_METADATA_DOCUMENT_BYTES)) {
             is FetchResult.Failed -> {
-                ClientMetadataResult.Invalid("could not be downloaded: ${result.reason}")
+                ClientMetadataResult.Invalid(uiText(R.string.log_metadata_not_downloaded, result.reason))
             }
 
             is FetchResult.Fetched -> {
@@ -65,7 +69,7 @@ object ClientMetadataDocuments {
     ): ClientMetadataResult {
         val json =
             runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull()
-                ?: return ClientMetadataResult.Invalid("not a JSON object")
+                ?: return ClientMetadataResult.Invalid(uiText(R.string.log_metadata_not_json_object))
         val clientName = json.string("client_name")?.takeIf { it.isNotBlank() }
         val problem = problemOf(clientId, json)
         return when {
@@ -74,7 +78,7 @@ object ClientMetadataDocuments {
             }
 
             clientName == null -> {
-                ClientMetadataResult.Invalid("it has no client_name")
+                ClientMetadataResult.Invalid(uiText(R.string.log_metadata_no_client_name))
             }
 
             else -> {
@@ -94,17 +98,40 @@ object ClientMetadataDocuments {
     private fun problemOf(
         clientId: String,
         json: JsonObject,
-    ): String? {
+    ): UiText? {
         val malformedList = LIST_FIELDS.firstOrNull { it in json && json.strings(it) == null }
         return when {
-            json.string("client_id") != clientId -> "its client_id is not its URL"
-            malformedList != null -> "$malformedList is not a list of strings"
-            json.strings("redirect_uris").isNullOrEmpty() -> "it has no redirect_uris"
-            json.strings("grant_types")?.contains("authorization_code") == false -> "authorization_code not allowed"
-            json.strings("response_types")?.contains("code") == false -> "response type code not allowed"
-            !usesPublicClientAuth(json) -> "token endpoint auth method none not allowed"
-            "client_secret" in json || "client_secret_expires_at" in json -> "it has a client secret"
-            else -> null
+            json.string("client_id") != clientId -> {
+                uiText(R.string.log_metadata_client_id_not_url)
+            }
+
+            malformedList != null -> {
+                uiText(R.string.log_metadata_not_string_list, malformedList)
+            }
+
+            json.strings("redirect_uris").isNullOrEmpty() -> {
+                uiText(R.string.log_metadata_no_redirect_uris)
+            }
+
+            json.strings("grant_types")?.contains("authorization_code") == false -> {
+                uiText(R.string.log_metadata_code_grant_not_allowed)
+            }
+
+            json.strings("response_types")?.contains("code") == false -> {
+                uiText(R.string.log_metadata_code_response_not_allowed)
+            }
+
+            !usesPublicClientAuth(json) -> {
+                uiText(R.string.log_metadata_public_auth_not_allowed)
+            }
+
+            "client_secret" in json || "client_secret_expires_at" in json -> {
+                uiText(R.string.log_metadata_has_secret)
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -116,8 +143,8 @@ object ClientMetadataDocuments {
 
     /** The server's content type is server-chosen text, so it goes to the log filtered like the client's. */
     private fun notJson(contentType: String?): ClientMetadataResult {
-        val type = loggable(contentType ?: "none")
-        return ClientMetadataResult.Invalid("not served as JSON: $type")
+        val type = contentType?.let { textAsReceived(loggable(it)) } ?: uiText(R.string.log_metadata_no_content_type)
+        return ClientMetadataResult.Invalid(uiText(R.string.log_metadata_not_served_as_json, type))
     }
 
     private fun isJsonMediaType(contentType: String?): Boolean {

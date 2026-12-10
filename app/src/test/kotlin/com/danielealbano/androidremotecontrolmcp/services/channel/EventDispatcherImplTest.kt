@@ -1,9 +1,12 @@
 package com.danielealbano.androidremotecontrolmcp.services.channel
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.engine.embeddedServer
@@ -282,6 +285,91 @@ class EventDispatcherImplTest {
                 } finally {
                     server.stop(0, 0)
                 }
+            }
+
+        @Test
+        fun `a failed health check is the app's own text, with the status code as is`() =
+            runTest {
+                val server =
+                    embeddedServer(Netty, port = 0) {
+                        routing {
+                            get("/health") {
+                                call.respond(HttpStatusCode.ServiceUnavailable, "down")
+                            }
+                        }
+                    }
+                server.start(wait = false)
+                val port =
+                    server.engine
+                        .resolvedConnectors()
+                        .first()
+                        .port
+
+                try {
+                    val log = RecordingServerLogRepository()
+                    val dispatcher = EventDispatcherImpl(log)
+                    dispatcher.start("http://localhost:$port", "token")
+                    dispatcher.healthCheck()
+
+                    assertEquals(
+                        ChannelConnectionStatus.Error(
+                            "Health check failed: HTTP 503",
+                            uiText(R.string.channel_error_health_check, "503"),
+                        ),
+                        dispatcher.connectionStatus.value,
+                    )
+                    assertEquals(
+                        listOf("Event channel error: Health check failed: HTTP 503"),
+                        log.ofType(ServerLogEntry.Type.CHANNEL).map { it.message },
+                    )
+                    dispatcher.stop()
+                } finally {
+                    server.stop(0, 0)
+                }
+            }
+
+        @Test
+        fun `a failure that says nothing is the app's own text, any other error is shown as received`() =
+            runTest {
+                val log = RecordingServerLogRepository()
+                val dispatcher = EventDispatcherImpl(log)
+                dispatcher.dns = Dns { throw UnknownHostException() }
+                dispatcher.start("http://endpoint.test:9090", "token")
+
+                dispatcher.dispatch(testEvent)
+                val dispatchStatus = dispatcher.connectionStatus.value
+                dispatcher.healthCheck()
+                val healthStatus = dispatcher.connectionStatus.value
+                dispatcher.stop()
+                dispatcher.dns = Dns { throw UnknownHostException("endpoint.test: no address") }
+                dispatcher.start("http://endpoint.test:9090", "token")
+                dispatcher.healthCheck()
+                val namedStatus = dispatcher.connectionStatus.value
+                dispatcher.stop()
+
+                assertEquals(
+                    ChannelConnectionStatus.Error("Unknown error", uiText(R.string.channel_error_unknown)),
+                    dispatchStatus,
+                )
+                assertEquals(
+                    ChannelConnectionStatus.Error("Unreachable", uiText(R.string.channel_error_unreachable)),
+                    healthStatus,
+                )
+                assertEquals(
+                    ChannelConnectionStatus.Error(
+                        "endpoint.test: no address",
+                        textAsReceived("endpoint.test: no address"),
+                    ),
+                    namedStatus,
+                )
+                assertEquals(
+                    listOf(
+                        "Event channel error: Unknown error",
+                        "Event channel error: Unreachable",
+                        "Event channel error: endpoint.test: no address",
+                    ),
+                    log.ofType(ServerLogEntry.Type.CHANNEL).map { it.message },
+                )
             }
 
         @Test

@@ -38,6 +38,7 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 
 private const val STATUS_DOT_SIZE_DP = 12
 private const val ANIMATION_DURATION_MS = 300
@@ -230,7 +231,7 @@ private fun serverStatusToText(status: ServerStatus): String =
         is ServerStatus.Stopped -> stringResource(R.string.server_status_stopped)
         is ServerStatus.Starting -> stringResource(R.string.server_status_starting)
         is ServerStatus.Stopping -> stringResource(R.string.server_status_stopping)
-        is ServerStatus.Error -> stringResource(R.string.server_status_error, status.message)
+        is ServerStatus.Error -> uiText(R.string.server_status_error, status.text).resolve()
     }
 
 private fun serverStatusToColor(
@@ -266,7 +267,7 @@ private fun channelStatusToText(
         when (status) {
             is ChannelConnectionStatus.Idle -> stringResource(R.string.channel_status_idle)
             is ChannelConnectionStatus.Active -> stringResource(R.string.channel_status_active)
-            is ChannelConnectionStatus.Error -> status.message
+            is ChannelConnectionStatus.Error -> uiText(R.string.server_status_error, status.text).resolve()
         }
     }
 

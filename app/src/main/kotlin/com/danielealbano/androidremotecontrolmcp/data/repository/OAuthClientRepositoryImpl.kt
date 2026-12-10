@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.di.OAuthClientsDataStore
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.ClientMetadataDocument
@@ -116,8 +117,9 @@ class OAuthClientRepositoryImpl
                         if (kept.size < it.connections.size) {
                             serverLog.log(
                                 ServerLogEntry.Type.OAUTH,
-                                "OAuth connection ended for ${loggable(clientName)}: " +
-                                    "more than ${OAuthPolicy.MAX_CONNECTIONS_PER_CLIENT} connections",
+                                R.string.log_oauth_connection_ended_too_many,
+                                loggable(clientName),
+                                OAuthPolicy.MAX_CONNECTIONS_PER_CLIENT,
                             )
                         }
                         it.copy(
@@ -151,7 +153,7 @@ class OAuthClientRepositoryImpl
                 if (updated.size != snapshot.value.size) {
                     persist(updated)
                     val name = loggable(removed?.clientName ?: clientId)
-                    serverLog.log(ServerLogEntry.Type.OAUTH, "OAuth client revoked: $name")
+                    serverLog.log(ServerLogEntry.Type.OAUTH, R.string.log_oauth_client_revoked, name)
                 }
             }
         }

@@ -2,7 +2,6 @@ package com.danielealbano.androidremotecontrolmcp.services.channel
 
 import android.Manifest
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
@@ -27,8 +26,11 @@ import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.Noti
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.WifiEventListener
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.shouldRunCallEvents
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +89,14 @@ class EventChannelService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    /** Posts the ongoing notification again in a new language, while the channel runs: Android keeps the old one. */
+    @VisibleForTesting
+    internal val notificationLanguages =
+        LanguageChangeCallback { context ->
+            val notificationManager = context.getSystemService(NotificationManager::class.java)
+            notificationManager.notify(NOTIFICATION_ID, buildForegroundNotification())
+        }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(
@@ -104,16 +114,17 @@ class EventChannelService : Service() {
     }
 
     private fun handleStart(fromUi: Boolean) {
-        createNotificationChannel()
         val type = channelServiceTypeFor(fromUi)
         startForeground(NOTIFICATION_ID, buildForegroundNotification(), type)
         foregroundServiceType = type
+        notificationLanguages.register(this)
 
         serviceScope.launch {
             val config = settingsRepository.getEventChannelConfig()
             if (config.endpointUrl.isBlank()) {
                 Logger.e(TAG, "Cannot start: endpoint URL is empty")
                 serverLogRepository.log(ServerLogEntry.Type.CHANNEL, CHANNEL_START_FAILED_LOG_MESSAGE)
+                notificationLanguages.unregister(this@EventChannelService)
                 stopSelf()
                 return@launch
             }
@@ -182,6 +193,8 @@ class EventChannelService : Service() {
         geofenceController.onChannelStopped()
         eventDispatcher.stop()
         _serviceStatus.value = ChannelConnectionStatus.Idle
+        // Stopped: a language change must not post the ongoing notification again
+        notificationLanguages.unregister(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -248,20 +261,10 @@ class EventChannelService : Service() {
         return shouldRunCallEvents(config.calls, permitted, callingSupported)
     }
 
-    private fun createNotificationChannel() {
-        val channel =
-            NotificationChannel(
-                CHANNEL_ID,
-                "Event Channel",
-                NotificationManager.IMPORTANCE_LOW,
-            )
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
     private fun buildForegroundNotification(): Notification =
         Notification
-            .Builder(this, CHANNEL_ID)
-            .setContentTitle("Event Channel active")
+            .Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setContentTitle(getString(R.string.notification_event_channel_title))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .build()
@@ -279,6 +282,7 @@ class EventChannelService : Service() {
             startLogged = false
         }
         serviceScope.cancel()
+        notificationLanguages.unregister(this)
         _serviceStatus.value = ChannelConnectionStatus.Idle
         Logger.i(TAG, "Event channel service destroyed")
         super.onDestroy()
@@ -298,7 +302,9 @@ class EventChannelService : Service() {
         const val EXTRA_GEOFENCE_TRANSITION = "geofence_transition"
 
         private const val NOTIFICATION_ID = 2
-        private const val CHANNEL_ID = "event_channel_status"
+
+        /** The notification category of the ongoing notification, registered by McpNotificationChannels. */
+        internal const val NOTIFICATION_CHANNEL_ID = "event_channel_status"
         private const val TAG = "MCP:EventChannelService"
         private const val HEALTH_CHECK_INTERVAL_MS = 30_000L
 
@@ -332,8 +338,8 @@ private fun Context.channelServiceTypeFor(fromUi: Boolean): Int =
         fromUi,
     )
 
-internal fun channelStartedLogMessage(endpointUrl: String): String = "Event channel started (endpoint: $endpointUrl)"
+internal fun channelStartedLogMessage(endpointUrl: String): UiText = uiText(R.string.log_channel_started, endpointUrl)
 
-internal const val CHANNEL_STOPPED_LOG_MESSAGE = "Event channel stopped"
+internal val CHANNEL_STOPPED_LOG_MESSAGE = uiText(R.string.log_channel_stopped)
 
-internal const val CHANNEL_START_FAILED_LOG_MESSAGE = "Event channel failed to start: endpoint URL is empty"
+internal val CHANNEL_START_FAILED_LOG_MESSAGE = uiText(R.string.log_channel_start_failed_no_endpoint)

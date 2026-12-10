@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP సర్వర్,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,ఈవెంట్ ఛానెల్,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,గోప్యతా మోడ్,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,ఉచిత E2E టన్నెల్,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,టన్నెల్,a connection that makes the phone's server reachable from the internet
+tunnel provider,టన్నెల్ ప్రొవైడర్,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,సర్వర్ ట్యాబ్,"the first tab of the app, named Server"
+Settings,సెట్టింగ్‌లు,the Settings tab of the app and its pages
+About,పరిచయం,the About tab of the app
+Access,యాక్సెస్,the Settings page about how AI clients authenticate
+Security,సెక్యూరిటీ,the Settings page about HTTPS
+Storage,స్టోరేజ్,the Settings page about the folders the AI agent can use
+Permissions,అనుమతులు,the Settings page about Android permissions
+MCP Tools,MCP టూల్స్,the Settings page listing the tools an AI agent can use
+Shell,షెల్,the Settings page about running shell commands
+tool,టూల్,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,టూల్ కాల్,one use of a tool by the AI agent
+AI agent,AI ఏజెంట్,the AI that controls the phone
+AI client,AI క్లయింట్,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,బేరర్ టోకెన్,a fixed secret token that AI clients send to connect
+auth token,ప్రామాణీకరణ టోకెన్,a secret the Event Channel sends to its web address
+endpoint,ఎండ్‌పాయింట్,the web address the Event Channel sends events to
+public URL,పబ్లిక్ URL,the internet address of the server
+connected clients,కనెక్ట్ అయిన క్లయింట్‌లు,the AI clients that connected with OAuth
+connection request,కనెక్షన్ రిక్వెస్ట్,"an AI client asking to connect, which the user approves or denies"
+storage location,స్టోరేజ్ లొకేషన్,a folder the AI agent can read or write
+built-in locations,అంతర్నిర్మిత లొకేషన్‌లు,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,ఉన్నత అధికారాల కమాండ్,a shell command run with higher privileges through Shizuku or su
+allowlist,అనుమతి లిస్ట్,the patterns of elevated commands that run without asking
+blocklist,బ్లాక్ లిస్ట్,the patterns of commands that are always refused
+accessibility service,యాక్సెసిబిలిటీ సర్వీస్,"the accessibility service of this app, in Android Settings"
+notification listener,నోటిఫికేషన్ లిజనర్,Android's notification access permission
+battery optimization,బ్యాటరీ ఆప్టిమైజేషన్,Android's battery optimization
+certificate,సర్టిఫికెట్,an HTTPS certificate
+device slug,పరికర స్లగ్,"a short name for this phone, used in links and connector names"
+geofence,జియోఫెన్స్,an area on the map that sends an event when the phone enters or leaves it
+zone,జోన్,a geofence area
+server logs,సర్వర్ లాగ్‌లు,the log of what the server did
+redaction,వ్యక్తిగత డేటాను దాచడం,hiding personal data
+pseudonymize,మారుపేర్లతో భర్తీ చేయి,to replace personal data with consistent placeholders
+placeholder,ప్లేస్‌హోల్డర్,a stand-in text that replaces a piece of personal data
+detection model,గుర్తింపు మోడల్,the on-device model that finds personal data
+Running,రన్ అవుతోంది,status of a service that is running
+Stopped,ఆపివేయబడింది,status of a service that is not running
+Start,ప్రారంభించు,button that starts a service
+Stop,ఆపు,button that stops a service
+Grant,మంజూరు చేయి,button that grants a permission
+Dismiss,విస్మరించు,button that hides a card or an alert
+Retry,మళ్లీ ట్రై చేయి,button that tries an action again
+Revoke,ఉపసంహరించు,button that removes an AI client's access

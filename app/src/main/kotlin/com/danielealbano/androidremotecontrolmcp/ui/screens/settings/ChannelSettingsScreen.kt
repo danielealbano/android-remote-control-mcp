@@ -113,7 +113,7 @@ fun ChannelSettingsScreen(
                     onValueChange = { viewModel.updateEndpointUrl(it) },
                     label = { Text(stringResource(R.string.channel_endpoint_url_label)) },
                     isError = endpointUrlError != null,
-                    supportingText = endpointUrlError?.let { { Text(it) } },
+                    supportingText = endpointUrlError?.let { { Text(it.resolve()) } },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     singleLine = true,
                 )
@@ -149,11 +149,12 @@ fun ChannelSettingsScreen(
                                         },
                                 )
                             }
+                            val clipLabel = stringResource(R.string.channel_auth_token_clip_label)
                             IconButton(
                                 onClick = {
                                     scope.launch {
                                         clipboard.setClipEntry(
-                                            ClipEntry(ClipData.newPlainText("Auth token", authTokenInput)),
+                                            ClipEntry(ClipData.newPlainText(clipLabel, authTokenInput)),
                                         )
                                     }
                                 },

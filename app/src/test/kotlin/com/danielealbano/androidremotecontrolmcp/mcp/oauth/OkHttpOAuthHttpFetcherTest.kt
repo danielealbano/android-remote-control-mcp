@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -69,7 +70,8 @@ class OkHttpOAuthHttpFetcherTest {
         return fetched.body
     }
 
-    private fun failure(result: FetchResult): String = assertInstanceOf(FetchResult.Failed::class.java, result).reason
+    private fun failure(result: FetchResult): String =
+        EnglishStrings.format(assertInstanceOf(FetchResult.Failed::class.java, result).reason)
 
     @Test
     @DisplayName("returns the body and content type of a 200, asking with the given Accept")
@@ -154,7 +156,7 @@ class OkHttpOAuthHttpFetcherTest {
                     .body("x".repeat(MAX + 1))
                     .build(),
             )
-            assertEquals("larger than $MAX bytes", failure(fetcher.get(url("/doc"), "application/json", MAX)))
+            assertEquals("too large (byte limit: $MAX)", failure(fetcher.get(url("/doc"), "application/json", MAX)))
         }
 
     @Test

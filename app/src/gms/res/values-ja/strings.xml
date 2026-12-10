@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">通知、Wi-Fi、通話、ジオフェンスのイベント転送</string>
+    <string name="permission_location_rationale">GPS の位置情報を読み取り、ジオフェンスをトリガーします。</string>
+    <string name="permission_background_location">バックグラウンドの位置情報</string>
+    <string name="permission_background_location_open_settings">設定を開く</string>
+    <string name="permission_background_location_open_settings_spoken">許可されていません。設定を開きます</string>
+    <string name="permission_background_location_rationale">アプリがバックグラウンドにある間もジオフェンス イベントを送信します。</string>
+    <string name="geofence_events">ジオフェンス イベント</string>
+    <string name="geofence_add_zone">ゾーンを追加</string>
+    <string name="geofence_delete_zone">%1$sを削除</string>
+    <string name="geofence_edit_action">編集</string>
+    <string name="geofence_my_location">現在地</string>
+    <string name="geofence_search">検索</string>
+    <string name="geofence_list_title">ジオフェンス ゾーン</string>
+    <string name="geofence_list_empty">ジオフェンス ゾーンは設定されていません</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">ゾーンを削除しますか？</string>
+    <string name="geofence_delete_dialog_message">「%1$s」を削除しますか？</string>
+    <string name="geofence_delete_dialog_confirm">削除</string>
+    <string name="geofence_delete_dialog_cancel">キャンセル</string>
+    <string name="geofence_edit_zone_title">ゾーンを編集</string>
+    <string name="geofence_add_zone_title">ゾーンを追加</string>
+    <string name="geofence_save">保存</string>
+    <string name="geofence_zone_name_placeholder">ゾーン名</string>
+    <string name="geofence_notifications_label">通知</string>
+    <string name="geofence_notify_enter">進入</string>
+    <string name="geofence_notify_exit">退出</string>
+    <string name="geofence_radius">半径: %1$s</string>
+    <string name="geofence_search_placeholder">住所を検索</string>
+    <string name="geofence_radius_miles">%1$.1f mi</string>
+    <string name="geofence_radius_feet">%1$d ft</string>
+    <string name="geofence_radius_kilometers">%1$.1f km</string>
+    <string name="geofence_radius_meters">%1$d m</string>
+</resources>

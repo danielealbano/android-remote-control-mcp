@@ -8,6 +8,9 @@ import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.BuildConfig
+import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -113,7 +116,7 @@ class ShizukuShellBackend internal constructor(
 
     override fun releaseAll() {
         binding?.let(::drop)
-        failPending("The server stopped")
+        failPending("The server stopped", uiText(R.string.log_shell_exit_server_stopped))
     }
 
     private suspend fun bound(): IShellService {
@@ -156,7 +159,7 @@ class ShizukuShellBackend internal constructor(
     private fun onLost(lost: ShellServiceBinding) {
         if (binding !== lost) return
         binding = null
-        failPending("Shizuku stopped")
+        failPending("Shizuku stopped", uiText(R.string.log_shell_exit_shizuku_stopped))
     }
 
     private fun drop(stale: ShellServiceBinding) {
@@ -188,9 +191,12 @@ class ShizukuShellBackend internal constructor(
         }
     }
 
-    private fun failPending(reason: String) {
+    private fun failPending(
+        reason: String,
+        reasonText: UiText,
+    ) {
         val pending = exits.values.toList()
         exits.clear()
-        pending.forEach { it.complete(ShellExit(null, reason)) }
+        pending.forEach { it.complete(ShellExit(null, reason, reasonText)) }
     }
 }

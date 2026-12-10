@@ -54,7 +54,7 @@ class OAuthLoggingIntegrationTest {
                 )
                 assertTrue(
                     deps.serverLog.ofType(ServerLogEntry.Type.OAUTH).none {
-                        it.message.contains("rejected redirect URI(s)")
+                        it.message.contains("refused redirect URIs")
                     },
                 )
             }
@@ -75,7 +75,7 @@ class OAuthLoggingIntegrationTest {
                 assertTrue(resp.bodyAsText().contains("invalid_redirect_uri"))
                 assertTrue(
                     deps.serverLog.ofType(ServerLogEntry.Type.OAUTH).any {
-                        it.message.contains("rejected redirect URI(s)") &&
+                        it.message.contains("refused redirect URIs") &&
                             it.message.contains("https://evil.example/cb")
                     },
                 )
@@ -224,7 +224,7 @@ class OAuthLoggingIntegrationTest {
                 }
                 val messages = deps.serverLog.ofType(ServerLogEntry.Type.OAUTH).map { it.message }
                 listOf(
-                    "OAuth client registration rejected redirect URI(s): https://evil.example/cb",
+                    "OAuth client registration rejected, refused redirect URIs: https://evil.example/cb",
                     "OAuth client registered: $LOGGED_NAME",
                     "OAuth authorization requested by $LOGGED_NAME",
                     "OAuth authorization denied for $LOGGED_NAME",

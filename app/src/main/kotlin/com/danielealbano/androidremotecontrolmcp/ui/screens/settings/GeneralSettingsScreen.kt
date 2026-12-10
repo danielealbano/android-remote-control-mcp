@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
@@ -153,7 +154,7 @@ fun GeneralSettingsScreen(
                     onValueChange = viewModel::updateSpecificBindAddress,
                     label = { Text(stringResource(R.string.config_specific_ip_label)) },
                     isError = listenerCheck.specificAddressError != null,
-                    supportingText = listenerCheck.specificAddressError?.let { { Text(it) } },
+                    supportingText = listenerCheck.specificAddressError?.let { { Text(it.toUiText().resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     singleLine = true,
                     enabled = isEnabled,
@@ -169,7 +170,7 @@ fun GeneralSettingsScreen(
                 onValueChange = viewModel::updatePort,
                 label = { Text(stringResource(R.string.config_port_label)) },
                 isError = portError != null,
-                supportingText = portError?.let { { Text(it) } },
+                supportingText = portError?.let { { Text(it.resolve()) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 enabled = isEnabled,
@@ -185,7 +186,7 @@ fun GeneralSettingsScreen(
                 label = { Text(stringResource(R.string.config_device_slug_label)) },
                 placeholder = { Text(stringResource(R.string.config_device_slug_hint)) },
                 isError = deviceSlugError != null,
-                supportingText = deviceSlugError?.let { { Text(it) } },
+                supportingText = deviceSlugError?.let { { Text(it.resolve()) } },
                 singleLine = true,
                 enabled = isEnabled,
                 modifier = Modifier.fillMaxWidth(),

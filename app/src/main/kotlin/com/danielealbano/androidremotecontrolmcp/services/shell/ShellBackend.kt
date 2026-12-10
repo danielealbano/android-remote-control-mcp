@@ -4,6 +4,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import java.io.InputStream
@@ -19,9 +20,14 @@ enum class ShellBackendKind(
     SU("su"),
 }
 
+/**
+ * How a process ended: its exit [code], or none when it failed, with the [reason] in English and, when the reason is
+ * one of the app's own, [reasonText] for the user.
+ */
 data class ShellExit(
     val code: Int?,
     val reason: String? = null,
+    val reasonText: UiText? = null,
 )
 
 class SpawnedShell(

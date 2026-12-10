@@ -1,7 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,9 +36,9 @@ class ShellAuditTest {
         val normal = launch(grant = null)
         val process = process(normal).apply { finish(ShellExit(0), 1) }
 
-        audit.notStarted(normal, "reason")
+        audit.notStarted(normal, textAsReceived("reason"))
         audit.starting(process)
-        audit.failedToStart(process, "reason")
+        audit.failedToStart(process, textAsReceived("reason"))
         audit.ended(process)
 
         assertTrue(log.entries.isEmpty())
@@ -53,14 +56,14 @@ class ShellAuditTest {
 
     @Test
     fun `failed to start`() {
-        audit.failedToStart(process(), "boom")
+        audit.failedToStart(process(), textAsReceived("boom"))
 
         assertEquals(listOf("Elevated process 7 did not start: boom"), messages())
     }
 
     @Test
     fun `not started`() {
-        audit.notStarted(launch(ElevationGrant.APPROVED), "no backend")
+        audit.notStarted(launch(ElevationGrant.APPROVED), textAsReceived("no backend"))
 
         assertEquals(
             listOf(
@@ -87,5 +90,21 @@ class ShellAuditTest {
             ),
             messages(),
         )
+    }
+
+    @Test
+    fun `ended with one of the app's own reasons, in a state written as words`() {
+        val timedOut = process().apply { stop(ShellProcessState.TIMED_OUT) }
+        timedOut.finish(ShellExit(null, "Shizuku stopped", uiText(R.string.log_shell_exit_shizuku_stopped)), 1)
+
+        audit.ended(timedOut)
+
+        assertEquals(listOf("Elevated process 7 ended: timed out, exit code none (Shizuku stopped)"), messages())
+    }
+
+    @Test
+    fun `every grant and state has its text`() {
+        assertEquals(ElevationGrant.entries.toSet(), GRANT_TEXT.keys)
+        assertEquals(ShellProcessState.entries.toSet(), STATE_TEXT.keys)
     }
 }

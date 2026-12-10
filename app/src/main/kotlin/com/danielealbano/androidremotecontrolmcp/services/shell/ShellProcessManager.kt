@@ -1,12 +1,15 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -150,7 +153,8 @@ class ShellProcessManagerImpl internal constructor(
         processes.forEach { it.stop(ShellProcessState.KILLED) }
         (elevatedBackends + appBackend).forEach { it.releaseAll() }
         scope.coroutineContext.cancelChildren()
-        processes.forEach { watcher.end(it, ShellExit(null, SERVER_STOPPED)) }
+        val stopped = ShellExit(null, SERVER_STOPPED, uiText(R.string.log_shell_exit_server_stopped))
+        processes.forEach { watcher.end(it, stopped) }
     }
 
     private suspend fun start(
@@ -173,10 +177,20 @@ class ShellProcessManagerImpl internal constructor(
         config: ShellConfig,
     ): ShellProcess =
         runCatching {
-            if (!accepting) throw McpToolException.ActionFailed(SERVER_NOT_RUNNING)
+            if (!accepting) {
+                throw ShellStartRefusedException(
+                    McpToolException.ActionFailed(SERVER_NOT_RUNNING),
+                    uiText(R.string.log_shell_reason_server_not_running),
+                )
+            }
             val backend = if (launch.elevated) selectElevated() else appBackend
             table.register(launch, backend, config, clock(), audit::starting)
-        }.onFailure { audit.notStarted(launch, it.message.orEmpty()) }.getOrThrow()
+        }.getOrElse { failure ->
+            val refused = failure as? ShellStartRefusedException
+            val reason = refused?.logText ?: textAsReceived(failure.message ?: failure.javaClass.simpleName)
+            audit.notStarted(launch, reason)
+            throw refused?.error ?: failure
+        }
 
     private suspend fun spawnAndWatch(process: ShellProcess) {
         val launch = process.launch
@@ -197,9 +211,12 @@ class ShellProcessManagerImpl internal constructor(
         process: ShellProcess,
         error: Throwable,
     ): McpToolException {
-        val message = "The command could not start through ${process.backend.kind.wireName}: ${error.message}"
+        val backend = process.backend.kind.wireName
+        val message = "The command could not start through $backend: ${error.message}"
         if (process.finish(ShellExit(null, error.message ?: error.javaClass.simpleName), clock())) {
-            audit.failedToStart(process, message)
+            val detail = error.message ?: error.javaClass.simpleName
+            val reason = uiText(R.string.log_shell_could_not_start_through, backend, detail)
+            audit.failedToStart(process, reason)
         }
         process.backend.release(process.id)
         table.trimFinished(currentConfig().limit(ShellLimit.MAX_FINISHED_PROCESSES))

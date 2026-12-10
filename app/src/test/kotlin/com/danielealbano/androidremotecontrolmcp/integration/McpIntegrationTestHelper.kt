@@ -10,6 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfi
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepositoryImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.logAuthFailure
 import com.danielealbano.androidremotecontrolmcp.mcp.ClientIpSource
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
@@ -514,7 +515,7 @@ object McpIntegrationTestHelper {
                 // Uses the production base-plugin wiring (ContentNegotiation → CORS → auth).
                 installMcpBasePlugins {
                     expectedToken = TEST_BEARER_TOKEN
-                    onAuthFailure = { deps.serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+                    onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
                 installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
             }
@@ -572,7 +573,7 @@ object McpIntegrationTestHelper {
                     this.bearerTokenEnabled = bearerTokenEnabled
                     expectedToken = if (bearerTokenEnabled) TEST_BEARER_TOKEN else ""
                     this.oauthEnabled = oauthEnabled
-                    onAuthFailure = { deps.serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+                    onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
                 installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
             }
@@ -639,7 +640,7 @@ object McpIntegrationTestHelper {
                     validateOAuthToken = { token, resource -> accessValidator.validate(token, resource) }
                     excludedPaths = setOf("/health", "/register", "/token", "/authorize", "/authorize/status")
                     excludedPathPrefixes = setOf(EphemeralFileLinkService.PATH_PREFIX, "/.well-known/")
-                    onAuthFailure = { deps.serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+                    onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
                 routing {
                     installOAuthRoutes(

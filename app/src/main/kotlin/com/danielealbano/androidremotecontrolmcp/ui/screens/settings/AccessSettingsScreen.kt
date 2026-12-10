@@ -235,7 +235,7 @@ fun AccessSettingsScreen(
                 onValueChange = viewModel::setPublicUrlOverride,
                 label = { Text(stringResource(R.string.access_public_url_label)) },
                 supportingText = {
-                    Text(publicUrlError ?: stringResource(R.string.access_public_url_supporting))
+                    Text(publicUrlError?.resolve() ?: stringResource(R.string.access_public_url_supporting))
                 },
                 isError = publicUrlError != null,
                 singleLine = true,

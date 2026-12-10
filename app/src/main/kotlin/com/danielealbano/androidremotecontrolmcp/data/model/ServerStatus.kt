@@ -1,5 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.data.model
 
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+
 /**
  * Represents the current state of the MCP server lifecycle.
  *
@@ -34,11 +37,13 @@ sealed class ServerStatus {
     data object Stopping : ServerStatus()
 
     /**
-     * The MCP server encountered an error.
+     * The MCP server failed to start or encountered a fatal error.
      *
-     * @property message A human-readable description of the error.
+     * @property message A human-readable description of the error, in English.
+     * @property text The error for the user: in their language when it is the app's own, else as received.
      */
     data class Error(
         val message: String,
+        val text: UiText = textAsReceived(message),
     ) : ServerStatus()
 }

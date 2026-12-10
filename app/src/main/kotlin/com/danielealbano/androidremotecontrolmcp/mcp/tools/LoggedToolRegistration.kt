@@ -1,9 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.McpCaller
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.shared.currentRequestHandlerExtra
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
@@ -22,8 +24,8 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val NANOS_PER_MILLI = 1_000_000L
-private const val FAILED_MARKER = "failed"
-private const val CANCELLED_MARKER = "cancelled"
+private val FAILED_MARKER = uiText(R.string.log_tool_call_failed)
+private val CANCELLED_MARKER = uiText(R.string.log_tool_call_cancelled)
 
 // The states of a call in cancellableToolHandler: its tool runs, ended without a client cancellation (returned,
 // failed, or its request was cancelled), or was cancelled by the client
@@ -100,7 +102,7 @@ internal fun cancellableToolHandler(
  * answer is [CANCELLED_BY_CLIENT_RESULT]). Parameters and free-form error text are NEVER logged
  * (tool errors can echo device-derived data such as URLs). try/finally keeps the wrapper fully
  * transparent — NO exception is caught (and no linting suppression is needed). [toolUsageRecorder]
- * is told of each call logged with the empty marker, after the log entry; its failures, like the
+ * is told of each call logged with no marker, after the log entry; its failures, like the
  * indicator's, never change the call.
  */
 internal fun loggedToolHandler(
@@ -125,7 +127,7 @@ internal fun loggedToolHandler(
                 when {
                     !currentCoroutineContext().isActive || result === CANCELLED_BY_CLIENT_RESULT -> CANCELLED_MARKER
                     result == null || result.isError == true -> FAILED_MARKER
-                    else -> ""
+                    else -> null
                 }
             serverLog.log(
                 type = ServerLogEntry.Type.TOOL_CALL,
@@ -133,7 +135,7 @@ internal fun loggedToolHandler(
                 toolName = toolName,
                 durationMs = (System.nanoTime() - startNs) / NANOS_PER_MILLI,
             )
-            if (marker.isEmpty()) runCatching { toolUsageRecorder.onToolCallSucceeded() }
+            if (marker == null) runCatching { toolUsageRecorder.onToolCallSucceeded() }
         }
     }
 

@@ -1,20 +1,24 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
@@ -43,8 +47,11 @@ import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.ui.MainActivity
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -142,6 +149,13 @@ class McpServerService : Service() {
     @Volatile
     private var lastIntentWasStop = false
 
+    /** Posts the ongoing notification again in a new language, while started: Android keeps the old one. */
+    @VisibleForTesting
+    internal val notificationLanguages =
+        LanguageChangeCallback { context ->
+            context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
+        }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -158,6 +172,8 @@ class McpServerService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 lastIntentWasStop = true
+                // Stopping: a language change must not post the ongoing notification again
+                notificationLanguages.unregister(this)
                 persistServerRunning(settingsRepository, false)
                 stopSelf()
                 return START_NOT_STICKY
@@ -165,6 +181,7 @@ class McpServerService : Service() {
 
             ACTION_START, null -> {
                 lastIntentWasStop = false
+                notificationLanguages.register(this)
                 persistServerRunning(settingsRepository, true)
                 if (!serverActive.compareAndSet(false, true)) {
                     Log.w(TAG, "Server already starting or running, ignoring duplicate start request")
@@ -192,7 +209,7 @@ class McpServerService : Service() {
             val config = settingsRepository.getServerConfig()
             activeConfig = config
             // Listener settings the UI refuses to start with fail every other start (ADB, boot) the same way
-            listenerRules.check(config).startError?.let { throw IllegalStateException(it) }
+            listenerRules.check(config).startProblem?.let { throw InvalidSettingException(it) }
             shellLifecycle.onServerStart()
             idempotencyStore.onServerStart()
             val toolNamePrefix = McpToolUtils.buildToolNamePrefix(config.deviceSlug)
@@ -363,7 +380,7 @@ class McpServerService : Service() {
             Log.e(TAG, "Failed to start MCP server", e)
             // Free for a new start before the Error is published: the UI may start again as soon as it sees it
             serverActive.set(false)
-            updateStatus(ServerStatus.Error(e.message ?: "Unknown error starting server"))
+            updateStatus(startFailureStatus(e))
         }
     }
 
@@ -439,6 +456,7 @@ class McpServerService : Service() {
         instance = null
 
         updateStatus(ServerStatus.Stopped)
+        notificationLanguages.unregister(this)
         Log.i(TAG, "McpServerService destroyed")
 
         super.onDestroy()
@@ -552,15 +570,37 @@ internal fun runningStatus(config: ServerConfig): ServerStatus.Running =
         publicUrlOverride = config.publicUrlOverride,
     )
 
-/** Human-readable server-log message for a [ServerStatus] transition. */
-internal fun serverStatusLogMessage(status: ServerStatus): String =
+/** Server-log message for a [ServerStatus] transition. */
+internal fun serverStatusLogMessage(status: ServerStatus): UiText =
     when (status) {
-        ServerStatus.Starting -> "Server starting"
-        is ServerStatus.Running -> "Server started on ${NetworkUtils.urlHost(status.bindingAddress)}:${status.port}"
-        ServerStatus.Stopping -> "Server stopping"
-        ServerStatus.Stopped -> "Server stopped"
-        is ServerStatus.Error -> "Server error: ${status.message}"
+        ServerStatus.Starting -> {
+            uiText(R.string.log_server_starting)
+        }
+
+        is ServerStatus.Running -> {
+            uiText(R.string.log_server_started, NetworkUtils.urlHost(status.bindingAddress), "${status.port}")
+        }
+
+        ServerStatus.Stopping -> {
+            uiText(R.string.log_server_stopping)
+        }
+
+        ServerStatus.Stopped -> {
+            uiText(R.string.log_server_stopped)
+        }
+
+        is ServerStatus.Error -> {
+            uiText(R.string.log_server_error, status.text)
+        }
     }
+
+/**
+ * The status of a failed start: the problem of a setting in the user's language, an error from elsewhere as received,
+ * and the app's own words when the error says nothing.
+ */
+internal fun startFailureStatus(error: Exception): ServerStatus.Error =
+    error.message?.let { ServerStatus.Error(it, error.toSettingErrorText()) }
+        ?: ServerStatus.Error("Unknown error starting server", uiText(R.string.server_error_unknown_start))
 
 /** True while the server is starting or running (enrollment and rotation are refused then). */
 internal fun isServerActive(status: ServerStatus): Boolean =
@@ -570,30 +610,19 @@ internal fun isServerActive(status: ServerStatus): Boolean =
     }
 
 /** Server-log message for a Privacy Mode self-check result at server start. */
-internal fun privacyStatusLogMessage(status: PrivacyModeStatus): String =
+internal fun privacyStatusLogMessage(status: PrivacyModeStatus): UiText =
     when (status) {
-        is PrivacyModeStatus.Ready -> {
-            "Privacy mode ready (model)"
-        }
-
-        is PrivacyModeStatus.ReadyDeterministicOnly -> {
-            "Privacy mode ready (deterministic only)"
-        }
-
-        is PrivacyModeStatus.Unavailable -> {
-            "Privacy mode UNAVAILABLE: ${status.reason} — data-returning tools are blocked"
-        }
-
-        is PrivacyModeStatus.Disabled -> {
-            "Privacy mode disabled"
-        }
+        is PrivacyModeStatus.Ready -> uiText(R.string.log_privacy_ready_model)
+        is PrivacyModeStatus.ReadyDeterministicOnly -> uiText(R.string.log_privacy_ready_deterministic)
+        is PrivacyModeStatus.Unavailable -> uiText(R.string.log_privacy_unavailable, status.text)
+        is PrivacyModeStatus.Disabled -> uiText(R.string.log_privacy_disabled)
     }
 
 /** Server-log message for a tunnel status transition; null when not logged by the observer. */
-internal fun tunnelStatusLogMessage(status: TunnelStatus): String? =
+internal fun tunnelStatusLogMessage(status: TunnelStatus): UiText? =
     when (status) {
-        TunnelStatus.Connecting -> "Tunnel connecting…"
-        is TunnelStatus.Connected -> "Tunnel connected: ${status.endpoints.joinToString { it.url }}"
-        is TunnelStatus.Error -> "Tunnel error: ${status.message}"
+        TunnelStatus.Connecting -> uiText(R.string.log_tunnel_connecting)
+        is TunnelStatus.Connected -> uiText(R.string.log_tunnel_connected, status.endpoints.joinToString { it.url })
+        is TunnelStatus.Error -> uiText(R.string.log_tunnel_error, status.message)
         TunnelStatus.Disconnected -> null // Logged by TunnelManager.stop()
     }

@@ -15,6 +15,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterFlowState
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterTarget
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerAction
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -175,7 +176,7 @@ class RegisterViewModelTest {
 
             server.value = ServerStatus.Error("port in use")
             advanceUntilIdle()
-            val failed = RegisterFlowState.Failed(target, RegisterFailure.ServerFailed("port in use"))
+            val failed = RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(textAsReceived("port in use")))
             assertEquals(failed, viewModel.flow.value)
         }
 
@@ -256,7 +257,8 @@ class RegisterViewModelTest {
             viewModel.register(target)
             viewModel.confirm()
             advanceUntilIdle()
-            val failed = RegisterFlowState.Failed(target, RegisterFailure.ServerFailed("not allowed in background"))
+            val refused = RegisterFailure.ServerFailed(textAsReceived("not allowed in background"))
+            val failed = RegisterFlowState.Failed(target, refused)
             assertEquals(failed, viewModel.flow.value)
         }
 

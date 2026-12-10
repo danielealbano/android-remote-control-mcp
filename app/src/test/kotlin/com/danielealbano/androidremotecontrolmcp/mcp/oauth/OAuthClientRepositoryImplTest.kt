@@ -192,7 +192,7 @@ class OAuthClientRepositoryImplTest {
             assertTrue(after.connections.any { it.id == "c1" })
             assertTrue(after.connections.any { it.id == "c11" })
             assertEquals(
-                "OAuth connection ended for Claude Code: more than 10 connections",
+                "OAuth connection ended for Claude Code: too many connections (limit: 10)",
                 serverLog.ofType(ServerLogEntry.Type.OAUTH).single().message,
             )
         }
@@ -256,7 +256,7 @@ class OAuthClientRepositoryImplTest {
             connect("Claude Code", REDIRECTS, null, "c1", "j1", 0L)
             val ids = (1L until OAuthPolicy.MAX_OAUTH_CLIENTS.toLong()).map { register(it).clientId }
             register(100L)
-            val evictedLog = "OAuth client removed (more than ${OAuthPolicy.MAX_OAUTH_CLIENTS} clients): "
+            val evictedLog = "OAuth client removed (too many clients, limit: ${OAuthPolicy.MAX_OAUTH_CLIENTS}): "
             assertTrue(serverLog.ofType(ServerLogEntry.Type.OAUTH).none { it.message.startsWith(evictedLog) })
             assertNull(repository.getClient(ids[0]), "the oldest unapproved must be evicted")
 

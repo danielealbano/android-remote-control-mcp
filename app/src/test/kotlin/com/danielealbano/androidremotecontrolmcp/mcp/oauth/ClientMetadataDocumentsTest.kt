@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
 import com.danielealbano.androidremotecontrolmcp.integration.FakeOAuthHttpFetcher
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -13,7 +14,7 @@ class ClientMetadataDocumentsTest {
         assertInstanceOf(ClientMetadataResult.Valid::class.java, result).document
 
     private fun invalidReason(result: ClientMetadataResult): String =
-        assertInstanceOf(ClientMetadataResult.Invalid::class.java, result).reason
+        EnglishStrings.format(assertInstanceOf(ClientMetadataResult.Invalid::class.java, result).reason)
 
     @Test
     @DisplayName("parses the real Claude, Claude Code, ChatGPT, Codex and VS Code documents")
@@ -128,7 +129,7 @@ class ClientMetadataDocumentsTest {
             val oversized = doc(extra = ""","padding":"${"x".repeat(OAuthPolicy.MAX_METADATA_DOCUMENT_BYTES)}"""")
             val fetcher = FakeOAuthHttpFetcher(mapOf(CLAUDE_CODE_URL to FakeOAuthHttpFetcher.json(oversized)))
             val result = ClientMetadataDocuments.load(fetcher, CLAUDE_CODE_URL)
-            assertEquals("could not be downloaded: larger than 5120 bytes", invalidReason(result))
+            assertEquals("could not be downloaded: too large (byte limit: 5120)", invalidReason(result))
             assertEquals(listOf(CLAUDE_CODE_URL), fetcher.requested)
         }
 

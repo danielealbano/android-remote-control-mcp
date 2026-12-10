@@ -1,10 +1,12 @@
 package com.danielealbano.androidremotecontrolmcp.services.tunnel
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +85,7 @@ class TunnelManager
         suspend fun stop() {
             mutex.withLock {
                 if (_tunnelStatus.value !is TunnelStatus.Disconnected) {
-                    serverLogRepository.log(ServerLogEntry.Type.TUNNEL, "Tunnel stopped")
+                    serverLogRepository.log(ServerLogEntry.Type.TUNNEL, R.string.log_tunnel_stopped)
                 }
 
                 statusRelayJob?.cancel()

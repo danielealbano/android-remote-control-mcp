@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP সার্ভার,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,ইভেন্ট চ্যানেল,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,গোপনীয়তা মোড,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,বিনামূল্যের E2E টানেল,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,টানেল,a connection that makes the phone's server reachable from the internet
+tunnel provider,টানেল প্রদানকারী,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,সার্ভার ট্যাব,"the first tab of the app, named Server"
+Settings,সেটিংস,the Settings tab of the app and its pages
+About,পরিচিতি,the About tab of the app
+Access,অ্যাক্সেস,the Settings page about how AI clients authenticate
+Security,নিরাপত্তা,the Settings page about HTTPS
+Storage,স্টোরেজ,the Settings page about the folders the AI agent can use
+Permissions,অনুমতি,the Settings page about Android permissions
+MCP Tools,MCP টুল,the Settings page listing the tools an AI agent can use
+Shell,শেল,the Settings page about running shell commands
+tool,টুল,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,টুল কল,one use of a tool by the AI agent
+AI agent,AI এজেন্ট,the AI that controls the phone
+AI client,AI ক্লায়েন্ট,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,বেয়ারার টোকেন,a fixed secret token that AI clients send to connect
+auth token,প্রমাণীকরণ টোকেন,a secret the Event Channel sends to its web address
+endpoint,এন্ডপয়েন্ট,the web address the Event Channel sends events to
+public URL,সর্বজনীন URL,the internet address of the server
+connected clients,কানেক্ট করা ক্লায়েন্ট,the AI clients that connected with OAuth
+connection request,কানেকশনের অনুরোধ,"an AI client asking to connect, which the user approves or denies"
+storage location,স্টোরেজ লোকেশন,a folder the AI agent can read or write
+built-in locations,বিল্ট-ইন লোকেশন,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,উচ্চতর অনুমতির কমান্ড,a shell command run with higher privileges through Shizuku or su
+allowlist,অনুমোদিত তালিকা,the patterns of elevated commands that run without asking
+blocklist,ব্লক তালিকা,the patterns of commands that are always refused
+accessibility service,অ্যাক্সেসিবিলিটি পরিষেবা,"the accessibility service of this app, in Android Settings"
+notification listener,বিজ্ঞপ্তি লিসনার,Android's notification access permission
+battery optimization,ব্যাটারি অপ্টিমাইজেশন,Android's battery optimization
+certificate,সার্টিফিকেট,an HTTPS certificate
+device slug,ডিভাইস স্লাগ,"a short name for this phone, used in links and connector names"
+geofence,জিওফেন্স,an area on the map that sends an event when the phone enters or leaves it
+zone,জোন,a geofence area
+server logs,সার্ভার লগ,the log of what the server did
+redaction,তথ্য গোপন করা,hiding personal data
+pseudonymize,ছদ্মনামকরণ করা,to replace personal data with consistent placeholders
+placeholder,প্লেসহোল্ডার,a stand-in text that replaces a piece of personal data
+detection model,শনাক্তকরণ মডেল,the on-device model that finds personal data
+Running,চলছে,status of a service that is running
+Stopped,বন্ধ আছে,status of a service that is not running
+Start,চালু করুন,button that starts a service
+Stop,বন্ধ করুন,button that stops a service
+Grant,অনুমতি দিন,button that grants a permission
+Dismiss,খারিজ করুন,button that hides a card or an alert
+Retry,আবার চেষ্টা করুন,button that tries an action again
+Revoke,প্রত্যাহার করুন,button that removes an AI client's access

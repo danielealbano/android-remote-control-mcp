@@ -1,13 +1,18 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.shell.approval.ElevationApprovalCoordinator
 import com.danielealbano.androidremotecontrolmcp.services.shell.approval.ElevationApprovalNotifier
 import com.danielealbano.androidremotecontrolmcp.services.shell.approval.ElevationVerdict
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.pluralText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import javax.inject.Inject
 
 private const val MILLIS_PER_SECOND = 1000L
@@ -43,7 +48,11 @@ class ShellCommandAuthorizerImpl
             budgetMs: Long,
         ): ElevationGrant? {
             CommandPatterns.firstBlocklistMatch(config.blocklist, request.command)?.let { pattern ->
-                refuse(request, "${REFUSED_PREFIX}the command matches the shell blocklist pattern '$pattern'.")
+                refuse(
+                    request,
+                    "${REFUSED_PREFIX}the command matches the shell blocklist pattern '$pattern'.",
+                    uiText(R.string.log_shell_refusal_blocklist, pattern),
+                )
             }
             return if (request.elevated) authorizeElevation(request, config, budgetMs) else null
         }
@@ -54,7 +63,11 @@ class ShellCommandAuthorizerImpl
             budgetMs: Long,
         ): ElevationGrant {
             if (!config.elevationEnabled) {
-                refuse(request, "${REFUSED_PREFIX}elevated commands are disabled in the app's Shell settings.")
+                refuse(
+                    request,
+                    "${REFUSED_PREFIX}elevated commands are disabled in the app's Shell settings.",
+                    uiText(R.string.log_shell_refusal_disabled),
+                )
             }
             val allowlisted = CommandPatterns.firstAllowlistMatch(config.allowlist, request.command) != null
             return when {
@@ -74,34 +87,54 @@ class ShellCommandAuthorizerImpl
                     request,
                     "${REFUSED_PREFIX}the app cannot ask the user to approve this elevated command because its " +
                         "notifications are off.",
+                    uiText(R.string.log_shell_refusal_no_notifications),
                 )
             }
             val timeoutMs = minOf(config.limit(ShellLimit.APPROVAL_TIMEOUT_SECONDS) * MILLIS_PER_SECOND, budgetMs)
             return when (val verdict = approvals.request(request.command, request.justification, timeoutMs)) {
                 ElevationVerdict.APPROVED -> ElevationGrant.APPROVED
-                else -> refuse(request, refusalFor(verdict, timeoutMs))
+                else -> refuseFor(request, verdict, timeoutMs)
             }
         }
 
-        private fun refusalFor(
+        private fun refuseFor(
+            request: ShellAuthorizationRequest,
             verdict: ElevationVerdict,
             timeoutMs: Long,
-        ): String =
+        ): Nothing {
+            val seconds = timeoutMs / MILLIS_PER_SECOND
             when (verdict) {
-                ElevationVerdict.TIMED_OUT -> "$REFUSED_PREFIX$TIMED_OUT_TEXT ${timeoutMs / MILLIS_PER_SECOND} seconds."
-                ElevationVerdict.CANCELLED -> "$REFUSED_PREFIX$CANCELLED_TEXT"
-                else -> "$REFUSED_PREFIX$DENIED_TEXT"
-            }
+                ElevationVerdict.TIMED_OUT -> {
+                    refuse(
+                        request,
+                        "$REFUSED_PREFIX$TIMED_OUT_TEXT $seconds seconds.",
+                        pluralText(R.plurals.log_shell_refusal_timed_out, seconds.toInt(), seconds),
+                    )
+                }
 
+                ElevationVerdict.CANCELLED -> {
+                    refuse(request, "$REFUSED_PREFIX$CANCELLED_TEXT", uiText(R.string.log_shell_refusal_cancelled))
+                }
+
+                else -> {
+                    refuse(request, "$REFUSED_PREFIX$DENIED_TEXT", uiText(R.string.log_shell_refusal_denied))
+                }
+            }
+        }
+
+        /** Refuses with [message] for the agent, logging [logReason] when the command is elevated. */
         private fun refuse(
             request: ShellAuthorizationRequest,
             message: String,
+            logReason: UiText,
         ): Nothing {
             if (request.elevated) {
                 serverLog.log(
                     ServerLogEntry.Type.SHELL,
-                    "Elevated command refused (${message.removePrefix(REFUSED_PREFIX)}) | justification: " +
-                        "${request.justification} | command: ${request.command}",
+                    R.string.log_shell_command_refused,
+                    logReason,
+                    request.justification,
+                    request.command,
                 )
             }
             throw McpToolException.PermissionDenied(message)

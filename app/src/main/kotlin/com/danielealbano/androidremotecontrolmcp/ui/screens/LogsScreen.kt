@@ -2,6 +2,7 @@
 
 package com.danielealbano.androidremotecontrolmcp.ui.screens
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,9 +49,9 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.LogsViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
-private const val LOGS_TIME_FORMAT_PATTERN = "MMM d, HH:mm:ss"
+// The fields of a log entry's time, in the order and with the separators of the user's language
+private const val LOGS_TIME_FORMAT_SKELETON = "MMMdHHmmss"
 
 /** Chip display order as agreed with the user — NOT enum declaration order. */
 private val CHIP_DISPLAY_ORDER =
@@ -115,13 +117,18 @@ fun LogsScreen(
                 )
             }
         } else {
+            val locale = LocalConfiguration.current.locales[0]
+            val timeFormat =
+                remember(locale) {
+                    SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, LOGS_TIME_FORMAT_SKELETON), locale)
+                }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(count = filteredIndex.size, key = { filteredIndex[it].cacheKey }) { i ->
                     val ref = filteredIndex[i]
                     val entry by produceState<ServerLogEntry?>(initialValue = null, ref) {
                         value = viewModel.entryAt(ref)
                     }
-                    LogEntryRow(ref = ref, entry = entry)
+                    LogEntryRow(ref = ref, entry = entry, timeFormat = timeFormat)
                     HorizontalDivider()
                 }
             }
@@ -156,8 +163,8 @@ fun LogsScreen(
 private fun LogEntryRow(
     ref: ServerLogIndexEntry,
     entry: ServerLogEntry?,
+    timeFormat: SimpleDateFormat,
 ) {
-    val timeFormat = remember { SimpleDateFormat(LOGS_TIME_FORMAT_PATTERN, Locale.getDefault()) }
     Column(
         modifier =
             Modifier

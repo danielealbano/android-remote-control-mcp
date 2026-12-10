@@ -1,7 +1,12 @@
 package com.danielealbano.androidremotecontrolmcp.privacy.model
 
+import androidx.annotation.StringRes
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelAssets.ModelAsset
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.prepareGet
@@ -31,10 +36,33 @@ sealed class DownloadState {
 
     data object Completed : DownloadState()
 
+    /** The download failed: [reason] in English, and [text] for the user. */
     data class Failed(
         val reason: String,
+        val text: UiText = textAsReceived(reason),
     ) : DownloadState()
 }
+
+/** A model file that failed after its download, with [text], why, for the user. */
+class ModelFileException(
+    message: String,
+    val text: UiText,
+) : IllegalStateException(message)
+
+/** What the download state says when the error says nothing. */
+private val NO_DETAIL = R.string.privacy_download_no_detail
+
+/**
+ * Why a download failed, for the user: the app's own reason in their language, any other error as received, and
+ * [fallback] when the error says nothing.
+ */
+fun downloadFailureText(
+    error: Throwable?,
+    @StringRes fallback: Int = R.string.privacy_reason_model_download_failed,
+): UiText =
+    (error as? ModelFileException)?.text
+        ?: error?.message?.let(::textAsReceived)
+        ?: uiText(fallback)
 
 /**
  * Downloads the Privacy Mode model assets to the [PrivacyModelStore], streaming each to a `.part`
@@ -74,7 +102,8 @@ class PrivacyModelDownloader
                         val result = downloadAsset(client, asset, target)
                         if (result.isFailure) {
                             val reason = result.exceptionOrNull()?.message ?: "download failed"
-                            mutableState.value = DownloadState.Failed(reason)
+                            val text = downloadFailureText(result.exceptionOrNull(), NO_DETAIL)
+                            mutableState.value = DownloadState.Failed(reason, text)
                             return@withContext Result.failure(result.exceptionOrNull() ?: IllegalStateException(reason))
                         }
                     }
@@ -85,7 +114,8 @@ class PrivacyModelDownloader
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
-                    mutableState.value = DownloadState.Failed(e.message ?: "download failed")
+                    val text = downloadFailureText(e, NO_DETAIL)
+                    mutableState.value = DownloadState.Failed(e.message ?: "download failed", text)
                     Result.failure(e)
                 } finally {
                     client.close()
@@ -139,12 +169,22 @@ class PrivacyModelDownloader
             return when {
                 hex != asset.sha256 -> {
                     part.delete()
-                    Result.failure(IllegalStateException("checksum mismatch for ${asset.fileName}"))
+                    Result.failure(
+                        ModelFileException(
+                            "checksum mismatch for ${asset.fileName}",
+                            uiText(R.string.privacy_reason_checksum_mismatch, asset.fileName),
+                        ),
+                    )
                 }
 
                 !part.renameTo(target) -> {
                     part.delete()
-                    Result.failure(IllegalStateException("rename failed for ${asset.fileName}"))
+                    Result.failure(
+                        ModelFileException(
+                            "rename failed for ${asset.fileName}",
+                            uiText(R.string.privacy_reason_save_failed, asset.fileName),
+                        ),
+                    )
                 }
 
                 else -> {

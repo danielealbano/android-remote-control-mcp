@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">सूचना, Wi-Fi, कॉल आणि जिओफेन्स इव्हेंट फॉरवर्ड करणे</string>
+    <string name="permission_location_rationale">GPS स्थान वाचणे आणि जिओफेन्स ट्रिगर करणे.</string>
+    <string name="permission_background_location">बॅकग्राउंड स्थान</string>
+    <string name="permission_background_location_open_settings">सेटिंग्ज उघडा</string>
+    <string name="permission_background_location_open_settings_spoken">परवानगी दिलेली नाही, सेटिंग्ज उघडा</string>
+    <string name="permission_background_location_rationale">ॲप बॅकग्राउंडमध्ये असताना जिओफेन्स इव्हेंट पाठवणे.</string>
+    <string name="geofence_events">जिओफेन्स इव्हेंट</string>
+    <string name="geofence_add_zone">झोन जोडा</string>
+    <string name="geofence_delete_zone">%1$s हटवा</string>
+    <string name="geofence_edit_action">संपादित करा</string>
+    <string name="geofence_my_location">माझे स्थान</string>
+    <string name="geofence_search">शोधा</string>
+    <string name="geofence_list_title">जिओफेन्स झोन</string>
+    <string name="geofence_list_empty">कोणतेही जिओफेन्स झोन कॉन्फिगर केलेले नाहीत</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">झोन हटवायचा?</string>
+    <string name="geofence_delete_dialog_message">“%1$s” हटवायचे?</string>
+    <string name="geofence_delete_dialog_confirm">हटवा</string>
+    <string name="geofence_delete_dialog_cancel">रद्द करा</string>
+    <string name="geofence_edit_zone_title">झोन संपादित करा</string>
+    <string name="geofence_add_zone_title">झोन जोडा</string>
+    <string name="geofence_save">सेव्ह करा</string>
+    <string name="geofence_zone_name_placeholder">झोनचे नाव</string>
+    <string name="geofence_notifications_label">सूचना</string>
+    <string name="geofence_notify_enter">प्रवेश</string>
+    <string name="geofence_notify_exit">बाहेर पडणे</string>
+    <string name="geofence_radius">त्रिज्या: %1$s</string>
+    <string name="geofence_search_placeholder">पत्ता शोधा</string>
+    <string name="geofence_radius_miles">%1$.1f मैल</string>
+    <string name="geofence_radius_feet">%1$d फूट</string>
+    <string name="geofence_radius_kilometers">%1$.1f किमी</string>
+    <string name="geofence_radius_meters">%1$d मी</string>
+</resources>

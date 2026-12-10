@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.geo.GeoLocation
 import com.danielealbano.androidremotecontrolmcp.mcp.canonicalResource
 import com.danielealbano.androidremotecontrolmcp.mcp.clientIp
@@ -73,10 +75,7 @@ private suspend fun ApplicationCall.handleRegister(deps: OAuthRouteDeps) {
     if (redirectUris.isEmpty() || rejectedRedirectUris.isNotEmpty()) {
         if (rejectedRedirectUris.isNotEmpty()) {
             val rejected = rejectedRedirectUris.joinToString { loggable(it) }
-            deps.serverLog.log(
-                ServerLogEntry.Type.OAUTH,
-                "OAuth client registration rejected redirect URI(s): $rejected",
-            )
+            deps.serverLog.log(ServerLogEntry.Type.OAUTH, R.string.log_oauth_redirect_uris_rejected, rejected)
         }
         respondOAuthError(HttpStatusCode.BadRequest, "invalid_redirect_uri")
         return
@@ -107,7 +106,8 @@ private suspend fun ApplicationCall.handleRegister(deps: OAuthRouteDeps) {
     respondText(Json.encodeToString(json), ContentType.Application.Json, HttpStatusCode.Created)
     deps.serverLog.log(
         ServerLogEntry.Type.OAUTH,
-        "OAuth client registered: ${loggable(client.clientName ?: client.clientId)}",
+        R.string.log_oauth_client_registered,
+        loggable(client.clientName ?: client.clientId),
     )
 }
 
@@ -191,10 +191,16 @@ private fun OAuthRouteDeps.logAuthorizationRequested(
             ?.let { geo -> listOfNotNull(geo.city, geo.countryCode).joinToString(", ") }
             ?.takeIf { it.isNotEmpty() }
     val originText = listOfNotNull(clientIp, geoText).joinToString(" — ").takeIf { it.isNotEmpty() }
-    serverLog.log(
-        ServerLogEntry.Type.OAUTH,
-        "OAuth authorization requested by ${loggable(displayName)}" + (originText?.let { " from $it" } ?: ""),
-    )
+    if (originText == null) {
+        serverLog.log(ServerLogEntry.Type.OAUTH, R.string.log_oauth_authorization_requested, loggable(displayName))
+    } else {
+        serverLog.log(
+            ServerLogEntry.Type.OAUTH,
+            R.string.log_oauth_authorization_requested_from,
+            loggable(displayName),
+            originText,
+        )
+    }
 }
 
 /** Validates the non-redirect authorize params; returns an OAuth error code, or null when valid. */

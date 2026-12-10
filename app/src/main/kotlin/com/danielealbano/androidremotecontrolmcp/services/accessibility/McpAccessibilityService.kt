@@ -6,6 +6,7 @@ import android.accessibilityservice.InputMethod
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -22,6 +23,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
+import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolDisplayNameRes
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -253,7 +256,7 @@ class McpAccessibilityService : AccessibilityService() {
     private fun showToolCallIndicatorInternal(toolName: String) {
         val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val textView = (toolCallIndicatorView as? TextView) ?: createToolCallIndicatorView()
-        textView.text = "MCP controlling · ${formatToolName(toolName)}"
+        textView.text = getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources))
         if (toolCallIndicatorView == null) {
             runCatching {
                 windowManager.addView(textView, createToolCallIndicatorLayoutParams())
@@ -451,6 +454,12 @@ class McpAccessibilityService : AccessibilityService() {
 }
 
 internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+/** The name of [toolName] in the language of [resources] as Settings, MCP Tools shows it, else its formatted id. */
+internal fun toolCallIndicatorName(
+    toolName: String,
+    resources: Resources,
+): String = toolDisplayNameRes(toolName)?.let(resources::getString) ?: formatToolName(toolName)
 
 /**
  * Returns true if [eventType] is a structural window change after which cached node bounds may be

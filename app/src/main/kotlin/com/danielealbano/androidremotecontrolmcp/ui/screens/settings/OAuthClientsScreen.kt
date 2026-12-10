@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +62,7 @@ import java.net.Proxy
 import java.net.URI
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,7 +103,8 @@ private fun ClientRow(
     onRevoke: () -> Unit,
 ) {
     var showConfirm by remember { mutableStateOf(false) }
-    val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = remember(locale) { clientDateFormat(locale) }
 
     if (showConfirm) {
         AlertDialog(
@@ -181,7 +184,19 @@ private fun clientDetail(client: OAuthClient): String =
     if (OAuthPolicy.isMetadataDocumentClientId(client.clientId)) {
         pluralStringResource(R.plurals.oauth_clients_connections, client.connections.size, client.connections.size)
     } else {
-        client.applicationType ?: "—"
+        oauthClientTypeRes(client.applicationType)?.let { stringResource(it) } ?: client.applicationType ?: "—"
+    }
+
+/** The format of a client's created and last-used dates: the medium date of [locale] ("15 mar 2026" in Italian). */
+internal fun clientDateFormat(locale: Locale): DateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+
+/** The text of a client's registered type, web or native, or null for a type to show as it is. */
+@StringRes
+internal fun oauthClientTypeRes(applicationType: String?): Int? =
+    when (applicationType) {
+        "web" -> R.string.oauth_clients_type_web
+        "native" -> R.string.oauth_clients_type_native
+        else -> null
     }
 
 @Composable

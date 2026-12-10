@@ -8,7 +8,9 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinAccessLevel
+import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinLocationName
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
+import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinReadAccess
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinStorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageBackend
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
@@ -231,9 +233,10 @@ class StorageLocationProviderImpl
             val availableBytes = querySharedStorageAvailableBytes()
             return BuiltinStorageLocation.entries.map { entry ->
                 val perms = permOverrides[entry.locationId] ?: BuiltinPermissions()
+                val builtinName = buildBuiltinName(entry)
                 StorageLocation(
                     id = entry.locationId,
-                    name = buildBuiltinDisplayName(entry),
+                    name = builtinName.english,
                     path = "/${entry.baseRelativePath.trimEnd('/')}",
                     description = "",
                     treeUri = "",
@@ -243,34 +246,38 @@ class StorageLocationProviderImpl
                     backend = StorageBackend.MEDIA_STORE,
                     isBuiltin = true,
                     accessLevel = computeAccessLevel(entry),
+                    builtinName = builtinName,
                 )
             }
         }
 
-        private fun buildBuiltinDisplayName(entry: BuiltinStorageLocation): String {
+        private fun buildBuiltinName(entry: BuiltinStorageLocation): BuiltinLocationName {
             val permissioned = entry.collections.filter { it.readMediaPermission != null }
-            if (permissioned.isEmpty()) return "${entry.displayBaseName} - Only owned files"
+            if (permissioned.isEmpty()) return BuiltinLocationName(entry, BuiltinReadAccess.OWNED_ONLY)
             val granted =
                 permissioned.filter { collection ->
                     collection.readMediaPermission?.let(permissionChecker::hasPermission) == true
                 }
             return when {
                 granted.size == permissioned.size -> {
-                    "${entry.displayBaseName} - All files"
+                    BuiltinLocationName(entry, BuiltinReadAccess.ALL_FILES)
                 }
 
                 hasPartialVisualAccess(entry) -> {
-                    "${entry.displayBaseName} - Selected files only"
+                    BuiltinLocationName(entry, BuiltinReadAccess.SELECTED_ONLY)
                 }
 
                 granted.isEmpty() -> {
-                    "${entry.displayBaseName} - Only owned files"
+                    BuiltinLocationName(entry, BuiltinReadAccess.OWNED_ONLY)
                 }
 
                 else -> {
-                    val grantedLabels = granted.joinToString(", ") { it.typeLabel }
-                    val ownedLabels = (permissioned - granted.toSet()).joinToString(", ") { it.typeLabel }
-                    "${entry.displayBaseName} - All $grantedLabels, owned $ownedLabels"
+                    BuiltinLocationName(
+                        entry,
+                        BuiltinReadAccess.MIXED,
+                        allKinds = granted.map { it.typeLabel },
+                        ownedKinds = (permissioned - granted.toSet()).map { it.typeLabel },
+                    )
                 }
             }
         }

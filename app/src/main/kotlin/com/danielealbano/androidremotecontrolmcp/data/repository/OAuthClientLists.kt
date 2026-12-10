@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthClient
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthConnection
@@ -49,8 +50,9 @@ internal fun ServerLogRepository.logEvicted(victim: OAuthClient) {
     if (victim.isApproved) {
         log(
             ServerLogEntry.Type.OAUTH,
-            "OAuth client removed (more than ${OAuthPolicy.MAX_OAUTH_CLIENTS} clients): " +
-                loggable(victim.clientName ?: victim.clientId),
+            R.string.log_oauth_client_evicted,
+            OAuthPolicy.MAX_OAUTH_CLIENTS,
+            loggable(victim.clientName ?: victim.clientId),
         )
     }
 }

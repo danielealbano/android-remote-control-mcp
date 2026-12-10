@@ -37,7 +37,7 @@ You MUST ALWAYS read these documents before ANY work:
 - You do not create documentation unless explicitly requested.
 - All operations that may be retried, replayed, or executed concurrently (MCP tool calls, accessibility actions, service lifecycle) MUST be implemented with idempotent patterns.
 - All external dependencies and packages must use up-to-date versions compatible with Android 14 (API 34) unless an in-use package requires an older release. Before adding something, ALWAYS check if it is the latest version.
-- **CRITICAL — NO AI ATTRIBUTION**: Commits, PRs, code comments, and any artifact in this repository MUST NEVER contain references to Claude Code, Claude, Anthropic, or any AI tooling. This includes `Co-Authored-By` trailers, `Generated with` footers, or any similar attribution. You are the sole author. This is NON-NEGOTIABLE.
+- **CRITICAL — NO AI ATTRIBUTION**: Commits, PRs, code comments, and any artifact in this repository MUST NEVER contain references to Claude Code, Claude, Anthropic, or any AI tooling. This includes `Co-Authored-By` trailers, `Generated with` footers, or any similar attribution. You are the sole author. This is NON-NEGOTIABLE. The only exception, by the user's decision: the translation scripts in `scripts/translations/` call the `claude` CLI.
 
 When implementing changes:
 - You MUST provide COMPLETE, WORKING code, you MUST NOT LEAVE TODOs, PLACEHOLDERS, STUBS, around in the code.
@@ -404,6 +404,12 @@ This project uses **DataStore** (not Room database) for persisting settings. The
 - You MUST NEVER leave the documentation describing behavior the code no longer has. There are ZERO exceptions.
 
 ---
+
+### Translations — ABSOLUTE RULE
+- The app is translated into 18 languages, plus Canadian French and Hong Kong Chinese, which only override the strings whose words differ. How: `docs/agents/PROJECT.md`, "Translations (UI)".
+- Translated: everything the user sees or hears in the app, server log included. NEVER translated: everything sent to the AI agent (tool names, descriptions, results, errors), adb replies, logcat, brand names and technical terms (`translatable="false"`).
+- A new or changed user-visible string MUST, in the same change: have a translator note right above it, be translated into every language with `scripts/translations/translate.py` using the glossary (`translations/glossary/<code>.csv`), and go through `scripts/translations/regional.py`. A changed meaning MUST be translated again: no test catches a stale translation. NEVER copy the English into a translation.
+- A recurring term of the app MUST be in every glossary file, and every string MUST use the glossary's translation of it.
 
 ## 8) Frontend Rules (Jetpack Compose + Material Design 3)
 

@@ -28,8 +28,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,10 @@ import com.danielealbano.androidremotecontrolmcp.privacy.model.DownloadState
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.PrivacyViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
+import java.text.Collator
+import java.text.NumberFormat
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -259,9 +265,11 @@ private fun DetectionRatesSection() {
         style = MaterialTheme.typography.titleSmall,
     )
     Spacer(Modifier.height(8.dp))
+    val locale = LocalConfiguration.current.locales[0]
+    val collator = remember(locale) { Collator.getInstance(locale) }
     PiiCategory.entries
         .map { category -> category to stringResource(categoryLabel(category)) }
-        .sortedBy { (_, label) -> label }
+        .sortedWith(compareBy(collator) { (_, label) -> label })
         .forEach { (category, label) ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -273,7 +281,7 @@ private fun DetectionRatesSection() {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = MEASURED_DETECTION_RATES.getValue(category),
+                    text = formatDetectionRate(MEASURED_DETECTION_RATES.getValue(category), locale),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -322,7 +330,7 @@ private fun PrivacyProgressSection(
 
         is DownloadState.Failed -> {
             Text(
-                text = stringResource(R.string.privacy_download_failed, downloadState.reason),
+                text = uiText(R.string.privacy_download_failed, downloadState.text).resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -352,12 +360,13 @@ private fun PrivacyProgressSection(
         )
     }
     benchmarkEstimate?.let { estimate ->
+        val locale = LocalConfiguration.current.locales[0]
         Spacer(Modifier.height(8.dp))
         Text(
             text =
                 stringResource(
                     R.string.privacy_benchmark_estimate,
-                    formatEstimate(estimate),
+                    formatEstimate(estimate, locale),
                 ),
             style = MaterialTheme.typography.bodySmall,
         )
@@ -393,7 +402,7 @@ private fun statusText(status: PrivacyModeStatus): String =
     when (status) {
         is PrivacyModeStatus.Ready -> stringResource(R.string.privacy_status_ready)
         is PrivacyModeStatus.ReadyDeterministicOnly -> stringResource(R.string.privacy_status_deterministic)
-        is PrivacyModeStatus.Unavailable -> stringResource(R.string.privacy_status_unavailable, status.reason)
+        is PrivacyModeStatus.Unavailable -> uiText(R.string.privacy_status_unavailable, status.text).resolve()
         is PrivacyModeStatus.Disabled -> stringResource(R.string.privacy_status_disabled)
     }
 
@@ -408,23 +417,46 @@ private fun categoryLabel(category: PiiCategory): Int =
         PiiCategory.NATIONAL_IDS -> R.string.privacy_category_national_ids
     }
 
-private fun formatEstimate(estimate: Double): String = "%.1f".format(estimate)
+/** [seconds] (such as 5.1) as a number of the user's language, with one decimal (5.1 or 5,1). */
+internal fun formatEstimate(
+    seconds: Double,
+    locale: Locale,
+): String =
+    NumberFormat
+        .getNumberInstance(locale)
+        .apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+        }.format(seconds)
 
 private const val PERCENT_DIVISOR = 100f
 
 /**
- * Per-category share of PII items detected by the FULL production pipeline, measured with
+ * Per-category share of PII items detected by the FULL production pipeline, in percent (0 to 100, such as 90.9,
+ * as report.md prints it), measured with
  * `make privacy-benchmark` on the UI-shaped corpus B (ui-synthetic, seed 20260803, run 2026-08-03).
  * ABSOLUTE RULE (see CLAUDE.md "Privacy detection effectiveness table"): whenever ANY privacy
  * detection logic changes, the benchmark MUST be re-run and these values updated from report.md.
  */
-private val MEASURED_DETECTION_RATES: Map<PiiCategory, String> =
+private val MEASURED_DETECTION_RATES: Map<PiiCategory, Double> =
     mapOf(
-        PiiCategory.CREDENTIALS to "90.9%",
-        PiiCategory.CARDS_AND_IBAN to "75.3%",
-        PiiCategory.EMAILS to "100.0%",
-        PiiCategory.PHONE_NUMBERS to "84.4%",
-        PiiCategory.NAMES to "0.8%",
-        PiiCategory.ADDRESSES to "77.9%",
-        PiiCategory.NATIONAL_IDS to "93.0%",
+        PiiCategory.CREDENTIALS to 90.9,
+        PiiCategory.CARDS_AND_IBAN to 75.3,
+        PiiCategory.EMAILS to 100.0,
+        PiiCategory.PHONE_NUMBERS to 84.4,
+        PiiCategory.NAMES to 0.8,
+        PiiCategory.ADDRESSES to 77.9,
+        PiiCategory.NATIONAL_IDS to 93.0,
     )
+
+/** [percent] (such as 90.9) as a percentage of the user's language, with one decimal (90.9% or 90,9 %). */
+internal fun formatDetectionRate(
+    percent: Double,
+    locale: Locale,
+): String =
+    NumberFormat
+        .getPercentInstance(locale)
+        .apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+        }.format(percent / PERCENT_DIVISOR)

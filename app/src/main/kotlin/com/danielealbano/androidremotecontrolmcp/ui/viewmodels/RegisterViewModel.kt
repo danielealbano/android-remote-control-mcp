@@ -16,6 +16,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterSnapshot
 import com.danielealbano.androidremotecontrolmcp.ui.components.RegisterTarget
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerAction
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -103,7 +104,7 @@ class RegisterViewModel
                     val refused = startRefusal(prepare)
                     _flow.value =
                         if (refused != null) {
-                            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(refused))
+                            RegisterFlowState.Failed(target, RegisterFailure.ServerFailed(textAsReceived(refused)))
                         } else {
                             var serverWasUp = !startsServer
                             snapshot

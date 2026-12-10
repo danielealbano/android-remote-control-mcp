@@ -1,8 +1,12 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
+import com.danielealbano.androidremotecontrolmcp.data.repository.log
 import com.danielealbano.androidremotecontrolmcp.mcp.canonicalResource
 import com.danielealbano.androidremotecontrolmcp.mcp.effectiveBaseUrl
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -38,8 +42,9 @@ private suspend fun ApplicationCall.handleAuthorizationCodeGrant(
     if (refusal != null || code == null) {
         deps.serverLog.log(
             ServerLogEntry.Type.OAUTH,
-            "OAuth code refused (${loggable(clientId?.takeIf { it.isNotEmpty() } ?: "no client_id")}): " +
-                (refusal?.reason ?: UNKNOWN_CODE),
+            R.string.log_oauth_code_refused,
+            clientId?.takeIf { it.isNotEmpty() }?.let(::loggable) ?: uiText(R.string.log_oauth_no_client_id),
+            refusal?.reason ?: UNKNOWN_CODE,
         )
         respondOAuthError(HttpStatusCode.BadRequest, refusal?.error ?: "invalid_grant")
         return
@@ -47,7 +52,7 @@ private suspend fun ApplicationCall.handleAuthorizationCodeGrant(
     val jti = UUID.randomUUID().toString()
     val grant = recordGrant(deps, code, jti)
     val displayName = grant.clientName ?: code.clientId
-    deps.serverLog.log(ServerLogEntry.Type.OAUTH, "OAuth tokens issued to ${loggable(displayName)}")
+    deps.serverLog.log(ServerLogEntry.Type.OAUTH, R.string.log_oauth_tokens_issued, loggable(displayName))
     respondTokens(
         access = deps.tokenService.issueAccessToken(code.clientId, code.resource, grant.connectionId),
         refresh = deps.tokenService.issueRefreshToken(code.clientId, jti, code.resource, grant.connectionId),
@@ -57,7 +62,7 @@ private suspend fun ApplicationCall.handleAuthorizationCodeGrant(
 /** Why `/token` refuses a code: the OAuth [error], and the logged [reason], so a failed login can be diagnosed. */
 private class CodeRefusal(
     val error: String,
-    val reason: String,
+    val reason: UiText,
 )
 
 /** The refusal of the code grant [form] for [code] (null when unknown, used or expired), or null when it is valid. */
@@ -70,7 +75,7 @@ private fun codeGrantRefusal(
     val resourceForm = form["resource"]
     return when {
         form["code"].isNullOrEmpty() -> {
-            CodeRefusal("invalid_request", "no code")
+            CodeRefusal("invalid_request", uiText(R.string.log_oauth_refusal_no_code))
         }
 
         code == null -> {
@@ -78,24 +83,29 @@ private fun codeGrantRefusal(
         }
 
         form["redirect_uri"] != code.redirectUri -> {
-            CodeRefusal("invalid_grant", "redirect_uri differs")
+            CodeRefusal("invalid_grant", uiText(R.string.log_oauth_refusal_redirect_uri))
         }
 
         clientId.isNullOrEmpty() -> {
-            val header = if (authorizationHeaderSent) "sent" else "absent"
-            CodeRefusal("invalid_request", "no client_id (Authorization header $header)")
+            val reason =
+                if (authorizationHeaderSent) {
+                    R.string.log_oauth_refusal_no_client_id_header_sent
+                } else {
+                    R.string.log_oauth_refusal_no_client_id_header_absent
+                }
+            CodeRefusal("invalid_request", uiText(reason))
         }
 
         clientId != code.clientId -> {
-            CodeRefusal("invalid_grant", "client_id differs")
+            CodeRefusal("invalid_grant", uiText(R.string.log_oauth_refusal_client_id))
         }
 
         !resourceForm.isNullOrEmpty() && !OAuthPolicy.resourceMatches(resourceForm, code.resource) -> {
-            CodeRefusal("invalid_grant", "resource ${loggable(resourceForm)} differs")
+            CodeRefusal("invalid_grant", uiText(R.string.log_oauth_refusal_resource, loggable(resourceForm)))
         }
 
         !Pkce.verifyS256(form["code_verifier"].orEmpty(), code.codeChallenge) -> {
-            CodeRefusal("invalid_grant", "PKCE verifier does not match")
+            CodeRefusal("invalid_grant", uiText(R.string.log_oauth_refusal_pkce))
         }
 
         else -> {
@@ -104,7 +114,7 @@ private fun codeGrantRefusal(
     }
 }
 
-private const val UNKNOWN_CODE = "unknown, used or expired code"
+private val UNKNOWN_CODE = uiText(R.string.log_oauth_refusal_unknown_code)
 
 /** A recorded code grant: the CIMD connection its tokens carry (null for DCR), and the client's name. */
 private class RecordedGrant(
@@ -161,7 +171,7 @@ private suspend fun ApplicationCall.handleRefreshTokenGrant(
     val resource = canonicalResource(effectiveBaseUrl(this, deps.publicUrlOverride))
     val clientName = deps.clientRepository.getClient(claims.clientId)?.clientName
     val name = clientName ?: claims.clientId
-    deps.serverLog.log(ServerLogEntry.Type.OAUTH, "OAuth token refreshed for ${loggable(name)}")
+    deps.serverLog.log(ServerLogEntry.Type.OAUTH, R.string.log_oauth_token_refreshed, loggable(name))
     respondTokens(
         access = deps.tokenService.issueAccessToken(claims.clientId, resource, claims.connectionId),
         refresh = deps.tokenService.issueRefreshToken(claims.clientId, newJti, resource, claims.connectionId),

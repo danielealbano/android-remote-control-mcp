@@ -5,17 +5,27 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import app.cash.turbine.test
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.CERTIFICATE_HOSTNAME_EMPTY
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.CERTIFICATE_HOSTNAME_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DEVICE_SLUG_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DEVICE_SLUG_TOO_LONG
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.PORT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
@@ -29,6 +39,7 @@ import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.Runs
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -315,14 +326,17 @@ class MainViewModelTest {
     fun `updateTunnelLocalPort reports an invalid port and saves nothing`() =
         runTest {
             every { settingsRepository.validatePort(70000) } returns
-                Result.failure(IllegalArgumentException("Port must be between 1 and 65535"))
+                invalidSetting(PORT_OUT_OF_RANGE, "Port must be between 1 and 65535", 1, 65535)
 
             viewModel.updateTunnelLocalPort("70000")
-            assertEquals("Port must be between 1 and 65535", viewModel.tunnelLocalPortError.value)
+            assertEquals(
+                UiText(R.string.port_error_out_of_range, listOf(1, 65535)),
+                viewModel.tunnelLocalPortError.value,
+            )
             viewModel.updateTunnelLocalPort("")
-            assertEquals("Port is required", viewModel.tunnelLocalPortError.value)
+            assertEquals(UiText(R.string.port_error_required), viewModel.tunnelLocalPortError.value)
             viewModel.updateTunnelLocalPort("49x")
-            assertEquals("Port must be a number", viewModel.tunnelLocalPortError.value)
+            assertEquals(UiText(R.string.port_error_not_a_number), viewModel.tunnelLocalPortError.value)
             advanceUntilIdle()
 
             assertEquals("49x", viewModel.tunnelLocalPortInput.value)
@@ -332,7 +346,13 @@ class MainViewModelTest {
     @Test
     fun `the listener check follows the config and is refreshed on demand`() =
         runTest {
-            val blocked = ListenerSettingsCheck(specificAddressError = "10.0.0.9 is not an address of this device")
+            val notOnDevice =
+                SettingProblem(
+                    SettingProblem.Reason.BIND_ADDRESS_NOT_ON_DEVICE,
+                    "10.0.0.9 is not an address of this device",
+                    listOf("10.0.0.9"),
+                )
+            val blocked = ListenerSettingsCheck(specificAddressError = notOnDevice)
             every { listenerRules.check(match { it.specificBindAddress == "10.0.0.9" }) } returns blocked
 
             configFlow.value = configFlow.value.copy(specificBindAddress = "10.0.0.9")
@@ -368,7 +388,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("0", viewModel.portInput.value)
-            assertEquals("Port must be between 1 and 65535", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_out_of_range, listOf(1, 65535)), viewModel.portError.value)
             coVerify(exactly = 0) { settingsRepository.updatePort(0) }
         }
 
@@ -381,7 +401,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("65536", viewModel.portInput.value)
-            assertEquals("Port must be between 1 and 65535", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_out_of_range, listOf(1, 65535)), viewModel.portError.value)
             coVerify(exactly = 0) { settingsRepository.updatePort(65536) }
         }
 
@@ -394,7 +414,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("abc", viewModel.portInput.value)
-            assertEquals("Port must be a number", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_not_a_number), viewModel.portError.value)
         }
 
     @Test
@@ -406,7 +426,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("", viewModel.portInput.value)
-            assertEquals("Port is required", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_required), viewModel.portError.value)
         }
 
     @Test
@@ -518,12 +538,12 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateCertificateHostname("") } returns
-                Result.failure(IllegalArgumentException("Certificate hostname must not be empty"))
+                invalidSetting(CERTIFICATE_HOSTNAME_EMPTY, "Certificate hostname must not be empty")
             viewModel.updateCertificateHostname("")
             advanceUntilIdle()
 
             assertEquals("", viewModel.hostnameInput.value)
-            assertEquals("Certificate hostname must not be empty", viewModel.hostnameError.value)
+            assertEquals(UiText(R.string.certificate_hostname_error_empty), viewModel.hostnameError.value)
             coVerify(exactly = 0) { settingsRepository.updateCertificateHostname("") }
         }
 
@@ -533,21 +553,12 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateCertificateHostname("-invalid") } returns
-                Result.failure(
-                    IllegalArgumentException(
-                        "Certificate hostname contains invalid characters. " +
-                            "Use only letters, digits, hyphens, and dots.",
-                    ),
-                )
+                invalidSetting(CERTIFICATE_HOSTNAME_INVALID, "Certificate hostname contains invalid characters.")
             viewModel.updateCertificateHostname("-invalid")
             advanceUntilIdle()
 
             assertEquals("-invalid", viewModel.hostnameInput.value)
-            assertEquals(
-                "Certificate hostname contains invalid characters. " +
-                    "Use only letters, digits, hyphens, and dots.",
-                viewModel.hostnameError.value,
-            )
+            assertEquals(UiText(R.string.certificate_hostname_error_invalid), viewModel.hostnameError.value)
             coVerify(exactly = 0) { settingsRepository.updateCertificateHostname("-invalid") }
         }
 
@@ -763,7 +774,7 @@ class MainViewModelTest {
                 storageLocationProvider.addLocation(mockUri, "desc")
             } throws RuntimeException("Test error")
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -772,7 +783,7 @@ class MainViewModelTest {
             viewModel.addLocation(mockUri, "desc")
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Test error") })
+            assertTrue(UiText(R.string.storage_error_add, listOf("Test error")) in errors)
             job.cancel()
         }
 
@@ -799,7 +810,7 @@ class MainViewModelTest {
                 storageLocationProvider.removeLocation("loc1")
             } throws RuntimeException("Remove error")
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -808,7 +819,7 @@ class MainViewModelTest {
             viewModel.removeLocation("loc1")
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Remove error") })
+            assertTrue(UiText(R.string.storage_error_remove, listOf("Remove error")) in errors)
             job.cancel()
         }
 
@@ -839,7 +850,7 @@ class MainViewModelTest {
                 storageLocationProvider.updateLocationDescription("loc1", "desc")
             } throws RuntimeException("Update error")
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -848,7 +859,7 @@ class MainViewModelTest {
             viewModel.updateLocationDescription("loc1", "desc")
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Update error") })
+            assertTrue(UiText(R.string.storage_error_update_description, listOf("Update error")) in errors)
             job.cancel()
         }
 
@@ -932,7 +943,7 @@ class MainViewModelTest {
             } throws RuntimeException("test error")
             coEvery { storageLocationProvider.getAllLocations() } returns locations
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -941,7 +952,7 @@ class MainViewModelTest {
             viewModel.updateLocationAllowWrite("loc1", true)
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Failed to update write permission") })
+            assertTrue(UiText(R.string.storage_error_update_write, listOf("test error")) in errors)
             coVerify(exactly = 1) { storageLocationProvider.getAllLocations() }
             job.cancel()
         }
@@ -1010,7 +1021,7 @@ class MainViewModelTest {
             } throws RuntimeException("test error")
             coEvery { storageLocationProvider.getAllLocations() } returns locations
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -1019,7 +1030,7 @@ class MainViewModelTest {
             viewModel.updateLocationAllowDelete("loc1", true)
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Failed to update delete permission") })
+            assertTrue(UiText(R.string.storage_error_update_delete, listOf("test error")) in errors)
             coVerify(exactly = 1) { storageLocationProvider.getAllLocations() }
             job.cancel()
         }
@@ -1109,13 +1120,16 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateFileSizeLimit(0) } returns
-                Result.failure(IllegalArgumentException("File size limit must be between 1 and 500 MB"))
+                invalidSetting(FILE_SIZE_LIMIT_OUT_OF_RANGE, "File size limit must be between 1 and 500 MB", 1, 500)
 
             viewModel.updateFileSizeLimit("0")
             advanceUntilIdle()
 
             assertEquals("0", viewModel.fileSizeLimitInput.value)
-            assertEquals("File size limit must be between 1 and 500 MB", viewModel.fileSizeLimitError.value)
+            assertEquals(
+                UiText(R.string.storage_file_size_limit_error, listOf(1, 500)),
+                viewModel.fileSizeLimitError.value,
+            )
             coVerify(exactly = 0) { settingsRepository.updateFileSizeLimit(any()) }
         }
 
@@ -1128,7 +1142,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("", viewModel.fileSizeLimitInput.value)
-            assertEquals("File size limit is required", viewModel.fileSizeLimitError.value)
+            assertEquals(UiText(R.string.storage_file_size_limit_required), viewModel.fileSizeLimitError.value)
         }
 
     @Test
@@ -1140,7 +1154,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("abc", viewModel.fileSizeLimitInput.value)
-            assertEquals("Must be a number", viewModel.fileSizeLimitError.value)
+            assertEquals(UiText(R.string.storage_error_not_a_number), viewModel.fileSizeLimitError.value)
         }
 
     @Test
@@ -1164,14 +1178,19 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateDownloadTimeout(5) } returns
-                Result.failure(IllegalArgumentException("Download timeout must be between 10 and 300 seconds"))
+                invalidSetting(
+                    DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
+                    "Download timeout must be between 10 and 300 seconds",
+                    10,
+                    300,
+                )
 
             viewModel.updateDownloadTimeout("5")
             advanceUntilIdle()
 
             assertEquals("5", viewModel.downloadTimeoutInput.value)
             assertEquals(
-                "Download timeout must be between 10 and 300 seconds",
+                UiText(R.string.storage_download_timeout_error, listOf(10, 300)),
                 viewModel.downloadTimeoutError.value,
             )
             coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
@@ -1186,7 +1205,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("", viewModel.downloadTimeoutInput.value)
-            assertEquals("Download timeout is required", viewModel.downloadTimeoutError.value)
+            assertEquals(UiText(R.string.storage_download_timeout_required), viewModel.downloadTimeoutError.value)
         }
 
     // ─── Device Slug Tests ──────────────────────────────────────────────
@@ -1221,20 +1240,13 @@ class MainViewModelTest {
     fun `updateDeviceSlug with invalid slug sets error and does not save`() =
         runTest {
             every { settingsRepository.validateDeviceSlug("work-phone") } returns
-                Result.failure(
-                    IllegalArgumentException(
-                        "Device slug can only contain letters, digits, and underscores",
-                    ),
-                )
+                invalidSetting(DEVICE_SLUG_INVALID, "Device slug can only contain letters, digits, and underscores")
 
             viewModel.updateDeviceSlug("work-phone")
             advanceUntilIdle()
 
             assertEquals("work-phone", viewModel.deviceSlugInput.value)
-            assertEquals(
-                "Device slug can only contain letters, digits, and underscores",
-                viewModel.deviceSlugError.value,
-            )
+            assertEquals(UiText(R.string.device_slug_error_invalid), viewModel.deviceSlugError.value)
             coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
         }
 
@@ -1243,13 +1255,29 @@ class MainViewModelTest {
         runTest {
             val longSlug = "a".repeat(21)
             every { settingsRepository.validateDeviceSlug(longSlug) } returns
-                Result.failure(IllegalArgumentException("Device slug must be at most 20 characters"))
+                invalidSetting(DEVICE_SLUG_TOO_LONG, "Device slug must be at most 20 characters", 20)
 
             viewModel.updateDeviceSlug(longSlug)
             advanceUntilIdle()
 
             assertEquals(longSlug, viewModel.deviceSlugInput.value)
-            assertEquals("Device slug must be at most 20 characters", viewModel.deviceSlugError.value)
+            assertEquals(UiText(R.string.device_slug_error_too_long, listOf(20)), viewModel.deviceSlugError.value)
+            coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
+        }
+
+    @Test
+    fun `updateDeviceSlug shows the English message of a failure without a setting problem`() =
+        runTest {
+            every { settingsRepository.validateDeviceSlug("x") } returns
+                Result.failure(IllegalArgumentException("Something else"))
+
+            viewModel.updateDeviceSlug("x")
+            advanceUntilIdle()
+
+            assertEquals(
+                UiText(R.string.text_as_received, listOf("Something else")),
+                viewModel.deviceSlugError.value,
+            )
             coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
         }
 

@@ -150,7 +150,7 @@ fun SecuritySettingsScreen(
                             onValueChange = viewModel::updateCertificateHostname,
                             label = { Text(stringResource(R.string.config_hostname_label)) },
                             isError = hostnameError != null,
-                            supportingText = hostnameError?.let { { Text(it) } },
+                            supportingText = hostnameError?.let { { Text(it.resolve()) } },
                             singleLine = true,
                             enabled = isEnabled,
                             modifier = Modifier.fillMaxWidth(),

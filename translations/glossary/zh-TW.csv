@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP 伺服器,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,事件通道,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,隱私模式,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,免費 E2E 通道,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,通道,a connection that makes the phone's server reachable from the internet
+tunnel provider,通道供應商,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,「伺服器」分頁,"the first tab of the app, named Server"
+Settings,設定,the Settings tab of the app and its pages
+About,關於,the About tab of the app
+Access,存取權,the Settings page about how AI clients authenticate
+Security,安全性,the Settings page about HTTPS
+Storage,儲存空間,the Settings page about the folders the AI agent can use
+Permissions,權限,the Settings page about Android permissions
+MCP Tools,MCP 工具,the Settings page listing the tools an AI agent can use
+Shell,Shell,the Settings page about running shell commands
+tool,工具,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,工具呼叫,one use of a tool by the AI agent
+AI agent,AI 代理,the AI that controls the phone
+AI client,AI 用戶端,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,不記名權杖,a fixed secret token that AI clients send to connect
+auth token,驗證權杖,a secret the Event Channel sends to its web address
+endpoint,端點,the web address the Event Channel sends events to
+public URL,公開網址,the internet address of the server
+connected clients,已連結的用戶端,the AI clients that connected with OAuth
+connection request,連線要求,"an AI client asking to connect, which the user approves or denies"
+storage location,儲存位置,a folder the AI agent can read or write
+built-in locations,內建位置,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,提權指令,a shell command run with higher privileges through Shizuku or su
+allowlist,允許清單,the patterns of elevated commands that run without asking
+blocklist,封鎖清單,the patterns of commands that are always refused
+accessibility service,無障礙服務,"the accessibility service of this app, in Android Settings"
+notification listener,通知存取權,Android's notification access permission
+battery optimization,電池效能最佳化,Android's battery optimization
+certificate,憑證,an HTTPS certificate
+device slug,裝置代稱,"a short name for this phone, used in links and connector names"
+geofence,地理圍欄,an area on the map that sends an event when the phone enters or leaves it
+zone,區域,a geofence area
+server logs,伺服器記錄,the log of what the server did
+redaction,遮蓋,hiding personal data
+pseudonymize,假名化,to replace personal data with consistent placeholders
+placeholder,預留位置,a stand-in text that replaces a piece of personal data
+detection model,偵測模型,the on-device model that finds personal data
+Running,執行中,status of a service that is running
+Stopped,已停止,status of a service that is not running
+Start,啟動,button that starts a service
+Stop,停止,button that stops a service
+Grant,授予,button that grants a permission
+Dismiss,關閉,button that hides a card or an alert
+Retry,重試,button that tries an action again
+Revoke,撤銷,button that removes an AI client's access

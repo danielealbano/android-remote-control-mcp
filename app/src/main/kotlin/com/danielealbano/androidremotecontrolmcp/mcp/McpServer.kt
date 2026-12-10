@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.logAuthFailure
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthAccessValidator
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthRouteDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
@@ -321,7 +322,7 @@ class McpServer(
             validateOAuthToken = { token, resource -> accessValidator.validate(token, resource) }
             excludedPaths = setOf("/health", "/register", "/token", "/authorize", "/authorize/status")
             excludedPathPrefixes = setOf(EphemeralFileLinkService.PATH_PREFIX, "/.well-known/")
-            onAuthFailure = { serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+            onAuthFailure = { serverLog.logAuthFailure(it) }
         }
 
         // Health check endpoint — unauthenticated, installed before MCP routes.

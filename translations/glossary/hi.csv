@@ -1,0 +1,51 @@
+source,target,developer_comments
+MCP Server,MCP सर्वर,the server of the app that AI agents connect to (MCP stays in English)
+Event Channel,इवेंट चैनल,"a service of the app that sends phone events (notifications, Wi-Fi, calls) to a web address"
+Privacy Mode,निजता मोड,a mode that hides personal data on screen from the AI provider
+free E2E tunnel,मुफ़्त E2E टनल,the app's free end-to-end encrypted tunnel that makes the phone reachable from the internet
+tunnel,टनल,a connection that makes the phone's server reachable from the internet
+tunnel provider,टनल सेवा देने वाली कंपनी,"the service that provides the tunnel (free E2E tunnel, Cloudflare, ngrok)"
+Server tab,सर्वर टैब,"the first tab of the app, named Server"
+Settings,सेटिंग,the Settings tab of the app and its pages
+About,परिचय,the About tab of the app
+Access,ऐक्सेस,the Settings page about how AI clients authenticate
+Security,सुरक्षा,the Settings page about HTTPS
+Storage,स्टोरेज,the Settings page about the folders the AI agent can use
+Permissions,अनुमतियां,the Settings page about Android permissions
+MCP Tools,MCP टूल,the Settings page listing the tools an AI agent can use
+Shell,शेल,the Settings page about running shell commands
+tool,टूल,"an action an AI agent can perform on the phone, such as a tap or taking a photo"
+tool call,टूल कॉल,one use of a tool by the AI agent
+AI agent,AI एजेंट,the AI that controls the phone
+AI client,AI क्लाइंट,"the app or service through which an AI agent connects, such as Claude or ChatGPT"
+bearer token,बेयरर टोकन,a fixed secret token that AI clients send to connect
+auth token,ऑथ टोकन,a secret the Event Channel sends to its web address
+endpoint,एंडपॉइंट,the web address the Event Channel sends events to
+public URL,सार्वजनिक URL,the internet address of the server
+connected clients,कनेक्ट किए गए क्लाइंट,the AI clients that connected with OAuth
+connection request,कनेक्शन का अनुरोध,"an AI client asking to connect, which the user approves or denies"
+storage location,स्टोरेज की जगह,a folder the AI agent can read or write
+built-in locations,पहले से मौजूद जगहें,"the phone's standard folders, such as Downloads and Pictures"
+elevated command,उच्च अधिकार वाला कमांड,a shell command run with higher privileges through Shizuku or su
+allowlist,अनुमति वाली सूची,the patterns of elevated commands that run without asking
+blocklist,ब्लॉक की गई सूची,the patterns of commands that are always refused
+accessibility service,सुलभता सेवा,"the accessibility service of this app, in Android Settings"
+notification listener,नोटिफ़िकेशन लिसनर,Android's notification access permission
+battery optimization,बैटरी ऑप्टिमाइज़ेशन,Android's battery optimization
+certificate,सर्टिफ़िकेट,an HTTPS certificate
+device slug,डिवाइस स्लग,"a short name for this phone, used in links and connector names"
+geofence,जियोफ़ेंस,an area on the map that sends an event when the phone enters or leaves it
+zone,ज़ोन,a geofence area
+server logs,सर्वर लॉग,the log of what the server did
+redaction,निजी डेटा छिपाना,hiding personal data
+pseudonymize,छद्म नाम से बदलें,to replace personal data with consistent placeholders
+placeholder,प्लेसहोल्डर,a stand-in text that replaces a piece of personal data
+detection model,पहचान करने वाला मॉडल,the on-device model that finds personal data
+Running,चालू है,status of a service that is running
+Stopped,बंद है,status of a service that is not running
+Start,शुरू करें,button that starts a service
+Stop,रोकें,button that stops a service
+Grant,अनुमति दें,button that grants a permission
+Dismiss,खारिज करें,button that hides a card or an alert
+Retry,फिर से कोशिश करें,button that tries an action again
+Revoke,ऐक्सेस हटाएं,button that removes an AI client's access

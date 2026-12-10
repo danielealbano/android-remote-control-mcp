@@ -1,11 +1,13 @@
 package com.danielealbano.androidremotecontrolmcp.privacy
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelDownloader
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelStore
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.OrtPiiModelRunner
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -70,6 +72,7 @@ class PrivacyModeManagerTest {
             val status = manager.selfCheck()
             assertTrue(status is PrivacyModeStatus.Unavailable)
             assertTrue((status as PrivacyModeStatus.Unavailable).reason.contains("download"))
+            assertEquals(uiText(R.string.privacy_reason_model_not_downloaded), status.text)
         }
 
     @Test
@@ -79,7 +82,8 @@ class PrivacyModeManagerTest {
             every { store.isReady() } returns true
             coEvery { runner.warmUp() } returns Result.failure(IllegalStateException("bad model"))
 
-            assertTrue(manager.selfCheck() is PrivacyModeStatus.Unavailable)
+            val status = manager.selfCheck() as PrivacyModeStatus.Unavailable
+            assertEquals(uiText(R.string.privacy_reason_model_failed_to_load), status.text)
         }
 
     @Test
@@ -118,7 +122,26 @@ class PrivacyModeManagerTest {
 
             val result = manager.enableWithDownload()
 
-            assertTrue(result.getOrNull() is PrivacyModeStatus.Unavailable)
+            // The download error is shown as received
+            assertEquals(PrivacyModeStatus.Unavailable("offline"), result.getOrNull())
+        }
+
+    @Test
+    fun `enableWithDownload download failure with no message has the app's own reason`() =
+        runTest {
+            withConfig(PrivacyModeConfig(enabled = true))
+            every { store.isReady() } returns false
+            coEvery { downloader.download() } returns Result.failure(IOException())
+
+            val result = manager.enableWithDownload()
+
+            assertEquals(
+                PrivacyModeStatus.Unavailable(
+                    "model download failed",
+                    uiText(R.string.privacy_reason_model_download_failed),
+                ),
+                result.getOrNull(),
+            )
         }
 
     @Test

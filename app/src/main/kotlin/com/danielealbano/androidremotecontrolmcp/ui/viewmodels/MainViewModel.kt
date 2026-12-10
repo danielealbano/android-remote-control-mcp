@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
@@ -17,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
@@ -33,6 +35,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -70,8 +73,8 @@ class MainViewModel
         private val _portInput = MutableStateFlow("")
         val portInput: StateFlow<String> = _portInput.asStateFlow()
 
-        private val _portError = MutableStateFlow<String?>(null)
-        val portError: StateFlow<String?> = _portError.asStateFlow()
+        private val _portError = MutableStateFlow<UiText?>(null)
+        val portError: StateFlow<UiText?> = _portError.asStateFlow()
 
         private val _specificBindAddressInput = MutableStateFlow("")
         val specificBindAddressInput: StateFlow<String> = _specificBindAddressInput.asStateFlow()
@@ -79,8 +82,8 @@ class MainViewModel
         private val _tunnelLocalPortInput = MutableStateFlow("")
         val tunnelLocalPortInput: StateFlow<String> = _tunnelLocalPortInput.asStateFlow()
 
-        private val _tunnelLocalPortError = MutableStateFlow<String?>(null)
-        val tunnelLocalPortError: StateFlow<String?> = _tunnelLocalPortError.asStateFlow()
+        private val _tunnelLocalPortError = MutableStateFlow<UiText?>(null)
+        val tunnelLocalPortError: StateFlow<UiText?> = _tunnelLocalPortError.asStateFlow()
 
         private val _listenerCheck = MutableStateFlow(ListenerSettingsCheck())
 
@@ -93,8 +96,8 @@ class MainViewModel
         private val _hostnameInput = MutableStateFlow("")
         val hostnameInput: StateFlow<String> = _hostnameInput.asStateFlow()
 
-        private val _hostnameError = MutableStateFlow<String?>(null)
-        val hostnameError: StateFlow<String?> = _hostnameError.asStateFlow()
+        private val _hostnameError = MutableStateFlow<UiText?>(null)
+        val hostnameError: StateFlow<UiText?> = _hostnameError.asStateFlow()
 
         private val _isAccessibilityEnabled = MutableStateFlow(false)
         val isAccessibilityEnabled: StateFlow<Boolean> = _isAccessibilityEnabled.asStateFlow()
@@ -150,23 +153,23 @@ class MainViewModel
         private val _fileSizeLimitInput = MutableStateFlow("")
         val fileSizeLimitInput: StateFlow<String> = _fileSizeLimitInput.asStateFlow()
 
-        private val _fileSizeLimitError = MutableStateFlow<String?>(null)
-        val fileSizeLimitError: StateFlow<String?> = _fileSizeLimitError.asStateFlow()
+        private val _fileSizeLimitError = MutableStateFlow<UiText?>(null)
+        val fileSizeLimitError: StateFlow<UiText?> = _fileSizeLimitError.asStateFlow()
 
         private val _downloadTimeoutInput = MutableStateFlow("")
         val downloadTimeoutInput: StateFlow<String> = _downloadTimeoutInput.asStateFlow()
 
-        private val _downloadTimeoutError = MutableStateFlow<String?>(null)
-        val downloadTimeoutError: StateFlow<String?> = _downloadTimeoutError.asStateFlow()
+        private val _downloadTimeoutError = MutableStateFlow<UiText?>(null)
+        val downloadTimeoutError: StateFlow<UiText?> = _downloadTimeoutError.asStateFlow()
 
         private val _deviceSlugInput = MutableStateFlow("")
         val deviceSlugInput: StateFlow<String> = _deviceSlugInput.asStateFlow()
 
-        private val _deviceSlugError = MutableStateFlow<String?>(null)
-        val deviceSlugError: StateFlow<String?> = _deviceSlugError.asStateFlow()
+        private val _deviceSlugError = MutableStateFlow<UiText?>(null)
+        val deviceSlugError: StateFlow<UiText?> = _deviceSlugError.asStateFlow()
 
-        private val _storageError = MutableSharedFlow<String>(extraBufferCapacity = 1)
-        val storageError: SharedFlow<String> = _storageError.asSharedFlow()
+        private val _storageError = MutableSharedFlow<UiText>(extraBufferCapacity = 1)
+        val storageError: SharedFlow<UiText> = _storageError.asSharedFlow()
 
         init {
             // Apply the one-time auth-model migration before the UI reflects auth defaults.
@@ -227,18 +230,19 @@ class MainViewModel
             _portInput.value = portString
 
             if (portString.isBlank()) {
-                _portError.value = "Port is required"
+                _portError.value = UiText(R.string.port_error_required)
                 return
             }
 
             val port = portString.toIntOrNull()
             if (port == null) {
-                _portError.value = "Port must be a number"
+                _portError.value = UiText(R.string.port_error_not_a_number)
                 return
             }
 
             if (port < ServerConfig.MIN_PORT || port > ServerConfig.MAX_PORT) {
-                _portError.value = "Port must be between ${ServerConfig.MIN_PORT} and ${ServerConfig.MAX_PORT}"
+                _portError.value =
+                    UiText(R.string.port_error_out_of_range, listOf(ServerConfig.MIN_PORT, ServerConfig.MAX_PORT))
                 return
             }
 
@@ -268,9 +272,9 @@ class MainViewModel
             val port = portString.toIntOrNull()
             val error =
                 when {
-                    portString.isBlank() -> "Port is required"
-                    port == null -> "Port must be a number"
-                    else -> settingsRepository.validatePort(port).exceptionOrNull()?.message
+                    portString.isBlank() -> UiText(R.string.port_error_required)
+                    port == null -> UiText(R.string.port_error_not_a_number)
+                    else -> settingsRepository.validatePort(port).exceptionOrNull()?.toSettingErrorText()
                 }
             _tunnelLocalPortError.value = error
             if (error == null && port != null) {
@@ -320,7 +324,7 @@ class MainViewModel
 
             val result = settingsRepository.validateCertificateHostname(hostname)
             if (result.isFailure) {
-                _hostnameError.value = result.exceptionOrNull()?.message
+                _hostnameError.value = result.exceptionOrNull()?.toSettingErrorText()
                 return
             }
 
@@ -460,7 +464,7 @@ class MainViewModel
                     refreshStorageLocations()
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to add storage location", e)
-                    _storageError.tryEmit("Failed to add storage location: ${e.message}")
+                    _storageError.tryEmit(UiText(R.string.storage_error_add, listOf("${e.message}")))
                 }
             }
         }
@@ -473,7 +477,7 @@ class MainViewModel
                     refreshStorageLocations()
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to remove storage location $locationId", e)
-                    _storageError.tryEmit("Failed to remove storage location: ${e.message}")
+                    _storageError.tryEmit(UiText(R.string.storage_error_remove, listOf("${e.message}")))
                 }
             }
         }
@@ -489,7 +493,7 @@ class MainViewModel
                     refreshStorageLocations()
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to update description for $locationId", e)
-                    _storageError.tryEmit("Failed to update description: ${e.message}")
+                    _storageError.tryEmit(UiText(R.string.storage_error_update_description, listOf("${e.message}")))
                 }
             }
         }
@@ -510,7 +514,7 @@ class MainViewModel
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to update allowWrite for $locationId", e)
                     refreshStorageLocations()
-                    _storageError.tryEmit("Failed to update write permission: ${e.message}")
+                    _storageError.tryEmit(UiText(R.string.storage_error_update_write, listOf("${e.message}")))
                 }
             }
         }
@@ -531,7 +535,7 @@ class MainViewModel
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to update allowDelete for $locationId", e)
                     refreshStorageLocations()
-                    _storageError.tryEmit("Failed to update delete permission: ${e.message}")
+                    _storageError.tryEmit(UiText(R.string.storage_error_update_delete, listOf("${e.message}")))
                 }
             }
         }
@@ -543,19 +547,19 @@ class MainViewModel
             _fileSizeLimitInput.value = limitString
 
             if (limitString.isBlank()) {
-                _fileSizeLimitError.value = "File size limit is required"
+                _fileSizeLimitError.value = UiText(R.string.storage_file_size_limit_required)
                 return
             }
 
             val limit = limitString.toIntOrNull()
             if (limit == null) {
-                _fileSizeLimitError.value = "Must be a number"
+                _fileSizeLimitError.value = UiText(R.string.storage_error_not_a_number)
                 return
             }
 
             val result = settingsRepository.validateFileSizeLimit(limit)
             if (result.isFailure) {
-                _fileSizeLimitError.value = result.exceptionOrNull()?.message
+                _fileSizeLimitError.value = result.exceptionOrNull()?.toSettingErrorText()
                 return
             }
 
@@ -570,19 +574,19 @@ class MainViewModel
             _downloadTimeoutInput.value = timeoutString
 
             if (timeoutString.isBlank()) {
-                _downloadTimeoutError.value = "Download timeout is required"
+                _downloadTimeoutError.value = UiText(R.string.storage_download_timeout_required)
                 return
             }
 
             val timeout = timeoutString.toIntOrNull()
             if (timeout == null) {
-                _downloadTimeoutError.value = "Must be a number"
+                _downloadTimeoutError.value = UiText(R.string.storage_error_not_a_number)
                 return
             }
 
             val result = settingsRepository.validateDownloadTimeout(timeout)
             if (result.isFailure) {
-                _downloadTimeoutError.value = result.exceptionOrNull()?.message
+                _downloadTimeoutError.value = result.exceptionOrNull()?.toSettingErrorText()
                 return
             }
 
@@ -615,7 +619,7 @@ class MainViewModel
 
             val result = settingsRepository.validateDeviceSlug(slug)
             if (result.isFailure) {
-                _deviceSlugError.value = result.exceptionOrNull()?.message
+                _deviceSlugError.value = result.exceptionOrNull()?.toSettingErrorText()
                 return
             }
 

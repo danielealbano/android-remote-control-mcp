@@ -103,17 +103,22 @@ private fun createCircleMarkerIcon(context: android.content.Context): BitmapDraw
     return BitmapDrawable(context.resources, bitmap)
 }
 
-private fun formatRadius(
-    meters: Float,
-    resources: Resources,
-): String {
-    val measureSystem =
-        android.icu.util.LocaleData.getMeasurementSystem(
+/** Whether the user's region measures in feet and miles rather than meters and kilometers. */
+private fun usesImperialUnits(): Boolean =
+    android.icu.util.LocaleData
+        .getMeasurementSystem(
             android.icu.util.ULocale
                 .forLocale(Locale.getDefault()),
-        )
-    val useImperial = measureSystem != android.icu.util.LocaleData.MeasurementSystem.SI
-    return if (useImperial) {
+        ) !=
+        android.icu.util.LocaleData.MeasurementSystem.SI
+
+/** [meters] in the units of the user's region ([imperial]): meters or kilometers, else feet or miles. */
+internal fun formatRadius(
+    meters: Float,
+    resources: Resources,
+    imperial: Boolean = usesImperialUnits(),
+): String =
+    if (imperial) {
         val feet = meters * METERS_TO_FEET
         if (feet >= FEET_PER_MILE) {
             resources.getString(R.string.geofence_radius_miles, feet / FEET_PER_MILE)
@@ -127,7 +132,6 @@ private fun formatRadius(
             resources.getString(R.string.geofence_radius_meters, meters.roundToInt())
         }
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -168,29 +172,8 @@ fun GeofenceMapScreen(
             try {
                 @Suppress("DEPRECATION")
                 val results = Geocoder(context).getFromLocation(lat, lon, 1)
-                val address = results?.firstOrNull()
-                val resolved =
-                    if (address != null) {
-                        buildString {
-                            address.thoroughfare?.let { append(it) }
-                            address.subThoroughfare?.let {
-                                if (isNotEmpty()) append(" ")
-                                append(it)
-                            }
-                            val cityParts =
-                                listOfNotNull(
-                                    address.postalCode,
-                                    address.locality ?: address.subAdminArea,
-                                )
-                            if (cityParts.isNotEmpty()) {
-                                if (isNotEmpty()) append(", ")
-                                append(cityParts.joinToString(" "))
-                            }
-                            if (isEmpty()) address.getAddressLine(0)?.let { append(it) }
-                        }
-                    } else {
-                        ""
-                    }
+                // As the geocoder writes it, in the order of the address's country
+                val resolved = results?.firstOrNull()?.getAddressLine(0).orEmpty()
                 withContext(Dispatchers.Main) { streetName = resolved }
             } catch (_: IOException) {
                 withContext(Dispatchers.Main) { streetName = "" }

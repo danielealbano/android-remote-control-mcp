@@ -1,7 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
+import androidx.annotation.StringRes
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,7 +37,7 @@ class SettingsChangeLogger internal constructor(
     private class Pending(
         val firstOldValue: String,
         var latestNewValue: String,
-        var render: (old: String, new: String) -> String,
+        var render: (old: String, new: String) -> UiText,
     ) {
         var generation: Long = 0
         var flushJob: Job? = null
@@ -46,7 +50,7 @@ class SettingsChangeLogger internal constructor(
         key: String,
         oldValue: String,
         newValue: String,
-        render: (old: String, new: String) -> String,
+        render: (old: String, new: String) -> UiText,
     ) {
         synchronized(pending) {
             val existing = pending[key]
@@ -103,16 +107,19 @@ class SettingsChangeLogger internal constructor(
     }
 }
 
-/** Submits a boolean setting change, rendered as "<subject> <onWord|offWord>" with the final value. */
+/**
+ * Submits a boolean setting change, rendered with the final value as [onText] or [offText], each a format whose one
+ * argument is the [subject], the setting's name.
+ */
 internal fun SettingsChangeLogger.submitToggle(
     key: String,
     oldValue: Boolean,
     newValue: Boolean,
-    subject: String,
-    onWord: String = "enabled",
-    offWord: String = "disabled",
+    @StringRes subject: Int,
+    @StringRes onText: Int = R.string.log_setting_enabled,
+    @StringRes offText: Int = R.string.log_setting_disabled,
 ) {
     submit(key, oldValue.toString(), newValue.toString()) { _, n ->
-        "$subject ${if (n.toBoolean()) onWord else offWord}"
+        uiText(if (n.toBoolean()) onText else offText, uiText(subject))
     }
 }

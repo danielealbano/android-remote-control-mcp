@@ -40,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -322,8 +324,8 @@ private fun ClientOriginRow(
     geo: GeoLocation?,
 ) {
     val flag = CountryDisplay.flag(geo?.countryCode)
-    val country = CountryDisplay.name(geo?.countryCode)
-    val place = listOfNotNull(geo?.city, country).joinToString(", ")
+    val country = CountryDisplay.name(geo?.countryCode, LocalConfiguration.current.locales[0])
+    val place = originPlace(geo?.city, country, LocalResources.current)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (place.isNotEmpty()) {
             Text(
@@ -381,7 +383,7 @@ private fun ExpiryCountdown(remaining: Long) {
         if (expired) {
             stringResource(R.string.approval_expired)
         } else {
-            val mmss = "%d:%02d".format(remaining / SECONDS_PER_MINUTE, remaining % SECONDS_PER_MINUTE)
+            val mmss = formatCountdown(remaining, LocalConfiguration.current.locales[0])
             stringResource(R.string.approval_expires_in, mmss)
         }
     Text(
@@ -402,7 +404,6 @@ private const val ICON_INSET_DP = 10
 private const val CHIP_CORNER_DP = 50
 private const val PILL_CORNER_DP = 20
 private const val MILLIS_PER_SECOND = 1000L
-private const val SECONDS_PER_MINUTE = 60L
 private const val ICON_INITIALS_ARGB = 0xFF5B5B66
 private val ICON_DISC_COLOR = Color.White
 private val ICON_INITIALS_COLOR = Color(ICON_INITIALS_ARGB)

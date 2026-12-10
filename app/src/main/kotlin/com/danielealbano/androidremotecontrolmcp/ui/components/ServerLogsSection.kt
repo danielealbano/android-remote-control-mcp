@@ -2,6 +2,7 @@
 
 package com.danielealbano.androidremotecontrolmcp.ui.components
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,9 +30,9 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
-private const val TIME_FORMAT_PATTERN = "HH:mm:ss"
+// The fields of a log entry's time, in the order and with the separators of the user's language
+private const val TIME_FORMAT_SKELETON = "HHmmss"
 
 @Composable
 fun ServerLogsSection(
@@ -82,7 +84,9 @@ fun ServerLogsSection(
 
 @Composable
 private fun ServerLogEntryRow(entry: ServerLogEntry) {
-    val timeFormat = remember { SimpleDateFormat(TIME_FORMAT_PATTERN, Locale.getDefault()) }
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormat =
+        remember(locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, TIME_FORMAT_SKELETON), locale) }
     val timeString = timeFormat.format(Date(entry.timestamp))
 
     when (entry.type) {
@@ -109,7 +113,7 @@ private fun ServerLogEntryRow(entry: ServerLogEntry) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${entry.durationMs ?: 0}ms",
+                    text = stringResource(R.string.server_logs_duration_ms, entry.durationMs ?: 0),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
