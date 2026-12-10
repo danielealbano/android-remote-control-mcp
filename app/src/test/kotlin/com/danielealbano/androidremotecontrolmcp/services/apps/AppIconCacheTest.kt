@@ -52,7 +52,7 @@ class AppIconCacheTest {
         val apps = cache.getLaunchableApps()
 
         assertEquals(listOf("com.a" to "Alpha", "com.e" to "Élan", "com.z" to "Zeta"), apps)
-        // The order is the one of the app's language, not of the device's default locale
+        // The collator takes the locale of the app's configuration
         verify { appLocales[0] }
     }
 

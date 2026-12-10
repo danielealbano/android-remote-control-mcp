@@ -187,7 +187,7 @@ private fun clientDetail(client: OAuthClient): String =
         oauthClientTypeRes(client.applicationType)?.let { stringResource(it) } ?: client.applicationType ?: "—"
     }
 
-/** The format of a client's created and last-used dates: the medium date of [locale] ("15 mar 2026"). */
+/** The format of a client's created and last-used dates: the medium date of [locale] ("15 mar 2026" in Italian). */
 internal fun clientDateFormat(locale: Locale): DateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
 
 /** The text of a client's registered type, web or native, or null for a type to show as it is. */

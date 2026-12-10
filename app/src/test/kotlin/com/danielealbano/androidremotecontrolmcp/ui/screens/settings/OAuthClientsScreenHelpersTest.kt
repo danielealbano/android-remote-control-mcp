@@ -8,15 +8,16 @@ import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @DisplayName("OAuthClientsScreen helpers")
 class OAuthClientsScreenHelpersTest {
     @Test
     fun `a client's dates are the medium date of the user's language`() {
-        // Noon UTC is the same day in every time zone the test can run in
         val date = Date(Instant.parse("2026-03-15T12:00:00Z").toEpochMilli())
+        val format = clientDateFormat(Locale.ITALY).apply { timeZone = TimeZone.getTimeZone("UTC") }
 
-        assertEquals("15 mar 2026", clientDateFormat(Locale.ITALY).format(date))
+        assertEquals("15 mar 2026", format.format(date))
     }
 
     @Test

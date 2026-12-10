@@ -29,5 +29,7 @@ class ApprovalScreenHelpersTest {
         assertEquals("1:05", formatCountdown(65, Locale.ITALY))
         assertEquals("0:00", formatCountdown(0, Locale.ITALY))
         assertEquals("10:00", formatCountdown(600, Locale.ITALY))
+        // The digits are those of the locale given
+        assertEquals("١:٠٥", formatCountdown(65, Locale.forLanguageTag("it-u-nu-arab")))
     }
 }
