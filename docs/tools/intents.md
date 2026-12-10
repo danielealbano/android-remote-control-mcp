@@ -40,6 +40,16 @@ The type of an extra follows its JSON value, so a string becomes a `String`, an 
 
 The call fails with invalid params when `type` is missing or unknown, `component` is not in the `package/class` form, a flag or a type in `extras_types` is unknown, or an extra cannot be converted, and with an action failed error when no app handles the intent, Android denies it, or Android refuses to start a service from the background.
 
+Some targets require a permission from the app that sends the intent, such as the clock app, which sets an alarm or a timer (`android.intent.action.SET_ALARM`, `android.intent.action.SET_TIMER`) only for an app that holds `com.android.alarm.permission.SET_ALARM`, which Android Remote Control MCP declares and Android grants at install. When Android denies an intent, the error names the permission the target requires and says what can be done about it: a permission Android grants at install that the app does not declare is likely a bug of the app, to report on its GitHub issues, a permission the user grants that the app holds but the user has not granted can be granted in the app's Settings, Permissions, a permission the app does not request can be asked for on the GitHub issues, and a permission reserved to system apps or to the app that defines it cannot be given to any other app, while a component that is not exported, or a broadcast only the system may send, gets its own error, and any other denial keeps the generic one.
+
+```json
+{
+  "type": "activity",
+  "action": "android.intent.action.SET_ALARM",
+  "extras": { "android.intent.extra.alarm.HOUR": 7, "android.intent.extra.alarm.MINUTES": 30, "android.intent.extra.alarm.SKIP_UI": true }
+}
+```
+
 ## `android_open_uri`
 
 Opens a URI with Android's view action, which covers web addresses, `tel:`, `mailto:`, `geo:` and `content://` URIs, deep links and app schemes such as `whatsapp://send?phone=...`, and returns `URI opened successfully: <uri>`.
@@ -54,7 +64,7 @@ Opens a URI with Android's view action, which covers web addresses, `tel:`, `mai
 { "uri": "content://media/external/images/1", "mime_type": "image/jpeg" }
 ```
 
-The call fails with invalid params when `uri` is missing, and with an action failed error when no app can open the URI or Android denies it.
+The call fails with invalid params when `uri` is missing, and with an action failed error when no app can open the URI or Android denies it, a denial being explained as for `android_send_intent`.
 
 ## Security
 

@@ -376,7 +376,7 @@ The MCP server exposes 93 tools across 18 categories. For the parameters of ever
 
 **Flags**: Resolved dynamically via `Intent::class.java.fields` reflection. `FLAG_ACTIVITY_NEW_TASK` auto-added for `type = "activity"`.
 
-**Errors**: Invalid type/component/flag → `McpToolException.InvalidParams`. No handler found / permission denied / background start restriction → `McpToolException.ActionFailed` with sanitized message.
+**Errors**: Invalid type/component/flag → `McpToolException.InvalidParams`. No handler found / permission denied / background start restriction → `McpToolException.ActionFailed` with sanitized message. A permission denial is explained by `IntentDenialExplainer` from Android's `SecurityException`: the permission the target requires (only one Android knows, never the exception's own text, which carries process and uid details) with its cause, from its protection level and whether the app declares and holds it: a normal permission the app does not declare (likely an app bug, with the GitHub issues link), a runtime permission declared but not granted (grant it in Settings, Permissions), a runtime permission not requested (ask for it on the GitHub issues), a signature or internal permission (no app can hold it); a component that is not exported and a broadcast only the system may send have their own text; anything else keeps the generic text.
 
 ### 12. Notification Tools (6 tools)
 
@@ -522,6 +522,7 @@ The MCP server exposes 93 tools across 18 categories. For the parameters of ever
 - **Internet**: Declared in manifest, granted automatically
 - **QUERY_ALL_PACKAGES**: Required for listing all installed applications via `PackageManager`. Declared in manifest, granted automatically
 - **KILL_BACKGROUND_PROCESSES**: Required for killing background app processes via `ActivityManager.killBackgroundProcesses()`. Declared in manifest, granted automatically
+- **com.android.alarm.permission.SET_ALARM**: Required by the clock app to start its set alarm and set timer activities for `android_send_intent`. Declared in manifest, granted automatically
 - **CAMERA**: Runtime permission required for camera photo/video tools. Requested via UI permission launcher
 - **RECORD_AUDIO**: Runtime permission required for video recording with audio. Requested via UI permission launcher
 - **ACCESS_FINE_LOCATION**: Runtime permission required for device location. Requested via UI permission launcher
@@ -834,7 +835,7 @@ Tunnel architecture:
 
 ### Permission Security
 
-Only necessary permissions: `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` (free E2E tunnel enrollment foreground service), `RECEIVE_BOOT_COMPLETED`, `QUERY_ALL_PACKAGES` (app listing), `KILL_BACKGROUND_PROCESSES` (app closing), `CAMERA` (camera tools, runtime), `RECORD_AUDIO` (video recording with audio, runtime), `ACCESS_FINE_LOCATION` (device location, runtime), `ACCESS_COARSE_LOCATION` (location fallback, declared), `READ_CONTACTS` and `WRITE_CONTACTS` (contacts tools, runtime), `READ_PHONE_STATE`, `CALL_PHONE`, `ANSWER_PHONE_CALLS`, `READ_CALL_LOG` and `READ_PHONE_NUMBERS` (calls tools and call events, runtime), `READ_CALENDAR` and `WRITE_CALENDAR` (calendar tools, runtime), Accessibility Service (user-granted via Settings), SAF tree URI permissions (user-granted per storage location via system file picker), `moe.shizuku.manager.permission.API_V23` (optional elevated shell commands through Shizuku, declared by the Shizuku client library and granted in the Shizuku app). Display clear explanations before requesting.
+Only necessary permissions: `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` (free E2E tunnel enrollment foreground service), `RECEIVE_BOOT_COMPLETED`, `QUERY_ALL_PACKAGES` (app listing), `KILL_BACKGROUND_PROCESSES` (app closing), `com.android.alarm.permission.SET_ALARM` (alarm and timer intents), `CAMERA` (camera tools, runtime), `RECORD_AUDIO` (video recording with audio, runtime), `ACCESS_FINE_LOCATION` (device location, runtime), `ACCESS_COARSE_LOCATION` (location fallback, declared), `READ_CONTACTS` and `WRITE_CONTACTS` (contacts tools, runtime), `READ_PHONE_STATE`, `CALL_PHONE`, `ANSWER_PHONE_CALLS`, `READ_CALL_LOG` and `READ_PHONE_NUMBERS` (calls tools and call events, runtime), `READ_CALENDAR` and `WRITE_CALENDAR` (calendar tools, runtime), Accessibility Service (user-granted via Settings), SAF tree URI permissions (user-granted per storage location via system file picker), `moe.shizuku.manager.permission.API_V23` (optional elevated shell commands through Shizuku, declared by the Shizuku client library and granted in the Shizuku app). Display clear explanations before requesting.
 Per-location read/write/delete permissions are enforced by `FileOperationProvider` — see the Storage Location Permissions section above.
 
 ### Elevated Shell Commands

@@ -13,6 +13,7 @@ class IntentDispatcherImpl
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
+        private val denials: IntentDenialExplainer,
     ) : IntentDispatcher {
         override suspend fun sendIntent(request: SendIntentRequest): Result<Unit> {
             if (request.type !in VALID_TYPES) {
@@ -37,7 +38,9 @@ class IntentDispatcherImpl
                 Result.failure(IllegalArgumentException("No activity found to handle intent"))
             } catch (e: SecurityException) {
                 Logger.w(TAG, "Permission denied for intent", e)
-                Result.failure(IllegalArgumentException("Permission denied: not allowed to start component"))
+                Result.failure(
+                    IllegalArgumentException(denials.explain(e, "Permission denied: not allowed to start component")),
+                )
             } catch (e: IllegalStateException) {
                 Logger.w(TAG, "Illegal state for intent dispatch", e)
                 Result.failure(IllegalStateException("Cannot start component: background start restriction"))
@@ -120,7 +123,9 @@ class IntentDispatcherImpl
                 Result.failure(IllegalArgumentException("No app found to handle URI"))
             } catch (e: SecurityException) {
                 Logger.w(TAG, "Permission denied opening URI: ${truncateUri(uri)}", e)
-                Result.failure(IllegalArgumentException("Permission denied: not allowed to open URI"))
+                Result.failure(
+                    IllegalArgumentException(denials.explain(e, "Permission denied: not allowed to open URI")),
+                )
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
