@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Settings tab: subtitle of the Event Channel entry (overrides the one in the main strings) -->
     <string name="event_channel_subtitle">Notifications, WiFi, and geofence event forwarding</string>
     <!-- gms: Location rationale mentions geofences (overrides the main default) -->
     <string name="permission_location_rationale">Read GPS position and trigger geofences.</string>
@@ -8,18 +9,24 @@
     <string name="permission_background_location_open_settings">Open Settings</string>
     <string name="permission_background_location_open_settings_spoken">Not granted, open settings</string>
     <string name="permission_background_location_rationale">Fire geofence events while in the background.</string>
-    <!-- gms: Geofence screens -->
+    <!-- Settings, Event Channel: the entry for geofence events (entering or leaving a zone on the map) -->
     <string name="geofence_events">Geofence Events</string>
     <string name="geofence_add_zone">Add zone</string>
+    <!-- Spoken by screen readers; %1$s is the name of a zone -->
     <string name="geofence_delete_zone">Delete %1$s</string>
+    <!-- The action a screen reader names for a zone row, lowercase ("double tap to edit") -->
     <string name="geofence_edit_action">edit</string>
     <string name="geofence_my_location">My location</string>
+    <!-- Button: searches the address typed in the search field -->
     <string name="geofence_search">Search</string>
     <string name="geofence_list_title">Geofence Zones</string>
     <string name="geofence_list_empty">No geofence zones configured</string>
+    <!-- Latitude and longitude of the zone (%1$.4f, %2$.4f) and its radius in meters (%3$dm) -->
     <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$dm</string>
+    <!-- Latitude and longitude of the marker on the map -->
     <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
     <string name="geofence_delete_dialog_title">Delete zone?</string>
+    <!-- %1$s is the name of a zone -->
     <string name="geofence_delete_dialog_message">Remove \"%1$s\"?</string>
     <string name="geofence_delete_dialog_confirm">Delete</string>
     <string name="geofence_delete_dialog_cancel">Cancel</string>
@@ -27,13 +34,21 @@
     <string name="geofence_add_zone_title">Add Zone</string>
     <string name="geofence_save">Save</string>
     <string name="geofence_zone_name_placeholder">Zone name</string>
+    <!-- Header of the Enter and Exit choices below -->
     <string name="geofence_notifications_label">Notifications</string>
+    <!-- Choice: send an event when the phone enters the zone -->
     <string name="geofence_notify_enter">Enter</string>
+    <!-- Choice: send an event when the phone leaves the zone -->
     <string name="geofence_notify_exit">Exit</string>
+    <!-- %1$s is a distance with its unit, such as 150 m or 0.5 mi -->
     <string name="geofence_radius">Radius: %1$s</string>
     <string name="geofence_search_placeholder">Search address</string>
+    <!-- A distance in miles -->
     <string name="geofence_radius_miles">%1$.1f mi</string>
+    <!-- A distance in feet -->
     <string name="geofence_radius_feet">%1$d ft</string>
+    <!-- A distance in kilometers -->
     <string name="geofence_radius_kilometers">%1$.1f km</string>
+    <!-- A distance in meters -->
     <string name="geofence_radius_meters">%1$d m</string>
 </resources>

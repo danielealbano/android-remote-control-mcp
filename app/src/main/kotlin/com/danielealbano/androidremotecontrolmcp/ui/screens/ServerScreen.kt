@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -64,6 +65,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.ServerLogsSection
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerStatusCard
 import com.danielealbano.androidremotecontrolmcp.ui.components.StarCardSection
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
+import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelRenewalViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
@@ -230,7 +232,7 @@ fun ServerScreen(
                 },
                 onChannelStopClick = { channelViewModel.stopChannel() },
                 startEnabled = isAccessibilityEnabled,
-                mcpStartBlockedMessage = listenerCheck.startError,
+                mcpStartBlockedMessage = listenerCheck.startProblem?.toUiText()?.resolve(),
                 mcpBusy = renewal.inProgress,
             )
 
@@ -382,7 +384,7 @@ private fun PendingApprovalsCard(
 ) {
     CalloutCard(
         icon = Icons.Default.Notifications,
-        title = stringResource(R.string.server_pending_approvals_title, count),
+        title = pluralStringResource(R.plurals.server_pending_approvals_title, count, count),
     ) {
         TextButton(onClick = onClick) {
             Text(stringResource(R.string.server_pending_approvals_action))

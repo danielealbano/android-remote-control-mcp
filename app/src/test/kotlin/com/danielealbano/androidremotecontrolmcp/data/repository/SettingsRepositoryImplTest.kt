@@ -13,10 +13,12 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
@@ -664,6 +666,78 @@ class SettingsRepositoryImplTest {
         @Test
         fun `hostname with underscore is invalid`() {
             assertTrue(repository.validateCertificateHostname("my_host.local").isFailure)
+        }
+    }
+
+    @Nested
+    @DisplayName("validation problems")
+    inner class ValidationProblems {
+        private fun problemOf(result: Result<*>): SettingProblem {
+            val failure = result.exceptionOrNull() as InvalidSettingException
+            return failure.problem
+        }
+
+        @Test
+        fun `each refused value carries its reason, the values its translated text shows and the English message`() {
+            val expected =
+                listOf(
+                    repository.validatePort(0) to
+                        SettingProblem(
+                            SettingProblem.Reason.PORT_OUT_OF_RANGE,
+                            "Port must be between 1 and 65535",
+                            listOf(1, 65535),
+                        ),
+                    repository.validateCertificateHostname(" ") to
+                        SettingProblem(
+                            SettingProblem.Reason.CERTIFICATE_HOSTNAME_EMPTY,
+                            "Certificate hostname must not be empty",
+                        ),
+                    repository.validateCertificateHostname("my host") to
+                        SettingProblem(
+                            SettingProblem.Reason.CERTIFICATE_HOSTNAME_INVALID,
+                            "Certificate hostname contains invalid characters. " +
+                                "Use only letters, digits, hyphens, and dots.",
+                        ),
+                    repository.validateFileSizeLimit(0) to
+                        SettingProblem(
+                            SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE,
+                            "File size limit must be between ${ServerConfig.MIN_FILE_SIZE_LIMIT_MB} and " +
+                                "${ServerConfig.MAX_FILE_SIZE_LIMIT_MB} MB",
+                            listOf(ServerConfig.MIN_FILE_SIZE_LIMIT_MB, ServerConfig.MAX_FILE_SIZE_LIMIT_MB),
+                        ),
+                    repository.validateDownloadTimeout(0) to
+                        SettingProblem(
+                            SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
+                            "Download timeout must be between ${ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS} and " +
+                                "${ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS} seconds",
+                            listOf(
+                                ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS,
+                                ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS,
+                            ),
+                        ),
+                    repository.validateDeviceSlug("a".repeat(ServerConfig.MAX_DEVICE_SLUG_LENGTH + 1)) to
+                        SettingProblem(
+                            SettingProblem.Reason.DEVICE_SLUG_TOO_LONG,
+                            "Device slug must be at most ${ServerConfig.MAX_DEVICE_SLUG_LENGTH} characters",
+                            listOf(ServerConfig.MAX_DEVICE_SLUG_LENGTH),
+                        ),
+                    repository.validateDeviceSlug("work-phone") to
+                        SettingProblem(
+                            SettingProblem.Reason.DEVICE_SLUG_INVALID,
+                            "Device slug can only contain letters, digits, and underscores",
+                        ),
+                    repository.validatePublicUrlOverride("ftp://host.example") to
+                        SettingProblem(SettingProblem.Reason.URL_NOT_HTTP, "URL must use http or https protocol"),
+                )
+            expected.forEach { (result, problem) -> assertEquals(problem, problemOf(result)) }
+        }
+
+        @Test
+        fun `an address that does not parse names the parser's reason`() {
+            val problem = problemOf(repository.validatePublicUrlOverride("not a url"))
+
+            assertEquals(SettingProblem.Reason.URL_INVALID, problem.reason)
+            assertEquals("Invalid URL format: ${problem.args.single()}", problem.message)
         }
     }
 

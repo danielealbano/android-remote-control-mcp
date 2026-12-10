@@ -2,10 +2,14 @@ package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 
 import android.content.Context
 import android.content.Intent
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
+import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,7 +32,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -135,12 +138,12 @@ class ChannelViewModelTest {
         fun `updateEndpointUrl with empty string sets error`() =
             runTest {
                 every { settingsRepository.validateEndpointUrl("") } returns
-                    Result.failure(IllegalArgumentException("Endpoint URL cannot be empty"))
+                    invalidSetting(SettingProblem.Reason.ENDPOINT_URL_EMPTY, "Endpoint URL cannot be empty")
 
                 viewModel.updateEndpointUrl("")
                 advanceUntilIdle()
 
-                assertNotNull(viewModel.endpointUrlError.value)
+                assertEquals(UiText(R.string.channel_endpoint_url_error_empty), viewModel.endpointUrlError.value)
             }
     }
 

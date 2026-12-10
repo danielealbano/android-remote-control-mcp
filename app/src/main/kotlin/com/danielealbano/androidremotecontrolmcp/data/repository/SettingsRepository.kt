@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
@@ -106,7 +107,8 @@ interface SettingsRepository :
      *
      * This is a pure validation function with no I/O; it is intentionally non-suspending.
      *
-     * @return [Result.success] with the validated URL (possibly empty), or [Result.failure].
+     * @return [Result.success] with the validated URL (possibly empty), or [Result.failure] with an
+     *   [InvalidSettingException].
      */
     fun validatePublicUrlOverride(url: String): Result<String>
 
@@ -162,7 +164,7 @@ interface SettingsRepository :
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated port, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated port, or [Result.failure] with an [InvalidSettingException].
      */
     fun validatePort(port: Int): Result<Int>
 
@@ -172,7 +174,7 @@ interface SettingsRepository :
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated hostname, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated hostname, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateCertificateHostname(hostname: String): Result<String>
 
@@ -209,7 +211,7 @@ interface SettingsRepository :
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated limit, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated limit, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateFileSizeLimit(limitMb: Int): Result<Int>
 
@@ -229,7 +231,7 @@ interface SettingsRepository :
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated timeout, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated timeout, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateDownloadTimeout(seconds: Int): Result<Int>
 
@@ -242,7 +244,7 @@ interface SettingsRepository :
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated slug, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated slug, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateDeviceSlug(slug: String): Result<String>
 

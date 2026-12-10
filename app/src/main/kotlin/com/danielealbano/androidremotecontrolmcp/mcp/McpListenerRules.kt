@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 
 /**
  * What keeps the configured listeners from starting, setting by setting; both null when the server can start.
@@ -9,12 +10,16 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
  * @property tunnelPortError The problem with the Cloudflare/ngrok tunnel local port, or null.
  */
 data class ListenerSettingsCheck(
-    val specificAddressError: String? = null,
-    val tunnelPortError: String? = null,
+    val specificAddressError: SettingProblem? = null,
+    val tunnelPortError: SettingProblem? = null,
 ) {
-    /** The error that keeps the server from starting, or null when it can start. */
-    val startError: String?
+    /** The problem that keeps the server from starting, or null when it can start. */
+    val startProblem: SettingProblem?
         get() = specificAddressError ?: tunnelPortError
+
+    /** The English text of [startProblem], or null when the server can start. */
+    val startError: String?
+        get() = startProblem?.message
 }
 
 /**

@@ -63,6 +63,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
+import com.danielealbano.androidremotecontrolmcp.ui.components.UiText
+import com.danielealbano.androidremotecontrolmcp.ui.components.toUiText
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelRenewalViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
@@ -270,7 +272,7 @@ fun TunnelSettingsScreen(
                         isError = portError != null,
                         supportingText = {
                             Text(
-                                portError
+                                portError?.resolve()
                                     ?: stringResource(R.string.remote_access_tunnel_local_port_hint, forwardUrl),
                             )
                         },
@@ -311,9 +313,9 @@ internal fun tunnelForwardUrl(config: ServerConfig): String = "http://localhost:
 
 /** The tunnel local port field's error: the input's own first, then the listener check's. */
 internal fun tunnelLocalPortFieldError(
-    inputError: String?,
+    inputError: UiText?,
     check: ListenerSettingsCheck,
-): String? = inputError ?: check.tunnelPortError
+): UiText? = inputError ?: check.tunnelPortError?.toUiText()
 
 @Composable
 private fun providerTitle(provider: TunnelProviderType): String =
@@ -528,10 +530,11 @@ private fun CloudflareTokenFields(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
+            val clipLabel = stringResource(R.string.remote_access_cloudflare_service_url_clip_label)
             IconButton(
                 onClick = {
                     scope.launch {
-                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Service URL", serviceUrl)))
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipLabel, serviceUrl)))
                     }
                 },
             ) {

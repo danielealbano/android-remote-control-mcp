@@ -18,8 +18,18 @@ import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.CERTIFICATE_HOSTNAME_EMPTY
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.CERTIFICATE_HOSTNAME_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DEVICE_SLUG_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DEVICE_SLUG_TOO_LONG
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.PORT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.URL_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.URL_NOT_HTTP
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
+import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -412,14 +422,15 @@ class SettingsRepositoryImpl
             return try {
                 val parsed = URL(url)
                 if (parsed.protocol != "http" && parsed.protocol != "https") {
-                    Result.failure(IllegalArgumentException("URL must use http or https protocol"))
+                    invalidSetting(URL_NOT_HTTP, "URL must use http or https protocol")
                 } else {
                     Result.success(url)
                 }
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                Result.failure(IllegalArgumentException("Invalid URL format: ${e.message}"))
+                val detail = e.message ?: e.javaClass.simpleName
+                invalidSetting(URL_INVALID, "Invalid URL format: $detail", detail)
             }
         }
 
@@ -597,11 +608,12 @@ class SettingsRepositoryImpl
             if (limitMb in ServerConfig.MIN_FILE_SIZE_LIMIT_MB..ServerConfig.MAX_FILE_SIZE_LIMIT_MB) {
                 Result.success(limitMb)
             } else {
-                Result.failure(
-                    IllegalArgumentException(
-                        "File size limit must be between ${ServerConfig.MIN_FILE_SIZE_LIMIT_MB} and " +
-                            "${ServerConfig.MAX_FILE_SIZE_LIMIT_MB} MB",
-                    ),
+                invalidSetting(
+                    FILE_SIZE_LIMIT_OUT_OF_RANGE,
+                    "File size limit must be between ${ServerConfig.MIN_FILE_SIZE_LIMIT_MB} and " +
+                        "${ServerConfig.MAX_FILE_SIZE_LIMIT_MB} MB",
+                    ServerConfig.MIN_FILE_SIZE_LIMIT_MB,
+                    ServerConfig.MAX_FILE_SIZE_LIMIT_MB,
                 )
             }
 
@@ -777,29 +789,27 @@ class SettingsRepositoryImpl
             if (seconds in ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS..ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS) {
                 Result.success(seconds)
             } else {
-                Result.failure(
-                    IllegalArgumentException(
-                        "Download timeout must be between ${ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS} and " +
-                            "${ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS} seconds",
-                    ),
+                invalidSetting(
+                    DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
+                    "Download timeout must be between ${ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS} and " +
+                        "${ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS} seconds",
+                    ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS,
+                    ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS,
                 )
             }
 
         @Suppress("ReturnCount")
         override fun validateDeviceSlug(slug: String): Result<String> {
             if (slug.length > ServerConfig.MAX_DEVICE_SLUG_LENGTH) {
-                return Result.failure(
-                    IllegalArgumentException(
-                        "Device slug must be at most ${ServerConfig.MAX_DEVICE_SLUG_LENGTH} characters",
-                    ),
+                return invalidSetting(
+                    DEVICE_SLUG_TOO_LONG,
+                    "Device slug must be at most ${ServerConfig.MAX_DEVICE_SLUG_LENGTH} characters",
+                    ServerConfig.MAX_DEVICE_SLUG_LENGTH,
                 )
             }
             if (!ServerConfig.DEVICE_SLUG_PATTERN.matches(slug)) {
-                return Result.failure(
-                    IllegalArgumentException(
-                        "Device slug can only contain letters, digits, and underscores",
-                    ),
-                )
+                val message = "Device slug can only contain letters, digits, and underscores"
+                return invalidSetting(DEVICE_SLUG_INVALID, message)
             }
             return Result.success(slug)
         }
@@ -950,27 +960,24 @@ class SettingsRepositoryImpl
             if (port in ServerConfig.MIN_PORT..ServerConfig.MAX_PORT) {
                 Result.success(port)
             } else {
-                Result.failure(
-                    IllegalArgumentException(
-                        "Port must be between ${ServerConfig.MIN_PORT} and ${ServerConfig.MAX_PORT}",
-                    ),
+                invalidSetting(
+                    PORT_OUT_OF_RANGE,
+                    "Port must be between ${ServerConfig.MIN_PORT} and ${ServerConfig.MAX_PORT}",
+                    ServerConfig.MIN_PORT,
+                    ServerConfig.MAX_PORT,
                 )
             }
 
         @Suppress("ReturnCount")
         override fun validateCertificateHostname(hostname: String): Result<String> {
             if (hostname.isBlank()) {
-                return Result.failure(
-                    IllegalArgumentException("Certificate hostname must not be empty"),
-                )
+                return invalidSetting(CERTIFICATE_HOSTNAME_EMPTY, "Certificate hostname must not be empty")
             }
 
             if (!HOSTNAME_PATTERN.matches(hostname)) {
-                return Result.failure(
-                    IllegalArgumentException(
-                        "Certificate hostname contains invalid characters. " +
-                            "Use only letters, digits, hyphens, and dots.",
-                    ),
+                return invalidSetting(
+                    CERTIFICATE_HOSTNAME_INVALID,
+                    "Certificate hostname contains invalid characters. Use only letters, digits, hyphens, and dots.",
                 )
             }
 

@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,9 +89,10 @@ fun StorageSettingsScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val resources = LocalResources.current
     LaunchedEffect(Unit) {
         viewModel.storageError.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(message.resolve(resources))
         }
     }
 
@@ -260,7 +262,7 @@ fun StorageSettingsScreen(
                     onValueChange = viewModel::updateFileSizeLimit,
                     label = { Text(stringResource(R.string.storage_file_size_limit_label)) },
                     isError = fileSizeLimitError != null,
-                    supportingText = fileSizeLimitError?.let { { Text(it) } },
+                    supportingText = fileSizeLimitError?.let { { Text(it.resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -273,7 +275,7 @@ fun StorageSettingsScreen(
                     onValueChange = viewModel::updateDownloadTimeout,
                     label = { Text(stringResource(R.string.storage_download_timeout_label)) },
                     isError = downloadTimeoutError != null,
-                    supportingText = downloadTimeoutError?.let { { Text(it) } },
+                    supportingText = downloadTimeoutError?.let { { Text(it.resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

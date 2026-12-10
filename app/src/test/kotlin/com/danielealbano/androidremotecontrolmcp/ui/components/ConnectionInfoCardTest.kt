@@ -13,6 +13,10 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+// The English formats of the connection string lines (strings.xml connection_text_*)
+private val ENGLISH_FORMATS =
+    ConnectionStringFormats(url = "URL: %1\$s", tunnel = "Tunnel: %1\$s", bearerToken = "Bearer Token: %1\$s")
+
 /**
  * Unit tests verifying ConnectionInfoCard URL/connection-string logic and the
  * Public URL row content mapping ([tunnelRowContent]). These exercise the pure
@@ -62,6 +66,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep(tunnelUrl)),
                 bearerToken = "test-token",
+                formats = ENGLISH_FORMATS,
             )
         assertTrue(
             connectionString.contains("Tunnel: $tunnelUrl/mcp"),
@@ -77,6 +82,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = realToken,
+                formats = ENGLISH_FORMATS,
             )
         assertTrue(
             connectionString.contains("Bearer Token: $realToken"),
@@ -95,6 +101,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = "test-token-123",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals(
             "URL: http://127.0.0.1:8080/mcp\nBearer Token: test-token-123",
@@ -109,6 +116,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep("https://example.trycloudflare.com")),
                 bearerToken = "test-token-123",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals(
             "URL: http://127.0.0.1:8080/mcp\n" +
@@ -125,6 +133,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep("https://a.example.com"), ep("https://b.example.com", valid = false)),
                 bearerToken = "test-token-123",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals(
             "URL: http://127.0.0.1:8080/mcp\n" +
@@ -143,6 +152,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep(url)),
                 bearerToken = "test-token",
+                formats = ENGLISH_FORMATS,
             )
         assertTrue(withTunnel.contains("\nTunnel: $url/mcp"))
         val withoutTunnel =
@@ -150,6 +160,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = "test-token",
+                formats = ENGLISH_FORMATS,
             )
         assertFalse(withoutTunnel.contains("Tunnel:"))
     }
@@ -161,6 +172,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = "",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals("URL: http://127.0.0.1:8080/mcp", connectionString)
         assertFalse(connectionString.contains("Bearer Token"))
@@ -328,6 +340,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "https://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep(url)),
                 bearerToken = "",
+                formats = ENGLISH_FORMATS,
             )
 
         assertEquals(TunnelRowContent.Connected(listOf(ep(url))), result)
@@ -383,10 +396,10 @@ class ConnectionInfoCardTest {
 
         assertEquals(
             "Tunnel: https://t.example.com/mcp\nBearer Token: tok",
-            buildConnectionString(serverUrl = null, tunnelEndpoints = listOf(endpoint), bearerToken = "tok"),
+            buildConnectionString(null, listOf(endpoint), "tok", ENGLISH_FORMATS),
         )
-        assertEquals("Bearer Token: tok", buildConnectionString(null, emptyList(), "tok"))
-        assertEquals("", buildConnectionString(null, emptyList(), ""))
+        assertEquals("Bearer Token: tok", buildConnectionString(null, emptyList(), "tok", ENGLISH_FORMATS))
+        assertEquals("", buildConnectionString(null, emptyList(), "", ENGLISH_FORMATS))
     }
 
     @Test

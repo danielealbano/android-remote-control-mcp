@@ -8,7 +8,9 @@ package com.danielealbano.androidremotecontrolmcp.data.repository
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.danielealbano.androidremotecontrolmcp.data.model.CallsChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -162,12 +164,28 @@ class EventChannelSettingsTest {
         fun `validateEndpointUrl rejects invalid URL`() {
             val result = repo.validateEndpointUrl("not a url")
             assertTrue(result.isFailure)
+            assertEquals(
+                SettingProblem.Reason.URL_INVALID,
+                (result.exceptionOrNull() as InvalidSettingException).problem.reason,
+            )
         }
 
         @Test
         fun `validateEndpointUrl rejects empty string`() {
             val result = repo.validateEndpointUrl("")
-            assertTrue(result.isFailure)
+            assertEquals(
+                SettingProblem(SettingProblem.Reason.ENDPOINT_URL_EMPTY, "Endpoint URL cannot be empty"),
+                (result.exceptionOrNull() as InvalidSettingException).problem,
+            )
+        }
+
+        @Test
+        fun `validateEndpointUrl rejects a URL that is not http or https`() {
+            val result = repo.validateEndpointUrl("ftp://example.com")
+            assertEquals(
+                SettingProblem(SettingProblem.Reason.URL_NOT_HTTP, "URL must use http or https protocol"),
+                (result.exceptionOrNull() as InvalidSettingException).problem,
+            )
         }
 
         @Test

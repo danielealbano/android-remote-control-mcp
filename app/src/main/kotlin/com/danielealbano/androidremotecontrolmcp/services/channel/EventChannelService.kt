@@ -252,7 +252,7 @@ class EventChannelService : Service() {
         val channel =
             NotificationChannel(
                 CHANNEL_ID,
-                "Event Channel",
+                getString(R.string.event_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
             )
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -261,7 +261,7 @@ class EventChannelService : Service() {
     private fun buildForegroundNotification(): Notification =
         Notification
             .Builder(this, CHANNEL_ID)
-            .setContentTitle("Event Channel active")
+            .setContentTitle(getString(R.string.notification_event_channel_title))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .build()

@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp
 
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -85,7 +86,7 @@ class McpListenerRulesImplTest {
             mapOf("2001:db8::20%3" to "%3", "2001:db8::20%wlan0" to "%wlan0", "192.168.1.20%3" to "%3").forEach {
                 assertEquals(
                     "Remove the zone index (${it.value}): this address does not need one",
-                    rules.check(specific(it.key)).specificAddressError,
+                    rules.check(specific(it.key)).specificAddressError?.message,
                     it.key,
                 )
             }
@@ -96,7 +97,7 @@ class McpListenerRulesImplTest {
             listOf("fe80::1%3", "fe80::1%wlan0").forEach {
                 assertEquals(
                     "IPv6 link-local addresses (fe80::/10) cannot be used: binding to one needs an interface name",
-                    rules.check(specific(it)).specificAddressError,
+                    rules.check(specific(it)).specificAddressError?.message,
                     it,
                 )
             }
@@ -104,13 +105,35 @@ class McpListenerRulesImplTest {
 
         @Test
         fun `a zone index with no address is not an IP literal`() {
-            assertEquals("\"%3\" is not an IPv4 or IPv6 address", rules.check(specific("%3")).specificAddressError)
-            assertEquals("\"%\" is not an IPv4 or IPv6 address", rules.check(specific("%")).specificAddressError)
+            listOf("%3", "%").forEach {
+                assertEquals(
+                    "\"$it\" is not an IPv4 or IPv6 address",
+                    rules.check(specific(it)).specificAddressError?.message,
+                )
+            }
         }
 
         @Test
         fun `an address the device does not have is refused`() {
             assertEquals("10.0.0.9 is not an address of this device", rules.check(specific("10.0.0.9")).startError)
+        }
+
+        @Test
+        fun `each problem names its reason and the values its translated text shows`() {
+            val expected =
+                mapOf(
+                    "  " to SettingProblem.Reason.BIND_ADDRESS_EMPTY to emptyList<Any>(),
+                    "phone.local" to SettingProblem.Reason.BIND_ADDRESS_NOT_IP to listOf("phone.local"),
+                    "fe80::1" to SettingProblem.Reason.BIND_ADDRESS_LINK_LOCAL to emptyList(),
+                    "192.168.1.20%3" to SettingProblem.Reason.BIND_ADDRESS_ZONE_INDEX to listOf("%3"),
+                    "10.0.0.9" to SettingProblem.Reason.BIND_ADDRESS_NOT_ON_DEVICE to listOf("10.0.0.9"),
+                )
+            expected.forEach { (input, args) ->
+                val problem = rules.check(specific(input.first)).specificAddressError
+
+                assertEquals(input.second, problem?.reason, input.first)
+                assertEquals(args, problem?.args, input.first)
+            }
         }
     }
 
@@ -163,10 +186,19 @@ class McpListenerRulesImplTest {
                 assertEquals(
                     "With HTTPS on, the tunnel needs a plain HTTP listener of its own: " +
                         "choose a tunnel port other than the server port (8080)",
-                    check.tunnelPortError,
+                    check.tunnelPortError?.message,
                 )
-                assertEquals(check.tunnelPortError, check.startError)
+                assertEquals(check.tunnelPortError, check.startProblem)
+                assertEquals(check.tunnelPortError?.message, check.startError)
             }
+        }
+
+        @Test
+        fun `the tunnel port problem names the server port its translated text shows`() {
+            val problem = rules.check(tunnel(BindingAddress.LOCALHOST, https = true)).tunnelPortError
+
+            assertEquals(SettingProblem.Reason.TUNNEL_PORT_NEEDS_OWN_LISTENER, problem?.reason)
+            assertEquals(listOf(8080), problem?.args)
         }
 
         @Test

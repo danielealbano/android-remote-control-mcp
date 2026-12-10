@@ -87,7 +87,7 @@ class McpApplication :
                 getString(R.string.notification_channel_mcp_server_name),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Notification for the running MCP server"
+                description = getString(R.string.notification_channel_mcp_server_description)
             }
 
         val oauthApprovalChannel =
@@ -96,7 +96,7 @@ class McpApplication :
                 getString(R.string.notification_channel_oauth_approval_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Heads-up notification for pending OAuth connection approvals"
+                description = getString(R.string.notification_channel_oauth_approval_description)
             }
 
         val updateChannel =
@@ -105,7 +105,7 @@ class McpApplication :
                 getString(R.string.notification_channel_update_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
-                description = "Notification when a newer app version is available"
+                description = getString(R.string.notification_channel_update_description)
             }
 
         val arcTunnelAlertChannel =
@@ -114,7 +114,7 @@ class McpApplication :
                 getString(R.string.notification_channel_arc_tunnel_alert_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Alert when a certificate for the free E2E tunnel name was issued to another key"
+                description = getString(R.string.notification_channel_arc_tunnel_alert_description)
             }
 
         val elevationApprovalChannel =

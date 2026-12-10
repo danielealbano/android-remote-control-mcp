@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -81,19 +83,20 @@ class EventChannelSettingsImpl
 
         override fun validateEndpointUrl(url: String): Result<String> {
             if (url.isBlank()) {
-                return Result.failure(IllegalArgumentException("Endpoint URL cannot be empty"))
+                return invalidSetting(SettingProblem.Reason.ENDPOINT_URL_EMPTY, "Endpoint URL cannot be empty")
             }
             return try {
                 val parsed = URL(url)
                 if (parsed.protocol != "http" && parsed.protocol != "https") {
-                    Result.failure(IllegalArgumentException("URL must use http or https protocol"))
+                    invalidSetting(SettingProblem.Reason.URL_NOT_HTTP, "URL must use http or https protocol")
                 } else {
                     Result.success(url)
                 }
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                Result.failure(IllegalArgumentException("Invalid URL format: ${e.message}"))
+                val detail = e.message ?: e.javaClass.simpleName
+                invalidSetting(SettingProblem.Reason.URL_INVALID, "Invalid URL format: $detail", detail)
             }
         }
 
