@@ -33,6 +33,9 @@ class IntentDispatcherImplTest {
     @MockK
     private lateinit var mockContext: Context
 
+    @MockK
+    private lateinit var denials: IntentDenialExplainer
+
     private lateinit var dispatcher: IntentDispatcherImpl
 
     @BeforeEach
@@ -70,7 +73,10 @@ class IntentDispatcherImplTest {
         every { mockContext.sendBroadcast(any()) } just Runs
         every { mockContext.startService(any()) } returns mockk()
 
-        dispatcher = IntentDispatcherImpl(mockContext)
+        // The explainer has its own tests: here it gives the fallback, as for a denial it cannot explain
+        every { denials.explain(any(), any()) } answers { secondArg() }
+
+        dispatcher = IntentDispatcherImpl(mockContext, denials)
     }
 
     @AfterEach
@@ -659,6 +665,22 @@ class IntentDispatcherImplTest {
             }
 
         @Test
+        fun `sendIntent returns the explanation of a permission denial`() =
+            runTest {
+                val denial = SecurityException("requires com.android.alarm.permission.SET_ALARM")
+                every { mockContext.startActivity(any()) } throws denial
+                every { denials.explain(denial, any()) } returns "explained"
+
+                val result =
+                    dispatcher.sendIntent(
+                        SendIntentRequest(type = "activity", action = "android.intent.action.SET_ALARM"),
+                    )
+
+                assertEquals("explained", result.exceptionOrNull()?.message)
+                verify { denials.explain(denial, "Permission denied: not allowed to start component") }
+            }
+
+        @Test
         fun `sendIntent wraps IllegalStateException in Result failure`() =
             runTest {
                 every { mockContext.startService(any()) } throws
@@ -834,6 +856,19 @@ class IntentDispatcherImplTest {
                     "Permission denied: not allowed to open URI",
                     result.exceptionOrNull()?.message,
                 )
+            }
+
+        @Test
+        fun `openUri returns the explanation of a permission denial`() =
+            runTest {
+                val denial = SecurityException("not exported from uid 10045")
+                every { mockContext.startActivity(any()) } throws denial
+                every { denials.explain(denial, any()) } returns "explained"
+
+                val result = dispatcher.openUri("content://example/item")
+
+                assertEquals("explained", result.exceptionOrNull()?.message)
+                verify { denials.explain(denial, "Permission denied: not allowed to open URI") }
             }
 
         @Test
