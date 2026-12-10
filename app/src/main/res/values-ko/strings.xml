@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">최근 앱 버튼 누르기</string>
     <string name="mcp_tool_open_notifications">알림 열기</string>
     <string name="mcp_tool_open_quick_settings">빠른 설정 열기</string>
+    <string name="mcp_tool_lock_screen">화면 잠금</string>
     <string name="mcp_tool_dismiss_keyboard">키보드 닫기</string>
     <string name="mcp_tool_tap">탭하기</string>
     <string name="mcp_tool_long_press">길게 누르기</string>

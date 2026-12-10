@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">［最近］を押す</string>
     <string name="mcp_tool_open_notifications">通知を開く</string>
     <string name="mcp_tool_open_quick_settings">クイック設定を開く</string>
+    <string name="mcp_tool_lock_screen">画面をロック</string>
     <string name="mcp_tool_dismiss_keyboard">キーボードを閉じる</string>
     <string name="mcp_tool_tap">タップ</string>
     <string name="mcp_tool_long_press">長押し</string>

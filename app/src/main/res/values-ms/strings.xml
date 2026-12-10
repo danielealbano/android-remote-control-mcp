@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">Tekan Terbaharu</string>
     <string name="mcp_tool_open_notifications">Buka Pemberitahuan</string>
     <string name="mcp_tool_open_quick_settings">Buka Tetapan Pantas</string>
+    <string name="mcp_tool_lock_screen">Kunci Skrin</string>
     <string name="mcp_tool_dismiss_keyboard">Ketepikan Papan Kekunci</string>
     <string name="mcp_tool_tap">Ketik</string>
     <string name="mcp_tool_long_press">Tekan Lama</string>

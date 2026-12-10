@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">अलीकडील दाबा</string>
     <string name="mcp_tool_open_notifications">सूचना उघडा</string>
     <string name="mcp_tool_open_quick_settings">क्विक सेटिंग्ज उघडा</string>
+    <string name="mcp_tool_lock_screen">स्क्रीन लॉक करा</string>
     <string name="mcp_tool_dismiss_keyboard">कीबोर्ड डिसमिस करा</string>
     <string name="mcp_tool_tap">टॅप करा</string>
     <string name="mcp_tool_long_press">दाबून ठेवा</string>

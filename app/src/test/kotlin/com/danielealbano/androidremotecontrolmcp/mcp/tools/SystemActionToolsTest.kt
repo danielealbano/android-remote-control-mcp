@@ -292,6 +292,51 @@ class SystemActionToolsTest {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // lock_screen
+    // ─────────────────────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("LockScreenHandler")
+    inner class LockScreenTests {
+        private lateinit var handler: LockScreenHandler
+
+        @BeforeEach
+        fun setUp() {
+            handler = LockScreenHandler(mockActionExecutor, mockAccessibilityServiceProvider)
+        }
+
+        @Test
+        @DisplayName("calls ActionExecutor.lockScreen and returns confirmation")
+        fun callsLockScreenAndReturnsConfirmation() =
+            runTest {
+                coEvery { mockActionExecutor.lockScreen() } returns Result.success(Unit)
+                val result = handler.execute(null)
+                coVerify(exactly = 1) { mockActionExecutor.lockScreen() }
+                assertTextContentResponse(result, "Lock screen executed successfully")
+            }
+
+        @Test
+        @DisplayName("throws PermissionDenied when service not available")
+        fun throwsErrorWhenServiceNotAvailable() =
+            runTest {
+                every { mockAccessibilityServiceProvider.isReady() } returns false
+                assertThrows<McpToolException.PermissionDenied> { handler.execute(null) }
+                coVerify(exactly = 0) { mockActionExecutor.lockScreen() }
+            }
+
+        @Test
+        @DisplayName("throws ActionFailed when action fails")
+        fun throwsErrorWhenActionFails() =
+            runTest {
+                coEvery { mockActionExecutor.lockScreen() } returns
+                    Result.failure(
+                        RuntimeException("Action failed"),
+                    )
+                assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+            }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
     // dismiss_keyboard
     // ─────────────────────────────────────────────────────────────────────
 

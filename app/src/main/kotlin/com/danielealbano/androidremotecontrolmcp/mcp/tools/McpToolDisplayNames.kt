@@ -51,6 +51,7 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("press_recents", R.string.mcp_tool_press_recents),
                 ToolEntry("open_notifications", R.string.mcp_tool_open_notifications),
                 ToolEntry("open_quick_settings", R.string.mcp_tool_open_quick_settings),
+                ToolEntry("lock_screen", R.string.mcp_tool_lock_screen),
                 ToolEntry("dismiss_keyboard", R.string.mcp_tool_dismiss_keyboard),
             ),
         ),

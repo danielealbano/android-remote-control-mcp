@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">சமீபத்தியவை அழுத்து</string>
     <string name="mcp_tool_open_notifications">அறிவிப்புகளைத் திற</string>
     <string name="mcp_tool_open_quick_settings">விரைவு அமைப்புகள் திற</string>
+    <string name="mcp_tool_lock_screen">திரையைப் பூட்டு</string>
     <string name="mcp_tool_dismiss_keyboard">கீபோர்டை மூடு</string>
     <string name="mcp_tool_tap">தட்டு</string>
     <string name="mcp_tool_long_press">நீண்ட அழுத்தம்</string>

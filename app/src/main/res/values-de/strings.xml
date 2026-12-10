@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">Übersicht drücken</string>
     <string name="mcp_tool_open_notifications">Benachrichtigungen öffnen</string>
     <string name="mcp_tool_open_quick_settings">Schnelleinstellungen öffnen</string>
+    <string name="mcp_tool_lock_screen">Bildschirm sperren</string>
     <string name="mcp_tool_dismiss_keyboard">Tastatur schließen</string>
     <string name="mcp_tool_tap">Tippen</string>
     <string name="mcp_tool_long_press">Lange drücken</string>
