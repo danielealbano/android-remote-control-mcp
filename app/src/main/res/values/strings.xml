@@ -42,7 +42,7 @@
     <string name="permission_action_description">%1$s: %2$s</string>
 
     <!-- Settings tab: the list of settings pages, each with a title and a subtitle listing what it holds -->
-    <!-- Settings tab: title of the General entry, the page about the port, the address and the device, and the title of that page -->
+    <!-- Settings tab: title of the General entry, the page of the general settings (port, address, the short name of the device, auto-start and how the app shows itself), and the title of that page -->
     <string name="settings_general_title">General</string>
     <!-- Settings tab: subtitle of the General entry, listing what that page holds -->
     <string name="settings_general_subtitle">Port, address, device, auto-start</string>
@@ -229,11 +229,11 @@
     <string name="mcp_tool_shell_exec">Shell Exec</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; starts a shell command in the background -->
     <string name="mcp_tool_shell_start">Shell Start</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the output of a background shell command -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the output of a shell command started by Shell Exec or Shell Start -->
     <string name="mcp_tool_shell_output">Shell Output</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; stops a background shell command -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; stops a running shell command started by Shell Exec or Shell Start -->
     <string name="mcp_tool_shell_kill">Shell Kill</string>
-    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists background shell commands -->
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the shell commands the AI agent started, running and recently finished -->
     <string name="mcp_tool_shell_list">Shell List</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the accounts contacts are stored in -->
     <string name="mcp_tool_list_contact_accounts">List Contact Accounts</string>
@@ -293,10 +293,11 @@
     <string name="mcp_tool_respond_to_calendar_event">Respond to Calendar Event</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
+    <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->
     <string name="mcp_tool_param_include_screenshot">Include screenshot</string>
     <!-- Settings, MCP Tools: switch under the Save Camera Video tool; on, the AI agent may record sound with the video; off, videos never have sound -->
     <string name="mcp_tool_param_audio">Include audio</string>
-    <!-- Lets the location tool wait for a new GPS position instead of the last known one -->
+    <!-- Settings, MCP Tools: switch under the Get Location tool; on, the AI agent may wait for a new GPS position instead of the last known one -->
     <string name="mcp_tool_param_fresh_fix">Allow fresh GPS fix</string>
 
     <!-- Settings tab: more entries of the list of settings pages -->
@@ -826,9 +827,9 @@
     <string name="storage_user_locations_title">User Locations</string>
     <!-- Settings, Storage: button under a built-in folder that asks Android for access to all its photos, videos or audio files -->
     <string name="storage_builtin_grant_all_files">Grant access to all files</string>
-    <!-- Settings, Storage: text of the same button, disabled, once access to all the files of that folder is granted -->
+    <!-- Settings, Storage: text of the button under a built-in folder that asks Android for access to its photos, videos or audio files, shown disabled once access to all of them is granted -->
     <string name="storage_builtin_all_files_granted">All files access granted</string>
-    <!-- Settings, Storage: text of the same button when access to only some of that folder's photos and videos is granted; asks Android again to choose more of them or allow all -->
+    <!-- Settings, Storage: text of the button under a built-in folder that asks Android for access to its photos, videos or audio files, when access to only some of its photos and videos is granted; asks Android again to choose more of them or allow all -->
     <string name="storage_builtin_manage_access">Manage access</string>
     <!-- In Settings, Storage, Built-in Locations, also spoken for its switches: name of the Downloads folder, as Android names it in your language -->
     <string name="storage_builtin_downloads">Downloads</string>
