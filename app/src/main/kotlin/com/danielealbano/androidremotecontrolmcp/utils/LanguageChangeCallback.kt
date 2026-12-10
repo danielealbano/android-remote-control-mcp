@@ -13,6 +13,10 @@ class LanguageChangeCallback(
 ) : ComponentCallbacks {
     private var languages: LanguageChangeWatcher? = null
 
+    /** Whether it follows the languages, between [register] and [unregister]. */
+    val isRegistered: Boolean
+        get() = languages != null
+
     /** Starts following the languages of [context], from the ones it has now; idempotent. */
     fun register(context: Context) {
         if (languages != null) return

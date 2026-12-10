@@ -165,11 +165,10 @@ class EventChannelSettingsTest {
         @Test
         fun `validateEndpointUrl rejects invalid URL`() {
             val result = repo.validateEndpointUrl("not a url")
-            assertTrue(result.isFailure)
-            assertEquals(
-                SettingProblem.Reason.URL_INVALID,
-                (result.exceptionOrNull() as InvalidSettingException).problem.reason,
-            )
+            val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+            assertEquals(SettingProblem.Reason.URL_INVALID, problem.reason)
+            assertEquals("Invalid URL format: ${problem.args.single()}", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
         }
 
         @Test

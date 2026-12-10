@@ -2,7 +2,6 @@ package com.danielealbano.androidremotecontrolmcp.services.channel
 
 import android.Manifest
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
@@ -88,10 +87,10 @@ class EventChannelService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    // The channel name and the ongoing notification keep the language they were made in: make them again
-    private val notificationLanguages =
+    /** Posts the ongoing notification again in a new language, while the channel runs: Android keeps the old one. */
+    @VisibleForTesting
+    internal val notificationLanguages =
         LanguageChangeCallback {
-            createNotificationChannel()
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildForegroundNotification())
         }
 
@@ -112,7 +111,6 @@ class EventChannelService : Service() {
     }
 
     private fun handleStart(fromUi: Boolean) {
-        createNotificationChannel()
         val type = channelServiceTypeFor(fromUi)
         startForeground(NOTIFICATION_ID, buildForegroundNotification(), type)
         foregroundServiceType = type
@@ -123,6 +121,7 @@ class EventChannelService : Service() {
             if (config.endpointUrl.isBlank()) {
                 Logger.e(TAG, "Cannot start: endpoint URL is empty")
                 serverLogRepository.log(ServerLogEntry.Type.CHANNEL, CHANNEL_START_FAILED_LOG_MESSAGE)
+                notificationLanguages.unregister(this@EventChannelService)
                 stopSelf()
                 return@launch
             }
@@ -191,6 +190,8 @@ class EventChannelService : Service() {
         geofenceController.onChannelStopped()
         eventDispatcher.stop()
         _serviceStatus.value = ChannelConnectionStatus.Idle
+        // Stopped: a language change must not post the ongoing notification again
+        notificationLanguages.unregister(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -257,19 +258,9 @@ class EventChannelService : Service() {
         return shouldRunCallEvents(config.calls, permitted, callingSupported)
     }
 
-    private fun createNotificationChannel() {
-        val channel =
-            NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.event_channel_name),
-                NotificationManager.IMPORTANCE_LOW,
-            )
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
     private fun buildForegroundNotification(): Notification =
         Notification
-            .Builder(this, CHANNEL_ID)
+            .Builder(this, NOTIFICATION_CHANNEL_ID)
             .setContentTitle(getString(R.string.notification_event_channel_title))
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
@@ -308,7 +299,9 @@ class EventChannelService : Service() {
         const val EXTRA_GEOFENCE_TRANSITION = "geofence_transition"
 
         private const val NOTIFICATION_ID = 2
-        private const val CHANNEL_ID = "event_channel_status"
+
+        /** The notification category of the ongoing notification, registered by McpNotificationChannels. */
+        internal const val NOTIFICATION_CHANNEL_ID = "event_channel_status"
         private const val TAG = "MCP:EventChannelService"
         private const val HEALTH_CHECK_INTERVAL_MS = 30_000L
 

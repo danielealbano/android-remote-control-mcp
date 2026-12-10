@@ -33,22 +33,21 @@ class TranslationsTest {
 
     @Test
     fun `every full translation of the main strings has its gms strings too`() {
-        val main = localeDirs(SourceSet.MAIN).map { it.name }.toSet() - OVERRIDE_ONLY_LANGUAGES
-        val gms = localeDirs(SourceSet.GMS).map { it.name }.toSet() - OVERRIDE_ONLY_LANGUAGES
+        val main = localeDirs(SourceSet.MAIN).map { it.name }.toSet()
+        val gms = localeDirs(SourceSet.GMS).map { it.name }.toSet()
 
-        assertEquals(main, gms)
+        assertEquals(emptySet<String>(), TranslationChecks.languagesMissingGms(main, gms, OVERRIDE_ONLY_LANGUAGES))
     }
 
     @Test
     fun `a language that only overrides main strings overrides the gms ones too where gms has its own`() {
-        val gmsSource = TranslationChecks.parse(File(resDir(SourceSet.GMS), "values/strings.xml")).keys
+        val gmsSource = TranslationChecks.parse(File(resDir(SourceSet.GMS), "values/strings.xml"))
         val missing =
             localeDirs(SourceSet.MAIN).filter { it.name in OVERRIDE_ONLY_LANGUAGES }.flatMap { dir ->
-                val overridden = TranslationChecks.parse(File(dir, "strings.xml")).keys intersect gmsSource
                 val gmsFile = File(resDir(SourceSet.GMS), "${dir.name}/strings.xml")
-                val gmsOverridden = if (gmsFile.isFile) TranslationChecks.parse(gmsFile).keys else emptySet()
-                // The gms build would show the main text of the parent language, not its own
-                (overridden - gmsOverridden).map { "${dir.name}: $it" }
+                val gmsOverride = if (gmsFile.isFile) TranslationChecks.parse(gmsFile) else emptyMap()
+                val mainOverride = TranslationChecks.parse(File(dir, "strings.xml"))
+                TranslationChecks.gmsOverridesMissing(mainOverride, gmsSource, gmsOverride).map { "${dir.name}: $it" }
             }
 
         assertEquals(emptyList<String>(), missing)

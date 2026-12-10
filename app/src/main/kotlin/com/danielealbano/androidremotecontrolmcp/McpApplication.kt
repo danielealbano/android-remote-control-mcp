@@ -1,8 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp
 
 import android.app.Application
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
@@ -36,6 +34,9 @@ class McpApplication :
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    // Android keeps channel names and descriptions in the language they were registered in
+    private val channelLanguages = LanguageChangeCallback { McpNotificationChannels.createAll(this) }
+
     // On-demand WorkManager initialization (the default initializer is removed in the manifest) so the
     // Hilt-provided worker factory is used for @HiltWorker construction. Built once (lazy): workerFactory
     // is injected in super.onCreate(), before schedulePeriodic() first touches WorkManager.
@@ -58,7 +59,8 @@ class McpApplication :
         // Flavor-specific one-time migrations (gms: geofence config → dedicated key), launched eagerly
         // on a background coroutine (non-blocking — must never stall onCreate). No-op in foss.
         runFlavorStartupMigrations(this)
-        createNotificationChannels()
+        McpNotificationChannels.createAll(this)
+        channelLanguages.register(this)
         ArcTunnelServiceAlertsImpl.clearLeftover(this)
         configureOsmdroid()
         appIconCache.preload()
@@ -77,74 +79,6 @@ class McpApplication :
         osmConfig.userAgentValue = packageName
         osmConfig.osmdroidBasePath = filesDir
         osmConfig.osmdroidTileCache = cacheDir.resolve("osmdroid")
-    }
-
-    // Android keeps channel names and descriptions in the language they were registered in
-    private val channelLanguages = LanguageChangeCallback { createNotificationChannels() }
-
-    private fun createNotificationChannels() {
-        channelLanguages.register(this)
-        val notificationManager = getSystemService(NotificationManager::class.java)
-
-        val mcpServerChannel =
-            NotificationChannel(
-                MCP_SERVER_CHANNEL_ID,
-                getString(R.string.notification_channel_mcp_server_name),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = getString(R.string.notification_channel_mcp_server_description)
-            }
-
-        val oauthApprovalChannel =
-            NotificationChannel(
-                OAUTH_APPROVAL_CHANNEL_ID,
-                getString(R.string.notification_channel_oauth_approval_name),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = getString(R.string.notification_channel_oauth_approval_description)
-            }
-
-        val updateChannel =
-            NotificationChannel(
-                UPDATE_CHANNEL_ID,
-                getString(R.string.notification_channel_update_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = getString(R.string.notification_channel_update_description)
-            }
-
-        val arcTunnelAlertChannel =
-            NotificationChannel(
-                ARC_TUNNEL_ALERT_CHANNEL_ID,
-                getString(R.string.notification_channel_arc_tunnel_alert_name),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = getString(R.string.notification_channel_arc_tunnel_alert_description)
-            }
-
-        val elevationApprovalChannel =
-            NotificationChannel(
-                ELEVATION_APPROVAL_CHANNEL_ID,
-                getString(R.string.notification_channel_elevation_approval_name),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = getString(R.string.notification_channel_elevation_approval_description)
-            }
-
-        notificationManager.createNotificationChannel(mcpServerChannel)
-        notificationManager.createNotificationChannel(oauthApprovalChannel)
-        notificationManager.createNotificationChannel(
-            NotificationChannel(
-                ARC_TUNNEL_STATUS_CHANNEL_ID,
-                getString(R.string.notification_channel_arc_tunnel_status_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = getString(R.string.notification_channel_arc_tunnel_status_description)
-            },
-        )
-        notificationManager.createNotificationChannel(updateChannel)
-        notificationManager.createNotificationChannel(arcTunnelAlertChannel)
-        notificationManager.createNotificationChannel(elevationApprovalChannel)
     }
 
     companion object {

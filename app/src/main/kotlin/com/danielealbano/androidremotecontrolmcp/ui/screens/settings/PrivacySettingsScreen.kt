@@ -28,8 +28,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import com.danielealbano.androidremotecontrolmcp.privacy.model.DownloadState
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.PrivacyViewModel
+import java.text.Collator
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -261,9 +264,10 @@ private fun DetectionRatesSection() {
         style = MaterialTheme.typography.titleSmall,
     )
     Spacer(Modifier.height(8.dp))
+    val collator = remember(LocalConfiguration.current.locales[0]) { Collator.getInstance() }
     PiiCategory.entries
         .map { category -> category to stringResource(categoryLabel(category)) }
-        .sortedBy { (_, label) -> label }
+        .sortedWith(compareBy(collator) { (_, label) -> label })
         .forEach { (category, label) ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -415,7 +419,8 @@ private fun formatEstimate(estimate: Double): String = "%.1f".format(estimate)
 private const val PERCENT_DIVISOR = 100f
 
 /**
- * Per-category share of PII items detected by the FULL production pipeline, measured with
+ * Per-category share of PII items detected by the FULL production pipeline, in percent (0 to 100, such as 90.9,
+ * as report.md prints it), measured with
  * `make privacy-benchmark` on the UI-shaped corpus B (ui-synthetic, seed 20260803, run 2026-08-03).
  * ABSOLUTE RULE (see CLAUDE.md "Privacy detection effectiveness table"): whenever ANY privacy
  * detection logic changes, the benchmark MUST be re-run and these values updated from report.md.

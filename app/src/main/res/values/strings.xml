@@ -8,11 +8,12 @@
 
     <!-- Android Settings, Notifications: notification categories of this app, and their notifications -->
     <string name="notification_channel_mcp_server_name">MCP Server</string>
+    <!-- Android Settings, Notifications: description of the MCP Server category -->
     <string name="notification_channel_mcp_server_description">Notification for the running MCP server</string>
-    <!-- Notification Content -->
+    <!-- Title of the notification shown while the MCP Server runs -->
     <string name="notification_mcp_server_title">MCP Server Running</string>
     <!-- Title of the notification shown while the Event Channel runs -->
-    <string name="notification_event_channel_title">Event Channel active</string>
+    <string name="notification_event_channel_title">Event Channel Running</string>
 
     <!-- Bottom navigation bar: the three tabs of the app -->
     <!-- Tab label -->
@@ -27,9 +28,11 @@
     <string name="navigate_back">Back</string>
     <!-- The action a screen reader names for a row or a link ("double tap to open") -->
     <string name="a11y_action_open">open</string>
+    <!-- The action a screen reader names for a row that opens the permission settings ("double tap to open permission settings"), lowercase -->
     <string name="a11y_action_open_permissions">open permission settings</string>
+    <!-- The action a screen reader names for a link that opens in the browser ("double tap to open in browser"), lowercase -->
     <string name="a11y_action_open_link">open in browser</string>
-    <!-- A service on the server card, read as one ("MCP Server, Running"), and its button ("Stop MCP Server") -->
+    <!-- %1$s is MCP Server or Event Channel and %2$s its status, read as one by screen readers ("MCP Server, Running") -->
     <string name="server_service_status">%1$s, %2$s</string>
     <!-- Spoken by screen readers for the Start button of a service; %1$s is MCP Server or Event Channel -->
     <string name="server_service_start">Start %1$s</string>
@@ -213,9 +216,11 @@
     <string name="about_author_name" translatable="false">Daniele Salvatore Albano</string>
     <string name="about_author_website" translatable="false">danielealbano.me</string>
     <string name="about_author_x" translatable="false">X</string>
+    <!-- Spoken for the link to the author's profile on X, the social network formerly called Twitter: keep X as is -->
     <string name="about_author_x_description">Profile on X</string>
     <string name="about_author_linkedin" translatable="false">LinkedIn</string>
     <string name="about_author_linkedin_description">Profile on LinkedIn</string>
+    <!-- Android Remote Control MCP is the app's name: keep it as is -->
     <string name="about_support_body">Android Remote Control MCP and its end-to-end encrypted tunnel are free, and I pay for the tunnel servers myself, so a star or a sponsorship helps keep both going.</string>
     <!-- Button: gives the project a star on GitHub (to star is GitHub's verb for it) -->
     <string name="about_support_star">Star the project</string>
@@ -244,6 +249,7 @@
     <string name="about_footer">Copyright 2026–2027 Daniele Salvatore Albano. Licensed under GPLv3 or later, without warranty.</string>
 
     <!-- Server tab: a card asking the user to star the project on GitHub -->
+    <!-- Title of the card; Android Remote Control MCP is the app's name: keep it as is -->
     <string name="star_card_title">Enjoying Android Remote Control MCP?</string>
     <string name="star_card_body">A star on GitHub helps other people find it.</string>
     <!-- Button: agrees to star the project -->
@@ -290,6 +296,7 @@
     <!-- Option: listen on one specific IP address of the phone -->
     <string name="config_binding_specific">Specific IP</string>
     <string name="config_specific_ip_label">IP address to bind to</string>
+    <!-- Error under the IP address field of Settings, General, when it is empty -->
     <string name="bind_address_error_empty">Enter the IP address to bind to</string>
     <!-- %1$s is the text the user typed -->
     <string name="bind_address_error_not_ip">\"%1$s\" is not an IPv4 or IPv6 address</string>
@@ -303,16 +310,19 @@
     <string name="config_port_label">Port</string>
     <!-- Shows a validation error that has no translation, as is: not translated -->
     <string name="setting_error_untranslated" translatable="false">%1$s</string>
+    <!-- Error under a port field (Settings, General and Settings, Tunnel) when it is empty -->
     <string name="port_error_required">Port is required</string>
+    <!-- Error under a port field (Settings, General and Settings, Tunnel) -->
     <string name="port_error_not_a_number">Port must be a number</string>
-    <!-- %1$d and %2$d are the port limits, 1 and 65535 -->
+    <!-- Error under a port field (Settings, General and Settings, Tunnel); %1$d and %2$d are the port limits, 1 and 65535 -->
     <string name="port_error_out_of_range">Port must be between %1$d and %2$d</string>
     <!-- A short name for this phone, used in links and connector names -->
     <string name="config_device_slug_label">Device Slug (optional)</string>
     <!-- Examples of device slugs: keep pixel7 and work_phone as they are -->
     <string name="config_device_slug_hint">e.g., pixel7, work_phone</string>
-    <!-- %1$d is the maximum length, currently 20 -->
+    <!-- Error under the device slug field of Settings, General; %1$d is the maximum length, currently 20 -->
     <string name="device_slug_error_too_long">Device slug must be at most %1$d characters</string>
+    <!-- Error under the device slug field of Settings, General -->
     <string name="device_slug_error_invalid">Device slug can only contain letters, digits, and underscores</string>
     <!-- Spoken by screen readers for the eye icon of a secret field (Server tab, Settings, Tunnel) -->
     <string name="config_token_show">Show token</string>
@@ -333,7 +343,9 @@
     <string name="config_cert_auto_generated">Auto-generated self-signed</string>
     <string name="config_cert_custom">Custom certificate (.p12/.pfx)</string>
     <string name="config_hostname_label">Certificate hostname</string>
+    <!-- Error under the certificate hostname field of Settings, Security, when it is empty -->
     <string name="certificate_hostname_error_empty">Certificate hostname must not be empty</string>
+    <!-- Error under the certificate hostname field of Settings, Security -->
     <string name="certificate_hostname_error_invalid">Certificate hostname contains invalid characters. Use only letters, digits, hyphens, and dots.</string>
 
     <!-- Settings, General: dialog shown before the server is made reachable from the network -->
@@ -374,13 +386,13 @@
     <!-- Header of a list of permissions -->
     <string name="permission_section_optional_title">Optional</string>
     <string name="permission_section_optional_subtitle">Nice to have; everything works without them.</string>
-    <!-- Permissions screen: per-permission rationale (default / foss values) -->
-    <string name="permission_accessibility_rationale">Reads the screen and performs taps, swipes, and typing.</string>
+    <!-- Settings, Permissions: why the app needs each permission -->
+    <string name="permission_accessibility_rationale">Read the screen and perform taps, swipes, and typing.</string>
     <string name="permission_notifications_rationale">OAuth approval prompts, Event Channel alerts, and server status.</string>
     <string name="permission_notification_listener_rationale">Read and act on device notifications.</string>
     <string name="permission_camera_rationale">Take photos and record video.</string>
     <string name="permission_location_rationale">Read GPS position.</string>
-    <string name="permission_microphone_rationale">Adds audio to recorded video.</string>
+    <string name="permission_microphone_rationale">Add audio to recorded video.</string>
     <string name="permission_contacts_rationale">Read and change contacts and contact groups.</string>
     <string name="permission_calls_rationale">Place, answer and end calls, and read the call log and the SIM numbers.</string>
     <string name="permission_calendar_rationale">Read and change calendars and events, and answer invitations.</string>
@@ -388,6 +400,7 @@
     <!-- Server tab: cards and alerts shown at the top -->
     <string name="permission_warning_title">Accessibility permission required</string>
     <string name="permission_warning_action">Go to permissions</string>
+    <!-- Title of a card on the Server tab: how many connection requests wait for approval -->
     <plurals name="server_pending_approvals_title">
         <item quantity="one">%1$d pending connection approval</item>
         <item quantity="other">%1$d pending connection approvals</item>
@@ -395,7 +408,7 @@
     <!-- Button: opens the pending connection requests -->
     <string name="server_pending_approvals_action">Review</string>
 
-    <!-- Network Access Suggestion (main screen: localhost-only bind with no tunnel) -->
+    <!-- Server tab: card shown when the server is reachable from this device only (localhost, no tunnel) -->
     <string name="server_network_access_suggestion_title">Reachable from this device only</string>
     <!-- Button: makes the server reachable on the Wi-Fi network -->
     <string name="server_network_access_suggestion_wifi">Enable Wi-Fi access</string>
@@ -413,11 +426,17 @@
     <!-- Button: hides the alert -->
     <string name="server_arc_tunnel_ct_alert_dismiss">Dismiss</string>
     <!-- Title of the alert on the Server tab and of its notification -->
-    <string name="server_arc_tunnel_status_title">Free tunnel service problem</string>
-    <!-- %1$s is the problem the tunnel status page reports, in English (for example major outage) -->
+    <string name="server_arc_tunnel_status_title">Free E2E tunnel service problem</string>
+    <!-- %1$s is the state the tunnel status page reports, already translated (such as degraded or down), or in English when unknown -->
     <string name="server_arc_tunnel_status_body">The tunnel service reports: %1$s.</string>
-    <!-- %1$s is the problem the tunnel status page reports, %2$s the affected parts of the service, both in English -->
+    <!-- %1$s is the state the tunnel status page reports, already translated (such as degraded or down), or in English when unknown; %2$s the affected parts of the service, in English -->
     <string name="server_arc_tunnel_status_body_affected">The tunnel service reports: %1$s. Affected: %2$s.</string>
+    <!-- A state the tunnel status page reports, shown in The tunnel service reports: …: the service works, but slower or with errors -->
+    <string name="arc_tunnel_state_degraded">degraded</string>
+    <!-- A state the tunnel status page reports, shown in The tunnel service reports: …: the service does not work -->
+    <string name="arc_tunnel_state_downtime">down</string>
+    <!-- A state the tunnel status page reports, shown in The tunnel service reports: …: the service is down for planned maintenance -->
+    <string name="arc_tunnel_state_maintenance">under maintenance</string>
     <!-- Button: opens the tunnel status page -->
     <string name="server_arc_tunnel_status_action">View status</string>
 
@@ -452,7 +471,7 @@
     <string name="server_logs_type_channel">Channel</string>
     <!-- Filter chip on the Logs screen and type tag of each entry: changes to the settings -->
     <string name="server_logs_type_settings">Settings</string>
-    <!-- Filter chip on the Logs screen and type tag of each entry: Privacy Mode -->
+    <!-- Type tag of a log entry on the Logs screen: Privacy Mode -->
     <string name="server_logs_type_privacy">Privacy</string>
     <!-- Filter chip on the Logs screen and type tag of each entry: shell commands -->
     <string name="server_logs_type_shell">Shell</string>
@@ -462,8 +481,10 @@
     <!-- The service that provides the tunnel -->
     <string name="remote_access_provider_label">Tunnel Provider</string>
     <string name="remote_access_provider_cloudflare" translatable="false">Cloudflare</string>
+    <!-- Description under the Cloudflare option of the tunnel provider -->
     <string name="remote_access_provider_cloudflare_desc">No account required</string>
     <string name="remote_access_provider_ngrok" translatable="false">ngrok</string>
+    <!-- Description under the ngrok option of the tunnel provider -->
     <string name="remote_access_provider_ngrok_desc">Account required</string>
     <!-- ngrok is a product name and Authtoken its term for an access key -->
     <string name="remote_access_ngrok_authtoken_label">ngrok Authtoken</string>
@@ -479,7 +500,7 @@
     <string name="remote_access_status_connected">Connected</string>
     <!-- %1$s is an error message, in English -->
     <string name="remote_access_status_error">Error: %1$s</string>
-    <!-- Label of the public address of the server, in Settings, Tunnel and in the Server tab's connection card -->
+    <!-- Label of the public address of the server in the Server tab's connection card -->
     <string name="remote_access_public_url_label">Public URL</string>
     <string name="remote_access_cloudflare_mode_label">Cloudflare Mode</string>
     <!-- Option: the free (no cost) Cloudflare tunnel -->
@@ -492,7 +513,7 @@
     <string name="remote_access_cloudflare_extra_args_label">Extra Arguments</string>
     <string name="remote_access_cloudflare_extra_args_hint" translatable="false">--edge region1.v2.argotunnel.com:7844</string>
     <!-- The flag in parentheses is a command-line flag of cloudflared: keep it as is -->
-    <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g. specify --edge to bypass DNS issues)</string>
+    <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g., specify --edge to bypass DNS issues)</string>
     <!-- Public Hostname and Service are field names in the Cloudflare dashboard: keep them in English -->
     <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <string name="remote_access_cloudflare_service_url_copy">Copy service URL</string>
@@ -514,10 +535,10 @@
     <string name="remote_access_arc_tunnel_ct_check_label">Certificate Transparency check</string>
     <string name="remote_access_arc_tunnel_ct_check_description">Looks up public certificate logs for your tunnel name and warns if a certificate was issued to another key</string>
     <string name="remote_access_arc_tunnel_url_label">Public URL</string>
-    <string name="remote_access_arc_tunnel_status_link">Tunnel status</string>
+    <string name="remote_access_arc_tunnel_status_link">Tunnel Status</string>
     <string name="remote_access_arc_tunnel_status_check_label">Tunnel service status check</string>
     <!-- Server screen means the Server tab: use the same translation as the tab -->
-    <string name="remote_access_arc_tunnel_status_check_description">With the free tunnel on, checks the public status page at most every 30 minutes while the server is running or the Server screen is open, and warns if the service reports a problem</string>
+    <string name="remote_access_arc_tunnel_status_check_description">With the free E2E tunnel on, checks the public status page at most every 30 minutes while the server is running or the Server screen is open, and warns if the service reports a problem</string>
     <!-- Button: gets a new tunnel name (host name) for this phone -->
     <string name="remote_access_arc_tunnel_url_refresh">Get a new name</string>
     <string name="remote_access_arc_tunnel_set_up">Set up tunnel</string>
@@ -595,18 +616,49 @@
     <string name="storage_builtin_locations_title">Built-in Locations</string>
     <!-- MediaStore is the Android media library: keep the name -->
     <string name="storage_builtin_locations_description">Always available. Use MediaStore to read and write files without additional setup.</string>
+    <!-- Header of the folders the user added -->
     <string name="storage_user_locations_title">User Locations</string>
     <string name="storage_builtin_grant_all_files">Grant access to all files</string>
     <string name="storage_builtin_all_files_granted">All files access granted</string>
     <!-- Button: opens Android's all files access settings -->
     <string name="storage_builtin_manage_access">Manage access</string>
+    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <string name="storage_builtin_downloads">Downloads</string>
+    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <string name="storage_builtin_pictures">Pictures</string>
+    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <string name="storage_builtin_movies">Movies</string>
+    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <string name="storage_builtin_music">Music</string>
+    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language; DCIM is the folder's name: keep it -->
+    <string name="storage_builtin_dcim">Camera (DCIM)</string>
+    <!-- Name of a built-in folder of the phone's shared storage, as Android names it in your language -->
+    <string name="storage_builtin_recordings">Recordings</string>
+    <!-- A built-in folder (%1$s) and what the AI agent can read in it: only the files this app created -->
+    <string name="storage_builtin_owned_only">%1$s - Only owned files</string>
+    <!-- A built-in folder (%1$s) and what the AI agent can read in it: every file -->
+    <string name="storage_builtin_all_files">%1$s - All files</string>
+    <!-- A built-in folder (%1$s) and what the AI agent can read in it: only the photos and videos the user picked in Android's permission dialog -->
+    <string name="storage_builtin_selected_only">%1$s - Selected files only</string>
+    <!-- A built-in folder (%1$s) and what the AI agent can read in it: every file of the kinds %2$s, and only the files this app created of the kinds %3$s; both are kinds such as images or videos -->
+    <string name="storage_builtin_mixed">%1$s - All %2$s, owned %3$s</string>
+    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <string name="storage_file_kind_files">files</string>
+    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <string name="storage_file_kind_images">images</string>
+    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <string name="storage_file_kind_videos">videos</string>
+    <!-- A kind of file, plural, shown after All or owned in the summary of a built-in folder -->
+    <string name="storage_file_kind_audio">audio</string>
     <string name="storage_file_size_limit_label">File Size Limit (MB)</string>
+    <!-- Error under the file size limit field of Settings, Storage, when it is empty -->
     <string name="storage_file_size_limit_required">File size limit is required</string>
-    <!-- %1$d and %2$d are the limits in MB, currently 1 and 500 -->
+    <!-- Error under the file size limit field of Settings, Storage; %1$d and %2$d are the limits in MB, currently 1 and 500 -->
     <string name="storage_file_size_limit_error">File size limit must be between %1$d and %2$d MB</string>
     <string name="storage_download_timeout_label">Download Timeout (seconds)</string>
+    <!-- Error under the download timeout field of Settings, Storage, when it is empty -->
     <string name="storage_download_timeout_required">Download timeout is required</string>
-    <!-- %1$d and %2$d are the limits in seconds, currently 10 and 300 -->
+    <!-- Error under the download timeout field of Settings, Storage; %1$d and %2$d are the limits in seconds, currently 10 and 300 -->
     <string name="storage_download_timeout_error">Download timeout must be between %1$d and %2$d seconds</string>
     <!-- Error under the file size limit or the download timeout field -->
     <string name="storage_error_not_a_number">Must be a number</string>
@@ -625,7 +677,7 @@
     <string name="storage_allow_unverified_https_label">Allow Unverified HTTPS</string>
     <string name="storage_allow_unverified_https_description">Accept unverified HTTPS certificates for downloads (less secure)</string>
     <string name="storage_block_local_network_downloads_label">Block Local Network Downloads</string>
-    <string name="storage_block_local_network_downloads_description">Refuse downloads from this phone, the local network and VPN addresses (e.g. 127.0.0.1, 192.168.x.x, 10.x.x.x, Tailscale)</string>
+    <string name="storage_block_local_network_downloads_description">Refuse downloads from this device, the local network and VPN addresses (e.g. 127.0.0.1, 192.168.x.x, 10.x.x.x, Tailscale)</string>
 
     <!-- Server tab: dialog shown when the Event Channel is started without an endpoint -->
     <string name="channel_not_configured_dialog_title">Endpoint URL not set</string>
@@ -633,8 +685,9 @@
     <string name="channel_not_configured_dialog_body">Configure the Event Channel endpoint URL in Settings → Event Channel before starting the service. The auth token is optional and can be left empty if your endpoint does not require it.</string>
     <string name="channel_not_configured_dialog_ok">OK</string>
 
-    <!-- Settings, Event Channel: the service that sends phone events (notifications, Wi-Fi, calls) to a web address, and its sub-pages Notification Filter, WiFi Monitor and Calls Monitor -->
+    <!-- Settings, Event Channel: the service that sends phone events (notifications, Wi-Fi, calls) to a web address, and its sub-pages Notification Filter, Wi-Fi Monitor and Calls Monitor -->
     <string name="channel_endpoint_url_label">Endpoint URL</string>
+    <!-- Error under the endpoint URL field of Settings, Event Channel, when it is empty -->
     <string name="channel_endpoint_url_error_empty">Endpoint URL cannot be empty</string>
     <!-- A secret the Event Channel sends to the endpoint -->
     <string name="channel_auth_token_label">Auth Token</string>
@@ -649,6 +702,7 @@
     <string name="notification_filter_mode_whitelist">ALLOWLIST</string>
     <!-- Filter mode: forwards the notifications of every app except the selected ones (short uppercase label) -->
     <string name="notification_filter_mode_blacklist">BLOCKLIST</string>
+    <!-- How many apps are selected in the notification filter -->
     <plurals name="notification_filter_selected_count">
         <item quantity="one">%1$d app selected</item>
         <item quantity="other">%1$d apps selected</item>
@@ -701,6 +755,7 @@
     <!-- Settings, Access: how AI clients authenticate (OAuth, bearer token) -->
     <string name="access_title">Access</string>
     <string name="access_oauth_label" translatable="false">OAuth</string>
+    <!-- Text under the OAuth switch -->
     <string name="access_oauth_supporting">Requires an active tunnel (HTTPS, public reachability)</string>
     <string name="access_connected_clients">Connected clients</string>
     <!-- Switch: a fixed secret token clients send to connect -->
@@ -709,13 +764,15 @@
     <!-- The public address of the server, when set by hand -->
     <string name="access_public_url_label">Public URL override (optional)</string>
     <string name="access_public_url_supporting">Leave empty to auto-detect from the request; overrides the host used for OAuth metadata and share links</string>
+    <!-- Error under a URL field (Settings, Access and Settings, Event Channel) -->
     <string name="url_error_not_http">URL must use http or https protocol</string>
-    <!-- %1$s is the reason the address is invalid, in English -->
+    <!-- Error under a URL field (Settings, Access and Settings, Event Channel); %1$s is the reason the address is invalid, in English -->
     <string name="url_error_invalid">Invalid URL format: %1$s</string>
     <!-- Warning in Settings, Access and on the Server tab -->
     <string name="access_no_auth_warning_title">Server has NO authentication</string>
     <string name="access_no_auth_warning_body">Anyone who can reach the server has full control of this device.</string>
     <string name="access_internet_exposure_warning_title">Reachable over the internet</string>
+    <!-- Warning in Settings, Access and on the Server tab; Android Remote Control MCP is the app's name: keep it as is -->
     <string name="access_internet_exposure_warning_body">A tunnel is active and authentication is off, so Android Remote Control MCP can be accessed over the internet without any checks — anyone with the URL has full control of this device. Enable OAuth or the bearer token.</string>
     <string name="access_disable_auth_dialog_title">Disable all authentication?</string>
     <string name="access_disable_auth_dialog_body">This leaves the server with NO authentication. Anyone who can reach it has full control. Continue?</string>
@@ -748,6 +805,7 @@
     <string name="oauth_clients_type_web">Web application</string>
     <!-- The type of an AI client that connected with OAuth: it runs on the user's computer or phone -->
     <string name="oauth_clients_type_native">Native application</string>
+    <!-- How many connections an AI client has, in Settings, Access, Connected clients -->
     <plurals name="oauth_clients_connections">
         <item quantity="one">%1$d connection</item>
         <item quantity="other">%1$d connections</item>
@@ -763,7 +821,7 @@
     <string name="approval_title">Connection requests</string>
     <string name="approval_empty">No pending requests.</string>
     <!-- Followed by a short code also shown in the browser where the user logs in -->
-    <string name="approval_match_code_label">Confirm this code matches your browser:</string>
+    <string name="approval_match_code_label">Confirm this code matches the one in your browser:</string>
     <!-- Button -->
     <string name="approval_approve">Approve</string>
     <!-- Button -->
@@ -783,6 +841,7 @@
 
     <!-- Notifications and their categories in Android Settings, Notifications -->
     <string name="notification_channel_oauth_approval_name">Connection approvals</string>
+    <!-- Android Settings, Notifications: description of the Connection approvals category -->
     <string name="notification_channel_oauth_approval_description">Heads-up notification for pending OAuth connection approvals</string>
     <string name="notification_oauth_approval_title">Connection request pending</string>
     <plurals name="notification_oauth_approval_body">
@@ -790,11 +849,13 @@
         <item quantity="other">%1$d requests waiting — tap to review</item>
     </plurals>
     <string name="notification_channel_update_name">App updates</string>
+    <!-- Android Settings, Notifications: description of the App updates category -->
     <string name="notification_channel_update_description">Notification when a newer app version is available</string>
     <string name="notification_update_available_title">Update available</string>
     <!-- %1$s is a version number -->
     <string name="notification_update_available_body">Version %1$s is available — tap to view the release</string>
     <string name="notification_channel_arc_tunnel_alert_name">Tunnel certificate alerts</string>
+    <!-- Android Settings, Notifications: description of the Tunnel certificate alerts category -->
     <string name="notification_channel_arc_tunnel_alert_description">Alert when a certificate for the free E2E tunnel name was issued to another key</string>
     <string name="notification_channel_arc_tunnel_status_name">Tunnel service status</string>
     <string name="notification_channel_arc_tunnel_status_description">Alert when the free E2E tunnel service reports a problem</string>
@@ -804,8 +865,9 @@
     <string name="notification_arc_tunnel_enroll_title">Setting up the free E2E tunnel</string>
     <string name="notification_arc_tunnel_enroll_body">Getting a name and a certificate for this device…</string>
 
-    <!-- Server tab update banner, and the Updates section of the About tab -->
+    <!-- Update banner at the top of every tab, and the Updates section of the About tab -->
     <!-- %1$s is a version number -->
+    <!-- Update banner at the top of every tab; %1$s is a version number -->
     <string name="update_banner_text">Update available: v%1$s — tap to view</string>
     <!-- What a screen reader speaks for update_banner_text, which adds its own "double tap to open in browser" -->
     <string name="update_banner_text_spoken">Update available: v%1$s</string>
@@ -856,7 +918,9 @@
     <string name="privacy_category_cards_iban">Payment cards &amp; IBANs</string>
     <string name="privacy_category_emails">Email addresses</string>
     <string name="privacy_category_phones">Phone numbers</string>
+    <!-- Names of people -->
     <string name="privacy_category_names">Names</string>
+    <!-- Postal (street) addresses of people -->
     <string name="privacy_category_addresses">Addresses</string>
     <string name="privacy_category_national_ids">National IDs &amp; documents</string>
     <!-- Header of two options: pseudonymize or fully redact the personal data -->
@@ -888,7 +952,7 @@
     <string name="register_target_claude" translatable="false">Claude</string>
     <string name="register_target_chatgpt" translatable="false">ChatGPT.com</string>
     <string name="register_target_gemini" translatable="false">Gemini</string>
-    <string name="register_card_no_tunnel">Enable a tunnel first. Claude, ChatGPT and Gemini reach this phone through its public URL.</string>
+    <string name="register_card_no_tunnel">Enable a tunnel first. Claude, ChatGPT and Gemini reach this device through its public URL.</string>
     <string name="register_card_tunnel_failed">The tunnel has no working public URL. Check the tunnel status below.</string>
     <!-- Shown after a tap on the Claude button, which copied the server URL -->
     <string name="register_claude_steps">URL copied.</string>
@@ -902,9 +966,11 @@
     <!-- Title of the dialog a Register with button opens, also spoken by screen readers for the button; %1$s is the name of an AI service -->
     <string name="register_button_description">Register with %1$s</string>
     <string name="register_ask_start">The server must be running for the registration to work. Start it?</string>
+    <!-- Access settings means the Settings, Access page: use the same translation -->
     <string name="register_ask_restart">The server must restart to apply the changed Access settings. Restart it?</string>
     <string name="register_ask_oauth">Claude, ChatGPT and Gemini log in with OAuth. Turn on OAuth?</string>
     <string name="register_ask_oauth_start">Claude, ChatGPT and Gemini log in with OAuth, and the server must be running. Turn on OAuth and start the server?</string>
+    <!-- Access settings means the Settings, Access page: use the same translation -->
     <string name="register_ask_oauth_restart">Claude, ChatGPT and Gemini log in with OAuth, and the server must restart to apply the Access settings. Turn on OAuth and restart the server?</string>
     <!-- Button: starts the server -->
     <string name="register_action_start">Start</string>
@@ -939,7 +1005,7 @@
     <!-- Settings, Shell: limits of shell commands, elevated commands (Shizuku, su), blocklist and allowlist -->
     <string name="shell_limits_title">Limits</string>
     <!-- MiB is the unit mebibyte -->
-    <string name="shell_limits_memory_note">Output is kept in the app\'s memory: up to the output kept per process for every running and every kept finished process, at most 64 MiB in all.</string>
+    <string name="shell_limits_memory_note">The app keeps the output of every running process and every kept finished process in memory: up to the output kept per process for each, and at most 64 MiB in all.</string>
     <string name="shell_limit_max_running_processes">Maximum running processes</string>
     <string name="shell_limit_max_finished_processes">Finished processes kept</string>
     <string name="shell_limit_background_timeout_default_minutes">Background timeout, default (minutes)</string>
@@ -953,6 +1019,7 @@
     <!-- Error under a number field that is empty -->
     <string name="shell_limit_error_required">Required</string>
     <string name="shell_limit_error_not_a_number">Must be a number</string>
+    <!-- Error under a number field of Settings, Shell, Limits; %1$d and %2$d are the lowest and highest values the field accepts -->
     <string name="shell_limit_error_out_of_range">Must be between %1$d and %2$d</string>
     <string name="shell_limit_error_above_max">Must not exceed the maximum background timeout</string>
     <string name="shell_limit_error_below_default">Must not be below the default background timeout</string>
@@ -995,7 +1062,7 @@
     <string name="shell_blocklist_description">Commands matching a pattern are always refused, elevated or not. A pattern must match the whole command and * matches anything, for example *reboot*. Only the text is compared: the same action written another way is not refused.</string>
     <string name="shell_allowlist_title">Allowlist</string>
     <!-- The characters after * and ls -* /data are literal: keep them as they are -->
-    <string name="shell_allowlist_description">Elevated commands matching a pattern run without asking; any other elevated command asks you on this phone. * matches anything except ; &amp; | ` $ ( ) &lt; &gt; and line breaks, and a pattern must match the whole command, for example ls -* /data. Environment variables sent with the command are not checked.</string>
+    <string name="shell_allowlist_description">Elevated commands matching a pattern run without asking; any other elevated command asks you on this device. * matches anything except ; &amp; | ` $ ( ) &lt; &gt; and line breaks, and a pattern must match the whole command, for example ls -* /data. Environment variables sent with the command are not checked.</string>
     <string name="shell_pattern_input_label">Pattern</string>
     <!-- Button -->
     <string name="shell_pattern_add">Add</string>

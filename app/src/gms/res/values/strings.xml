@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Settings tab: subtitle of the Event Channel entry (overrides the one in the main strings) -->
+    <!-- Settings tab: subtitle of the Event Channel entry -->
     <string name="event_channel_subtitle">Notification, Wi-Fi, call and geofence event forwarding</string>
-    <!-- gms: Location rationale mentions geofences (overrides the main default) -->
+    <!-- Settings, Permissions: why the app needs the location permission -->
     <string name="permission_location_rationale">Read GPS position and trigger geofences.</string>
-    <!-- gms: Background Location permission row (geofence-only) -->
+    <!-- Settings, Permissions: the background location permission, used only by geofence events -->
     <string name="permission_background_location">Background Location</string>
+    <!-- Button: opens this app's page in Android Settings (not the Settings tab of this app) -->
     <string name="permission_background_location_open_settings">Open Settings</string>
+    <!-- Spoken by screen readers for the button: the permission is not granted, and the button opens Android Settings -->
     <string name="permission_background_location_open_settings_spoken">Not granted, open settings</string>
-    <string name="permission_background_location_rationale">Fire geofence events while in the background.</string>
+    <string name="permission_background_location_rationale">Send geofence events while the app is in the background.</string>
     <!-- Settings, Event Channel: the entry for geofence events (entering or leaving a zone on the map) -->
     <string name="geofence_events">Geofence Events</string>
     <string name="geofence_add_zone">Add Zone</string>
@@ -42,6 +44,7 @@
     <string name="geofence_notify_exit">Exit</string>
     <!-- %1$s is a distance with its unit, such as 150 m or 0.5 mi -->
     <string name="geofence_radius">Radius: %1$s</string>
+    <!-- Placeholder of the field where the user types an address to find on the map -->
     <string name="geofence_search_placeholder">Search address</string>
     <!-- A distance in miles -->
     <string name="geofence_radius_miles">%1$.1f mi</string>

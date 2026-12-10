@@ -665,6 +665,7 @@ private fun BuiltinStorageLocationRow(
     onAllowDeleteChange: (Boolean) -> Unit,
     onRequestPermission: (List<String>) -> Unit,
 ) {
+    val label = storageLocationLabel(location, LocalResources.current)
     Column(
         modifier =
             Modifier
@@ -672,7 +673,7 @@ private fun BuiltinStorageLocationRow(
                 .padding(vertical = 4.dp),
     ) {
         Text(
-            text = location.name,
+            text = label,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
         )
@@ -690,7 +691,7 @@ private fun BuiltinStorageLocationRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Spoken with the location's name, on the label (the row reads it): rows of several locations look alike
-            val allowWriteOn = stringResource(R.string.storage_location_allow_write_on, location.name)
+            val allowWriteOn = stringResource(R.string.storage_location_allow_write_on, label)
             Row(
                 modifier =
                     Modifier.toggleable(
@@ -712,7 +713,7 @@ private fun BuiltinStorageLocationRow(
                     onCheckedChange = null,
                 )
             }
-            val allowDeleteOn = stringResource(R.string.storage_location_allow_delete_on, location.name)
+            val allowDeleteOn = stringResource(R.string.storage_location_allow_delete_on, label)
             Row(
                 modifier =
                     Modifier.toggleable(

@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.testutil
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -116,11 +117,65 @@ class TranslationChecksTest {
     }
 
     @Test
+    fun `a plural where the source has a string is caught`() {
+        val plural =
+            "<plurals name=\"server_start\"><item quantity=\"one\">Avvia</item>" +
+                "<item quantity=\"other\">Avvia</item></plurals>"
+
+        assertOneProblem(
+            "it: server_start is a plural where the source has a string",
+            problemsOf(italian + ("server_start" to plural)),
+        )
+    }
+
+    @Test
+    fun `a full translation without its gms strings is caught, a language that only overrides some is not`() {
+        assertEquals(
+            setOf("values-it"),
+            TranslationChecks.languagesMissingGms(
+                mainLanguages = setOf("values-it", "values-fr", "values-fr-rCA"),
+                gmsLanguages = setOf("values-fr"),
+                overrideOnly = setOf("values-fr-rCA"),
+            ),
+        )
+    }
+
+    @Test
+    fun `a main override of a string gms has its own text of needs a gms override`() {
+        val gmsSource = TranslationChecks.parse("<resources><string name=\"server_start\">Start</string></resources>")
+        val mainOverride =
+            TranslationChecks.parse(
+                "<resources><string name=\"server_start\">Lancia</string>" +
+                    "<string name=\"storage_remove\">Togli</string></resources>",
+            )
+
+        assertEquals(setOf("server_start"), TranslationChecks.gmsOverridesMissing(mainOverride, gmsSource, emptyMap()))
+        assertEquals(
+            emptySet<String>(),
+            TranslationChecks.gmsOverridesMissing(
+                mainOverride,
+                gmsSource,
+                gmsOverride = mapOf("server_start" to mainOverride.getValue("server_start")),
+            ),
+        )
+    }
+
+    @Test
+    fun `a file with a DOCTYPE is refused`() {
+        val withDoctype =
+            "<!DOCTYPE resources [<!ENTITY e \"x\">]>" +
+                "<resources><string name=\"a\">&e;</string></resources>"
+
+        assertThrows(Exception::class.java) { TranslationChecks.parse(withDoctype) }
+    }
+
+    @Test
     fun `an apostrophe or a double quote without a backslash is caught, an escaped one is not`() {
         val escaped = "<string name=\"server_start\">Avvia l\\'app</string>"
         val bare = "<string name=\"server_start\">Avvia l'app</string>"
         val afterEscapedBackslash = "<string name=\"server_start\">Avvia \\\\'app</string>"
         val bareQuote = "<string name=\"storage_remove\">Rimuovere \"%1${'$'}s\"?</string>"
+        val quoteAfterEscapedBackslash = "<string name=\"storage_remove\">Rimuovere \\\\\"%1${'$'}s\\\"?</string>"
 
         assertEquals(emptyList<String>(), problemsOf(italian + ("server_start" to escaped)))
         assertOneProblem("an apostrophe without a backslash", problemsOf(italian + ("server_start" to bare)))
@@ -129,5 +184,9 @@ class TranslationChecksTest {
             problemsOf(italian + ("server_start" to afterEscapedBackslash)),
         )
         assertOneProblem("a double quote without a backslash", problemsOf(italian + ("storage_remove" to bareQuote)))
+        assertOneProblem(
+            "a double quote without a backslash",
+            problemsOf(italian + ("storage_remove" to quoteAfterEscapedBackslash)),
+        )
     }
 }

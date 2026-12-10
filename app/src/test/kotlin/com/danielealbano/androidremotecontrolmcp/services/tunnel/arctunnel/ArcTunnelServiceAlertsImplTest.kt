@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
+import android.icu.text.ListFormatter
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -29,10 +31,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.util.Locale
 
 @DisplayName("ArcTunnelServiceAlertsImpl")
 class ArcTunnelServiceAlertsImplTest {
-    private val context = mockk<Context>(relaxed = true)
+    private val resources = mockk<Resources>()
+    private val listFormatter = mockk<ListFormatter>()
+    private val context =
+        mockk<Context>(relaxed = true) { every { resources } returns this@ArcTunnelServiceAlertsImplTest.resources }
     private val manager = mockk<NotificationManagerCompat>(relaxed = true)
     private val notification = mockk<Notification>(relaxed = true)
     private val channel = mockk<NotificationChannel>()
@@ -43,6 +49,9 @@ class ArcTunnelServiceAlertsImplTest {
     @BeforeEach
     fun setUp() {
         mockkStatic(ContextCompat::class, NotificationManagerCompat::class, PendingIntent::class, Uri::class)
+        mockkStatic(ListFormatter::class)
+        every { ListFormatter.getInstance(any<Locale>()) } returns listFormatter
+        every { listFormatter.format(listOf("Tunnels", "Database")) } returns "Tunnels, Database"
         mockkConstructor(NotificationCompat.Builder::class, NotificationCompat.BigTextStyle::class, Intent::class)
         every { NotificationManagerCompat.from(any()) } returns manager
         every { manager.getNotificationChannel(McpApplication.ARC_TUNNEL_STATUS_CHANNEL_ID) } returns channel
@@ -53,8 +62,9 @@ class ArcTunnelServiceAlertsImplTest {
         every { anyConstructed<NotificationCompat.Builder>().build() } returns notification
         every { statusChannelBuilder().build() } returns notification
         every { context.getString(R.string.server_arc_tunnel_status_title) } returns "Title"
-        every { context.getString(R.string.server_arc_tunnel_status_body, *anyVararg()) } returns "Generic"
-        every { context.getString(R.string.server_arc_tunnel_status_body_affected, *anyVararg()) } returns "Affected"
+        every { resources.getString(R.string.arc_tunnel_state_degraded) } returns "degradato"
+        every { resources.getString(R.string.server_arc_tunnel_status_body, *anyVararg()) } returns "Generic"
+        every { resources.getString(R.string.server_arc_tunnel_status_body_affected, *anyVararg()) } returns "Affected"
     }
 
     @AfterEach
@@ -93,7 +103,8 @@ class ArcTunnelServiceAlertsImplTest {
         verify { statusChannelBuilder().setStyle(ofType<NotificationCompat.BigTextStyle>()) }
         verify { statusChannelBuilder().setSmallIcon(R.drawable.ic_notification) }
         verify { statusChannelBuilder().setCategory(NotificationCompat.CATEGORY_STATUS) }
-        verify { context.getString(R.string.server_arc_tunnel_status_body_affected, "degraded", "Tunnels, Database") }
+        val body = R.string.server_arc_tunnel_status_body_affected
+        verify { resources.getString(body, "degradato", "Tunnels, Database") }
         verify { manager.notify(NOTIFICATION_ID, notification) }
     }
 
@@ -104,7 +115,7 @@ class ArcTunnelServiceAlertsImplTest {
         alerts.show(ArcTunnelServiceProblem("degraded", emptyList()))
 
         verify { statusChannelBuilder().setContentText("Generic") }
-        verify { context.getString(R.string.server_arc_tunnel_status_body, "degraded") }
+        verify { resources.getString(R.string.server_arc_tunnel_status_body, "degradato") }
         verify { manager.notify(NOTIFICATION_ID, notification) }
     }
 

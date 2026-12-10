@@ -37,6 +37,16 @@ class AppIconCacheTest {
     }
 
     @Test
+    fun `getLaunchableApps sorts labels in the order of the user's language, accented letters with their letter`() {
+        // By code point É comes after Z
+        stubLaunchableApps(resolveInfo("com.z", "Zeta"), resolveInfo("com.e", "Élan"), resolveInfo("com.a", "Alpha"))
+
+        val apps = cache.getLaunchableApps()
+
+        assertEquals(listOf("com.a" to "Alpha", "com.e" to "Élan", "com.z" to "Zeta"), apps)
+    }
+
+    @Test
     fun `getLaunchableApps skips blank labels and labels equal to the package name`() {
         stubLaunchableApps(resolveInfo("com.x", "  "), resolveInfo("com.y", "com.y"), resolveInfo("com.z", "Zed"))
 

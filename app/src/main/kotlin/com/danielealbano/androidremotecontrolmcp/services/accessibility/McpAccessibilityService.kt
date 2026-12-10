@@ -23,8 +23,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolDisplayNameRes
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
-import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.toolDisplayNameRes
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors

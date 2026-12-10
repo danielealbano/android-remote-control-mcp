@@ -3,6 +3,8 @@ package com.danielealbano.androidremotecontrolmcp.ui.screens.settings
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermission
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ALL_TOOL_CATEGORIES
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolDisplayNameRes
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull

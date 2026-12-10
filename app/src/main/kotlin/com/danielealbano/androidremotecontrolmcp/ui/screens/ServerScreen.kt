@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelCtAlert
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceProblem
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelStatusPage
+import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.arcTunnelProblemText
 import com.danielealbano.androidremotecontrolmcp.ui.ApprovalActivity
 import com.danielealbano.androidremotecontrolmcp.ui.components.BatteryOptimizationCard
 import com.danielealbano.androidremotecontrolmcp.ui.components.CalloutCard
@@ -330,16 +332,7 @@ private fun ArcTunnelServiceProblemCard(problem: ArcTunnelServiceProblem?) {
     CalloutCard(
         icon = Icons.Default.Warning,
         title = stringResource(R.string.server_arc_tunnel_status_title),
-        body =
-            if (problem.affected.isEmpty()) {
-                stringResource(R.string.server_arc_tunnel_status_body, problem.state)
-            } else {
-                stringResource(
-                    R.string.server_arc_tunnel_status_body_affected,
-                    problem.state,
-                    problem.affected.joinToString(", "),
-                )
-            },
+        body = arcTunnelProblemText(problem, LocalResources.current),
     ) {
         TextButton(
             onClick = {

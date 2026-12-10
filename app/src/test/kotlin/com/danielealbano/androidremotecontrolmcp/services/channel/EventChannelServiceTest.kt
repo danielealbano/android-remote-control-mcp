@@ -5,6 +5,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.channel
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import com.danielealbano.androidremotecontrolmcp.data.model.CallsChannelConfig
@@ -184,6 +185,29 @@ class EventChannelServiceTest {
     @Nested
     @DisplayName("start command dispatch")
     inner class StartCommandDispatch {
+        @Test
+        fun `stopping the channel stops posting its notification again on a language change`() {
+            val service =
+                EventChannelService().apply {
+                    settingsRepository = mockk<SettingsRepository>(relaxed = true)
+                    eventDispatcher = mockk<EventDispatcher>(relaxed = true)
+                    geofenceController = mockk<GeofenceChannelController>(relaxed = true)
+                    serverLogRepository = mockk<ServerLogRepository>(relaxed = true)
+                    privacyToolGate = mockk<PrivacyToolGate>(relaxed = true)
+                }
+            val context = mockk<Context>(relaxed = true)
+            every {
+                context.resources.configuration.locales
+                    .toLanguageTags()
+            } returns "it-IT"
+            service.notificationLanguages.register(context)
+            assertTrue(service.notificationLanguages.isRegistered)
+
+            service.onStartCommand(mockk<Intent> { every { action } returns EventChannelService.ACTION_STOP }, 0, 1)
+
+            assertFalse(service.notificationLanguages.isRegistered)
+        }
+
         @Test
         fun `onStartCommand forwards a geofence intent to the geofence controller`() {
             val geofenceController = mockk<GeofenceChannelController>(relaxed = true)

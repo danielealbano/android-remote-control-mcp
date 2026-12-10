@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.text.Collator
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -137,7 +138,7 @@ class AppIconCache
                     if (label.isBlank() || label == pkgName) return@mapNotNull null
                     pkgName to label
                 }.distinctBy { it.first }
-                .sortedBy { it.second.lowercase() }
+                .sortedWith(compareBy(Collator.getInstance()) { it.second })
         }
 
         companion object {

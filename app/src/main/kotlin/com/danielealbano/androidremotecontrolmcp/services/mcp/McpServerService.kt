@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
@@ -144,18 +145,16 @@ class McpServerService : Service() {
     @Volatile
     private var lastIntentWasStop = false
 
-    // The ongoing notification keeps the language it was posted in: post it again in the new one
-    private val notificationLanguages =
+    /** Posts the ongoing notification again in a new language, while started: Android keeps the old one. */
+    @VisibleForTesting
+    internal val notificationLanguages =
         LanguageChangeCallback {
-            if (!lastIntentWasStop) {
-                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
-            }
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
         }
 
     override fun onCreate() {
         super.onCreate()
         instance = this
-        notificationLanguages.register(this)
         Log.i(TAG, "McpServerService created")
     }
 
@@ -169,6 +168,8 @@ class McpServerService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 lastIntentWasStop = true
+                // Stopping: a language change must not post the ongoing notification again
+                notificationLanguages.unregister(this)
                 persistServerRunning(settingsRepository, false)
                 stopSelf()
                 return START_NOT_STICKY
@@ -176,6 +177,7 @@ class McpServerService : Service() {
 
             ACTION_START, null -> {
                 lastIntentWasStop = false
+                notificationLanguages.register(this)
                 persistServerRunning(settingsRepository, true)
                 if (!serverActive.compareAndSet(false, true)) {
                     Log.w(TAG, "Server already starting or running, ignoring duplicate start request")

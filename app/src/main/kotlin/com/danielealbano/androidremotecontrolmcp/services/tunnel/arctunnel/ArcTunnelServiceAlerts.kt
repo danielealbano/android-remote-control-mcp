@@ -76,16 +76,7 @@ class ArcTunnelServiceAlertsImpl
             NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
         }
 
-        private fun body(problem: ArcTunnelServiceProblem): String =
-            if (problem.affected.isEmpty()) {
-                context.getString(R.string.server_arc_tunnel_status_body, problem.state)
-            } else {
-                context.getString(
-                    R.string.server_arc_tunnel_status_body_affected,
-                    problem.state,
-                    problem.affected.joinToString(", "),
-                )
-            }
+        private fun body(problem: ArcTunnelServiceProblem): String = arcTunnelProblemText(problem, context.resources)
 
         companion object {
             /** Only a running tunnel session keeps it up, so a new process removes what a dead one left behind. */

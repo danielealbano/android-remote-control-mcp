@@ -20,7 +20,11 @@ object EnglishStrings {
         val root =
             DocumentBuilderFactory
                 .newInstance()
-                .newDocumentBuilder()
+                .apply {
+                    // The file is ours, but no test parser pulls in a DOCTYPE or external entities
+                    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                    isExpandEntityReferences = false
+                }.newDocumentBuilder()
                 .parse(file)
                 .documentElement
         val strings = root.getElementsByTagName("string")
@@ -47,7 +51,10 @@ object EnglishStrings {
         return String.format(Locale.US, english, *uiText.args.toTypedArray())
     }
 
-    // Android's escapes in string resources: \' \" \n \uXXXX \\
+    /** [raw], a string resource as written, as Android shows it. */
+    internal fun unescapeForTest(raw: String): String = unescape(raw)
+
+    // Android's escapes in string resources: \' \" \n \t \uXXXX \\
     private fun unescape(raw: String): String =
         Regex("""\\(u[0-9a-fA-F]{4}|.)""").replace(raw) { match ->
             val escaped = match.groupValues[1]
@@ -56,10 +63,14 @@ object EnglishStrings {
                     "\n"
                 }
 
-                escaped.length == 5 -> {
+                escaped == "t" -> {
+                    "\t"
+                }
+
+                escaped.length == UNICODE_ESCAPE_LENGTH -> {
                     escaped
                         .drop(1)
-                        .toInt(16)
+                        .toInt(HEX)
                         .toChar()
                         .toString()
                 }
@@ -70,5 +81,7 @@ object EnglishStrings {
             }
         }
 
+    private const val UNICODE_ESCAPE_LENGTH = 5
+    private const val HEX = 16
     private const val STRINGS_XML = "src/main/res/values/strings.xml"
 }
