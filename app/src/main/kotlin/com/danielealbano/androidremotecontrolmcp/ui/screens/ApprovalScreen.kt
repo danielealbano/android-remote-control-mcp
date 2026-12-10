@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -323,7 +324,7 @@ private fun ClientOriginRow(
     geo: GeoLocation?,
 ) {
     val flag = CountryDisplay.flag(geo?.countryCode)
-    val country = CountryDisplay.name(geo?.countryCode)
+    val country = CountryDisplay.name(geo?.countryCode, LocalConfiguration.current.locales[0])
     val place = originPlace(geo?.city, country, LocalResources.current)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (place.isNotEmpty()) {

@@ -360,12 +360,13 @@ private fun PrivacyProgressSection(
         )
     }
     benchmarkEstimate?.let { estimate ->
+        val locale = LocalConfiguration.current.locales[0]
         Spacer(Modifier.height(8.dp))
         Text(
             text =
                 stringResource(
                     R.string.privacy_benchmark_estimate,
-                    formatEstimate(estimate),
+                    formatEstimate(estimate, locale),
                 ),
             style = MaterialTheme.typography.bodySmall,
         )
@@ -416,7 +417,17 @@ private fun categoryLabel(category: PiiCategory): Int =
         PiiCategory.NATIONAL_IDS -> R.string.privacy_category_national_ids
     }
 
-private fun formatEstimate(estimate: Double): String = "%.1f".format(estimate)
+/** [seconds] (such as 5.1) as a number of the user's language, with one decimal (5.1 or 5,1). */
+internal fun formatEstimate(
+    seconds: Double,
+    locale: Locale,
+): String =
+    NumberFormat
+        .getNumberInstance(locale)
+        .apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+        }.format(seconds)
 
 private const val PERCENT_DIVISOR = 100f
 
@@ -441,7 +452,7 @@ private val MEASURED_DETECTION_RATES: Map<PiiCategory, Double> =
 /** [percent] (such as 90.9) as a percentage of the user's language, with one decimal (90.9% or 90,9 %). */
 internal fun formatDetectionRate(
     percent: Double,
-    locale: Locale = Locale.getDefault(),
+    locale: Locale,
 ): String =
     NumberFormat
         .getPercentInstance(locale)
