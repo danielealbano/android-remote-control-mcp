@@ -59,7 +59,6 @@ private fun annotationsFor(toolName: String): ToolAnnotations? =
         null
     }
 
-
 /** The text of the answer to a call the client cancelled with `notifications/cancelled` (the client ignores it). */
 internal const val CANCELLED_BY_CLIENT_MESSAGE = "The client cancelled this tool call"
 
