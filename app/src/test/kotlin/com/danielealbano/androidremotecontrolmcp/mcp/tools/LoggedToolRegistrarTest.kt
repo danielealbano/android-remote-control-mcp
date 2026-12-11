@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -54,11 +55,13 @@ class LoggedToolRegistrarTest {
      */
     private fun register(
         usageRecorder: ToolUsageRecorder = ToolUsageRecorder.NONE,
+        toolName: String = "tap",
+        name: String = "android_tap",
         tool: ToolHandler,
     ): ToolHandler {
         LoggedToolRegistrar(sdk, serverLog, ToolCallIndicator.NONE, calls, usageRecorder) { requestId }
-            .addTool("tap", "android_tap", "taps", ToolSchema(), tool)
-        val registered = sdk.tools.getValue("android_tap").handler
+            .addTool(toolName, name, "$toolName tool", ToolSchema(), tool)
+        val registered = sdk.tools.getValue(name).handler
         return { registered(connection, it) }
     }
 
@@ -158,6 +161,23 @@ class LoggedToolRegistrarTest {
             assertEquals(InFlightToolCalls.Outcome.UNKNOWN, outcome)
             assertEquals(listOf(""), loggedMarkers())
         }
+
+    @Test
+    fun `read-only tools advertise MCP annotations`() {
+        register(toolName = "get_screen_state", name = "android_get_screen_state") { ok }
+        val annotations = sdk.tools.getValue("android_get_screen_state").tool.annotations
+
+        assertEquals(true, annotations?.readOnlyHint)
+        assertEquals(false, annotations?.destructiveHint)
+        assertEquals(false, annotations?.openWorldHint)
+    }
+
+    @Test
+    fun `state-changing tools keep the SDK default annotations`() {
+        register { ok }
+
+        assertNull(sdk.tools.getValue("android_tap").tool.annotations)
+    }
 
     private companion object {
         const val SESSION_ID = "session-1"

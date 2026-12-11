@@ -12,6 +12,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.RequestId
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
+import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -32,6 +33,31 @@ private val CANCELLED_MARKER = uiText(R.string.log_tool_call_cancelled)
 private const val RUNNING = 0
 private const val ENDED = 1
 private const val CANCELLED_BY_CLIENT = 2
+
+private val readOnlyLocalTools =
+    setOf(
+        "get_screen_state",
+        "find_nodes",
+        "get_node_details",
+        "wait_for_node",
+        "wait_for_idle",
+        "get_clipboard",
+        "list_storage_locations",
+        "list_files",
+        "read_file",
+        "list_apps",
+    )
+
+private fun annotationsFor(toolName: String): ToolAnnotations? =
+    if (toolName in readOnlyLocalTools) {
+        ToolAnnotations(
+            readOnlyHint = true,
+            destructiveHint = false,
+            openWorldHint = false,
+        )
+    } else {
+        null
+    }
 
 /** The text of the answer to a call the client cancelled with `notifications/cancelled` (the client ignores it). */
 internal const val CANCELLED_BY_CLIENT_MESSAGE = "The client cancelled this tool call"
@@ -185,7 +211,12 @@ class LoggedToolRegistrar internal constructor(
         handler: suspend (CallToolRequest) -> CallToolResult,
     ) {
         val cancellable = cancellableToolHandler(inFlightToolCalls, currentRequestId, handler)
-        server.addTool(name = name, description = description, inputSchema = inputSchema) { request ->
+        server.addTool(
+            name = name,
+            description = description,
+            inputSchema = inputSchema,
+            toolAnnotations = annotationsFor(toolName),
+        ) { request ->
             // The caller is bound to this request's session, whether the session runs the call inline or launches it
             val caller = inFlightToolCalls.callerOf(sessionId)
             // Logging outermost: withContext refuses to start in a cancelled request, which is still logged then
