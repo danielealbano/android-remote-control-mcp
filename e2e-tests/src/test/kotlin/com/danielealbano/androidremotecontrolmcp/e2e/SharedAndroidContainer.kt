@@ -190,7 +190,7 @@ object SharedAndroidContainer {
                 if (line.startsWith("  Window #")) {
                     total++
                     ours = line.contains(AndroidContainerSetup.APP_PACKAGE)
-                } else if (ours && line.contains("ty=ACCESSIBILITY_OVERLAY")) {
+                } else if (ours && (line.contains("ty=ACCESSIBILITY_OVERLAY") || line.contains("ty=2032 "))) {
                     overlays++
                 }
             }
