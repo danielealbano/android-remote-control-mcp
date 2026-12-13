@@ -6,12 +6,18 @@ import com.danielealbano.androidremotecontrolmcp.integration.McpIntegrationTestH
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotRedactor
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellScratchDirectory
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import io.modelcontextprotocol.kotlin.sdk.server.ClientConnection
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -85,6 +91,7 @@ class McpToolRegistrationTest {
         registration: McpToolRegistration,
         deviceSlug: String = "",
         perms: ToolPermissionsConfig = ToolPermissionsConfig(),
+        indicatorEnabled: Boolean = false,
     ): Server {
         val server =
             Server(
@@ -99,7 +106,7 @@ class McpToolRegistrationTest {
             McpToolUtils.buildToolNamePrefix(deviceSlug),
             perms,
             ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB,
-            toolCallIndicatorEnabled = false,
+            toolCallIndicatorEnabled = indicatorEnabled,
         ) { McpIntegrationTestHelper.TEST_BASE_URL }
         return server
     }
@@ -154,6 +161,59 @@ class McpToolRegistrationTest {
 
             assertNotEquals(true, result.isError, "$result")
             assertEquals(1, successes)
+        }
+
+    /** Runs [block] with the accessibility service's companion mocked, so no indicator reaches Android. */
+    private fun withIndicatorCalls(block: () -> Unit) {
+        mockkObject(McpAccessibilityService.Companion)
+        try {
+            every { McpAccessibilityService.setToolCallIndicatorEnabled(any()) } just Runs
+            block()
+        } finally {
+            unmockkObject(McpAccessibilityService.Companion)
+        }
+    }
+
+    @Test
+    fun `a registration with the indicator on turns it on`() =
+        withIndicatorCalls {
+            val registration = registration()
+
+            registeredServer(registration, indicatorEnabled = true)
+
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+        }
+
+    @Test
+    fun `a registration with the indicator off turns it off`() =
+        withIndicatorCalls {
+            val registration = registration()
+
+            registeredServer(registration, indicatorEnabled = false)
+
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
+            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+        }
+
+    @Test
+    fun `a release turns the indicator off`() =
+        withIndicatorCalls {
+            val registration = registration()
+            registeredServer(registration, indicatorEnabled = true)
+
+            registration.releaseToolCallIndicator()
+
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
+        }
+
+    @Test
+    fun `a release before any registration does nothing`() =
+        withIndicatorCalls {
+            val registration = registration()
+
+            registration.releaseToolCallIndicator()
+
+            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(any()) }
         }
 
     private companion object {
