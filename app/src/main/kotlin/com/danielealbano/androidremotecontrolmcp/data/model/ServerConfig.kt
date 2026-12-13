@@ -56,7 +56,7 @@ data class ServerConfig(
     val tunnelLocalPort: Int = DEFAULT_PORT,
     val bearerToken: String = "",
     val autoStartOnBoot: Boolean = false,
-    val toolCallIndicatorEnabled: Boolean = true,
+    val toolCallIndicatorEnabled: Boolean = false,
     val httpsEnabled: Boolean = false,
     val certificateSource: CertificateSource = CertificateSource.AUTO_GENERATED,
     val certificateHostname: String = DEFAULT_CERTIFICATE_HOSTNAME,

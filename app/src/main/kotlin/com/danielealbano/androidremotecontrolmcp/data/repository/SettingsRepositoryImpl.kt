@@ -133,7 +133,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         tunnelLocalPort = prefs[TUNNEL_LOCAL_PORT_KEY] ?: prefs[PORT_KEY] ?: ServerConfig.DEFAULT_PORT,
         bearerToken = prefs[BEARER_TOKEN_KEY] ?: "",
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
-        toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
+        toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: false,
         httpsEnabled = prefs[HTTPS_ENABLED_KEY] ?: false,
         certificateSource =
             CertificateSource.entries.firstOrNull { it.name == certificateSourceName }

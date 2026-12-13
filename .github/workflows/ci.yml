@@ -166,7 +166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     # Pinned OS image (not kernel): redroid needs binder_linux. Ubuntu 24.04 runner kernels ship it either in
     # linux-modules-extra-$(uname -r) or, on the 7.0 azure kernel (no modules-extra package), in the base
     # linux-modules package; ubuntu-latest had moved to a kernel without linux-modules-extra when this was pinned.

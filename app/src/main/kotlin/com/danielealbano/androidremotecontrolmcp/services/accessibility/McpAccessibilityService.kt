@@ -258,6 +258,7 @@ class McpAccessibilityService : AccessibilityService() {
         val textView = (toolCallIndicatorView as? TextView) ?: createToolCallIndicatorView()
         textView.text = getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources))
         if (toolCallIndicatorView == null) {
+            IdDebug.w("INDICATOR ADD $toolName")
             runCatching {
                 windowManager.addView(textView, createToolCallIndicatorLayoutParams())
                 toolCallIndicatorView = textView
@@ -268,6 +269,7 @@ class McpAccessibilityService : AccessibilityService() {
     private fun removeToolCallIndicator() {
         val view = toolCallIndicatorView ?: return
         toolCallIndicatorView = null
+        IdDebug.w("INDICATOR REMOVE")
         val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         runCatching { windowManager.removeView(view) }
             .onFailure { Log.w(TAG, "Could not remove MCP tool-call indicator", it) }
