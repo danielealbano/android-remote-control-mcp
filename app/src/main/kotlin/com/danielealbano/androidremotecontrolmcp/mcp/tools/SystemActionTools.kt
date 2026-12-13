@@ -287,6 +287,54 @@ class OpenQuickSettingsHandler
     }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// lock_screen
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * MCP tool handler for `lock_screen`.
+ *
+ * Locks the screen via accessibility global action.
+ *
+ * **Input**: `{}` (no parameters)
+ * **Output**: `{ "content": [{ "type": "text", "text": "Lock screen executed successfully" }] }`
+ * **Errors**:
+ *   - PermissionDenied if accessibility service is not enabled
+ *   - ActionFailed if action execution failed
+ */
+class LockScreenHandler
+    @Inject
+    constructor(
+        private val actionExecutor: ActionExecutor,
+        private val accessibilityServiceProvider: AccessibilityServiceProvider,
+    ) {
+        @Suppress("UnusedParameter")
+        suspend fun execute(arguments: JsonObject?): CallToolResult =
+            executeSystemAction(accessibilityServiceProvider, "Lock screen") {
+                actionExecutor.lockScreen()
+            }
+
+        fun register(
+            registrar: LoggedToolRegistrar,
+            toolNamePrefix: String,
+        ) {
+            registrar.addTool(
+                toolName = TOOL_NAME,
+                name = "$toolNamePrefix$TOOL_NAME",
+                description = "Locks the screen.",
+                inputSchema =
+                    ToolSchema(
+                        properties = buildJsonObject {},
+                        required = listOf(),
+                    ),
+            ) { request -> execute(request.arguments) }
+        }
+
+        companion object {
+            const val TOOL_NAME = "lock_screen"
+        }
+    }
+
+// ─────────────────────────────────────────────────────────────────────────────
 // dismiss_keyboard
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -381,6 +429,9 @@ fun registerSystemActionTools(
     }
     if (perms.isToolEnabled(OpenQuickSettingsHandler.TOOL_NAME)) {
         OpenQuickSettingsHandler(actionExecutor, accessibilityServiceProvider).register(registrar, toolNamePrefix)
+    }
+    if (perms.isToolEnabled(LockScreenHandler.TOOL_NAME)) {
+        LockScreenHandler(actionExecutor, accessibilityServiceProvider).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(DismissKeyboardHandler.TOOL_NAME)) {
         DismissKeyboardHandler(actionExecutor, accessibilityServiceProvider).register(registrar, toolNamePrefix)

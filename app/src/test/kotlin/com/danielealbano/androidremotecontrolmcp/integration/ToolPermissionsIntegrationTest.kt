@@ -282,6 +282,7 @@ class ToolPermissionsIntegrationTest {
                 "press_recents",
                 "open_notifications",
                 "open_quick_settings",
+                "lock_screen",
                 "dismiss_keyboard",
                 "pinch",
                 "custom_gesture",

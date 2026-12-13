@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">Premi Recenti</string>
     <string name="mcp_tool_open_notifications">Apri notifiche</string>
     <string name="mcp_tool_open_quick_settings">Apri Impostazioni rapide</string>
+    <string name="mcp_tool_lock_screen">Blocca schermo</string>
     <string name="mcp_tool_dismiss_keyboard">Chiudi tastiera</string>
     <string name="mcp_tool_tap">Tocca</string>
     <string name="mcp_tool_long_press">Tieni premuto</string>

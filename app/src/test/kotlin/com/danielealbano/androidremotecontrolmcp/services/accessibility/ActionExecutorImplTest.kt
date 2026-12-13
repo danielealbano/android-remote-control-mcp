@@ -238,6 +238,24 @@ class ActionExecutorImplTest {
             }
 
         @Test
+        @DisplayName("lockScreen calls performGlobalAction with GLOBAL_ACTION_LOCK_SCREEN")
+        fun lockScreenCallsCorrectGlobalAction() =
+            runTest {
+                // Arrange
+                setServiceInstance(mockService)
+                every {
+                    mockService.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+                } returns true
+
+                // Act
+                val result = executor.lockScreen()
+
+                // Assert
+                assertTrue(result.isSuccess)
+                verify { mockService.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) }
+            }
+
+        @Test
         @DisplayName("global action returns failure when performGlobalAction returns false")
         fun globalActionReturnsFailureWhenActionFails() =
             runTest {

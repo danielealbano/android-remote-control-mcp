@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">按最近用过键</string>
     <string name="mcp_tool_open_notifications">打开通知栏</string>
     <string name="mcp_tool_open_quick_settings">打开快捷设置</string>
+    <string name="mcp_tool_lock_screen">锁定屏幕</string>
     <string name="mcp_tool_dismiss_keyboard">关闭键盘</string>
     <string name="mcp_tool_tap">点按</string>
     <string name="mcp_tool_long_press">长按</string>

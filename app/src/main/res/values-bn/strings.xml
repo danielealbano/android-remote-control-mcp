@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">রিসেন্ট টিপুন</string>
     <string name="mcp_tool_open_notifications">বিজ্ঞপ্তি খুলুন</string>
     <string name="mcp_tool_open_quick_settings">দ্রুত সেটিংস খুলুন</string>
+    <string name="mcp_tool_lock_screen">স্ক্রিন লক করুন</string>
     <string name="mcp_tool_dismiss_keyboard">কীবোর্ড সরান</string>
     <string name="mcp_tool_tap">ট্যাপ</string>
     <string name="mcp_tool_long_press">টিপে ধরুন</string>

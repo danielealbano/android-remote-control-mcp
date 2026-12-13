@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.integration
 
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.test.runTest
@@ -50,6 +51,22 @@ class SystemActionIntegrationTest {
                 assertTrue(result.content.isNotEmpty())
                 val text = (result.content[0] as TextContent).text
                 assertTrue(text.contains("executed successfully"))
+            }
+        }
+
+    @Test
+    fun `lock_screen calls actionExecutor and returns success`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            every { deps.accessibilityServiceProvider.isReady() } returns true
+            coEvery { deps.actionExecutor.lockScreen() } returns Result.success(Unit)
+
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                val result = client.callTool(name = "android_lock_screen", arguments = emptyMap())
+                assertNotEquals(true, result.isError)
+                val text = (result.content[0] as TextContent).text
+                assertTrue(text.contains("Lock screen executed successfully"))
+                coVerify(exactly = 1) { deps.actionExecutor.lockScreen() }
             }
         }
 

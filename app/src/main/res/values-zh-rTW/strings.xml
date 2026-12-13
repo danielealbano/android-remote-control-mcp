@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">按「最近使用」鍵</string>
     <string name="mcp_tool_open_notifications">開啟通知</string>
     <string name="mcp_tool_open_quick_settings">開啟快速設定</string>
+    <string name="mcp_tool_lock_screen">鎖定螢幕</string>
     <string name="mcp_tool_dismiss_keyboard">關閉鍵盤</string>
     <string name="mcp_tool_tap">輕觸</string>
     <string name="mcp_tool_long_press">長按</string>

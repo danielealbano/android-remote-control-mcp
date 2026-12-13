@@ -115,6 +115,8 @@
     <string name="mcp_tool_open_notifications">Open Notifications</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens the Quick Settings panel of Android -->
     <string name="mcp_tool_open_quick_settings">Open Quick Settings</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; locks the screen -->
+    <string name="mcp_tool_lock_screen">Lock Screen</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; hides the on-screen keyboard -->
     <string name="mcp_tool_dismiss_keyboard">Dismiss Keyboard</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; taps the screen -->

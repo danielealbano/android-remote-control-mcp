@@ -150,6 +150,13 @@ interface ActionExecutor {
     suspend fun openQuickSettings(): Result<Unit>
 
     /**
+     * Locks the screen.
+     *
+     * Safe to repeat: on a device that is already locked it leaves it locked.
+     */
+    suspend fun lockScreen(): Result<Unit>
+
+    /**
      * Dismisses the on-screen soft keyboard if one is currently open.
      *
      * Unlike [pressBack], this is a no-op when no input-method window is visible: the back action

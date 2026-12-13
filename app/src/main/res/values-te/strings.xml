@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">ఇటీవలివి నొక్కు</string>
     <string name="mcp_tool_open_notifications">నోటిఫికేషన్‌లు తెరువు</string>
     <string name="mcp_tool_open_quick_settings">క్విక్ సెట్టింగ్‌లు తెరువు</string>
+    <string name="mcp_tool_lock_screen">స్క్రీన్ లాక్</string>
     <string name="mcp_tool_dismiss_keyboard">కీబోర్డ్ విస్మరించు</string>
     <string name="mcp_tool_tap">ట్యాప్</string>
     <string name="mcp_tool_long_press">నొక్కి ఉంచు</string>

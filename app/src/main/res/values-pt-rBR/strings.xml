@@ -52,6 +52,7 @@
     <string name="mcp_tool_press_recents">Pressionar Recentes</string>
     <string name="mcp_tool_open_notifications">Abrir notificações</string>
     <string name="mcp_tool_open_quick_settings">Abrir Config. rápidas</string>
+    <string name="mcp_tool_lock_screen">Bloquear tela</string>
     <string name="mcp_tool_dismiss_keyboard">Dispensar teclado</string>
     <string name="mcp_tool_tap">Tocar</string>
     <string name="mcp_tool_long_press">Toque longo</string>
