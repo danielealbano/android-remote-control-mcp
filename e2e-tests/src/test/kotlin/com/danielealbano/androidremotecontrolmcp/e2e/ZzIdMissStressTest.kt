@@ -38,7 +38,14 @@ class ZzIdMissStressTest {
         File(out, "suite-logcat.txt").writeText(suiteLog)
         println("[IDSTRESS] suite IdDebug lines: ${suiteLog.lines().size}, MISS: ${Regex("MISS tool=").findAll(suiteLog).count()}")
         execAdb("logcat", "-c")
-        execAdb("shell", "run-as", AndroidContainerSetup.APP_PACKAGE, "sh", "-c", "echo $mode > files/iddebug_mode")
+        // One argument: adb shell joins its arguments, so the redirect must stay inside the run-as sh -c
+        execAdb(
+            "shell",
+            "run-as ${AndroidContainerSetup.APP_PACKAGE} sh -c 'mkdir -p files && echo $mode > files/iddebug_mode'",
+        )
+        val written =
+            execAdb("shell", "run-as ${AndroidContainerSetup.APP_PACKAGE} cat files/iddebug_mode").trim()
+        check(written == mode.toString()) { "mode file holds '$written', expected $mode" }
         println("[IDSTRESS] indicator mode $mode")
     }
 
