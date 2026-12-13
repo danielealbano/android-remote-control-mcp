@@ -17,8 +17,17 @@ If your change adds or removes a dependency that ships in the app (a Gradle depe
 2. Create a feature branch: `git checkout -b feat/your-feature`
 3. Make your changes following the project conventions
 4. Ensure all checks pass: `make lint && make test-unit && make build`
-5. Commit with descriptive messages (e.g., `feat: add new MCP tool for ...`)
-6. Open a pull request
+5. Set up git to sign your commits, since `main` accepts only signed commits (if you need help, see [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)). It's possible to have git sign every commit of this repository automatically, by running in your clone:
+
+   ```bash
+   git config user.signingkey <key>   # your GPG key ID, or the path of your SSH public key
+   git config gpg.format ssh          # only when you sign with an SSH key
+   git config commit.gpgsign true
+   ```
+
+   Without `--global`, these settings apply to this repository only.
+6. Commit with descriptive messages, each one signed (e.g., `git commit -S -m "feat: add new MCP tool for ..."`, or a plain `git commit` with automatic signing on)
+7. Open a pull request
 
 ## Development Conventions
 

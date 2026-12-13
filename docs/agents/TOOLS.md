@@ -94,6 +94,14 @@ build, test, lint, device management, emulator, and versioning
 targets.
 ```
 
+### Commit Signing
+
+Every commit MUST be signed: `main` accepts only signed commits, so a single unsigned commit blocks the merge of the PR.
+
+- Sign with `git commit -S`, or have git sign every commit of the repository: `git config user.signingkey <key>` (GPG key ID, or SSH public key path), `git config gpg.format ssh` (SSH keys only) and `git config commit.gpgsign true`, run in the clone without `--global` so they apply to this repository only (GitHub's [guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits) covers the key setup).
+- Before pushing, `for c in $(git rev-list origin/main..HEAD); do git cat-file commit $c | grep -q '^gpgsig' || echo "unsigned: $c"; done` MUST print nothing. Do not rely on `git log --format='%G?'`: it shows `N` for SSH-signed commits too unless `gpg.ssh.allowedSignersFile` is set up.
+- Commits already made unsigned are signed again with `git rebase --exec 'git commit --amend --no-edit -S' origin/main`.
+
 ### Staging Specific Chunks
 
 When a single file contains changes that belong to different logical commits, use interactive staging:

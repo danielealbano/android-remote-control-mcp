@@ -38,6 +38,7 @@ You MUST ALWAYS read these documents before ANY work:
 - All operations that may be retried, replayed, or executed concurrently (MCP tool calls, accessibility actions, service lifecycle) MUST be implemented with idempotent patterns.
 - All external dependencies and packages must use up-to-date versions compatible with Android 14 (API 34) unless an in-use package requires an older release. Before adding something, ALWAYS check if it is the latest version.
 - **CRITICAL — NO AI ATTRIBUTION**: Commits, PRs, code comments, and any artifact in this repository MUST NEVER contain references to Claude Code, Claude, Anthropic, or any AI tooling. This includes `Co-Authored-By` trailers, `Generated with` footers, or any similar attribution. You are the sole author. This is NON-NEGOTIABLE. The only exception, by the user's decision: the translation scripts in `scripts/translations/` call the `claude` CLI.
+- **CRITICAL — SIGNED COMMITS**: Every commit MUST be signed. `main` accepts only signed commits, so a single unsigned commit blocks the merge of the PR. How to sign and check: `docs/agents/TOOLS.md`, "Commit Signing".
 
 When implementing changes:
 - You MUST provide COMPLETE, WORKING code, you MUST NOT LEAVE TODOs, PLACEHOLDERS, STUBS, around in the code.
