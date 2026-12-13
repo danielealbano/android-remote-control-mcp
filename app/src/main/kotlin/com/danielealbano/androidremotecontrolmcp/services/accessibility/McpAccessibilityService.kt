@@ -66,6 +66,10 @@ class McpAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
 
+        android.util.Log.w(
+            "IndicatorDebug",
+            "SERVICE CONNECTED svc=${System.identityHashCode(this)} previous=${instance?.let { System.identityHashCode(it) }}",
+        )
         instance = this
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         serviceScope = scope
@@ -134,7 +138,16 @@ class McpAccessibilityService : AccessibilityService() {
         Log.w(TAG, "Accessibility service interrupted")
     }
 
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
+        android.util.Log.w("IndicatorDebug", "SERVICE UNBIND svc=${System.identityHashCode(this)}")
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
+        android.util.Log.w(
+            "IndicatorDebug",
+            "SERVICE DESTROY svc=${System.identityHashCode(this)} instance=${instance?.let { System.identityHashCode(it) }}",
+        )
         Log.i(TAG, "Accessibility service destroying")
 
         // Stop any pending debounced invalidation before tearing down the scope it runs on.

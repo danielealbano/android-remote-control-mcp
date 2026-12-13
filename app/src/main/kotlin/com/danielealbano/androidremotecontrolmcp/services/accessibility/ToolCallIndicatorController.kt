@@ -21,6 +21,7 @@ internal class ToolCallIndicatorController(
     )
 
     fun setEnabled(enabled: Boolean) {
+        android.util.Log.w("IndicatorDebug", "ENABLED $enabled thread=${Thread.currentThread().name}")
         this.enabled = enabled
         post {
             val window = connection?.window
@@ -37,12 +38,21 @@ internal class ToolCallIndicatorController(
         window: ToolCallIndicatorWindow,
         textFor: (String) -> CharSequence,
     ) {
+        android.util.Log.w(
+            "IndicatorDebug",
+            "CONNECT win=${System.identityHashCode(window)} enabled=$enabled " +
+                "previous=${connection?.window?.let { System.identityHashCode(it) }}",
+        )
         connection = Connection(window, textFor)
         if (enabled) window.attach()
     }
 
     /** Main thread: the service is going away, and its window with it. */
     fun onDisconnected() {
+        android.util.Log.w(
+            "IndicatorDebug",
+            "DISCONNECT win=${connection?.window?.let { System.identityHashCode(it) }}",
+        )
         connection?.window?.remove()
         connection = null
     }

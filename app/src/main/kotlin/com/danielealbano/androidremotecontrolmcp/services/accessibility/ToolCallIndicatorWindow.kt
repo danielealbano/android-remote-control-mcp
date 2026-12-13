@@ -21,10 +21,20 @@ internal class ToolCallIndicatorWindow(
 
     /** Adds the window, hidden, unless it is there already. Returns its view, or null when Android refused it. */
     fun attach(): TextView? {
-        view?.let { return it }
+        view?.let {
+            android.util.Log.w("IndicatorDebug", "ATTACH win=${System.identityHashCode(this)} already attached")
+            return it
+        }
         val created = createView().apply { alpha = HIDDEN_ALPHA }
         return runCatching { windowManager.addView(created, createLayoutParams()) }
             .onFailure { Logger.w(TAG, "Could not add the MCP tool-call indicator", it) }
+            .also {
+                android.util.Log.w(
+                    "IndicatorDebug",
+                    "ATTACH win=${System.identityHashCode(this)} view=${System.identityHashCode(created)} " +
+                        "added=${it.isSuccess} ${it.exceptionOrNull()}",
+                )
+            }
             .map { created.also { view = it } }
             .getOrNull()
     }
@@ -43,10 +53,21 @@ internal class ToolCallIndicatorWindow(
 
     /** Removes the window: only when the indicator is turned off or the service goes away. */
     fun remove() {
-        val attached = view ?: return
+        val attached = view
+        if (attached == null) {
+            android.util.Log.w("IndicatorDebug", "REMOVE win=${System.identityHashCode(this)} nothing attached")
+            return
+        }
         view = null
         runCatching { windowManager.removeView(attached) }
             .onFailure { Logger.w(TAG, "Could not remove the MCP tool-call indicator", it) }
+            .also {
+                android.util.Log.w(
+                    "IndicatorDebug",
+                    "REMOVE win=${System.identityHashCode(this)} view=${System.identityHashCode(attached)} " +
+                        "removed=${it.isSuccess} ${it.exceptionOrNull()}",
+                )
+            }
     }
 
     private companion object {

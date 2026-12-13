@@ -171,6 +171,9 @@ object AndroidContainerSetup {
                                     // permissions then race a half-booted framework ("Can't find service:
                                     // settings"). Gate on the services the setup actually uses.
                                     waitForSystemServices(serial, listOf("settings", "package"), timeoutMs - elapsed)
+                                    // Investigation only: keep the IndicatorDebug lines of the whole suite
+                                    runCatching { runProcess("adb", "-s", serial, "logcat", "-G", "64M") }
+                                        .onFailure { println("[LEAKCHECK] logcat -G failed: ${it.message}") }
                                     _adbSerial = serial
                                     return
                                 }

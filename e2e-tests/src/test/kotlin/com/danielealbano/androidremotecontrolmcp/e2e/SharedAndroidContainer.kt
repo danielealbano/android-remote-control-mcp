@@ -175,7 +175,34 @@ object SharedAndroidContainer {
      */
     fun ensureAccessibilityService() {
         ensureInitialized()
+        leakCheck()
         AndroidContainerSetup.ensureAccessibilityService()
+    }
+
+    /** Investigation only: our overlay windows and all windows before each test, with the calling class. */
+    private fun leakCheck() {
+        runCatching {
+            val dump = AndroidContainerSetup.execAdb("shell", "dumpsys", "window", "windows")
+            var ours = false
+            var overlays = 0
+            var total = 0
+            for (line in dump.lines()) {
+                if (line.startsWith("  Window #")) {
+                    total++
+                    ours = line.contains(AndroidContainerSetup.APP_PACKAGE)
+                } else if (ours && line.contains("ty=ACCESSIBILITY_OVERLAY")) {
+                    overlays++
+                }
+            }
+            val caller =
+                Thread
+                    .currentThread()
+                    .stackTrace
+                    .firstOrNull { it.className.contains(".e2e.") && !it.className.contains("SharedAndroidContainer") }
+                    ?.className
+                    ?.substringAfterLast('.') ?: "?"
+            println("[LEAKCHECK] $caller overlays=$overlays windows=$total")
+        }.onFailure { println("[LEAKCHECK] failed: ${it.message}") }
     }
 
     /**
