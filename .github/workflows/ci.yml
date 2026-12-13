@@ -176,21 +176,13 @@ jobs:
           - shard: 4
             mode: 0
           - shard: 5
-            mode: 1
+            mode: 3
           - shard: 6
-            mode: 1
+            mode: 3
           - shard: 7
-            mode: 1
+            mode: 3
           - shard: 8
-            mode: 1
-          - shard: 9
-            mode: 2
-          - shard: 10
-            mode: 2
-          - shard: 11
-            mode: 2
-          - shard: 12
-            mode: 2
+            mode: 3
     # Pinned OS image (not kernel): redroid needs binder_linux. Ubuntu 24.04 runner kernels ship it either in
     # linux-modules-extra-$(uname -r) or, on the 7.0 azure kernel (no modules-extra package), in the base
     # linux-modules package; ubuntu-latest had moved to a kernel without linux-modules-extra when this was pinned.

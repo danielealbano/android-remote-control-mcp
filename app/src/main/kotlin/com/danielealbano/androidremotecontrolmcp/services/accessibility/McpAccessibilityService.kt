@@ -267,10 +267,14 @@ class McpAccessibilityService : AccessibilityService() {
         } else {
             IdDebug.w("INDICATOR SHOW mode=$mode $toolName")
         }
+        textView.visibility = View.VISIBLE
         textView.alpha = 1f
     }
 
-    /** Investigation: 0 = remove the window (as on main), 1 = keep it, alpha 0, 2 = keep it, full width, alpha 0. */
+    /**
+     * Investigation: 0 = remove the window (as on main), 1 = keep it, alpha 0, 2 = keep it, full width, alpha 0,
+     * 3 = keep it, View.GONE.
+     */
     private fun indicatorMode(): Int =
         runCatching { java.io.File(filesDir, "iddebug_mode").readText().trim().toInt() }.getOrDefault(0)
 
@@ -281,7 +285,7 @@ class McpAccessibilityService : AccessibilityService() {
             removeToolCallIndicator()
         } else {
             IdDebug.w("INDICATOR HIDE mode=$mode")
-            view.alpha = 0f
+            if (mode == 3) view.visibility = View.GONE else view.alpha = 0f
         }
     }
 
