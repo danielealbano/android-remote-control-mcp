@@ -440,6 +440,8 @@ flowchart TB
 
 Node IDs are deterministic hashes generated from the node's properties and parent chain. The `rootParentId` passed to `parseTree()` (e.g., `"root_w42"`) is the root of the hash chain, so identical nodes in different windows produce different IDs. The window ID is not appended as a visible suffix — it influences the hash internally. Example: `node_a1b2` (not `node_a1b2_w42`).
 
+The hash includes the bounds, so the app MUST NOT add or remove a window of its own per tool call: when a window is added or removed while a tool reads the screen, Android can report another window's offset, or empty bounds, for one node of that read, which changes its ID and those of its descendants, and a call with an ID read just before answers "not found". Measured on CI with stress loops: 4 and 11 misses in 5000 calls with the tool-call indicator added and removed per call, none in 10000 with it kept attached and shown or hidden with the view's alpha (with the window resizing to tool names of different widths about one call in three), and 2 in 5000 with it kept attached and hidden with `View.GONE`, which still creates and destroys the window's surface. `ToolCallIndicatorController` and `ToolCallIndicatorWindow` therefore attach the indicator's overlay once, hidden, while the server runs with the indicator on (turned off when the server stops or fails to start), and a tool call only changes the view's text and alpha.
+
 ### Degraded Mode
 
 When `getWindows()` returns empty or fails, the system falls back to `rootInActiveWindow` (single-window mode). In this mode:

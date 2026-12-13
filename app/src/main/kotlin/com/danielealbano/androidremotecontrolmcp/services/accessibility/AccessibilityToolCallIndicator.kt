@@ -17,6 +17,6 @@ class AccessibilityToolCallIndicator : ToolCallIndicator {
 
     override fun setEnabled(enabled: Boolean) {
         this.enabled = enabled
-        if (!enabled) McpAccessibilityService.hideToolCallIndicator()
+        McpAccessibilityService.setToolCallIndicatorEnabled(enabled)
     }
 }

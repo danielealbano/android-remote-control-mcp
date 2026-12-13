@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReferenceCountedToolCallIndicator
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
@@ -49,6 +50,13 @@ class McpToolRegistration
         private val calendar: CalendarToolDeps,
         private val toolUsageRecorder: ToolUsageRecorder,
     ) {
+        /** The indicator of the last [registerAll] (the start's thread), turned off by [releaseToolCallIndicator]. */
+        @Volatile
+        private var toolCallIndicator: ToolCallIndicator = ToolCallIndicator.NONE
+
+        /** Turns the tool-call indicator off when the server stops or fails to start: its window must not stay. */
+        fun releaseToolCallIndicator() = toolCallIndicator.setEnabled(false)
+
         /** Registers every MCP tool on [server]; [currentBaseUrl] is the URL the sharing tools hand out. */
         fun registerAll(
             server: Server,
@@ -60,6 +68,7 @@ class McpToolRegistration
         ) {
             val toolCallIndicator = ReferenceCountedToolCallIndicator(AccessibilityToolCallIndicator())
             toolCallIndicator.setEnabled(toolCallIndicatorEnabled)
+            this.toolCallIndicator = toolCallIndicator
             val registrar =
                 LoggedToolRegistrar(
                     server,

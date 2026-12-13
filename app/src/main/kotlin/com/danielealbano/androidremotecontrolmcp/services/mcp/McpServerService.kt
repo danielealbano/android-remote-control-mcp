@@ -273,6 +273,8 @@ class McpServerService : Service() {
                     grantedOptionalPermissions,
                     callingSupported = CallsPermissions.isCallingSupported(this@McpServerService),
                 )
+            // A start the teardown stopped waiting for must not turn the indicator on after its release
+            currentCoroutineContext().ensureActive()
             toolRegistration.registerAll(
                 sdkServer,
                 toolNamePrefix,
@@ -378,6 +380,9 @@ class McpServerService : Service() {
             // A start cancelled by a teardown is not a start failure.
             currentCoroutineContext().ensureActive()
             Log.e(TAG, "Failed to start MCP server", e)
+            // No server runs, so the indicator's window must not stay attached. Before the start slot is freed: a
+            // new start replaces the registration's indicator, and a later release would turn its window off
+            toolRegistration.releaseToolCallIndicator()
             // Free for a new start before the Error is published: the UI may start again as soon as it sees it
             serverActive.set(false)
             updateStatus(startFailureStatus(e))
@@ -402,6 +407,9 @@ class McpServerService : Service() {
             Log.w(TAG, "Server start still running after ${START_JOIN_TIMEOUT_MS}ms; proceeding with shutdown")
         }
         screenStateSnapshotCache.clear()
+        // The indicator's window stays attached while the server runs (see ToolCallIndicatorWindow): turn it off.
+        // The removal is posted to the main thread, so it runs after this teardown, once the server has stopped
+        toolRegistration.releaseToolCallIndicator()
         // Release the Privacy Mode model and clear session-scoped pseudonym/NER caches (never persisted).
         privacyModeManager.shutdown()
         pseudonymStore.clear()

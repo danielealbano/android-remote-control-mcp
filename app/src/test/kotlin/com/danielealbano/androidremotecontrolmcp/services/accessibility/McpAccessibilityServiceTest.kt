@@ -4,6 +4,7 @@ import android.view.accessibility.AccessibilityEvent
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -103,6 +104,29 @@ class McpAccessibilityServiceTest {
         @DisplayName("is a safe no-op when the cache is null")
         fun `is a safe no-op when the cache is null`() {
             assertDoesNotThrow { invalidateCache(null) }
+        }
+    }
+
+    @Nested
+    @DisplayName("postWhileConnected")
+    inner class PostWhileConnected {
+        @Test
+        fun `posts nothing while no service is connected`() {
+            val posted = mutableListOf<() -> Unit>()
+
+            postWhileConnected(null, { posted += it }) {}
+
+            assertTrue(posted.isEmpty())
+        }
+
+        @Test
+        fun `posts the block once while a service is connected`() {
+            val posted = mutableListOf<() -> Unit>()
+            val block = {}
+
+            postWhileConnected(Any(), { posted += it }, block)
+
+            assertEquals(listOf(block), posted)
         }
     }
 }
