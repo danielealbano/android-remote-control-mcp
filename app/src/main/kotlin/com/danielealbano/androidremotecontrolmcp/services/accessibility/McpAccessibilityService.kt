@@ -257,12 +257,31 @@ class McpAccessibilityService : AccessibilityService() {
         val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val textView = (toolCallIndicatorView as? TextView) ?: createToolCallIndicatorView()
         textView.text = getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources))
+        val mode = indicatorMode()
         if (toolCallIndicatorView == null) {
-            IdDebug.w("INDICATOR ADD $toolName")
+            IdDebug.w("INDICATOR ADD mode=$mode $toolName")
             runCatching {
-                windowManager.addView(textView, createToolCallIndicatorLayoutParams())
+                windowManager.addView(textView, createToolCallIndicatorLayoutParams(mode))
                 toolCallIndicatorView = textView
             }.onFailure { Log.w(TAG, "Could not show MCP tool-call indicator", it) }
+        } else {
+            IdDebug.w("INDICATOR SHOW mode=$mode $toolName")
+        }
+        textView.alpha = 1f
+    }
+
+    /** Investigation: 0 = remove the window (as on main), 1 = keep it, alpha 0, 2 = keep it, full width, alpha 0. */
+    private fun indicatorMode(): Int =
+        runCatching { java.io.File(filesDir, "iddebug_mode").readText().trim().toInt() }.getOrDefault(0)
+
+    private fun hideToolCallIndicatorInternal() {
+        val view = toolCallIndicatorView ?: return
+        val mode = indicatorMode()
+        if (mode == 0) {
+            removeToolCallIndicator()
+        } else {
+            IdDebug.w("INDICATOR HIDE mode=$mode")
+            view.alpha = 0f
         }
     }
 
@@ -291,10 +310,10 @@ class McpAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun createToolCallIndicatorLayoutParams(): WindowManager.LayoutParams =
+    private fun createToolCallIndicatorLayoutParams(mode: Int): WindowManager.LayoutParams =
         WindowManager
             .LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
+                if (mode == 2) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -448,7 +467,7 @@ class McpAccessibilityService : AccessibilityService() {
             val service = instance ?: return
             Handler(Looper.getMainLooper()).post {
                 if (instance === service) {
-                    service.removeToolCallIndicator()
+                    service.hideToolCallIndicatorInternal()
                 }
             }
         }

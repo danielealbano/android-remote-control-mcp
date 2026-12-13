@@ -28,6 +28,7 @@ class ZzIdMissStressTest {
     private val summary = StringBuilder()
     private var misses = 0
     private var calls = 0
+    private val mode = System.getenv("IDDEBUG_INDICATOR_MODE")?.toIntOrNull() ?: 0
 
     @BeforeAll
     fun setUp() {
@@ -37,13 +38,15 @@ class ZzIdMissStressTest {
         File(out, "suite-logcat.txt").writeText(suiteLog)
         println("[IDSTRESS] suite IdDebug lines: ${suiteLog.lines().size}, MISS: ${Regex("MISS tool=").findAll(suiteLog).count()}")
         execAdb("logcat", "-c")
+        execAdb("shell", "run-as", AndroidContainerSetup.APP_PACKAGE, "sh", "-c", "echo $mode > files/iddebug_mode")
+        println("[IDSTRESS] indicator mode $mode")
     }
 
     @AfterAll
     fun tearDown() {
         WindowAnimations.restore(savedAnimationScales)
         flushLogcat("final")
-        val text = "calls=$calls misses=$misses\n$summary"
+        val text = "mode=$mode calls=$calls misses=$misses\n$summary"
         File(out, "summary.txt").writeText(text)
         println("[IDSTRESS] $text")
     }
@@ -209,9 +212,9 @@ class ZzIdMissStressTest {
         private const val TIMEOUT_MS = 30_000L
         private const val POLL_MS = 500L
         private const val STABLE_READS = 3
-        private const val RELAUNCH_ITERATIONS = 120
-        private const val STEADY_ITERATIONS = 300
-        private const val VOTE_ITERATIONS = 150
+        private const val RELAUNCH_ITERATIONS = 250
+        private const val STEADY_ITERATIONS = 600
+        private const val VOTE_ITERATIONS = 400
         private const val RELAUNCH_VOTE_EVERY = 10
         private const val FLUSH_EVERY = 25
         private val VOTE_BAR_LINE = Regex("^\\* (node_[0-9a-f]+): Upvote¦Downvote$", RegexOption.MULTILINE)
