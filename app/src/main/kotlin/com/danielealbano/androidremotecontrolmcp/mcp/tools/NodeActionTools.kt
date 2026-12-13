@@ -310,7 +310,11 @@ class PerformNodeActionTool
                 }
             val node =
                 targetResolver.nodeOf(multiWindowResult.windows, nodeId)
-                    ?: throw McpToolException.NodeNotFound("Node '$nodeId' not found")
+                    ?: run {
+                        com.danielealbano.androidremotecontrolmcp.services.accessibility.IdDebug
+                            .miss("perform_node_action", listOf(nodeId))
+                        throw McpToolException.NodeNotFound("Node '$nodeId' not found")
+                    }
 
             // One slot per label, in order, so the matched position is also that of the unredacted label.
             val shown = matcher.shownLabels(multiWindowResult, node)
@@ -1131,14 +1135,24 @@ private fun getFreshReadLocked(
             val windowDataList = mutableListOf<WindowData>()
 
             for (window in accessibilityWindows) {
-                val rootNode = window.root ?: continue
+                val rootNode = window.root
+                if (rootNode == null) {
+                    com.danielealbano.androidremotecontrolmcp.services.accessibility.IdDebug.w(
+                        "NULL ROOT window id=${window.id} type=${window.type} layer=${window.layer} title=${window.title}",
+                    )
+                    continue
+                }
 
                 // Force the accessibility framework to re-query the underlying
                 // AccessibilityNodeProvider (e.g., Compose's virtual node provider).
                 // Without this, window.root can return stale cached snapshots —
                 // particularly problematic for Jetpack Compose apps where
                 // TYPE_WINDOW_CONTENT_CHANGED events may be throttled or missed.
-                rootNode.refresh()
+                if (!rootNode.refresh()) {
+                    com.danielealbano.androidremotecontrolmcp.services.accessibility.IdDebug.w(
+                        "ROOT REFRESH FAILED window id=${window.id} type=${window.type} pkg=${rootNode.packageName}",
+                    )
+                }
 
                 // Extract metadata BEFORE parsing
                 val wId = window.id
@@ -1187,6 +1201,8 @@ private fun getFreshReadLocked(
             // Populate cache with ALL windows' nodes in a single atomic swap
             nodeCache.populate(accumulatedNodeMap)
 
+            com.danielealbano.androidremotecontrolmcp.services.accessibility.IdDebug
+                .recordRead(windowDataList, "multi(${accessibilityWindows.size} windows)")
             return FreshRead(MultiWindowResult(windows = windowDataList, degraded = false), accumulatedNodeMap)
         } finally {
             // Recycle all AccessibilityWindowInfo objects for consistency
@@ -1199,6 +1215,8 @@ private fun getFreshReadLocked(
     }
 
     // Fallback to single-window mode
+    com.danielealbano.androidremotecontrolmcp.services.accessibility.IdDebug
+        .w("FALLBACK single window: getAccessibilityWindows() was empty")
     val rootNode =
         accessibilityServiceProvider.getRootNode()
             ?: throw McpToolException.ActionFailed(

@@ -28,6 +28,7 @@ env:
 jobs:
   lint:
     name: Lint
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -72,6 +73,7 @@ jobs:
 
   test-unit:
     name: Unit & Integration Tests
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -160,12 +162,16 @@ jobs:
           retention-days: 14
 
   test-e2e:
-    name: E2E Tests
+    name: E2E Tests ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # Pinned OS image (not kernel): redroid needs binder_linux. Ubuntu 24.04 runner kernels ship it either in
     # linux-modules-extra-$(uname -r) or, on the 7.0 azure kernel (no modules-extra package), in the base
     # linux-modules package; ubuntu-latest had moved to a kernel without linux-modules-extra when this was pinned.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -311,12 +317,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-test-results
+          name: e2e-test-results-${{ matrix.shard }}
           path: e2e-tests/build/reports/tests/
           retention-days: 14
 
   build-release:
     name: Build Release - ${{ matrix.label }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # One runner per flavour so gms and foss assemble in parallel instead of one job

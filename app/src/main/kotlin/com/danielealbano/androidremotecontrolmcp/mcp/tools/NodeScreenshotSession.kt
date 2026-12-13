@@ -117,6 +117,9 @@ internal class NodeScreenshotSession(
         captures: Int,
     ): NodeScreenshots {
         val outcomes = nodeIds.map { id -> targets[id]?.let { checkNotNull(it.outcome) } ?: ShotOutcome.NotFound }
+        nodeIds.filterIndexed { i, _ -> outcomes[i] == ShotOutcome.NotFound }.takeIf { it.isNotEmpty() }?.let {
+            com.danielealbano.androidremotecontrolmcp.services.accessibility.IdDebug.miss("get_node_screenshots", it)
+        }
         var next = 1
         val lines =
             nodeIds.zip(outcomes) { id, outcome ->

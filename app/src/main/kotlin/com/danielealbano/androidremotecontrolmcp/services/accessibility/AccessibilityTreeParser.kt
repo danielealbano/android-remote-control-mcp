@@ -155,6 +155,9 @@ class AccessibilityTreeParser
             val childCount = node.childCount
             for (i in 0 until childCount) {
                 val childNode = node.getChild(i)
+                if (childNode == null) {
+                    IdDebug.w("NULL CHILD $i/$childCount of $nodeId $className [${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]")
+                }
                 if (childNode != null) {
                     // Refresh nodes that are likely virtual (Compose, WebView, custom
                     // AccessibilityNodeProvider implementations). Virtual nodes can
@@ -165,7 +168,9 @@ class AccessibilityTreeParser
                     if (childNode.viewIdResourceName == null ||
                         childNode.availableExtraData.contains(COMPOSE_SEMANTICS_ID_KEY)
                     ) {
-                        childNode.refresh()
+                        if (!childNode.refresh()) {
+                            IdDebug.w("CHILD REFRESH FAILED $i/$childCount of $nodeId ${childNode.className}")
+                        }
                     }
                     children.add(
                         parseNode(
