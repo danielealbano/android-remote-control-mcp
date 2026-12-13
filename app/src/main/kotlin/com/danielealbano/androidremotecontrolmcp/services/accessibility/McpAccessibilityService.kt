@@ -54,8 +54,6 @@ class McpAccessibilityService : AccessibilityService() {
 
     private var cacheInvalidationDebouncer: CacheInvalidationDebouncer? = null
 
-    private var toolCallIndicatorView: View? = null
-
     /** One pacer per service connection: the platform's interval is tracked per accessibility service connection. */
     private val screenshotPacer = ScreenshotPacer(SystemClock::uptimeMillis)
 
@@ -80,6 +78,14 @@ class McpAccessibilityService : AccessibilityService() {
             )
 
         configureServiceInfo()
+
+        toolCallIndicator.onConnected(
+            ToolCallIndicatorWindow(
+                getSystemService(Context.WINDOW_SERVICE) as WindowManager,
+                ::createToolCallIndicatorView,
+                ::createToolCallIndicatorLayoutParams,
+            ),
+        ) { toolName -> getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources)) }
 
         Log.i(TAG, "Accessibility service connected")
     }
@@ -144,7 +150,7 @@ class McpAccessibilityService : AccessibilityService() {
         currentPackageName = null
         currentActivityName = null
         inputMethodInstance = null
-        removeToolCallIndicator()
+        toolCallIndicator.onDisconnected()
         instance = null
 
         super.onDestroy()
@@ -251,26 +257,6 @@ class McpAccessibilityService : AccessibilityService() {
         val method = McpInputMethod(this)
         inputMethodInstance = method
         return method
-    }
-
-    private fun showToolCallIndicatorInternal(toolName: String) {
-        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val textView = (toolCallIndicatorView as? TextView) ?: createToolCallIndicatorView()
-        textView.text = getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources))
-        if (toolCallIndicatorView == null) {
-            runCatching {
-                windowManager.addView(textView, createToolCallIndicatorLayoutParams())
-                toolCallIndicatorView = textView
-            }.onFailure { Log.w(TAG, "Could not show MCP tool-call indicator", it) }
-        }
-    }
-
-    private fun removeToolCallIndicator() {
-        val view = toolCallIndicatorView ?: return
-        toolCallIndicatorView = null
-        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        runCatching { windowManager.removeView(view) }
-            .onFailure { Log.w(TAG, "Could not remove MCP tool-call indicator", it) }
     }
 
     private fun createToolCallIndicatorView(): TextView {
@@ -435,22 +421,35 @@ class McpAccessibilityService : AccessibilityService() {
         var inputMethodInstance: McpInputMethod? = null
             private set
 
-        fun showToolCallIndicator(toolName: String) {
-            if (instance == null) return
-            Handler(Looper.getMainLooper()).post {
-                instance?.showToolCallIndicatorInternal(toolName)
+        /**
+         * Posted only while a service is connected: with none there is no window, and the next connect reads the
+         * state. It holds because [onServiceConnected] sets [instance] before [ToolCallIndicatorController.onConnected]
+         * and [onDestroy] calls [ToolCallIndicatorController.onDisconnected] before clearing it.
+         */
+        private val toolCallIndicator =
+            ToolCallIndicatorController { block ->
+                postWhileConnected(instance, { Handler(Looper.getMainLooper()).post(it) }, block)
             }
-        }
 
-        fun hideToolCallIndicator() {
-            val service = instance ?: return
-            Handler(Looper.getMainLooper()).post {
-                if (instance === service) {
-                    service.removeToolCallIndicator()
-                }
-            }
-        }
+        /** Turns the tool-call indicator on or off for the running MCP server ([ToolCallIndicatorController]). */
+        fun setToolCallIndicatorEnabled(enabled: Boolean) = toolCallIndicator.setEnabled(enabled)
+
+        fun showToolCallIndicator(toolName: String) = toolCallIndicator.show(toolName)
+
+        fun hideToolCallIndicator() = toolCallIndicator.hide()
     }
+}
+
+/**
+ * Posts [block] with [post] while [service] is connected (not null), else drops it. Top-level so it can be
+ * unit-tested without instantiating the service.
+ */
+internal fun postWhileConnected(
+    service: Any?,
+    post: (() -> Unit) -> Unit,
+    block: () -> Unit,
+) {
+    if (service != null) post(block)
 }
 
 internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
