@@ -251,6 +251,10 @@ fun PermissionsSettingsScreen(
                 actionEnabled = !isCalendarPermissionGranted,
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            AppListAccessSection()
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // ---- Optional ----
