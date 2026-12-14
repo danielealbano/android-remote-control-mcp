@@ -139,6 +139,16 @@ class LengthTest(unittest.TestCase):
         self.assertEqual(1, len(length_problems([button], {"start": "Avvia il server MCP adesso"})))
         self.assertEqual([], length_problems([button], {"start": "Avvia"}))
 
+    def test_a_too_long_label_is_asked_again_with_its_limit_and_its_verb_kept(self):
+        tool = {"name": "mcp_tool_wake_screen", "context": "Settings, MCP Tools: name of a tool, an action name",
+                "english": "Wake Screen"}
+
+        problems = length_problems([tool], {"mcp_tool_wake_screen": "Bildschirm aktivieren"})
+
+        self.assertEqual(1, len(problems))
+        self.assertIn("at most 19 characters", problems[0])
+        self.assertIn("an action name keeps its verb", problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()

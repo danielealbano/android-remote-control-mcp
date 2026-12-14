@@ -67,7 +67,8 @@ def length_problems(chunk, answer):
             limit = max(len(english_text) * LABEL_GROWTH + LABEL_SLACK, LABEL_FLOOR)
             if len(english_text) <= LABEL_MAX and len(text.strip()) > limit:
                 found.append(f"{where} is too long for its space on screen ({len(text.strip())} characters for "
-                             f"{len(english_text)} in English): make it shorter")
+                             f"{len(english_text)} in English): make it at most {int(limit)} characters and keep "
+                             f"the same kind of wording, so an action name keeps its verb")
     return found
 
 
