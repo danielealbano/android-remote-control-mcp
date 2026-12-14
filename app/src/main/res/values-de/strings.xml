@@ -246,6 +246,15 @@
     <string name="permission_section_required_subtitle">Notwendig, damit die App dein Gerät steuern kann.</string>
     <string name="permission_section_required_if_title">Für bestimmte Funktionen nötig</string>
     <string name="permission_section_required_if_subtitle">Erlaube nur die Funktionen, die du nutzen möchtest.</string>
+    <string name="permission_app_list">Liste installierter Apps lesen</string>
+    <string name="permission_app_list_rationale">Erforderlich, um Apps nach Namen aufzulisten. Einige Geräte haben dafür eine eigene Berechtigung in den Systemeinstellungen.</string>
+    <string name="permission_app_list_check">Sichtbare Apps prüfen</string>
+    <string name="permission_app_list_checking">Sichtbare Apps werden geprüft…</string>
+    <string name="permission_app_list_open_settings">App-Einstellungen öffnen</string>
+    <string name="permission_app_list_visible">Für ARC sichtbare Apps: %1$d. Android kann weiterhin einige Apps ausblenden.</string>
+    <string name="permission_app_list_limited">Für ARC sichtbare Apps: %1$d. Die Liste kann eingeschränkt sein. Prüfe die Berechtigung für die App-Liste in den Systemeinstellungen, falls dein Gerät sie anbietet.</string>
+    <string name="permission_app_list_check_failed">Sichtbare Apps konnten nicht geprüft werden. Versuche es erneut oder prüfe die Systemeinstellungen.</string>
+    <string name="permission_app_list_settings_failed">Die App-Einstellungen konnten nicht geöffnet werden. Öffne die App-Info für ARC in den Android-Einstellungen.</string>
     <string name="permission_section_optional_title">Optional</string>
     <string name="permission_section_optional_subtitle">Praktisch, aber alles funktioniert auch ohne sie.</string>
     <string name="permission_accessibility_rationale">Bildschirm lesen sowie tippen, wischen und Text eingeben.</string>

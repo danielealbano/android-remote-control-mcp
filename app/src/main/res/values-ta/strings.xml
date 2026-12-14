@@ -246,6 +246,15 @@
     <string name="permission_section_required_subtitle">ஆப்ஸ் உங்கள் சாதனத்தைக் கட்டுப்படுத்த இவை தேவை.</string>
     <string name="permission_section_required_if_title">அம்சத்தைப் பயன்படுத்தினால் தேவை</string>
     <string name="permission_section_required_if_subtitle">நீங்கள் பயன்படுத்தத் திட்டமிடும் திறன்களுக்கு மட்டும் அனுமதி வழங்கவும்.</string>
+    <string name="permission_app_list">நிறுவப்பட்ட ஆப்ஸின் பட்டியலைப் படிக்கவும்</string>
+    <string name="permission_app_list_rationale">ஆப்ஸைப் பெயரின்படி பட்டியலிட இது தேவை. சில சாதனங்களில் ஆப்ஸ் பட்டியலுக்குத் தனி அனுமதி சிஸ்டம் அமைப்புகளில் இருக்கும்.</string>
+    <string name="permission_app_list_check">தெரியும் ஆப்ஸைச் சரிபார்க்கவும்</string>
+    <string name="permission_app_list_checking">தெரியும் ஆப்ஸ் சரிபார்க்கப்படுகின்றன…</string>
+    <string name="permission_app_list_open_settings">ஆப் அமைப்புகளைத் திறக்கவும்</string>
+    <string name="permission_app_list_visible">ARC-க்குத் தெரியும் ஆப்ஸ்: %1$d. சில ஆப்ஸை Android இன்னும் மறைக்கலாம்.</string>
+    <string name="permission_app_list_limited">ARC-க்குத் தெரியும் ஆப்ஸ்: %1$d. பட்டியல் முழுமையாக இல்லாமல் இருக்கலாம். சாதனத்தில் ஆப்ஸ் பட்டியலுக்கான அனுமதி இருந்தால், அதைச் சிஸ்டம் அமைப்புகளில் சரிபார்க்கவும்.</string>
+    <string name="permission_app_list_check_failed">தெரியும் ஆப்ஸைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும் அல்லது சிஸ்டம் அமைப்புகளைச் சரிபார்க்கவும்.</string>
+    <string name="permission_app_list_settings_failed">ஆப் அமைப்புகளைத் திறக்க முடியவில்லை. Android அமைப்புகளில் ARC-இன் ஆப் தகவலைத் திறக்கவும்.</string>
     <string name="permission_section_optional_title">விருப்பம்</string>
     <string name="permission_section_optional_subtitle">இருந்தால் நல்லது; இவை இல்லாமலும் அனைத்தும் வேலை செய்யும்.</string>
     <string name="permission_accessibility_rationale">திரையைப் படிக்கவும், தட்டுதல், ஸ்வைப் செய்தல், தட்டச்சு செய்தல் ஆகியவற்றைச் செய்யவும்.</string>

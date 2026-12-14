@@ -3,6 +3,7 @@
 package com.danielealbano.androidremotecontrolmcp.ui.screens.settings
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -40,7 +41,6 @@ internal fun AppListAccessSection() {
     var visibility by remember { mutableStateOf<AppListVisibility?>(null) }
     var isChecking by remember { mutableStateOf(false) }
     var checkFailed by remember { mutableStateOf(false) }
-    var settingsFailed by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text = stringResource(R.string.permission_app_list), style = MaterialTheme.typography.bodyLarge)
@@ -50,15 +50,7 @@ internal fun AppListAccessSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        val result = visibility
-        val status =
-            when {
-                isChecking -> stringResource(R.string.permission_app_list_checking)
-                checkFailed -> stringResource(R.string.permission_app_list_check_failed)
-                result == null -> null
-                result.possiblyLimited -> stringResource(R.string.permission_app_list_limited, result.visibleCount)
-                else -> stringResource(R.string.permission_app_list_visible, result.visibleCount)
-            }
+        val status = appListStatus(visibility, isChecking, checkFailed)
         if (status != null) {
             Text(
                 text = status,
@@ -72,16 +64,7 @@ internal fun AppListAccessSection() {
             onClick = {
                 isChecking = true
                 scope.launch {
-                    visibility =
-                        withContext(Dispatchers.IO) {
-                            try {
-                                val apps =
-                                    context.packageManager.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
-                                summarizeAppListVisibility(context.packageName, apps.map { it.packageName })
-                            } catch (_: SecurityException) {
-                                null
-                            }
-                        }
+                    visibility = withContext(Dispatchers.IO) { readAppListVisibility(context) }
                     checkFailed = visibility == null
                     isChecking = false
                 }
@@ -90,30 +73,61 @@ internal fun AppListAccessSection() {
             Text(text = stringResource(R.string.permission_app_list_check))
         }
 
-        OutlinedButton(
-            onClick = {
-                val intent =
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null),
-                    )
-                try {
-                    context.startActivity(intent)
-                    settingsFailed = false
-                } catch (_: ActivityNotFoundException) {
-                    settingsFailed = true
-                }
-            },
-        ) {
-            Text(text = stringResource(R.string.permission_app_list_open_settings))
-        }
+        AppListSettingsButton()
+    }
+}
 
-        if (settingsFailed) {
-            Text(
-                text = stringResource(R.string.permission_app_list_settings_failed),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
+@Composable
+private fun appListStatus(
+    visibility: AppListVisibility?,
+    isChecking: Boolean,
+    checkFailed: Boolean,
+): String? =
+    when {
+        isChecking -> stringResource(R.string.permission_app_list_checking)
+        checkFailed -> stringResource(R.string.permission_app_list_check_failed)
+        visibility == null -> null
+        visibility.possiblyLimited -> stringResource(R.string.permission_app_list_limited, visibility.visibleCount)
+        else -> stringResource(R.string.permission_app_list_visible, visibility.visibleCount)
+    }
+
+private fun readAppListVisibility(context: Context): AppListVisibility? =
+    try {
+        val flags = PackageManager.ApplicationInfoFlags.of(0)
+        val apps = context.packageManager.getInstalledApplications(flags)
+        summarizeAppListVisibility(context.packageName, apps.map { it.packageName })
+    } catch (_: SecurityException) {
+        null
+    }
+
+@Composable
+private fun AppListSettingsButton() {
+    val context = LocalContext.current
+    var settingsFailed by remember { mutableStateOf(false) }
+
+    OutlinedButton(
+        onClick = {
+            val intent =
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null),
+                )
+            try {
+                context.startActivity(intent)
+                settingsFailed = false
+            } catch (_: ActivityNotFoundException) {
+                settingsFailed = true
+            }
+        },
+    ) {
+        Text(text = stringResource(R.string.permission_app_list_open_settings))
+    }
+
+    if (settingsFailed) {
+        Text(
+            text = stringResource(R.string.permission_app_list_settings_failed),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }

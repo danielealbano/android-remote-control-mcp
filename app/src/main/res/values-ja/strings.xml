@@ -246,6 +246,15 @@
     <string name="permission_section_required_subtitle">アプリがデバイスを操作するために必要です。</string>
     <string name="permission_section_required_if_title">機能を使う場合は必須</string>
     <string name="permission_section_required_if_subtitle">使用する予定の機能のみを許可してください。</string>
+    <string name="permission_app_list">インストール済みアプリの一覧を読み取る</string>
+    <string name="permission_app_list_rationale">アプリを名前で一覧表示するために必要です。一部の端末では、システム設定にアプリ一覧へのアクセス権限が別途あります。</string>
+    <string name="permission_app_list_check">表示可能なアプリを確認</string>
+    <string name="permission_app_list_checking">表示可能なアプリを確認中…</string>
+    <string name="permission_app_list_open_settings">アプリの設定を開く</string>
+    <string name="permission_app_list_visible">ARC から表示可能なアプリ：%1$d 件。一部のアプリは Android によって非表示になっている場合があります。</string>
+    <string name="permission_app_list_limited">ARC から表示可能なアプリ：%1$d 件。一覧が制限されている場合があります。端末にアプリ一覧へのアクセス権限がある場合は、システム設定で確認してください。</string>
+    <string name="permission_app_list_check_failed">表示可能なアプリを確認できませんでした。もう一度試すか、システム設定を確認してください。</string>
+    <string name="permission_app_list_settings_failed">アプリの設定を開けませんでした。Android の設定から ARC のアプリ情報を開いてください。</string>
     <string name="permission_section_optional_title">任意</string>
     <string name="permission_section_optional_subtitle">あると便利ですが、なくてもすべて動作します。</string>
     <string name="permission_accessibility_rationale">画面を読み取り、タップ、スワイプ、文字入力を行います。</string>

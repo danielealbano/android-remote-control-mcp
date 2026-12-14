@@ -246,6 +246,15 @@
     <string name="permission_section_required_subtitle">Diperlukan supaya apl dapat mengawal peranti anda.</string>
     <string name="permission_section_required_if_title">Diperlukan jika guna ciri</string>
     <string name="permission_section_required_if_subtitle">Berikan hanya keupayaan yang anda bercadang untuk gunakan.</string>
+    <string name="permission_app_list">Baca senarai apl yang dipasang</string>
+    <string name="permission_app_list_rationale">Diperlukan untuk menyenaraikan apl mengikut nama. Sesetengah peranti mempunyai kebenaran senarai apl berasingan dalam tetapan sistem.</string>
+    <string name="permission_app_list_check">Semak apl yang kelihatan</string>
+    <string name="permission_app_list_checking">Menyemak apl yang kelihatan…</string>
+    <string name="permission_app_list_open_settings">Buka tetapan apl</string>
+    <string name="permission_app_list_visible">Apl yang kelihatan kepada ARC: %1$d. Android mungkin masih menyembunyikan sesetengah apl.</string>
+    <string name="permission_app_list_limited">Apl yang kelihatan kepada ARC: %1$d. Senarai ini mungkin terhad. Jika peranti anda mempunyai kebenaran senarai apl, semaknya dalam tetapan sistem.</string>
+    <string name="permission_app_list_check_failed">Apl yang kelihatan tidak dapat disemak. Cuba lagi atau semak tetapan sistem.</string>
+    <string name="permission_app_list_settings_failed">Tetapan apl tidak dapat dibuka. Buka maklumat apl ARC dalam tetapan Android.</string>
     <string name="permission_section_optional_title">Pilihan</string>
     <string name="permission_section_optional_subtitle">Elok jika ada; semuanya berfungsi tanpanya.</string>
     <string name="permission_accessibility_rationale">Membaca skrin dan melakukan ketikan, leretan serta menaip.</string>

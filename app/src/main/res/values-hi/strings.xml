@@ -246,6 +246,15 @@
     <string name="permission_section_required_subtitle">ऐप्लिकेशन को आपका डिवाइस कंट्रोल करने के लिए इनकी ज़रूरत है.</string>
     <string name="permission_section_required_if_title">सुविधा इस्तेमाल करने पर ज़रूरी</string>
     <string name="permission_section_required_if_subtitle">सिर्फ़ उन क्षमताओं के लिए अनुमति दें जिनका आपको इस्तेमाल करना है.</string>
+    <string name="permission_app_list">इंस्टॉल किए गए ऐप्लिकेशन की सूची पढ़ें</string>
+    <string name="permission_app_list_rationale">ऐप्लिकेशन को नाम से सूचीबद्ध करने के लिए ज़रूरी है। कुछ डिवाइस में इसकी अलग अनुमति सिस्टम सेटिंग में होती है।</string>
+    <string name="permission_app_list_check">दिखाई देने वाले ऐप्लिकेशन जाँचें</string>
+    <string name="permission_app_list_checking">दिखाई देने वाले ऐप्लिकेशन की जाँच हो रही है…</string>
+    <string name="permission_app_list_open_settings">ऐप्लिकेशन की सेटिंग खोलें</string>
+    <string name="permission_app_list_visible">ARC को दिखाई देने वाले ऐप्लिकेशन: %1$d। Android कुछ ऐप्लिकेशन अब भी छिपा सकता है।</string>
+    <string name="permission_app_list_limited">ARC को दिखाई देने वाले ऐप्लिकेशन: %1$d। सूची सीमित हो सकती है। अगर डिवाइस में ऐप्लिकेशन सूची की अनुमति है, तो उसे सिस्टम सेटिंग में जाँचें।</string>
+    <string name="permission_app_list_check_failed">दिखाई देने वाले ऐप्लिकेशन की जाँच नहीं हो सकी। फिर कोशिश करें या सिस्टम सेटिंग जाँचें।</string>
+    <string name="permission_app_list_settings_failed">ऐप्लिकेशन की सेटिंग नहीं खुल सकी। Android सेटिंग में ARC की ऐप्लिकेशन जानकारी खोलें।</string>
     <string name="permission_section_optional_title">वैकल्पिक</string>
     <string name="permission_section_optional_subtitle">हों तो अच्छा है; इनके बिना भी सब कुछ काम करता है.</string>
     <string name="permission_accessibility_rationale">स्क्रीन पढ़ने और टैप, स्वाइप और टाइप करने के लिए.</string>
