@@ -173,7 +173,7 @@ The typical startup flow: User opens app → enables Accessibility Service in An
 - `scripts/translations/` — the translation scripts (`translate.py`, `regional.py`, `translations.py`, their prompts and tests); `translations/glossary/` — the glossary of each language (see "Translations (UI)")
 - `gradle/libs.versions.toml` — Gradle version catalog
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`
-- `Makefile`, `CLAUDE.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
+- `Makefile`, `CLAUDE.md`, `README.md`, `README.zh-CN.md` (the Simplified Chinese copy of `README.md`, see "Translations (UI)"), `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
 - `.github/workflows/ci.yml` — GitHub Actions CI workflow
 - `docs/` — user documentation published at https://arc.danielealbano.me: `README.md` (table of contents and sidebar), `getting-started/`, `guides/`, `tools/` (one page per tool category, `overview.md` lists them), `assets/`; `agents/` and `plans/` are never published
 - `.github/workflows/docs-site.yml` (publishes the site), `.github/workflows/docs-site-preview.yml` (builds pull request previews), `.github/actions/build-docs-site/` (build steps shared by both)
@@ -673,6 +673,7 @@ HomeScreen contains a TopAppBar, then a scrollable layout with: ServerStatusCard
   - a removed string is deleted from every `values-*/strings.xml` (`TranslationsTest` fails on leftovers);
   - a new language: its glossary CSV (the same `source` and `developer_comments`), its entry in `LANGUAGES` of `scripts/translations/translations.py`, `translate.py --all-strings <code>`, then `SHIPPED_LANGUAGES` in `TranslationsTest`;
   - then run `TranslationsTest` and the scripts' tests (`python3 -m unittest discover -s scripts/translations`).
+- README: `README.md` (English) and `README.zh-CN.md` (Simplified Chinese) link to each other with the language line at the top of both. Every change to `README.md` (text, links, images, tables, badges, tool counts) goes into `README.zh-CN.md` in the same change, translated with `translations/glossary/zh-CN.csv` and with the zh-CN labels of `values-zh-rCN/strings.xml` for every screen, tab or button it names, never as English text; the two files keep the same links, images and table rows, and a change to a zh-CN glossary term is applied to `README.zh-CN.md` too. No test checks this, so it is done by hand. The user documentation in `docs/` is English only.
 
 ### Compose Best Practices
 
