@@ -205,6 +205,15 @@
             android:excludeFromRecents="true"
             android:noHistory="true" />
 
+        <!-- Wake Screen (invisible, turns the screen on for the wake_screen MCP tool) -->
+        <activity
+            android:name=".services.power.WakeScreenActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
+
         <activity
             android:name=".ui.ApprovalActivity"
             android:exported="false"

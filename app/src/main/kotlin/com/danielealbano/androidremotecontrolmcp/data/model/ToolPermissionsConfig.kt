@@ -11,7 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 data class ToolPermissionsConfig(
-    val disabledTools: Set<String> = emptySet(),
+    val disabledTools: Set<String> = OFF_BY_DEFAULT_TOOLS,
     val disabledParams: Map<String, Set<String>> = emptyMap(),
 ) {
     fun isToolEnabled(toolName: String): Boolean = toolName !in disabledTools
@@ -35,6 +35,12 @@ data class ToolPermissionsConfig(
         }.toString()
 
     companion object {
+        /**
+         * The tools that start in [disabledTools], so they are off until the user turns them on in Settings,
+         * MCP Tools.
+         */
+        val OFF_BY_DEFAULT_TOOLS: Set<String> = setOf("wake_screen")
+
         fun fromJson(json: String): ToolPermissionsConfig? =
             try {
                 val obj = Json.parseToJsonElement(json).jsonObject
@@ -43,7 +49,7 @@ data class ToolPermissionsConfig(
                         ?.jsonArray
                         ?.mapNotNull { it.jsonPrimitive.contentOrNull }
                         ?.toSet()
-                        ?: emptySet()
+                        ?: OFF_BY_DEFAULT_TOOLS
                 val disabledParams =
                     obj["disabledParams"]
                         ?.jsonObject

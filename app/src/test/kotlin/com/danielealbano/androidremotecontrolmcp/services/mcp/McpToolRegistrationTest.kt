@@ -66,6 +66,7 @@ class McpToolRegistrationTest {
                 deps.cameraProvider,
                 deps.intentDispatcher,
                 deps.locationProvider,
+                deps.screenWaker,
             ),
             InboxToolDeps(deps.notificationProvider, deps.sharedContentInbox, deps.ephemeralFileLinkService),
             ShellToolDeps(
@@ -136,7 +137,8 @@ class McpToolRegistrationTest {
         val all = registered()
         val name = McpToolUtils.buildToolNamePrefix("") + DISABLED_TOOL
 
-        val actual = registered(perms = ToolPermissionsConfig(disabledTools = setOf(DISABLED_TOOL)))
+        val disabledTools = ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS + DISABLED_TOOL
+        val actual = registered(perms = ToolPermissionsConfig(disabledTools = disabledTools))
 
         assertTrue(name in all, "$all")
         assertFalse(name in actual, "$actual")

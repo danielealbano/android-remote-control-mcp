@@ -108,10 +108,10 @@ class ServerConfigTest {
         }
 
         @Test
-        fun `default toolPermissionsConfig has empty sets`() {
+        fun `default toolPermissionsConfig disables only the off-by-default tools`() {
             val config = ServerConfig()
             assertEquals(ToolPermissionsConfig(), config.toolPermissionsConfig)
-            assertTrue(config.toolPermissionsConfig.disabledTools.isEmpty())
+            assertEquals(ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS, config.toolPermissionsConfig.disabledTools)
             assertTrue(config.toolPermissionsConfig.disabledParams.isEmpty())
         }
     }

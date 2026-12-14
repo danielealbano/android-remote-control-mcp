@@ -2,6 +2,7 @@
 <resources>
     <string name="settings_mcp_tools_missing_permission">尚未授予權限，因此用戶端看不到這些工具。輕按即可授予。</string>
     <string name="settings_mcp_tools_param_missing_permission">尚未授予權限，因此無法使用這個選項。輕按即可授予。</string>
+    <string name="mcp_tool_wake_screen">喚醒屏幕</string>
     <string name="mcp_tool_tap">輕按</string>
     <string name="mcp_tool_double_tap">輕按兩下</string>
     <string name="mcp_tool_tap_node">輕按節點</string>

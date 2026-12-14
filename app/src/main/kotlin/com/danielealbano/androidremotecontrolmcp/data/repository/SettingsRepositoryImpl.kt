@@ -81,7 +81,6 @@ private val TUNNEL_PROVIDER_MIGRATED_KEY = booleanPreferencesKey("tunnel_provide
 private val FILE_SIZE_LIMIT_KEY = intPreferencesKey("file_size_limit_mb")
 private val DOWNLOAD_TIMEOUT_KEY = intPreferencesKey("download_timeout_seconds")
 private val DEVICE_SLUG_KEY = stringPreferencesKey("device_slug")
-private val TOOL_PERMISSIONS_KEY = stringPreferencesKey("tool_permissions")
 private val AUTHORIZED_LOCATIONS_KEY = stringPreferencesKey("authorized_storage_locations")
 private val BUILTIN_LOCATION_PERMISSIONS_KEY = stringPreferencesKey("builtin_location_permissions")
 private val EVENT_CHANNEL_CONFIG_KEY = stringPreferencesKey("event_channel_config")
@@ -168,7 +167,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         oauthEnabled = prefs[OAUTH_ENABLED_KEY] ?: true,
         bearerTokenEnabled = prefs[BEARER_TOKEN_ENABLED_KEY] ?: true,
         publicUrlOverride = prefs[PUBLIC_URL_OVERRIDE_KEY] ?: "",
-        toolPermissionsConfig = ToolPermissionsConfig.fromJsonOrDefault(prefs[TOOL_PERMISSIONS_KEY]),
+        toolPermissionsConfig = readToolPermissions(prefs),
         privacyModeConfig = PrivacyModeConfig.fromJsonOrDefault(prefs[PRIVACY_MODE_CONFIG_KEY]),
         hideFromRecents = prefs[HIDE_FROM_RECENTS_KEY] ?: false,
         shellConfig = mapShellConfig(prefs),
@@ -636,8 +635,8 @@ class SettingsRepositoryImpl
 
         override suspend fun updateToolPermissionsConfig(config: ToolPermissionsConfig) {
             dataStore.edit { prefs ->
-                val old = ToolPermissionsConfig.fromJsonOrDefault(prefs[TOOL_PERMISSIONS_KEY])
-                prefs[TOOL_PERMISSIONS_KEY] = config.toJson()
+                val old = readToolPermissions(prefs)
+                writeToolPermissions(prefs, config)
                 logToolPermissionsDiff(settingsChangeLogger, old, config)
             }
         }
@@ -647,14 +646,14 @@ class SettingsRepositoryImpl
             enabled: Boolean,
         ) {
             dataStore.edit { prefs ->
-                val current = ToolPermissionsConfig.fromJsonOrDefault(prefs[TOOL_PERMISSIONS_KEY])
+                val current = readToolPermissions(prefs)
                 val updated =
                     if (enabled) {
                         current.copy(disabledTools = current.disabledTools - toolName)
                     } else {
                         current.copy(disabledTools = current.disabledTools + toolName)
                     }
-                prefs[TOOL_PERMISSIONS_KEY] = updated.toJson()
+                writeToolPermissions(prefs, updated)
                 logToolPermissionsDiff(settingsChangeLogger, current, updated)
             }
         }
@@ -665,7 +664,7 @@ class SettingsRepositoryImpl
             enabled: Boolean,
         ) {
             dataStore.edit { prefs ->
-                val current = ToolPermissionsConfig.fromJsonOrDefault(prefs[TOOL_PERMISSIONS_KEY])
+                val current = readToolPermissions(prefs)
                 val currentParams = current.disabledParams[toolName] ?: emptySet()
                 val newParams = if (enabled) currentParams - paramName else currentParams + paramName
                 val newDisabledParams =
@@ -675,7 +674,7 @@ class SettingsRepositoryImpl
                         current.disabledParams + (toolName to newParams)
                     }
                 val updated = current.copy(disabledParams = newDisabledParams)
-                prefs[TOOL_PERMISSIONS_KEY] = updated.toJson()
+                writeToolPermissions(prefs, updated)
                 logToolPermissionsDiff(settingsChangeLogger, current, updated)
             }
         }

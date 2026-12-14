@@ -14,7 +14,7 @@ Every setting lives in the app, grouped by screen under Settings, and most of th
 | HTTPS | Off | HTTPS with a self-signed certificate generated for a hostname you choose, or with a `.p12` or `.pfx` certificate you upload |
 | Auto-start on Boot | Off | Starts the server when the phone boots |
 | Device Slug | Empty | Adds an id to the tool names, so `pixel7` turns `android_tap` into `android_pixel7_tap` |
-| Tool Permissions | Everything on | Turns single tools and parameters off, in Settings, MCP Tools |
+| Tool Permissions | Everything on, except `android_wake_screen` | Turns single tools and parameters on and off, in Settings, MCP Tools |
 
 ## Tunnel
 

@@ -128,6 +128,14 @@ class SettingsRepositoryLoggingTest {
         }
 
     @Test
+    fun `updateToolEnabled logs an off-by-default tool enabled`() =
+        testScope.runTest {
+            repository.updateToolEnabled("wake_screen", true)
+            advanceUntilIdle()
+            assertEquals("Tool 'wake_screen' enabled", settingsMessages().single())
+        }
+
+    @Test
     fun `updateParamEnabled logs param disabled`() =
         testScope.runTest {
             repository.updateParamEnabled("save_camera_video", "audio", false)
@@ -138,7 +146,8 @@ class SettingsRepositoryLoggingTest {
     @Test
     fun `bulk updateToolPermissionsConfig logs diff only`() =
         testScope.runTest {
-            repository.updateToolPermissionsConfig(ToolPermissionsConfig(disabledTools = setOf("tap", "swipe")))
+            val disabledTools = ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS + setOf("tap", "swipe")
+            repository.updateToolPermissionsConfig(ToolPermissionsConfig(disabledTools = disabledTools))
             advanceUntilIdle()
             val messages = settingsMessages()
             assertEquals(2, messages.size)

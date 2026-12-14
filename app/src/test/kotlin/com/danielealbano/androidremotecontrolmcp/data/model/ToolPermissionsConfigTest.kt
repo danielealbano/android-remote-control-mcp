@@ -29,6 +29,22 @@ class ToolPermissionsConfigTest {
     }
 
     @Test
+    fun `isToolEnabled returns false for an off-by-default tool`() {
+        assertFalse(ToolPermissionsConfig().isToolEnabled("wake_screen"))
+    }
+
+    @Test
+    fun `isToolEnabled returns true for an off-by-default tool taken out of disabledTools`() {
+        val config = ToolPermissionsConfig(disabledTools = emptySet())
+        assertTrue(config.isToolEnabled("wake_screen"))
+    }
+
+    @Test
+    fun `the default config disables exactly the off-by-default tools`() {
+        assertEquals(ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS, ToolPermissionsConfig().disabledTools)
+    }
+
+    @Test
     fun `isParamEnabled returns true for empty disabledParams`() {
         val config = ToolPermissionsConfig()
         assertTrue(config.isParamEnabled("get_screen_state", "include_screenshot"))
@@ -54,7 +70,7 @@ class ToolPermissionsConfigTest {
 
     @Test
     fun `toJson with empty config produces expected JSON`() {
-        val json = ToolPermissionsConfig().toJson()
+        val json = ToolPermissionsConfig(disabledTools = emptySet()).toJson()
         assertEquals("{\"disabledTools\":[],\"disabledParams\":{}}", json)
     }
 
