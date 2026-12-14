@@ -958,6 +958,7 @@ class AdbConfigHandlerTest {
                 coVerify {
                     settingsRepository.updateToolPermissionsConfig(
                         ToolPermissionsConfig(
+                            disabledTools = emptySet(),
                             disabledParams = mapOf("get_screen_state" to setOf("include_screenshot")),
                         ),
                     )

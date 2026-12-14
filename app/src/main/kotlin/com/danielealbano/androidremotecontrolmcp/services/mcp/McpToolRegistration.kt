@@ -120,6 +120,7 @@ class McpToolRegistration
                 registrar,
                 a.actionExecutor,
                 a.accessibilityServiceProvider,
+                device.screenWaker,
                 toolNamePrefix,
                 perms,
             )

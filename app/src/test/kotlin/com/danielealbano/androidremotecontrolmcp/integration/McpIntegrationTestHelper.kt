@@ -94,6 +94,7 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.CallsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
@@ -325,6 +326,7 @@ object McpIntegrationTestHelper {
             registrar,
             deps.actionExecutor,
             deps.accessibilityServiceProvider,
+            deps.screenWaker,
             toolNamePrefix,
             perms,
         )
@@ -700,6 +702,7 @@ data class MockDependencies(
     val intentDispatcher: IntentDispatcher,
     val notificationProvider: NotificationProvider,
     val locationProvider: LocationProvider,
+    val screenWaker: ScreenWaker = mockk(relaxed = true),
     val sharedContentInbox: SharedContentInbox,
     val ephemeralFileLinkService: EphemeralFileLinkService,
     val privacyStatusFlow: MutableStateFlow<PrivacyModeStatus>,

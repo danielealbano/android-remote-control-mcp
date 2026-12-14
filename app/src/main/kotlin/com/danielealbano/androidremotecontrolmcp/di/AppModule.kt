@@ -74,6 +74,8 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarter
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarterImpl
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProviderImpl
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakerImpl
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ApiLevelProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.DefaultApiLevelProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
@@ -315,6 +317,10 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindAppManager(impl: AppManagerImpl): AppManager
+
+    @Binds
+    @Singleton
+    abstract fun bindScreenWaker(impl: ScreenWakerImpl): ScreenWaker
 
     @Binds
     @Singleton
