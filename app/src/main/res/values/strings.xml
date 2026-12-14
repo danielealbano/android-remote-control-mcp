@@ -526,6 +526,16 @@
     <string name="permission_section_required_if_title">Required if you use a feature</string>
     <!-- Settings, Permissions: text under the heading of the permissions needed only by some features -->
     <string name="permission_section_required_if_subtitle">Grant only the capabilities you plan to use.</string>
+    <!-- Settings, Permissions: installed app visibility check -->
+    <string name="permission_app_list">Read installed app list</string>
+    <string name="permission_app_list_rationale">Needed to list apps by name. Some devices have a separate app list permission in system settings.</string>
+    <string name="permission_app_list_check">Check visible apps</string>
+    <string name="permission_app_list_checking">Checking visible apps…</string>
+    <string name="permission_app_list_open_settings">Open app settings</string>
+    <string name="permission_app_list_visible">Apps visible to ARC: %1$d. Android may still hide some apps.</string>
+    <string name="permission_app_list_limited">Apps visible to ARC: %1$d. The list may be limited; check the app list permission in system settings if your device has it.</string>
+    <string name="permission_app_list_check_failed">Could not check app visibility. Try again or check system settings.</string>
+    <string name="permission_app_list_settings_failed">Could not open app settings. Open ARC’s app info from Android Settings.</string>
     <!-- Header of a list of permissions -->
     <string name="permission_section_optional_title">Optional</string>
     <!-- Settings, Permissions: text under the heading of the optional permissions -->
