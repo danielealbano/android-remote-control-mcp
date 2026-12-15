@@ -53,6 +53,7 @@
     <string name="mcp_tool_open_notifications">Открыть уведомления</string>
     <string name="mcp_tool_open_quick_settings">Открыть быстрые настройки</string>
     <string name="mcp_tool_lock_screen">Заблокировать экран</string>
+    <string name="mcp_tool_wake_screen">Включить экран</string>
     <string name="mcp_tool_dismiss_keyboard">Скрыть клавиатуру</string>
     <string name="mcp_tool_tap">Нажатие</string>
     <string name="mcp_tool_long_press">Долгое нажатие</string>

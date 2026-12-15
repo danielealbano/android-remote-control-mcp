@@ -2,6 +2,8 @@
   <img src="docs/assets/arc-mcp-logo.png" alt="Android Remote Control MCP, ARC MCP in short" width="640">
 </p>
 
+<p align="center"><b>English</b> | <a href="README.zh-CN.md">简体中文</a></p>
+
 # Android Remote Control MCP
 
 [![CI](https://github.com/danielealbano/android-remote-control-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/danielealbano/android-remote-control-mcp/actions/workflows/ci.yml)
@@ -42,7 +44,7 @@ If Android Remote Control MCP is useful to you, a ⭐ on the repo helps others f
 2. [Set up the phone](https://arc.danielealbano.me/getting-started/setup/) by turning on the accessibility service of the app and the free tunnel, granting the optional permissions you need and tapping Start on the Server tab.
 3. Connect an agent, either [an online one](https://arc.danielealbano.me/getting-started/connect-online-agents/) such as Claude.ai, ChatGPT, Gemini or Kimi, by adding the phone and approving the login on it, or [one on your computer](https://arc.danielealbano.me/getting-started/connect-desktop-and-coding-agents/) such as Claude Code, with the address and the token.
 
-The [documentation](https://arc.danielealbano.me) covers the guides, the configuration, the security model and the reference of all 94 tools, and its sources are in [docs/](docs/README.md), where GitHub shows the same pages.
+The [documentation](https://arc.danielealbano.me) covers the guides, the configuration, the security model and the reference of all 95 tools, and its sources are in [docs/](docs/README.md), where GitHub shows the same pages.
 
 ## What it can do
 
@@ -64,7 +66,7 @@ The table groups the tools by what they let a model do on the phone, and every t
 
 | Feature | This project | [mobile-mcp] | [Android-MCP] | [android-mcp-server] | [adb-mcp] | [droidrun-mcp] |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
-| MCP tools | 94 | 21 | 11 | 5 | 10 | 11 |
+| MCP tools | 95 | 21 | 11 | 5 | 10 | 11 |
 | Runs on the phone (no ADB) | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
 | Action latency | 10-100 ms | 1-4 s | 1-4 s | 1-4 s | 1-4 s | 1-4 s |
 | Works over the internet | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |

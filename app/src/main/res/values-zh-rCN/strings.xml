@@ -49,10 +49,11 @@
     <string name="mcp_tools_category_calendar">日历</string>
     <string name="mcp_tool_press_back">按返回键</string>
     <string name="mcp_tool_press_home">按主屏幕键</string>
-    <string name="mcp_tool_press_recents">按最近用过键</string>
+    <string name="mcp_tool_press_recents">打开最近任务</string>
     <string name="mcp_tool_open_notifications">打开通知栏</string>
     <string name="mcp_tool_open_quick_settings">打开快捷设置</string>
     <string name="mcp_tool_lock_screen">锁定屏幕</string>
+    <string name="mcp_tool_wake_screen">唤醒屏幕</string>
     <string name="mcp_tool_dismiss_keyboard">关闭键盘</string>
     <string name="mcp_tool_tap">点按</string>
     <string name="mcp_tool_long_press">长按</string>
@@ -143,7 +144,7 @@
     <string name="mcp_tool_respond_to_calendar_event">回复日历活动邀请</string>
     <string name="mcp_tool_param_include_screenshot">包含屏幕截图</string>
     <string name="mcp_tool_param_audio">包含音频</string>
-    <string name="mcp_tool_param_fresh_fix">允许重新 GPS 定位</string>
+    <string name="mcp_tool_param_fresh_fix">允许重新获取 GPS 定位</string>
     <string name="settings_permissions_title">权限</string>
     <string name="settings_permissions_subtitle">无障碍、相机、麦克风</string>
     <string name="settings_storage_title">存储</string>
@@ -340,7 +341,7 @@
     <string name="remote_access_provider_arc_tunnel_desc">端到端加密，无需账号。公共证书（Let\'s Encrypt、Google Trust Services 或 ZeroSSL）直接签发给本设备，因此隧道无法读取您的流量——不像 Cloudflare 和 ngrok 能看到所有内容。</string>
     <string name="remote_access_arc_tunnel_base_address_label">隧道服务基础地址</string>
     <string name="remote_access_arc_tunnel_base_address_error">请输入主机名，例如 arc-tunnel.io</string>
-    <string name="remote_access_arc_tunnel_ct_check_label">Certificate Transparency 检查</string>
+    <string name="remote_access_arc_tunnel_ct_check_label">证书透明度检查</string>
     <string name="remote_access_arc_tunnel_ct_check_description">在公共证书日志中查询您的隧道名称，如果有证书被签发给其他密钥，则发出警告</string>
     <string name="remote_access_arc_tunnel_url_label">公开 URL</string>
     <string name="remote_access_arc_tunnel_status_link">隧道状态</string>
@@ -513,14 +514,14 @@
     <plurals name="oauth_clients_connections">
         <item quantity="other">%1$d 个连接</item>
     </plurals>
-    <string name="oauth_clients_revoke_dialog_title">要撤消客户端吗？</string>
+    <string name="oauth_clients_revoke_dialog_title">要撤消对此客户端的授权吗？</string>
     <string name="oauth_clients_revoke_dialog_body">撤消后，此客户端的令牌会立即失效。它必须重新授权才能再次连接。</string>
     <string name="oauth_clients_revoke_dialog_body_app">撤消后，此应用的所有连接会立即终止。每个连接都必须重新授权才能再次连接。</string>
-    <string name="oauth_clients_revoke_confirm">撤消</string>
+    <string name="oauth_clients_revoke_confirm">撤消授权</string>
     <string name="oauth_clients_revoke_cancel">取消</string>
     <string name="approval_title">连接请求</string>
     <string name="approval_empty">没有待处理的请求。</string>
-    <string name="approval_match_code_label">请确认此代码与浏览器中显示的代码一致：</string>
+    <string name="approval_match_code_label">请确认下方的配对码与浏览器中显示的一致：</string>
     <string name="approval_approve">批准</string>
     <string name="approval_deny">拒绝</string>
     <string name="approval_deny_named">拒绝 %1$s</string>

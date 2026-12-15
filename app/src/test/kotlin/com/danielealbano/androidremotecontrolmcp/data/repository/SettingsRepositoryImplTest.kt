@@ -1828,6 +1828,43 @@ class SettingsRepositoryImplTest {
             }
 
         @Test
+        fun `updateToolEnabled turns an off-by-default tool on then off`() =
+            runTest {
+                assertFalse(repository.getServerConfig().toolPermissionsConfig.isToolEnabled("wake_screen"))
+
+                repository.updateToolEnabled("wake_screen", true)
+                assertTrue(repository.getServerConfig().toolPermissionsConfig.isToolEnabled("wake_screen"))
+
+                repository.updateToolEnabled("wake_screen", false)
+                assertFalse(repository.getServerConfig().toolPermissionsConfig.isToolEnabled("wake_screen"))
+            }
+
+        @Test
+        fun `permissions stored before an off-by-default tool existed have it disabled until it is turned on`() =
+            runTest {
+                dataStore.edit { prefs ->
+                    prefs[stringPreferencesKey("tool_permissions")] =
+                        "{\"disabledTools\":[\"tap\"],\"disabledParams\":{}}"
+                }
+                val stored = repository.getServerConfig().toolPermissionsConfig
+                assertEquals(setOf("tap", "wake_screen"), stored.disabledTools)
+
+                repository.updateToolEnabled("wake_screen", true)
+
+                val turnedOn = repository.getServerConfig().toolPermissionsConfig
+                assertEquals(setOf("tap"), turnedOn.disabledTools)
+            }
+
+        @Test
+        fun `updateToolPermissionsConfig replaces the disabled tools, off-by-default ones included`() =
+            runTest {
+                repository.updateToolPermissionsConfig(ToolPermissionsConfig(disabledTools = setOf("tap")))
+
+                val config = repository.getServerConfig().toolPermissionsConfig
+                assertEquals(setOf("tap"), config.disabledTools)
+            }
+
+        @Test
         fun `updateParamEnabled toggle removes empty key`() =
             runTest {
                 repository.updateParamEnabled("get_screen_state", "include_screenshot", false)

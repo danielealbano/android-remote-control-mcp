@@ -152,8 +152,9 @@ class OptionalToolPermissionTest {
 
     @Test
     fun `no calling feature hides the seven calling tools`() {
-        val unsupported = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, false)
-        val supported = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, true)
+        val nothingDisabled = ToolPermissionsConfig(disabledTools = emptySet())
+        val unsupported = OptionalToolPermissions.effectivePermissions(nothingDisabled, all, false)
+        val supported = OptionalToolPermissions.effectivePermissions(nothingDisabled, all, true)
 
         assertEquals(callingTools, OptionalToolPermissions.CALLING_TOOLS)
         assertEquals(callingTools, unsupported.disabledTools)

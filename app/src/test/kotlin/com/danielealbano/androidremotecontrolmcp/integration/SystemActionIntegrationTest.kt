@@ -1,11 +1,14 @@
 package com.danielealbano.androidremotecontrolmcp.integration
 
+import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
+import com.danielealbano.androidremotecontrolmcp.services.power.WakeScreenOutcome
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -67,6 +70,32 @@ class SystemActionIntegrationTest {
                 val text = (result.content[0] as TextContent).text
                 assertTrue(text.contains("Lock screen executed successfully"))
                 coVerify(exactly = 1) { deps.actionExecutor.lockScreen() }
+            }
+        }
+
+    @Test
+    fun `wake_screen is not listed until it is turned on`() =
+        runTest {
+            McpIntegrationTestHelper.withTestApplication { client, _ ->
+                val toolNames = client.listTools().tools.map { it.name }
+                assertFalse(toolNames.contains("android_wake_screen"))
+            }
+        }
+
+    @Test
+    fun `wake_screen turned on calls screenWaker and reports the lock`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            every { deps.accessibilityServiceProvider.isReady() } returns true
+            coEvery { deps.screenWaker.wakeScreen() } returns Result.success(WakeScreenOutcome.LOCKED)
+            val perms = ToolPermissionsConfig(disabledTools = emptySet())
+
+            McpIntegrationTestHelper.withTestApplication(deps, perms = perms) { client, _ ->
+                val result = client.callTool(name = "android_wake_screen", arguments = emptyMap())
+                assertNotEquals(true, result.isError)
+                val text = (result.content[0] as TextContent).text
+                assertTrue(text.contains("needs the user's credentials"))
+                coVerify(exactly = 1) { deps.screenWaker.wakeScreen() }
             }
         }
 

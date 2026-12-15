@@ -173,7 +173,7 @@ The typical startup flow: User opens app → enables Accessibility Service in An
 - `scripts/translations/` — the translation scripts (`translate.py`, `regional.py`, `translations.py`, their prompts and tests); `translations/glossary/` — the glossary of each language (see "Translations (UI)")
 - `gradle/libs.versions.toml` — Gradle version catalog
 - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`
-- `Makefile`, `CLAUDE.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
+- `Makefile`, `CLAUDE.md`, `README.md`, `README.zh-CN.md` (the Simplified Chinese copy of `README.md`, see "Translations (UI)"), `LICENSE.md`, `THIRD_PARTY_LICENSES.md`
 - `.github/workflows/ci.yml` — GitHub Actions CI workflow
 - `docs/` — user documentation published at https://arc.danielealbano.me: `README.md` (table of contents and sidebar), `getting-started/`, `guides/`, `tools/` (one page per tool category, `overview.md` lists them), `assets/`; `agents/` and `plans/` are never published
 - `.github/workflows/docs-site.yml` (publishes the site), `.github/workflows/docs-site-preview.yml` (builds pull request previews), `.github/actions/build-docs-site/` (build steps shared by both)
@@ -238,7 +238,7 @@ Tool errors are returned as `CallToolResult(isError = true)` with an error messa
 
 ## MCP Tools Specification
 
-The MCP server exposes 94 tools across 18 categories. For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
+The MCP server exposes 95 tools across 18 categories, 94 of them by default (`android_wake_screen` is off until the user turns it on). For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
 
 > **Tool Naming Convention**: All tool names are prefixed with `android_` by default (e.g., `android_tap`, `android_find_nodes`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`). See [the tool reference](../tools/overview.md) for details.
 
@@ -291,7 +291,7 @@ The MCP server exposes 94 tools across 18 categories. For the parameters of ever
 | `android_type_clear_text` | Clear all text from field via select-all + delete | Target | — |
 | `android_press_key` | Press a specific key | `key` (string: ENTER/BACK/DEL/HOME/TAB/SPACE) | — |
 
-### 5. System Action Tools (7 tools)
+### 5. System Action Tools (8 tools)
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
@@ -301,6 +301,7 @@ The MCP server exposes 94 tools across 18 categories. For the parameters of ever
 | `android_open_notifications` | Pull down notification shade | None |
 | `android_open_quick_settings` | Open quick settings panel | None |
 | `android_lock_screen` | Lock the screen | None |
+| `android_wake_screen` | Turn the screen on, dismissing the lock screen only when Android asks for no credentials (off by default) | None |
 | `android_dismiss_keyboard` | Dismiss the on-screen soft keyboard if open | None |
 
 ### 6. Gesture Tools (2 tools)
@@ -672,6 +673,7 @@ HomeScreen contains a TopAppBar, then a scrollable layout with: ServerStatusCard
   - a removed string is deleted from every `values-*/strings.xml` (`TranslationsTest` fails on leftovers);
   - a new language: its glossary CSV (the same `source` and `developer_comments`), its entry in `LANGUAGES` of `scripts/translations/translations.py`, `translate.py --all-strings <code>`, then `SHIPPED_LANGUAGES` in `TranslationsTest`;
   - then run `TranslationsTest` and the scripts' tests (`python3 -m unittest discover -s scripts/translations`).
+- README: `README.md` (English) and `README.zh-CN.md` (Simplified Chinese) link to each other with the language line at the top of both. Every change to `README.md` (text, links, images, tables, badges, tool counts) goes into `README.zh-CN.md` in the same change, translated with `translations/glossary/zh-CN.csv` and with the zh-CN labels of `values-zh-rCN/strings.xml` for every screen, tab or button it names, never as English text; the two files keep the same links, images and table rows, and a change to a zh-CN glossary term is applied to `README.zh-CN.md` too. No test checks this, so it is done by hand. The user documentation in `docs/` is English only.
 
 ### Compose Best Practices
 
@@ -1009,7 +1011,7 @@ All common development tasks are accessible via `make <target>`. Run `make help`
 
 - **[TOOLS.md](TOOLS.md)** — Git branching conventions, commit format, PR creation, GitHub CLI commands, and local CI testing with `act`
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Detailed application architecture: component interactions, service lifecycle diagrams, threading model, inter-service communication patterns
-- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 94 tools
+- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 95 tools
 
 ---
 
