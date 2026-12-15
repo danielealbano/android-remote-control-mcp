@@ -488,7 +488,7 @@
     <string name="tool_call_action_press_home">Going to the home screen</string>
     <!-- Active tool banner: Shows Android’s recent apps screen. -->
     <string name="tool_call_action_press_recents">Opening recent apps</string>
-    <!-- Active tool banner: Opens the notification shade. -->
+    <!-- Active tool banner: Opens the notification shade, the panel that lists all the notifications, which is not the same as opening one notification (tool_call_action_notification_open), so name the panel or shade. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_open_notifications">Opening notifications</string>
     <!-- Active tool banner: Opens the Android Quick Settings panel. -->
     <string name="tool_call_action_open_quick_settings">Opening Quick Settings</string>
@@ -498,17 +498,17 @@
     <string name="tool_call_action_wake_screen">Waking the screen</string>
     <!-- Active tool banner: Closes the on-screen keyboard. -->
     <string name="tool_call_action_dismiss_keyboard">Hiding the keyboard</string>
-    <!-- Active tool banner: Taps a point or a screen element. -->
+    <!-- Active tool banner: Taps a point or a screen element. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_tap">Tapping the screen</string>
     <!-- Active tool banner: Touches a point and holds it. -->
     <string name="tool_call_action_long_press">Long-pressing the screen</string>
-    <!-- Active tool banner: Taps the same point twice. -->
+    <!-- Active tool banner: Taps the same point twice. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_double_tap">Double-tapping the screen</string>
     <!-- Active tool banner: Swipes across the screen. -->
     <string name="tool_call_action_swipe">Swiping</string>
     <!-- Active tool banner: Scrolls part of the screen. -->
     <string name="tool_call_action_scroll">Scrolling</string>
-    <!-- Active tool banner: Performs a two-finger pinch gesture. -->
+    <!-- Active tool banner: Performs a two-finger pinch gesture; translate the gesture, do not keep the English word. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_pinch">Pinching the screen</string>
     <!-- Active tool banner: Performs a custom touch gesture. -->
     <string name="tool_call_action_custom_gesture">Performing a gesture</string>
@@ -540,7 +540,7 @@
     <string name="tool_call_action_set_clipboard">Updating the clipboard</string>
     <!-- Active tool banner: Waits for a matching screen element. -->
     <string name="tool_call_action_wait_for_node">Waiting for a screen element</string>
-    <!-- Active tool banner: Waits for device UI events to settle. -->
+    <!-- Active tool banner: Waits for device UI events to settle. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_wait_for_idle">Waiting for the screen to settle</string>
     <!-- Active tool banner: Reads details about a screen element. -->
     <string name="tool_call_action_get_node_details">Reading screen element details</string>
@@ -584,9 +584,9 @@
     <string name="tool_call_action_open_uri">Opening a link</string>
     <!-- Active tool banner: Lists received notifications without displaying their contents. -->
     <string name="tool_call_action_notification_list">Listing notifications</string>
-    <!-- Active tool banner: Opens a received notification. -->
+    <!-- Active tool banner: Opens one received notification, which launches its app, which is not the same as opening the notification shade (tool_call_action_open_notifications). A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_notification_open">Opening a notification</string>
-    <!-- Active tool banner: Dismisses a received notification. -->
+    <!-- Active tool banner: Dismisses a received notification. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_notification_dismiss">Dismissing a notification</string>
     <!-- Active tool banner: Temporarily postpones a received notification. -->
     <string name="tool_call_action_notification_snooze">Snoozing a notification</string>
@@ -610,7 +610,7 @@
     <string name="tool_call_action_shell_kill">Stopping a shell process</string>
     <!-- Active tool banner: Lists tracked shell processes. -->
     <string name="tool_call_action_shell_list">Listing shell processes</string>
-    <!-- Active tool banner: Lists the accounts that store contacts. -->
+    <!-- Active tool banner: Lists the accounts (such as a Google account) that store the contacts. A status that describes what the AI agent is doing now, never an instruction to the user. -->
     <string name="tool_call_action_list_contact_accounts">Listing contact accounts</string>
     <!-- Active tool banner: Searches contacts without displaying the query. -->
     <string name="tool_call_action_search_contacts">Searching contacts</string>
