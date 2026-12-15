@@ -36,6 +36,7 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
@@ -1311,7 +1312,8 @@ class MainViewModelTest {
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
             every { CallsPermissions.isCallsPermissionGranted(context) } returns false
             every { CallsPermissions.isCallingSupported(context) } returns false
@@ -1339,7 +1341,7 @@ class MainViewModelTest {
                 unmockkStatic(androidx.core.content.ContextCompat::class)
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1351,7 +1353,8 @@ class MainViewModelTest {
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
             every { CallsPermissions.isCallsPermissionGranted(context) } returns false
             every { CallsPermissions.isCallingSupported(context) } returns false
@@ -1378,7 +1381,7 @@ class MainViewModelTest {
                 unmockkStatic(androidx.core.content.ContextCompat::class)
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1390,7 +1393,8 @@ class MainViewModelTest {
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
             try {
                 every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
@@ -1418,7 +1422,7 @@ class MainViewModelTest {
             } finally {
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1431,7 +1435,8 @@ class MainViewModelTest {
             val channelStatus = MutableStateFlow<ChannelConnectionStatus>(ChannelConnectionStatus.Idle)
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
             mockkObject(EventChannelService.Companion)
             mockkConstructor(Intent::class)
@@ -1462,7 +1467,7 @@ class MainViewModelTest {
                 unmockkObject(EventChannelService.Companion)
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1474,7 +1479,8 @@ class MainViewModelTest {
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             try {
                 every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
                 every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
@@ -1499,7 +1505,7 @@ class MainViewModelTest {
             } finally {
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1513,7 +1519,8 @@ class MainViewModelTest {
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
             every { CallsPermissions.isCallsPermissionGranted(context) } returns false
             every { CallsPermissions.isCallingSupported(context) } returns false
@@ -1535,7 +1542,7 @@ class MainViewModelTest {
             } finally {
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1547,7 +1554,8 @@ class MainViewModelTest {
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
             mockkObject(CallsPermissions)
-            mockkObject(CalendarPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
             every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
             every { CallsPermissions.isCallsPermissionGranted(context) } returns false
             every { CallsPermissions.isCallingSupported(context) } returns false
@@ -1573,7 +1581,7 @@ class MainViewModelTest {
             } finally {
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)
-                unmockkObject(CalendarPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 

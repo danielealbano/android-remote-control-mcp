@@ -73,6 +73,7 @@ fun McpToolsSettingsScreen(
     val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
     val calendarGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
+    val appListStatus by viewModel.appListPermissionStatus.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
 
     // Refresh permissions on ON_RESUME — SAME pattern as PermissionsSettingsScreen.
@@ -96,6 +97,7 @@ fun McpToolsSettingsScreen(
             contactsGranted,
             callsGranted,
             calendarGranted,
+            appListStatus,
         ) {
             OptionalToolPermissions.grantedPermissions(
                 camera = cameraGranted,
@@ -105,6 +107,7 @@ fun McpToolsSettingsScreen(
                 contacts = contactsGranted,
                 calls = callsGranted,
                 calendar = calendarGranted,
+                appList = appListStatus?.allowsListing == true,
             )
         }
     val isGranted: (OptionalToolPermission) -> Boolean = { permission -> isPermissionGranted(permission, granted) }
@@ -142,7 +145,7 @@ fun McpToolsSettingsScreen(
                         tool = tool,
                         perms = perms,
                         controlsEnabled = controlsEnabled,
-                        categoryGranted = categoryPermissions.all { isGranted(it) },
+                        toolGranted = OptionalToolPermissions.permissionForTool(tool.toolName)?.let(isGranted) != false,
                         isGranted = isGranted,
                         onNavigateToPermissions = onNavigateToPermissions,
                         onToolToggle = viewModel::updateToolEnabled,
@@ -218,7 +221,7 @@ private fun ToolRow(
     tool: ToolEntry,
     perms: ToolPermissionsConfig,
     controlsEnabled: Boolean,
-    categoryGranted: Boolean,
+    toolGranted: Boolean,
     isGranted: (OptionalToolPermission) -> Boolean,
     onNavigateToPermissions: () -> Unit,
     onToolToggle: (String, Boolean) -> Unit,
@@ -229,7 +232,7 @@ private fun ToolRow(
         modifier =
             Modifier.toggleable(
                 value = toolEnabled,
-                enabled = controlsEnabled && categoryGranted,
+                enabled = controlsEnabled && toolGranted,
                 role = Role.Switch,
                 onValueChange = { onToolToggle(tool.toolName, it) },
             ),
@@ -238,7 +241,7 @@ private fun ToolRow(
             Switch(
                 checked = toolEnabled,
                 onCheckedChange = null,
-                enabled = controlsEnabled && categoryGranted,
+                enabled = controlsEnabled && toolGranted,
                 modifier = Modifier.minimumInteractiveComponentSize(),
             )
         },
@@ -250,7 +253,7 @@ private fun ToolRow(
                 param = param,
                 perms = perms,
                 controlsEnabled = controlsEnabled,
-                categoryGranted = categoryGranted,
+                toolGranted = toolGranted,
                 isGranted = isGranted,
                 onNavigateToPermissions = onNavigateToPermissions,
                 onParamToggle = onParamToggle,
@@ -265,14 +268,14 @@ private fun ToolParamRow(
     param: ParamEntry,
     perms: ToolPermissionsConfig,
     controlsEnabled: Boolean,
-    categoryGranted: Boolean,
+    toolGranted: Boolean,
     isGranted: (OptionalToolPermission) -> Boolean,
     onNavigateToPermissions: () -> Unit,
     onParamToggle: (String, String, Boolean) -> Unit,
 ) {
     val paramPermission = OptionalToolPermissions.permissionForParam(toolName, param.paramName)
     val paramGranted = paramPermission == null || isGranted(paramPermission)
-    val showParamNote = categoryGranted && !paramGranted
+    val showParamNote = toolGranted && !paramGranted
     val leadingIcon: (@Composable () -> Unit)? =
         if (showParamNote) {
             { Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = WarningAmber) }
@@ -291,7 +294,7 @@ private fun ToolParamRow(
             null
         }
     val paramEnabled = perms.isParamEnabled(toolName, param.paramName)
-    val switchEnabled = controlsEnabled && categoryGranted && paramGranted
+    val switchEnabled = controlsEnabled && toolGranted && paramGranted
     val onToggle: (Boolean) -> Unit = { onParamToggle(toolName, param.paramName, it) }
     val openPermissions = stringResource(R.string.a11y_action_open_permissions)
     val paramName = stringResource(param.displayName)

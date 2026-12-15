@@ -36,4 +36,6 @@ The server and the tools use the permissions below, where normal permissions are
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Normal, GMS build only | Asking Android with a single dialog to leave the app out of battery optimization, so the server keeps running in the background, while the FOSS build opens the battery settings instead |
 | `moe.shizuku.manager.permission.API_V23` | Runtime, Shizuku | Elevated shell commands through Shizuku, granted in Settings, Shell, Grant access or in the Shizuku app |
 
+On devices that require a separate app list permission, **Installed app list** appears under Settings → Permissions. Tap **Grant** to open the Android permission prompt. Other devices do not show this row. After granting the permission, restart a running server to make the list apps tool available.
+
 Nothing is granted silently, since every sensitive permission needs an action of yours, while `su` access for elevated commands comes from your root manager, and storage locations beyond the built-in ones are added in Settings, Storage through the system file picker, which grants the app access to the folder you pick and nothing else.

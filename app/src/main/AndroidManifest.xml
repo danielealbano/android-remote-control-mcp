@@ -19,6 +19,9 @@
 
     <!-- App Management -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Only recognized as runtime permissions on Android builds that define them. -->
+    <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
+    <uses-permission android:name="com.samsung.android.permission.GET_APP_LIST" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <!-- Intents: the clock app's set alarm and set timer intents (AlarmClock.ACTION_SET_ALARM, ACTION_SET_TIMER) -->

@@ -45,6 +45,7 @@ import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileL
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellLifecycle
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.ui.MainActivity
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
@@ -249,9 +250,8 @@ class McpServerService : Service() {
                                 ),
                         ),
                 )
-            // ALL signals MUST come from PermissionUtils, CallsPermissions and CalendarPermissions — the SAME
-            // sources the UI uses (MainViewModel.refreshPermissionStatus) — so the server-start gate and the settings
-            // grey-out never diverge. Do NOT use cameraProvider.isCameraPermissionGranted()/
+            // Share the same permission checks as MainViewModel so server registration and the settings UI agree.
+            // Do NOT use cameraProvider.isCameraPermissionGranted()/
             // isMicrophonePermissionGranted() or notificationProvider.isReady() here.
             val grantedOptionalPermissions =
                 OptionalToolPermissions.grantedPermissions(
@@ -266,6 +266,7 @@ class McpServerService : Service() {
                     contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                     calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
                     calendar = CalendarPermissions.isCalendarPermissionGranted(this@McpServerService),
+                    appList = AppListPermissions.status(this@McpServerService).allowsListing,
                 )
             val effectivePerms =
                 OptionalToolPermissions.effectivePermissions(

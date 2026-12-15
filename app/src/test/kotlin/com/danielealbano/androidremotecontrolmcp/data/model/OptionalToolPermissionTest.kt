@@ -71,10 +71,11 @@ class OptionalToolPermissionTest {
     fun `toolsMissingPermission returns all gated tools when none granted`() {
         val missing = OptionalToolPermissions.toolsMissingPermission(emptySet())
         assertEquals(
-            cameraTools + setOf("get_location") + notificationTools + contactTools + callTools + calendarTools,
+            cameraTools + setOf("get_location") + notificationTools + contactTools + callTools +
+                calendarTools + "list_apps",
             missing,
         )
-        assertEquals(41, missing.size)
+        assertEquals(42, missing.size)
     }
 
     @Test
@@ -210,6 +211,7 @@ class OptionalToolPermissionTest {
         contacts: Boolean = false,
         calls: Boolean = false,
         calendar: Boolean = false,
+        appList: Boolean = false,
     ): Set<OptionalToolPermission> =
         grantedPermissions(
             camera = camera,
@@ -219,6 +221,7 @@ class OptionalToolPermissionTest {
             contacts = contacts,
             calls = calls,
             calendar = calendar,
+            appList = appList,
         )
 
     @Test
@@ -239,9 +242,19 @@ class OptionalToolPermissionTest {
                 contacts = true,
                 calls = true,
                 calendar = true,
+                appList = true,
             ),
         )
         assertTrue(granted().isEmpty())
+    }
+
+    @Test
+    fun `app list permission gates only list_apps`() {
+        val allowed = granted(appList = true)
+        assertEquals(setOf(OptionalToolPermission.APP_LIST), allowed)
+        assertEquals(setOf("list_apps"), OptionalToolPermissions.toolsMissingPermission(all - allowed))
+        assertNull(OptionalToolPermissions.permissionForTool("open_app"))
+        assertNull(OptionalToolPermissions.permissionForTool("close_app"))
     }
 
     @Test
