@@ -32,7 +32,13 @@ internal fun toolCallIndicatorText(
     }
 }
 
-private val UNSAFE_LABEL_CHARACTERS = Regex("[\\p{Cc}\\p{Zl}\\p{Zp}\u202A-\u202E\u2066-\u2069]+")
+// Control characters and line breaks become a space
+private val LABEL_BREAKS = Regex("[\\p{Cc}\\p{Zl}\\p{Zp}]+")
+
+// Unicode format characters (category Cf: direction marks and overrides, zero-width spaces, byte order marks, tags)
+// are dropped, except the zero-width non-joiner and joiner that Indic scripts and emoji sequences need, so a
+// subdivision flag loses its tags and shows as a plain flag
+private val LABEL_FORMAT_CHARACTERS = Regex("(?![\\u200C\\u200D])\\p{Cf}")
 private const val MAX_APP_LABEL_LENGTH = 48
 
 internal fun installedAppLabel(
@@ -45,7 +51,7 @@ internal fun installedAppLabel(
             packageManager.getApplicationLabel(info).toString()
         }.getOrNull().orEmpty()
 
-    val cleanLabel = UNSAFE_LABEL_CHARACTERS.replace(label, " ").trim()
+    val cleanLabel = LABEL_BREAKS.replace(LABEL_FORMAT_CHARACTERS.replace(label, ""), " ").trim()
     // Android may return the package itself when an app has no display label.
     if (cleanLabel.isEmpty() || cleanLabel == packageId) return null
     val length = cleanLabel.codePointCount(0, cleanLabel.length)
