@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_mcp_tools_missing_permission">尚未授予權限，因此用戶端看不到這些工具。輕按即可授予。</string>
-    <string name="settings_mcp_tools_param_missing_permission">尚未授予權限，因此無法使用這個選項。輕按即可授予。</string>
-    <string name="tool_call_action_tap">正在輕按螢幕</string>
+    <string name="settings_mcp_tools_missing_permission">尚未授予權限：這些工具不會顯示給用戶端。輕按即可授予。</string>
+    <string name="settings_mcp_tools_tool_missing_permission">尚未授予權限：這項工具不會顯示給用戶端。輕按即可授予。</string>
+    <string name="settings_mcp_tools_param_missing_permission">尚未授予權限：這個選項無法使用。輕按即可授予。</string>
     <string name="mcp_tool_tap">輕按</string>
     <string name="mcp_tool_double_tap">輕按兩下</string>
     <string name="mcp_tool_tap_node">輕按節點</string>
@@ -95,4 +95,5 @@
     <string name="log_shell_refusal_cancelled">MCP 伺服器正在停止，因此已取消批准。</string>
     <string name="log_shell_refusal_denied">用戶已拒絕這個提權指令。</string>
     <string name="log_shizuku_needs_restart">由於提權功能是在應用程式啟動後才開啟，應用程式重新啟動前 Shizuku 無法連線（請在應用程式的 Shell 設定中輕按「重新啟動應用程式」）</string>
+    <string name="tool_call_action_tap">正在輕按螢幕</string>
 </resources>
