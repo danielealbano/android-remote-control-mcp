@@ -26,6 +26,10 @@ The [shell tools](../tools/shell.md) can run single commands with more power tha
 
 Normal shell commands run as the app itself, so they can read and change the files of the app, its settings included, and use any `su` grant or Shizuku access you gave it, and a client that can use the notification, accessibility or intent tools can approve its own elevation request, so the approval is a check for you and not a boundary against such a client. If the app process dies while elevated commands run through `su`, some root managers, such as Magisk, keep those commands running until they end by themselves, and since the shell tools are on by default, it is best to turn them off in Settings, MCP Tools unless you trust your clients, to turn elevation on only for clients you trust, and to keep authentication on.
 
+## Waking the screen
+
+The [`android_wake_screen`](../tools/system-actions.md) tool is off by default because, once you turn it on in Settings, MCP Tools, a client can turn the screen on and get past the lock screen whenever Android asks for no credentials, which is the case with a swipe-only lock or while Extend Unlock keeps the phone unlocked, such as near a trusted device or at a trusted place. A lock screen that asks for a PIN, a pattern or a password stays up, although the client can then tap it as it taps any other screen, so a client that knows your PIN could still enter it, and if a client should be able to wake the phone without unlocking it, keep a screen lock that always asks for credentials and turn Extend Unlock off.
+
 ## Prompt injection
 
 Everything a tool returns from the phone, such as the screen, notifications, files and contacts, comes with a warning that tells the model to treat it as data and never as instructions, as the [tool reference](../tools/overview.md#untrusted-content) describes, which mitigates prompt injection without being able to stop a model from following text it sees in a screenshot or a photo, so a phone that holds data you would not hand to the model, or a tunnel left running when you are done, is a risk the warning cannot remove.
