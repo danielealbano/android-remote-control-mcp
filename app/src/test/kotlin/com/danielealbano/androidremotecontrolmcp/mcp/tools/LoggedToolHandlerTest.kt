@@ -13,6 +13,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
@@ -82,6 +85,43 @@ class LoggedToolHandlerTest {
             handler(request)
 
             assertEquals(listOf("started:tap", "finished:tap"), indicator.events)
+        }
+
+    @Test
+    fun `only requested screenshots on fresh screen reads change the indicator and never the logged name`() =
+        runTest {
+            val boolean = "include_screenshot"
+            val activeSchema = JsonObject(mapOf(boolean to JsonObject(emptyMap())))
+            val cases =
+                listOf(
+                    Triple(activeSchema, emptyMap(), false),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive(false)), false),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive("true")), false),
+                    Triple(
+                        activeSchema,
+                        mapOf(boolean to JsonPrimitive(true), "cursor" to JsonPrimitive("key.2")),
+                        false,
+                    ),
+                    Triple(
+                        activeSchema,
+                        mapOf(boolean to JsonPrimitive(true), "cursor" to JsonObject(emptyMap())),
+                        false,
+                    ),
+                    Triple(JsonObject(emptyMap()), mapOf(boolean to JsonPrimitive(true)), false),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive(true)), true),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive(true), "cursor" to JsonNull), true),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive(true), "cursor" to JsonPrimitive(" ")), true),
+                )
+            for ((properties, arguments, captures) in cases) {
+                val tool = "get_screen_state"
+                val indicator = RecordingToolCallIndicator()
+                val recorder = RecordingServerLogRepository()
+                val displayIndicator = indicator.forToolCall(tool, properties, JsonObject(arguments))
+                loggedToolHandler(recorder, tool, displayIndicator) { ok }(request)
+                val label = if (captures) SCREEN_STATE_SCREENSHOT_INDICATOR else tool
+                assertEquals(listOf("started:$label", "finished:$label"), indicator.events, arguments.toString())
+                assertEquals(tool, recorder.ofType(ServerLogEntry.Type.TOOL_CALL).single().toolName)
+            }
         }
 
     @Test

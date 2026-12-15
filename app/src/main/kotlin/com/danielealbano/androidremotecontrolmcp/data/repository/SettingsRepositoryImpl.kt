@@ -65,7 +65,6 @@ private val PUBLIC_URL_OVERRIDE_KEY = stringPreferencesKey("public_url_override"
 private val JWT_SIGNING_SECRET_KEY = stringPreferencesKey("jwt_signing_secret")
 private val AUTO_START_KEY = booleanPreferencesKey("auto_start_on_boot")
 private val HIDE_FROM_RECENTS_KEY = booleanPreferencesKey("hide_from_recents")
-private val TOOL_CALL_INDICATOR_ENABLED_KEY = booleanPreferencesKey("tool_call_indicator_enabled")
 private val SERVER_RUNNING_KEY = booleanPreferencesKey("server_running")
 private val HTTPS_ENABLED_KEY = booleanPreferencesKey("https_enabled")
 private val CERTIFICATE_SOURCE_KEY = stringPreferencesKey("certificate_source")
@@ -133,6 +132,8 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         bearerToken = prefs[BEARER_TOKEN_KEY] ?: "",
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
+        toolCallIndicatorWaitSeconds =
+            prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] ?: ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
         httpsEnabled = prefs[HTTPS_ENABLED_KEY] ?: false,
         certificateSource =
             CertificateSource.entries.firstOrNull { it.name == certificateSourceName }
@@ -508,13 +509,12 @@ class SettingsRepositoryImpl
             }
         }
 
-        override suspend fun updateToolCallIndicatorEnabled(enabled: Boolean) {
-            dataStore.edit { prefs ->
-                val old = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true
-                prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] = enabled
-                logToggle("tool_call_indicator", old, enabled, R.string.log_subject_tool_call_indicator)
-            }
-        }
+        override suspend fun updateToolCallIndicatorEnabled(enabled: Boolean) =
+            dataStore.storeToolCallIndicatorEnabled(enabled, settingsChangeLogger)
+
+        override suspend fun updateToolCallIndicatorWaitSeconds(seconds: Int) = dataStore.storeIndicatorWait(seconds)
+
+        override fun validateToolCallIndicatorWaitSeconds(seconds: Int): Result<Int> = validatedIndicatorWait(seconds)
 
         override val serverRunning: Flow<Boolean> =
             dataStore.data.map { prefs -> prefs[SERVER_RUNNING_KEY] ?: false }

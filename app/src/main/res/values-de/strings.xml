@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">Tool-Aufrufe anzeigen</string>
     <string name="config_tool_call_indicator_description">Ein datenschutzfreundliches Overlay anzeigen, während ein MCP-Client dieses Gerät steuert.</string>
     <string name="tool_call_indicator_text">MCP steuert · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">Banner-Wartezeit (Sekunden)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">Wie lange das Banner nach dem letzten Tool-Aufruf sichtbar bleibt. Bei 0 wird es sofort ausgeblendet. Gilt ab dem nächsten Serverstart.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">Warten auf die nächste Aktion</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">Gib eine Zahl zwischen %1$d und %2$d ein.</string>
+    <string name="tool_call_action_read_screen">Bildschirm wird gelesen</string>
+    <string name="tool_call_action_screenshot">Screenshot wird aufgenommen</string>
+    <string name="tool_call_action_open_app">App wird geöffnet</string>
+    <string name="tool_call_action_tap">Bildschirm wird angetippt</string>
+    <string name="tool_call_action_swipe">Wischgeste wird ausgeführt</string>
     <string name="config_https_enabled_label">HTTPS aktivieren</string>
     <string name="config_certificate_title">HTTPS-Zertifikat</string>
     <string name="config_cert_auto_generated">Automatisch selbstsigniert</string>

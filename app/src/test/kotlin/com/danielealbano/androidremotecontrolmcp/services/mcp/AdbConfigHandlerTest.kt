@@ -811,6 +811,41 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("tool indicator can be disabled and its wait can be zero")
+        fun configuresToolCallIndicator() =
+            runTest {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(0) } returns Result.success(0)
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_ENABLED, false)
+                        int(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, 0)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify { settingsRepository.updateToolCallIndicatorEnabled(false) }
+                coVerify { settingsRepository.updateToolCallIndicatorWaitSeconds(0) }
+            }
+
+        @Test
+        @DisplayName("an invalid tool indicator wait is ignored and logged")
+        fun rejectsInvalidIndicatorWait() =
+            runTest {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(61) } returns
+                    Result.failure(IllegalArgumentException("Wait out of range"))
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, 61)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorEnabled(any()) }
+                verify { Log.w(any(), "Ignoring invalid tool_call_indicator_wait_seconds 61: Wait out of range") }
+            }
+
+        @Test
         @DisplayName("valid download_timeout_seconds is applied")
         fun validDownloadTimeout() =
             runTest {
@@ -923,6 +958,8 @@ class AdbConfigHandlerTest {
                 coVerify(exactly = 0) { settingsRepository.updateAllowUnverifiedHttpsCerts(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateBlockLocalNetworkDownloads(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorEnabled(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateToolPermissionsConfig(any()) }
             }

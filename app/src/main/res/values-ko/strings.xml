@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">도구 호출 표시기 표시</string>
     <string name="config_tool_call_indicator_description">MCP 클라이언트가 이 기기를 제어하는 동안 개인 정보가 노출되지 않는 오버레이를 표시합니다.</string>
     <string name="tool_call_indicator_text">MCP 제어 중 · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">배너 대기 시간(초)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">마지막 도구 호출이 끝난 뒤 배너가 표시되는 시간입니다. 0이면 즉시 숨겨집니다. 다음 서버 시작 시 적용됩니다.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">다음 작업을 기다리는 중</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">%1$d부터 %2$d 사이의 숫자를 입력하세요.</string>
+    <string name="tool_call_action_read_screen">화면을 읽는 중</string>
+    <string name="tool_call_action_screenshot">스크린샷을 찍는 중</string>
+    <string name="tool_call_action_open_app">앱을 여는 중</string>
+    <string name="tool_call_action_tap">화면을 탭하는 중</string>
+    <string name="tool_call_action_swipe">스와이프하는 중</string>
     <string name="config_https_enabled_label">HTTPS 사용</string>
     <string name="config_certificate_title">HTTPS 인증서</string>
     <string name="config_cert_auto_generated">자동 생성된 자체 서명</string>

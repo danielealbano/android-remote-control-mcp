@@ -20,6 +20,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reaso
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.PORT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
@@ -1207,6 +1208,57 @@ class MainViewModelTest {
 
             assertEquals("", viewModel.downloadTimeoutInput.value)
             assertEquals(UiText(R.string.storage_download_timeout_required), viewModel.downloadTimeoutError.value)
+        }
+
+    @Test
+    fun `tool-call indicator wait reflects its default and external setting changes`() =
+        runTest {
+            advanceUntilIdle()
+            assertEquals("15", viewModel.toolCallIndicatorWaitInput.value)
+
+            configFlow.value = configFlow.value.copy(toolCallIndicatorWaitSeconds = 32)
+            advanceUntilIdle()
+
+            assertEquals("32", viewModel.toolCallIndicatorWaitInput.value)
+            assertNull(viewModel.toolCallIndicatorWaitError.value)
+        }
+
+    @Test
+    fun `tool-call indicator wait persists zero and sixty seconds`() =
+        runTest {
+            advanceUntilIdle()
+            every { settingsRepository.validateToolCallIndicatorWaitSeconds(0) } returns Result.success(0)
+            every { settingsRepository.validateToolCallIndicatorWaitSeconds(60) } returns Result.success(60)
+
+            viewModel.updateToolCallIndicatorWaitSeconds("0")
+            advanceUntilIdle()
+            assertEquals("0", viewModel.toolCallIndicatorWaitInput.value)
+            assertNull(viewModel.toolCallIndicatorWaitError.value)
+
+            viewModel.updateToolCallIndicatorWaitSeconds("60")
+            advanceUntilIdle()
+            assertEquals("60", viewModel.toolCallIndicatorWaitInput.value)
+            assertNull(viewModel.toolCallIndicatorWaitError.value)
+            coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(0) }
+            coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(60) }
+        }
+
+    @Test
+    fun `tool-call indicator wait flags invalid input without persisting it`() =
+        runTest {
+            advanceUntilIdle()
+            every { settingsRepository.validateToolCallIndicatorWaitSeconds(61) } returns
+                invalidSetting(TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE, "Out of range", 0, 60)
+            val error = UiText(R.string.validation_tool_call_indicator_wait_range, listOf(0, 60))
+
+            for (input in listOf("", "abc", "61")) {
+                viewModel.updateToolCallIndicatorWaitSeconds(input)
+                advanceUntilIdle()
+                assertEquals(input, viewModel.toolCallIndicatorWaitInput.value)
+                assertEquals(error, viewModel.toolCallIndicatorWaitError.value)
+            }
+
+            coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
         }
 
     // ─── Device Slug Tests ──────────────────────────────────────────────

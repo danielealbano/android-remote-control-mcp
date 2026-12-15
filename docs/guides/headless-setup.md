@@ -131,6 +131,8 @@ adb shell am broadcast \
   --es binding_address "0.0.0.0" \
   --ei port 8080 \
   --ez auto_start_on_boot true \
+  --ez tool_call_indicator_enabled true \
+  --ei tool_call_indicator_wait_seconds 15 \
   --ez hide_from_recents false \
   --ez https_enabled false \
   --es certificate_source "AUTO_GENERATED" \
@@ -166,6 +168,8 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `binding_address` | string | `127.0.0.1`, `0.0.0.0` or an IP address of the phone |
 | `port` | int | The server port, from 1 to 65535 |
 | `auto_start_on_boot` | boolean | Starts the server when the phone boots |
+| `tool_call_indicator_enabled` | boolean | Shows the on-device tool-call banner. Defaults to true; applies at the next server start. |
+| `tool_call_indicator_wait_seconds` | int | Seconds to keep the banner visible after the last active tool call ends, from 0 to 60. Defaults to 15; 0 hides it immediately. Applies at the next server start. |
 | `hide_from_recents` | boolean | Leaves the app out of the recent apps screen |
 | `https_enabled` | boolean | Turns HTTPS on |
 | `certificate_source` | string | `AUTO_GENERATED` or `CUSTOM` |

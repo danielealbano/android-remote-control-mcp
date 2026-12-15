@@ -63,6 +63,8 @@ fun GeneralSettingsScreen(
     val specificBindAddressInput by viewModel.specificBindAddressInput.collectAsStateWithLifecycle()
     val listenerCheck by viewModel.listenerCheck.collectAsStateWithLifecycle()
     val deviceSlugInput by viewModel.deviceSlugInput.collectAsStateWithLifecycle()
+    val toolCallIndicatorWaitInput by viewModel.toolCallIndicatorWaitInput.collectAsStateWithLifecycle()
+    val toolCallIndicatorWaitError by viewModel.toolCallIndicatorWaitError.collectAsStateWithLifecycle()
     val deviceSlugError by viewModel.deviceSlugError.collectAsStateWithLifecycle()
 
     val isEnabled =
@@ -223,6 +225,25 @@ fun GeneralSettingsScreen(
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedTextField(
+                value = toolCallIndicatorWaitInput,
+                onValueChange = viewModel::updateToolCallIndicatorWaitSeconds,
+                label = { Text(stringResource(R.string.config_tool_call_indicator_wait_label)) },
+                isError = toolCallIndicatorWaitError != null,
+                supportingText = {
+                    Text(
+                        toolCallIndicatorWaitError?.resolve()
+                            ?: stringResource(R.string.config_tool_call_indicator_wait_description),
+                    )
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                enabled = isEnabled && serverConfig.toolCallIndicatorEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 

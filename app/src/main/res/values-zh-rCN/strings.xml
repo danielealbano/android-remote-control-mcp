@@ -219,6 +219,24 @@
     <string name="config_tool_call_indicator_label">显示工具调用指示器</string>
     <string name="config_tool_call_indicator_description">当 MCP 客户端控制此设备时，显示不泄露隐私的叠加层。</string>
     <string name="tool_call_indicator_text">MCP 控制中 · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">横幅等待时间（秒）</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">最后一次工具调用结束后，横幅继续显示的时间。设为 0 时立即隐藏，下次启动服务器时生效。</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">等待下一步操作</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">请输入 %1$d 到 %2$d 之间的数字。</string>
+    <!-- Active tool banner: Reads the screen; it does not necessarily take a screenshot. -->
+    <string name="tool_call_action_read_screen">正在读取屏幕</string>
+    <!-- Active tool banner: Captures part of the screen. -->
+    <string name="tool_call_action_screenshot">正在截图</string>
+    <!-- Active tool banner: Opens an app without displaying its name. -->
+    <string name="tool_call_action_open_app">正在打开应用</string>
+    <!-- Active tool banner: Taps a point or an element on the screen. -->
+    <string name="tool_call_action_tap">正在点按屏幕</string>
+    <!-- Active tool banner: Swipes the screen. -->
+    <string name="tool_call_action_swipe">正在滑动</string>
     <string name="config_https_enabled_label">启用 HTTPS</string>
     <string name="config_certificate_title">HTTPS 证书</string>
     <string name="config_cert_auto_generated">自动生成的自签名证书</string>

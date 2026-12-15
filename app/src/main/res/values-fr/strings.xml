@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">Voir l\'indicateur d\'appel d\'outil</string>
     <string name="config_tool_call_indicator_description">Afficher une superposition respectueuse de la confidentialité pendant qu\'un client MCP contrôle cet appareil.</string>
     <string name="tool_call_indicator_text">Contrôle MCP · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">Durée d’attente du bandeau (secondes)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">Durée d’affichage du bandeau après le dernier appel d’outil. À 0, il disparaît immédiatement. Ce réglage s’applique au prochain démarrage du serveur.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">En attente de la prochaine action</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">Saisissez un nombre entre %1$d et %2$d.</string>
+    <string name="tool_call_action_read_screen">Lecture de l’écran</string>
+    <string name="tool_call_action_screenshot">Capture d’écran en cours</string>
+    <string name="tool_call_action_open_app">Ouverture d’une application</string>
+    <string name="tool_call_action_tap">Contact avec l’écran</string>
+    <string name="tool_call_action_swipe">Balayage en cours</string>
     <string name="config_https_enabled_label">Activer HTTPS</string>
     <string name="config_certificate_title">Certificat HTTPS</string>
     <string name="config_cert_auto_generated">Autosigné généré automatiquement</string>

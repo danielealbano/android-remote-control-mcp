@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">టూల్ కాల్ సూచిక చూపు</string>
     <string name="config_tool_call_indicator_description">MCP క్లయింట్ ఈ పరికరాన్ని కంట్రోల్ చేస్తున్నప్పుడు గోప్యతకు భంగం కలిగించని ఓవర్‌లేను ప్రదర్శించండి.</string>
     <string name="tool_call_indicator_text">MCP కంట్రోల్ చేస్తోంది · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">బ్యానర్ వేచి ఉండే సమయం (సెకన్లు)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">చివరి టూల్ కాల్ ముగిసిన తర్వాత బ్యానర్ కనిపించే సమయం. వెంటనే దాచడానికి 0గా సెట్ చేయండి. సర్వర్ తదుపరిసారి ప్రారంభమైనప్పుడు వర్తిస్తుంది.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">తదుపరి చర్య కోసం వేచి ఉంది</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">%1$d నుంచి %2$d వరకు ఒక సంఖ్యను నమోదు చేయండి.</string>
+    <string name="tool_call_action_read_screen">స్క్రీన్‌ను చదువుతోంది</string>
+    <string name="tool_call_action_screenshot">స్క్రీన్‌షాట్ తీస్తోంది</string>
+    <string name="tool_call_action_open_app">యాప్‌ను తెరుస్తోంది</string>
+    <string name="tool_call_action_tap">స్క్రీన్‌పై ట్యాప్ చేస్తోంది</string>
+    <string name="tool_call_action_swipe">స్వైప్ చేస్తోంది</string>
     <string name="config_https_enabled_label">HTTPSను ప్రారంభించు</string>
     <string name="config_certificate_title">HTTPS సర్టిఫికెట్</string>
     <string name="config_cert_auto_generated">ఆటో-జనరేటెడ్ సెల్ఫ్-సైన్డ్</string>

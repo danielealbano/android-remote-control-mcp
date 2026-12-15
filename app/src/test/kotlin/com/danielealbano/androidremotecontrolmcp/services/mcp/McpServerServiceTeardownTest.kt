@@ -152,7 +152,7 @@ class McpServerServiceTeardownTest {
 
         service.onDestroy()
 
-        verify(exactly = 0) { registration.registerAll(any(), any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { registration.registerAll(any(), any(), any(), any(), any()) }
     }
 
     private companion object {

@@ -94,6 +94,7 @@ class McpToolRegistrationTest {
         deviceSlug: String = "",
         perms: ToolPermissionsConfig = ToolPermissionsConfig(),
         indicatorEnabled: Boolean = false,
+        waitSeconds: Int = DEFAULT_WAIT_SECONDS,
     ): Server {
         val server =
             Server(
@@ -107,8 +108,7 @@ class McpToolRegistrationTest {
             server,
             McpToolUtils.buildToolNamePrefix(deviceSlug),
             perms,
-            ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB,
-            toolCallIndicatorEnabled = indicatorEnabled,
+            ServerConfig(toolCallIndicatorEnabled = indicatorEnabled, toolCallIndicatorWaitSeconds = waitSeconds),
         ) { McpIntegrationTestHelper.TEST_BASE_URL }
         return server
     }
@@ -170,7 +170,7 @@ class McpToolRegistrationTest {
     private fun withIndicatorCalls(block: () -> Unit) {
         mockkObject(McpAccessibilityService.Companion)
         try {
-            every { McpAccessibilityService.setToolCallIndicatorEnabled(any()) } just Runs
+            every { McpAccessibilityService.setToolCallIndicatorEnabled(any(), any()) } just Runs
             block()
         } finally {
             unmockkObject(McpAccessibilityService.Companion)
@@ -184,7 +184,15 @@ class McpToolRegistrationTest {
 
             registeredServer(registration, indicatorEnabled = true)
 
-            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true, DEFAULT_WAIT_SECONDS) }
+        }
+
+    @Test
+    fun `registration passes the configured wait at server start`() =
+        withIndicatorCalls {
+            registeredServer(registration(), indicatorEnabled = true, waitSeconds = WAIT_SECONDS)
+
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true, WAIT_SECONDS) }
         }
 
     @Test
@@ -194,8 +202,8 @@ class McpToolRegistrationTest {
 
             registeredServer(registration, indicatorEnabled = false)
 
-            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
-            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false, DEFAULT_WAIT_SECONDS) }
+            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(true, DEFAULT_WAIT_SECONDS) }
         }
 
     @Test
@@ -206,7 +214,7 @@ class McpToolRegistrationTest {
 
             registration.releaseToolCallIndicator()
 
-            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false, DEFAULT_WAIT_SECONDS) }
         }
 
     @Test
@@ -216,10 +224,12 @@ class McpToolRegistrationTest {
 
             registration.releaseToolCallIndicator()
 
-            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(any()) }
+            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(any(), any()) }
         }
 
     private companion object {
+        const val DEFAULT_WAIT_SECONDS = ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS
+        const val WAIT_SECONDS = 27
         const val DEVICE_SLUG = "pixel"
         const val DISABLED_TOOL = "press_home"
         const val PRESS_HOME = "android_press_home"

@@ -13,14 +13,14 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("AccessibilityToolCallIndicator")
 class AccessibilityToolCallIndicatorTest {
-    private val indicator = AccessibilityToolCallIndicator()
+    private val indicator = AccessibilityToolCallIndicator(waitSeconds = WAIT_SECONDS)
 
     @BeforeEach
     fun setUp() {
         mockkObject(McpAccessibilityService.Companion)
-        every { McpAccessibilityService.setToolCallIndicatorEnabled(any()) } just Runs
+        every { McpAccessibilityService.setToolCallIndicatorEnabled(any(), any()) } just Runs
         every { McpAccessibilityService.showToolCallIndicator(any()) } just Runs
-        every { McpAccessibilityService.hideToolCallIndicator() } just Runs
+        every { McpAccessibilityService.finishToolCallIndicator() } just Runs
     }
 
     @AfterEach
@@ -32,14 +32,14 @@ class AccessibilityToolCallIndicatorTest {
     fun `turning it on tells the accessibility service`() {
         indicator.setEnabled(true)
 
-        verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+        verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true, WAIT_SECONDS) }
     }
 
     @Test
     fun `turning it off tells the accessibility service`() {
         indicator.setEnabled(false)
 
-        verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
+        verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false, WAIT_SECONDS) }
     }
 
     @Test
@@ -61,9 +61,13 @@ class AccessibilityToolCallIndicatorTest {
     }
 
     @Test
-    fun `the end of a call hides the indicator`() {
+    fun `the end of a call tells the indicator that it finished`() {
         indicator.onToolCallFinished("tap")
 
-        verify(exactly = 1) { McpAccessibilityService.hideToolCallIndicator() }
+        verify(exactly = 1) { McpAccessibilityService.finishToolCallIndicator() }
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 15
     }
 }

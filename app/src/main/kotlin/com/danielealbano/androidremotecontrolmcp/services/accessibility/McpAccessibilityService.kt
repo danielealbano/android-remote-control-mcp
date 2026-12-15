@@ -24,6 +24,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.SCREEN_STATE_SCREENSHOT_INDICATOR
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolDisplayNameRes
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
@@ -85,7 +86,8 @@ class McpAccessibilityService : AccessibilityService() {
                 ::createToolCallIndicatorView,
                 ::createToolCallIndicatorLayoutParams,
             ),
-        ) { toolName -> getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources)) }
+            getString(R.string.tool_call_indicator_waiting),
+        ) { toolName -> toolCallIndicatorText(toolName, resources) }
 
         Log.i(TAG, "Accessibility service connected")
     }
@@ -427,16 +429,26 @@ class McpAccessibilityService : AccessibilityService() {
          * and [onDestroy] calls [ToolCallIndicatorController.onDisconnected] before clearing it.
          */
         private val toolCallIndicator =
-            ToolCallIndicatorController { block ->
-                postWhileConnected(instance, { Handler(Looper.getMainLooper()).post(it) }, block)
-            }
+            ToolCallIndicatorController(
+                post = { block -> postWhileConnected(instance, { Handler(Looper.getMainLooper()).post(it) }, block) },
+                scheduleHide = { delay, block ->
+                    val handler = Handler(Looper.getMainLooper())
+                    val task = Runnable(block)
+                    val cancel: () -> Unit = { handler.removeCallbacks(task) }
+                    handler.postDelayed(task, delay)
+                    cancel
+                },
+            )
 
         /** Turns the tool-call indicator on or off for the running MCP server ([ToolCallIndicatorController]). */
-        fun setToolCallIndicatorEnabled(enabled: Boolean) = toolCallIndicator.setEnabled(enabled)
+        fun setToolCallIndicatorEnabled(
+            enabled: Boolean,
+            waitSeconds: Int,
+        ) = toolCallIndicator.setEnabled(enabled, waitSeconds)
 
         fun showToolCallIndicator(toolName: String) = toolCallIndicator.show(toolName)
 
-        fun hideToolCallIndicator() = toolCallIndicator.hide()
+        fun finishToolCallIndicator() = toolCallIndicator.finish()
     }
 }
 
@@ -454,11 +466,25 @@ internal fun postWhileConnected(
 
 internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-/** The name of [toolName] in the language of [resources] as Settings, MCP Tools shows it, else its formatted id. */
-internal fun toolCallIndicatorName(
+/** The active action shown in the banner. Derive it from the registered tool id, never request arguments. */
+internal fun toolCallIndicatorText(
     toolName: String,
     resources: Resources,
-): String = toolDisplayNameRes(toolName)?.let(resources::getString) ?: formatToolName(toolName)
+): String {
+    val action =
+        when (toolName) {
+            "get_screen_state" -> R.string.tool_call_action_read_screen
+            "get_node_screenshots", SCREEN_STATE_SCREENSHOT_INDICATOR -> R.string.tool_call_action_screenshot
+            "open_app" -> R.string.tool_call_action_open_app
+            "tap", "tap_node" -> R.string.tool_call_action_tap
+            "swipe" -> R.string.tool_call_action_swipe
+            else -> null
+        }
+    if (action != null) return resources.getString(action)
+
+    val name = toolDisplayNameRes(toolName)?.let(resources::getString) ?: formatToolName(toolName)
+    return resources.getString(R.string.tool_call_indicator_text, name)
+}
 
 /**
  * Returns true if [eventType] is a structural window change after which cached node bounds may be

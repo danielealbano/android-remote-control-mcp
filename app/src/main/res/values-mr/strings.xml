@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">टूल कॉल इंडिकेटर दाखवा</string>
     <string name="config_tool_call_indicator_description">MCP क्लायंट हे डिव्हाइस नियंत्रित करत असताना गोपनीयतेसाठी सुरक्षित ओव्हरले दाखवा.</string>
     <string name="tool_call_indicator_text">MCP नियंत्रण करत आहे · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">बॅनरचा प्रतीक्षा कालावधी (सेकंद)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">शेवटच्या टूल कॉलनंतर बॅनर किती वेळ दिसेल. लगेच लपवण्यासाठी 0 निवडा. सर्व्हर पुढच्या वेळी सुरू केल्यावर लागू होईल.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">पुढील कृतीची प्रतीक्षा आहे</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">%1$d ते %2$d मधील संख्या प्रविष्ट करा.</string>
+    <string name="tool_call_action_read_screen">स्क्रीन वाचली जात आहे</string>
+    <string name="tool_call_action_screenshot">स्क्रीनशॉट घेतला जात आहे</string>
+    <string name="tool_call_action_open_app">अ‍ॅप उघडले जात आहे</string>
+    <string name="tool_call_action_tap">स्क्रीनवर टॅप केले जात आहे</string>
+    <string name="tool_call_action_swipe">स्वाइप केले जात आहे</string>
     <string name="config_https_enabled_label">HTTPS सुरू करा</string>
     <string name="config_certificate_title">HTTPS प्रमाणपत्र</string>
     <string name="config_cert_auto_generated">आपोआप तयार केलेले स्व-स्वाक्षरीचे</string>

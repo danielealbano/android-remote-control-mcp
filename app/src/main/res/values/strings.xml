@@ -468,6 +468,24 @@
     <string name="config_tool_call_indicator_description">Display a privacy-safe overlay while an MCP client controls this device.</string>
     <!-- Small banner at the top of the screen while an AI agent uses the phone; %1$s is the name of the tool it uses, as in Settings, MCP Tools -->
     <string name="tool_call_indicator_text">MCP controlling · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">Banner wait (seconds)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">How long the banner stays visible after the last tool call. Set to 0 to hide it immediately. Applies at the next server start.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">Waiting for the next action</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">Enter a number from %1$d to %2$d.</string>
+    <!-- Active tool banner: Reads the screen; it does not necessarily take a screenshot. -->
+    <string name="tool_call_action_read_screen">Reading the screen</string>
+    <!-- Active tool banner: Captures part of the screen. -->
+    <string name="tool_call_action_screenshot">Taking a screenshot</string>
+    <!-- Active tool banner: Opens an app without displaying its name. -->
+    <string name="tool_call_action_open_app">Opening an app</string>
+    <!-- Active tool banner: Taps a point or an element on the screen. -->
+    <string name="tool_call_action_tap">Tapping the screen</string>
+    <!-- Active tool banner: Swipes the screen. -->
+    <string name="tool_call_action_swipe">Swiping</string>
     <!-- Settings, Security: switch that turns on HTTPS for the MCP Server -->
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <!-- Settings, Security: heading of the HTTPS certificate options -->

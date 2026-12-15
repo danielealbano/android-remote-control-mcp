@@ -160,6 +160,12 @@ class MainViewModel
         private val _fileSizeLimitError = MutableStateFlow<UiText?>(null)
         val fileSizeLimitError: StateFlow<UiText?> = _fileSizeLimitError.asStateFlow()
 
+        private val _toolCallIndicatorWaitInput = MutableStateFlow("")
+        val toolCallIndicatorWaitInput: StateFlow<String> = _toolCallIndicatorWaitInput.asStateFlow()
+
+        private val _toolCallIndicatorWaitError = MutableStateFlow<UiText?>(null)
+        val toolCallIndicatorWaitError: StateFlow<UiText?> = _toolCallIndicatorWaitError.asStateFlow()
+
         private val _downloadTimeoutInput = MutableStateFlow("")
         val downloadTimeoutInput: StateFlow<String> = _downloadTimeoutInput.asStateFlow()
 
@@ -200,6 +206,8 @@ class MainViewModel
                     _cloudflareExtraArgsInput.value = config.cloudflareTunnelExtraArgs
                     _fileSizeLimitInput.value = config.fileSizeLimitMb.toString()
                     _fileSizeLimitError.value = null
+                    _toolCallIndicatorWaitInput.value = config.toolCallIndicatorWaitSeconds.toString()
+                    _toolCallIndicatorWaitError.value = null
                     _downloadTimeoutInput.value = config.downloadTimeoutSeconds.toString()
                     _downloadTimeoutError.value = null
                     _deviceSlugInput.value = config.deviceSlug
@@ -308,6 +316,30 @@ class MainViewModel
         fun updateToolCallIndicatorEnabled(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateToolCallIndicatorEnabled(enabled)
+            }
+        }
+
+        fun updateToolCallIndicatorWaitSeconds(input: String) {
+            _toolCallIndicatorWaitInput.value = input
+            val seconds = input.toIntOrNull()
+            if (seconds == null) {
+                _toolCallIndicatorWaitError.value =
+                    UiText(
+                        R.string.validation_tool_call_indicator_wait_range,
+                        listOf(
+                            ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS,
+                            ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS,
+                        ),
+                    )
+                return
+            }
+
+            val validation = settingsRepository.validateToolCallIndicatorWaitSeconds(seconds)
+            _toolCallIndicatorWaitError.value = validation.exceptionOrNull()?.toSettingErrorText()
+            if (validation.isSuccess) {
+                viewModelScope.launch(ioDispatcher) {
+                    settingsRepository.updateToolCallIndicatorWaitSeconds(seconds)
+                }
             }
         }
 

@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">கருவி அழைப்புக் குறிகாட்டி</string>
     <string name="config_tool_call_indicator_description">MCP கிளையன்ட் இந்தச் சாதனத்தைக் கட்டுப்படுத்தும்போது, தனியுரிமையைப் பாதிக்காத மேலடுக்கைக் காட்டும்.</string>
     <string name="tool_call_indicator_text">MCP கட்டுப்படுத்துகிறது · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">பேனர் காத்திருப்பு நேரம் (விநாடிகள்)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">கடைசிக் கருவி அழைப்பு முடிந்த பிறகு பேனர் தெரியும் நேரம். உடனே மறைக்க 0 என அமைக்கவும். சேவையகம் அடுத்த முறை தொடங்கும்போது நடைமுறைக்கு வரும்.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">அடுத்த செயலுக்காகக் காத்திருக்கிறது</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">%1$d முதல் %2$d வரையிலான எண்ணை உள்ளிடவும்.</string>
+    <string name="tool_call_action_read_screen">திரையைப் படிக்கிறது</string>
+    <string name="tool_call_action_screenshot">திரைப்பிடிப்பு எடுக்கிறது</string>
+    <string name="tool_call_action_open_app">செயலியைத் திறக்கிறது</string>
+    <string name="tool_call_action_tap">திரையைத் தட்டுகிறது</string>
+    <string name="tool_call_action_swipe">ஸ்வைப் செய்கிறது</string>
     <string name="config_https_enabled_label">HTTPS ஐ இயக்கு</string>
     <string name="config_certificate_title">HTTPS சான்றிதழ்</string>
     <string name="config_cert_auto_generated">தானாக உருவாக்கிய சுய கையொப்பம்</string>

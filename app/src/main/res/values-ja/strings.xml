@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">ツール呼び出しを画面に表示</string>
     <string name="config_tool_call_indicator_description">MCP クライアントがこのデバイスを操作している間、プライバシーに配慮したオーバーレイを表示します。</string>
     <string name="tool_call_indicator_text">MCP が操作中 · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">バナーの待機時間（秒）</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">最後のツール呼び出しが終わった後、バナーを表示しておく時間です。0 にするとすぐに非表示になります。次回のサーバー起動時に適用されます。</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">次の操作を待っています</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">%1$d～%2$d の数値を入力してください。</string>
+    <string name="tool_call_action_read_screen">画面を読み取っています</string>
+    <string name="tool_call_action_screenshot">スクリーンショットを撮影しています</string>
+    <string name="tool_call_action_open_app">アプリを開いています</string>
+    <string name="tool_call_action_tap">画面をタップしています</string>
+    <string name="tool_call_action_swipe">スワイプしています</string>
     <string name="config_https_enabled_label">HTTPS を有効にする</string>
     <string name="config_certificate_title">HTTPS 証明書</string>
     <string name="config_cert_auto_generated">自動生成の自己署名</string>

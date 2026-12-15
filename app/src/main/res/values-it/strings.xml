@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">Mostra indicatore chiamate</string>
     <string name="config_tool_call_indicator_description">Mostra un overlay rispettoso della privacy mentre un client MCP controlla questo dispositivo.</string>
     <string name="tool_call_indicator_text">Controllo MCP · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">Attesa del banner (secondi)</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">Per quanto tempo il banner resta visibile dopo l’ultima chiamata a uno strumento. Con 0 scompare subito. Si applica al prossimo avvio del server.</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">In attesa della prossima azione</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">Inserisci un numero da %1$d a %2$d.</string>
+    <string name="tool_call_action_read_screen">Lettura dello schermo</string>
+    <string name="tool_call_action_screenshot">Acquisizione di uno screenshot</string>
+    <string name="tool_call_action_open_app">Apertura di un’app</string>
+    <string name="tool_call_action_tap">Tocco sullo schermo</string>
+    <string name="tool_call_action_swipe">Scorrimento in corso</string>
     <string name="config_https_enabled_label">Attiva HTTPS</string>
     <string name="config_certificate_title">Certificato HTTPS</string>
     <string name="config_cert_auto_generated">Autofirmato automatico</string>

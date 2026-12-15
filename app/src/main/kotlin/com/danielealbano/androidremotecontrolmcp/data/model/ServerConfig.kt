@@ -16,6 +16,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property bearerToken The bearer token for MCP request authentication.
  * @property autoStartOnBoot Whether to start the MCP server on device boot.
  * @property toolCallIndicatorEnabled Whether to show an on-device overlay during MCP tool calls.
+ * @property toolCallIndicatorWaitSeconds Seconds to keep the waiting indicator after the last tool call.
  * @property httpsEnabled Whether HTTPS is enabled (disabled by default).
  * @property certificateSource The source of the HTTPS certificate.
  * @property certificateHostname The hostname for auto-generated certificates.
@@ -57,6 +58,7 @@ data class ServerConfig(
     val bearerToken: String = "",
     val autoStartOnBoot: Boolean = false,
     val toolCallIndicatorEnabled: Boolean = true,
+    val toolCallIndicatorWaitSeconds: Int = DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
     val httpsEnabled: Boolean = false,
     val certificateSource: CertificateSource = CertificateSource.AUTO_GENERATED,
     val certificateHostname: String = DEFAULT_CERTIFICATE_HOSTNAME,
@@ -124,6 +126,15 @@ data class ServerConfig(
 
         /** Maximum file size limit in megabytes. */
         const val MAX_FILE_SIZE_LIMIT_MB = 500
+
+        /** Default time to keep the tool-call indicator visible between calls, in seconds. */
+        const val DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS = 15
+
+        /** Minimum tool-call wait time; hides the indicator immediately. */
+        const val MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS = 0
+
+        /** Maximum tool-call wait time, in seconds. */
+        const val MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS = 60
 
         /** Default download timeout in seconds. */
         const val DEFAULT_DOWNLOAD_TIMEOUT_SECONDS = 60

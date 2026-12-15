@@ -219,6 +219,19 @@
     <string name="config_tool_call_indicator_label">顯示工具呼叫指示器</string>
     <string name="config_tool_call_indicator_description">當 MCP 用戶端控制這部裝置時，顯示不洩漏隱私的重疊畫面。</string>
     <string name="tool_call_indicator_text">MCP 控制中 · %1$s</string>
+    <!-- Settings, General: idle banner duration field, in seconds -->
+    <string name="config_tool_call_indicator_wait_label">橫幅等待時間（秒）</string>
+    <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_description">最後一次工具呼叫結束後，橫幅繼續顯示的時間。設為 0 時立即隱藏，下次啟動伺服器時生效。</string>
+    <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
+    <string name="tool_call_indicator_waiting">等待下一步操作</string>
+    <!-- Settings, General: invalid idle banner duration -->
+    <string name="validation_tool_call_indicator_wait_range">請輸入 %1$d 到 %2$d 之間的數字。</string>
+    <string name="tool_call_action_read_screen">正在讀取畫面</string>
+    <string name="tool_call_action_screenshot">正在擷取畫面</string>
+    <string name="tool_call_action_open_app">正在開啟應用程式</string>
+    <string name="tool_call_action_tap">正在輕觸螢幕</string>
+    <string name="tool_call_action_swipe">正在滑動</string>
     <string name="config_https_enabled_label">啟用 HTTPS</string>
     <string name="config_certificate_title">HTTPS 憑證</string>
     <string name="config_cert_auto_generated">自動產生的自行簽署憑證</string>

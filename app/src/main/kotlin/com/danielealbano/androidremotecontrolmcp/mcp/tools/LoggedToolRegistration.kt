@@ -21,6 +21,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -139,6 +141,33 @@ internal fun loggedToolHandler(
         }
     }
 
+// A display identity, not an MCP tool id or a log field. Keep it static and never show argument values.
+internal const val SCREEN_STATE_SCREENSHOT_INDICATOR = "@screen_state_screenshot"
+
+internal fun ToolCallIndicator.forToolCall(
+    toolName: String,
+    inputProperties: JsonObject?,
+    arguments: JsonObject?,
+): ToolCallIndicator {
+    val screenshot =
+        toolName == "get_screen_state" &&
+            inputProperties?.containsKey("include_screenshot") == true &&
+            arguments?.get("include_screenshot") == JsonPrimitive(true) &&
+            isFreshScreenStateCursor(arguments["cursor"])
+    if (!screenshot) return this
+
+    val delegate = this
+    return object : ToolCallIndicator by delegate {
+        override fun onToolCallStarted(toolName: String) {
+            delegate.onToolCallStarted(SCREEN_STATE_SCREENSHOT_INDICATOR)
+        }
+
+        override fun onToolCallFinished(toolName: String) {
+            delegate.onToolCallFinished(SCREEN_STATE_SCREENSHOT_INDICATOR)
+        }
+    }
+}
+
 /**
  * Registers tools on [server], wrapping every handler with per-call TOOL_CALL logging and inside it cancellation
  * through [inFlightToolCalls], which MUST be the instance the MCP transport cancels from: the log entry is decided
@@ -189,7 +218,8 @@ class LoggedToolRegistrar internal constructor(
             // The caller is bound to this request's session, whether the session runs the call inline or launches it
             val caller = inFlightToolCalls.callerOf(sessionId)
             // Logging outermost: withContext refuses to start in a cancelled request, which is still logged then
-            loggedToolHandler(serverLog, toolName, toolCallIndicator, toolUsageRecorder) { call ->
+            val indicator = toolCallIndicator.forToolCall(toolName, inputSchema.properties, request.arguments)
+            loggedToolHandler(serverLog, toolName, indicator, toolUsageRecorder) { call ->
                 if (caller == null) cancellable(call) else withContext(caller) { cancellable(call) }
             }(request)
         }

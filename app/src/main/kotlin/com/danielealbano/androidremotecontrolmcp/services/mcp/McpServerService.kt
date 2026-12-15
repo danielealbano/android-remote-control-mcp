@@ -280,8 +280,7 @@ class McpServerService : Service() {
                 sdkServer,
                 toolNamePrefix,
                 effectivePerms,
-                config.fileSizeLimitMb,
-                config.toolCallIndicatorEnabled,
+                config,
                 currentBaseUrl,
             )
 

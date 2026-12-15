@@ -3,7 +3,9 @@ package com.danielealbano.androidremotecontrolmcp.services.accessibility
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
 
 /** Displays a touch-through accessibility overlay while an MCP tool is executing. */
-class AccessibilityToolCallIndicator : ToolCallIndicator {
+class AccessibilityToolCallIndicator(
+    private val waitSeconds: Int,
+) : ToolCallIndicator {
     @Volatile
     private var enabled = true
 
@@ -12,11 +14,11 @@ class AccessibilityToolCallIndicator : ToolCallIndicator {
     }
 
     override fun onToolCallFinished(toolName: String) {
-        McpAccessibilityService.hideToolCallIndicator()
+        if (enabled) McpAccessibilityService.finishToolCallIndicator()
     }
 
     override fun setEnabled(enabled: Boolean) {
         this.enabled = enabled
-        McpAccessibilityService.setToolCallIndicatorEnabled(enabled)
+        McpAccessibilityService.setToolCallIndicatorEnabled(enabled, waitSeconds)
     }
 }

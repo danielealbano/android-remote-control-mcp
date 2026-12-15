@@ -555,6 +555,38 @@ class SettingsRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("tool-call indicator wait")
+    inner class ToolCallIndicatorWait {
+        @Test
+        fun `defaults to fifteen seconds and persists both boundaries`() =
+            testScope.runTest {
+                assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+
+                repository.updateToolCallIndicatorWaitSeconds(0)
+                assertEquals(0, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+
+                repository.updateToolCallIndicatorWaitSeconds(60)
+                assertEquals(60, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+            }
+
+        @Test
+        fun `invalid waits have a typed range problem and do not change storage`() =
+            testScope.runTest {
+                for (seconds in listOf(-1, 61)) {
+                    val problem = repository.validateToolCallIndicatorWaitSeconds(seconds).exceptionOrNull()
+                    assertEquals(
+                        SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE,
+                        (problem as InvalidSettingException).problem.reason,
+                    )
+                    assertEquals(listOf(0, 60), problem.problem.args)
+                    val update = runCatching { repository.updateToolCallIndicatorWaitSeconds(seconds) }
+                    assertTrue(update.exceptionOrNull() is InvalidSettingException)
+                }
+                assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+            }
+    }
+
+    @Nested
     @DisplayName("updateHttpsEnabled")
     inner class UpdateHttpsEnabled {
         @Test

@@ -136,6 +136,12 @@ interface SettingsRepository :
     /** Enables or disables the on-device MCP tool-call activity indicator. */
     suspend fun updateToolCallIndicatorEnabled(enabled: Boolean)
 
+    /** Updates the indicator wait in seconds, applied on the next server start. */
+    suspend fun updateToolCallIndicatorWaitSeconds(seconds: Int)
+
+    /** Returns the validated wait in seconds, or an [InvalidSettingException] when outside the range. */
+    fun validateToolCallIndicatorWaitSeconds(seconds: Int): Result<Int>
+
     /**
      * Observes the persisted server-running intent flag (`true` after ACTION_START, `false` after
      * ACTION_STOP). Used by restart triggers to decide whether to bring the MCP server back up.
