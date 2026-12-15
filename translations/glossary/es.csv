@@ -49,3 +49,4 @@ Grant,Conceder,button that grants a permission
 Dismiss,Descartar,button that hides a card or an alert
 Retry,Reintentar,button that tries an action again
 Revoke,Revocar,button that removes an AI client's access
+Recents,Recientes,Android's screen of the recently used apps and the button that opens it

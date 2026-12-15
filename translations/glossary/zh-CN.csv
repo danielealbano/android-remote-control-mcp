@@ -48,4 +48,5 @@ Stop,停止,button that stops a service
 Grant,授予,button that grants a permission
 Dismiss,关闭,button that hides a card or an alert
 Retry,重试,button that tries an action again
-Revoke,撤消,button that removes an AI client's access
+Revoke,撤消授权,button that removes an AI client's access
+Recents,最近任务,Android's screen of the recently used apps and the button that opens it

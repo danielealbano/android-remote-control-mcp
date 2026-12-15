@@ -522,6 +522,15 @@ tasks.withType<Test> {
             file("src/main/kotlin/com/danielealbano/androidremotecontrolmcp/ui/screens/AboutScreen.kt"),
         ).withPropertyName("legalNoticeFiles")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // TranslationsTest reads every translation and the glossaries, which are no input of the compiled tests, so a
+    // change to translations alone was served UP-TO-DATE / FROM-CACHE without checking them.
+    inputs
+        .files(
+            fileTree("src/main/res") { include("values-*/strings.xml") },
+            fileTree("src/gms/res") { include("values*/strings.xml") },
+            rootProject.fileTree("translations/glossary") { include("*.csv") },
+        ).withPropertyName("translationFiles")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // NgrokTunnelIntegrationTest is skipped without NGROK_AUTHTOKEN. The environment is not a task input, so without
     // this a run without the token would be reused (UP-TO-DATE / FROM-CACHE) once the token is set, and the test would
     // never run. Only whether the token is set is tracked, never its value.

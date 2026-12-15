@@ -49,3 +49,4 @@ Grant,Erlauben,button that grants a permission
 Dismiss,Schließen,button that hides a card or an alert
 Retry,Wiederholen,button that tries an action again
 Revoke,Widerrufen,button that removes an AI client's access
+Recents,Übersicht,Android's screen of the recently used apps and the button that opens it
