@@ -74,6 +74,7 @@ class AdbConfigHandler(
         applyPort(intent)
         applyAutoStartOnBoot(intent)
         applyHideFromRecents(context, intent)
+        applyToolCallIndicator(intent)
         applyHttpsEnabled(intent)
         applyCertificateSource(intent)
         applyCertificateHostname(intent)
@@ -405,6 +406,23 @@ class AdbConfigHandler(
         Log.i(TAG, "Block local network downloads updated to $value")
     }
 
+    private suspend fun applyToolCallIndicator(intent: Intent) {
+        if (intent.hasExtra(EXTRA_TOOL_CALL_INDICATOR_ENABLED)) {
+            val enabled = intent.getBooleanExtra(EXTRA_TOOL_CALL_INDICATOR_ENABLED, false)
+            settingsRepository.updateToolCallIndicatorEnabled(enabled)
+            Log.i(TAG, "Tool-call indicator enabled updated to $enabled")
+        }
+        if (!intent.hasExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS)) return
+        val seconds = intent.getIntExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, -1)
+        settingsRepository.validateToolCallIndicatorWaitSeconds(seconds).fold(
+            onSuccess = {
+                settingsRepository.updateToolCallIndicatorWaitSeconds(it)
+                Log.i(TAG, "Tool-call indicator wait updated to ${it}s")
+            },
+            onFailure = { Log.w(TAG, "Ignoring invalid tool_call_indicator_wait_seconds $seconds: ${it.message}") },
+        )
+    }
+
     private suspend fun applyDownloadTimeout(intent: Intent) {
         if (!intent.hasExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS)) return
         val value = intent.getIntExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS, -1)
@@ -493,6 +511,8 @@ class AdbConfigHandler(
         internal const val EXTRA_PORT = "port"
         internal const val EXTRA_AUTO_START_ON_BOOT = "auto_start_on_boot"
         internal const val EXTRA_HIDE_FROM_RECENTS = "hide_from_recents"
+        internal const val EXTRA_TOOL_CALL_INDICATOR_ENABLED = "tool_call_indicator_enabled"
+        internal const val EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS = "tool_call_indicator_wait_seconds"
         internal const val EXTRA_HTTPS_ENABLED = "https_enabled"
         internal const val EXTRA_CERTIFICATE_SOURCE = "certificate_source"
         internal const val EXTRA_CERTIFICATE_HOSTNAME = "certificate_hostname"

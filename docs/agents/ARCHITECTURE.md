@@ -442,6 +442,8 @@ Node IDs are deterministic hashes generated from the node's properties and paren
 
 The hash includes the bounds, so the app MUST NOT add or remove a window of its own per tool call: when a window is added or removed while a tool reads the screen, Android can report another window's offset, or empty bounds, for one node of that read, which changes its ID and those of its descendants, and a call with an ID read just before answers "not found". Measured on CI with stress loops: 4 and 11 misses in 5000 calls with the tool-call indicator added and removed per call, none in 10000 with it kept attached and shown or hidden with the view's alpha (with the window resizing to tool names of different widths about one call in three), and 2 in 5000 with it kept attached and hidden with `View.GONE`, which still creates and destroys the window's surface. `ToolCallIndicatorController` and `ToolCallIndicatorWindow` therefore attach the indicator's overlay once, hidden, while the server runs with the indicator on (turned off when the server stops or fails to start), and a tool call only changes the view's text and alpha.
 
+The banner uses the action texts in `McpToolDisplayNames.kt`, not the names from the MCP Tools settings page. For `open_app` it may show an installed app's display name from Android's package manager. It never shows the raw package id. The overlay keeps each running call's app label separate, so finishing another call cannot change it.
+
 ### Degraded Mode
 
 When `getWindows()` returns empty or fails, the system falls back to `rootInActiveWindow` (single-window mode). In this mode:

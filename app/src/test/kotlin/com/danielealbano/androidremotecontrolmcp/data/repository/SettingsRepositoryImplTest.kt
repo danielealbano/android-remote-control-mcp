@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
@@ -34,6 +35,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -58,6 +61,7 @@ class SettingsRepositoryImplTest {
 
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var repository: SettingsRepositoryImpl
+    private lateinit var serverLogRepository: RecordingServerLogRepository
 
     private var testFileCounter = 0
 
@@ -77,9 +81,10 @@ class SettingsRepositoryImplTest {
                 scope = testScope.backgroundScope,
                 produceFile = { File(tempDir, "test_settings_$testFileCounter.preferences_pb") },
             )
+        serverLogRepository = RecordingServerLogRepository()
         val changeLogger =
             SettingsChangeLogger(
-                RecordingServerLogRepository(),
+                serverLogRepository,
                 testDispatcher,
                 SettingsChangeLogger.COALESCE_WINDOW_MS,
             )
@@ -551,6 +556,55 @@ class SettingsRepositoryImplTest {
                 repository.updateToolCallIndicatorEnabled(true)
 
                 assertTrue(repository.getServerConfig().toolCallIndicatorEnabled)
+            }
+    }
+
+    @Nested
+    @DisplayName("tool-call indicator wait")
+    inner class ToolCallIndicatorWait {
+        @Test
+        fun `defaults to fifteen seconds and persists both boundaries`() =
+            testScope.runTest {
+                assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+
+                repository.updateToolCallIndicatorWaitSeconds(0)
+                assertEquals(0, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+
+                repository.updateToolCallIndicatorWaitSeconds(60)
+                assertEquals(60, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+            }
+
+        @Test
+        fun `coalesces wait changes into one settings log entry with old and new seconds`() =
+            testScope.runTest {
+                repository.updateToolCallIndicatorWaitSeconds(30)
+                repository.updateToolCallIndicatorWaitSeconds(17)
+
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)
+                runCurrent()
+
+                val log = serverLogRepository.ofType(ServerLogEntry.Type.SETTINGS).single()
+                assertEquals("Banner wait changed: 15 → 17 s", log.message)
+                assertEquals(17, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+            }
+
+        @Test
+        fun `invalid waits have a typed range problem and do not change storage`() =
+            testScope.runTest {
+                for (seconds in listOf(-1, 61)) {
+                    val problem = repository.validateToolCallIndicatorWaitSeconds(seconds).exceptionOrNull()
+                    assertEquals(
+                        SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE,
+                        (problem as InvalidSettingException).problem.reason,
+                    )
+                    assertEquals(listOf(0, 60), problem.problem.args)
+                    val update = runCatching { repository.updateToolCallIndicatorWaitSeconds(seconds) }
+                    assertTrue(update.exceptionOrNull() is InvalidSettingException)
+                }
+                assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)
+                runCurrent()
+                assertTrue(serverLogRepository.ofType(ServerLogEntry.Type.SETTINGS).isEmpty())
             }
     }
 

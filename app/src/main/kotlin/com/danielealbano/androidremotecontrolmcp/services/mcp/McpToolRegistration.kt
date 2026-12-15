@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.content.Context
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
@@ -66,12 +67,12 @@ class McpToolRegistration
             server: Server,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
-            fileSizeLimitMb: Int,
-            toolCallIndicatorEnabled: Boolean,
+            config: ServerConfig,
             currentBaseUrl: () -> String,
         ) {
-            val toolCallIndicator = ReferenceCountedToolCallIndicator(AccessibilityToolCallIndicator())
-            toolCallIndicator.setEnabled(toolCallIndicatorEnabled)
+            val toolCallIndicator =
+                ReferenceCountedToolCallIndicator(AccessibilityToolCallIndicator(config.toolCallIndicatorWaitSeconds))
+            toolCallIndicator.setEnabled(config.toolCallIndicatorEnabled)
             this.toolCallIndicator = toolCallIndicator
             val registrar =
                 LoggedToolRegistrar(
@@ -98,7 +99,7 @@ class McpToolRegistration
                 perms,
             )
             registerLocationTools(registrar, d.locationProvider, privacy.privacyToolGate, toolNamePrefix, perms)
-            registerSharingBundle(registrar, toolNamePrefix, perms, fileSizeLimitMb, currentBaseUrl)
+            registerSharingBundle(registrar, toolNamePrefix, perms, config.fileSizeLimitMb, currentBaseUrl)
             registerShellTools(
                 registrar,
                 ShellToolContext(

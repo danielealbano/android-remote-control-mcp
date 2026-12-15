@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,11 +44,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -226,6 +229,14 @@ fun GeneralSettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            ToolCallIndicatorWaitSlider(
+                waitSeconds = serverConfig.toolCallIndicatorWaitSeconds,
+                onWaitChanged = viewModel::updateToolCallIndicatorWaitSeconds,
+                enabled = isEnabled && serverConfig.toolCallIndicatorEnabled,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Auto-Start Toggle
             Row(
                 modifier =
@@ -283,6 +294,56 @@ fun GeneralSettingsScreen(
             }
         }
     }
+}
+
+private const val TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS = 5
+private const val TOOL_CALL_INDICATOR_SLIDER_STEPS =
+    (ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS - ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS) /
+        TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS - 1
+
+@Composable
+private fun ToolCallIndicatorWaitSlider(
+    waitSeconds: Int,
+    onWaitChanged: (Int) -> Unit,
+    enabled: Boolean,
+) {
+    // ADB accepts every integer in range. Display its exact value without changing the saved setting.
+    var pending by remember(waitSeconds) { mutableStateOf<Int?>(null) }
+    val visibleSeconds = pending ?: waitSeconds
+    val minSeconds = ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS.toFloat()
+    val maxSeconds = ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS.toFloat()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.config_tool_call_indicator_wait_label),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(R.string.config_tool_call_indicator_wait_value, visibleSeconds),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Slider(
+        value = visibleSeconds.toFloat(),
+        onValueChange = {
+            val step = TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS
+            pending = (it / step).roundToInt() * step
+        },
+        onValueChangeFinished = {
+            val selected = pending
+            pending = null
+            if (enabled && selected != null && selected != waitSeconds) onWaitChanged(selected)
+        },
+        enabled = enabled,
+        valueRange = minSeconds..maxSeconds,
+        steps = TOOL_CALL_INDICATOR_SLIDER_STEPS,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        text = stringResource(R.string.config_tool_call_indicator_wait_description),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Whether choosing [address] asks for the exposure warning first: it exposes the server beyond the device. */

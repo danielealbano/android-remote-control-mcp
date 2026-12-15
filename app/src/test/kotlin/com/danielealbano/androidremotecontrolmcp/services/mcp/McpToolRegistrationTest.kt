@@ -3,8 +3,10 @@ package com.danielealbano.androidremotecontrolmcp.services.mcp
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.integration.McpIntegrationTestHelper
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ALL_TOOL_CATEGORIES
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolActionTextRes
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
@@ -94,6 +96,7 @@ class McpToolRegistrationTest {
         deviceSlug: String = "",
         perms: ToolPermissionsConfig = ToolPermissionsConfig(),
         indicatorEnabled: Boolean = false,
+        waitSeconds: Int = DEFAULT_WAIT_SECONDS,
     ): Server {
         val server =
             Server(
@@ -107,8 +110,7 @@ class McpToolRegistrationTest {
             server,
             McpToolUtils.buildToolNamePrefix(deviceSlug),
             perms,
-            ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB,
-            toolCallIndicatorEnabled = indicatorEnabled,
+            ServerConfig(toolCallIndicatorEnabled = indicatorEnabled, toolCallIndicatorWaitSeconds = waitSeconds),
         ) { McpIntegrationTestHelper.TEST_BASE_URL }
         return server
     }
@@ -121,6 +123,21 @@ class McpToolRegistrationTest {
 
         assertTrue(expected.isNotEmpty())
         assertEquals(expected, actual)
+    }
+
+    @Test
+    fun `every registered tool has its own action key in the descriptor list`() {
+        val prefix = McpToolUtils.buildToolNamePrefix(DEVICE_SLUG)
+        val registeredNames =
+            registered(deviceSlug = DEVICE_SLUG, perms = ToolPermissionsConfig(disabledTools = emptySet()))
+                .map { it.removePrefix(prefix) }
+                .toSet()
+        val descriptors = ALL_TOOL_CATEGORIES.flatMap { it.tools }
+        val names = descriptors.map { it.toolName }.toSet()
+
+        assertEquals(descriptors.size, names.size)
+        assertEquals(registeredNames, names)
+        assertTrue(registeredNames.all { toolActionTextRes(it) != null })
     }
 
     @Test
@@ -170,7 +187,7 @@ class McpToolRegistrationTest {
     private fun withIndicatorCalls(block: () -> Unit) {
         mockkObject(McpAccessibilityService.Companion)
         try {
-            every { McpAccessibilityService.setToolCallIndicatorEnabled(any()) } just Runs
+            every { McpAccessibilityService.setToolCallIndicatorEnabled(any(), any()) } just Runs
             block()
         } finally {
             unmockkObject(McpAccessibilityService.Companion)
@@ -184,7 +201,15 @@ class McpToolRegistrationTest {
 
             registeredServer(registration, indicatorEnabled = true)
 
-            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true, DEFAULT_WAIT_SECONDS) }
+        }
+
+    @Test
+    fun `registration passes the configured wait at server start`() =
+        withIndicatorCalls {
+            registeredServer(registration(), indicatorEnabled = true, waitSeconds = WAIT_SECONDS)
+
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true, WAIT_SECONDS) }
         }
 
     @Test
@@ -194,8 +219,8 @@ class McpToolRegistrationTest {
 
             registeredServer(registration, indicatorEnabled = false)
 
-            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
-            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(true) }
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false, DEFAULT_WAIT_SECONDS) }
+            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(true, DEFAULT_WAIT_SECONDS) }
         }
 
     @Test
@@ -206,7 +231,7 @@ class McpToolRegistrationTest {
 
             registration.releaseToolCallIndicator()
 
-            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false) }
+            verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false, DEFAULT_WAIT_SECONDS) }
         }
 
     @Test
@@ -216,10 +241,12 @@ class McpToolRegistrationTest {
 
             registration.releaseToolCallIndicator()
 
-            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(any()) }
+            verify(exactly = 0) { McpAccessibilityService.setToolCallIndicatorEnabled(any(), any()) }
         }
 
     private companion object {
+        const val DEFAULT_WAIT_SECONDS = ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS
+        const val WAIT_SECONDS = 27
         const val DEVICE_SLUG = "pixel"
         const val DISABLED_TOOL = "press_home"
         const val PRESS_HOME = "android_press_home"

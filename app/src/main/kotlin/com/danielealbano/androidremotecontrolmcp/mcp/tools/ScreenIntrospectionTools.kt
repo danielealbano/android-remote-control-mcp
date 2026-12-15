@@ -79,14 +79,7 @@ class GetScreenStateHandler
             val annotate = parseAnnotate(arguments)
             val formatOptions = parseFormatOptions(arguments)
             val cursorElement = arguments?.get("cursor")
-            // Absent, JSON null, or a blank string ⇒ fresh cursorless capture (settled behavior 1).
-            // A present, non-blank value (INCLUDING a non-primitive object/array) ⇒ paged path,
-            // where an unusable value yields INVALID_CURSOR_MESSAGE guidance rather than throwing.
-            val isFresh =
-                cursorElement == null ||
-                    cursorElement is JsonNull ||
-                    ((cursorElement as? JsonPrimitive)?.contentOrNull?.isBlank() == true)
-            return if (isFresh) {
+            return if (isFreshScreenStateCursor(cursorElement)) {
                 handleFreshRequest(includeScreenshot, annotate, formatOptions)
             } else {
                 McpToolUtils.untrustedTextResult(buildPagedText(cursorElement, includeScreenshot))
@@ -484,6 +477,10 @@ private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): Js
             put("default", true)
         }
     }
+
+/** Missing, null or blank means a fresh read. Other values use the paged path, even when invalid. */
+internal fun isFreshScreenStateCursor(cursor: JsonElement?): Boolean =
+    cursor == null || cursor is JsonNull || ((cursor as? JsonPrimitive)?.contentOrNull?.isBlank() == true)
 
 /**
  * Parses a pagination cursor "<id>.<page>" into (id, page). Validates FORMAT only (id present, page

@@ -30,10 +30,17 @@ internal class ToolCallIndicatorWindow(
     }
 
     /** Shows [text] on the attached window. Nothing when it is not attached: a tool call never adds it. */
-    fun show(text: CharSequence) {
+    fun show(text: CharSequence) = showWithAlpha(text, SHOWN_ALPHA)
+
+    fun showWaiting(text: CharSequence) = showWithAlpha(text, WAITING_ALPHA)
+
+    private fun showWithAlpha(
+        text: CharSequence,
+        alpha: Float,
+    ) {
         val shown = view ?: return
         shown.text = text
-        shown.alpha = SHOWN_ALPHA
+        shown.alpha = alpha
     }
 
     /** Hides the window and leaves it attached. */
@@ -52,6 +59,7 @@ internal class ToolCallIndicatorWindow(
     private companion object {
         const val TAG = "MCP:ToolCallIndicator"
         const val SHOWN_ALPHA = 1f
+        const val WAITING_ALPHA = 0.8f
         const val HIDDEN_ALPHA = 0f
     }
 }

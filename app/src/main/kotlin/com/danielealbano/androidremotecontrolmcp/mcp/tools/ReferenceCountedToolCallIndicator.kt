@@ -8,7 +8,12 @@ class ReferenceCountedToolCallIndicator(
     private val delegate: ToolCallIndicator,
 ) : ToolCallIndicator {
     private val lock = Any()
-    private val activeTools = mutableListOf<String>()
+    private val activeTools = mutableListOf<ActiveTool>()
+
+    private data class ActiveTool(
+        val name: String,
+        val appTarget: ToolCallAppTarget?,
+    )
 
     override fun setEnabled(enabled: Boolean) {
         synchronized(lock) {
@@ -16,16 +21,26 @@ class ReferenceCountedToolCallIndicator(
         }
     }
 
-    override fun onToolCallStarted(toolName: String) {
+    override fun onToolCallStarted(toolName: String) = onToolCallStarted(toolName, null)
+
+    override fun onToolCallStarted(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) {
         synchronized(lock) {
-            activeTools += toolName
-            runCatching { delegate.onToolCallStarted(toolName) }
+            activeTools += ActiveTool(toolName, appTarget)
+            runCatching { delegate.onToolCallStarted(toolName, appTarget) }
         }
     }
 
-    override fun onToolCallFinished(toolName: String) {
+    override fun onToolCallFinished(toolName: String) = onToolCallFinished(toolName, null)
+
+    override fun onToolCallFinished(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) {
         synchronized(lock) {
-            val index = activeTools.indexOfLast { it == toolName }
+            val index = activeTools.lastIndexOf(ActiveTool(toolName, appTarget))
             if (index >= 0) {
                 val wasDisplayed = index == activeTools.lastIndex
                 activeTools.removeAt(index)
@@ -35,7 +50,7 @@ class ReferenceCountedToolCallIndicator(
                         if (nextTool == null) {
                             delegate.onToolCallFinished(toolName)
                         } else {
-                            delegate.onToolCallStarted(nextTool)
+                            delegate.onToolCallStarted(nextTool.name, nextTool.appTarget)
                         }
                     }
                 }

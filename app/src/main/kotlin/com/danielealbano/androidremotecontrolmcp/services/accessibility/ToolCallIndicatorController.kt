@@ -1,49 +1,124 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
 /**
- * The tool-call indicator of the accessibility service: whether the running MCP server shows it, and the window of the
- * connected service. Turning it on attaches the window, hidden, turning it off removes it, and a tool call only shows
- * and hides it ([ToolCallIndicatorWindow]). [post] runs a block on the main thread, where the window lives.
+ * Owns the tool banner of the connected accessibility service. The window stays attached during tool calls and idle
+ * time; only its text and alpha change. [post] and [scheduleHide] run blocks on the main thread. The latter returns
+ * a cancellation function for its delayed block.
  */
 internal class ToolCallIndicatorController(
     private val post: (() -> Unit) -> Unit,
+    private val scheduleHide: (Long, () -> Unit) -> (() -> Unit),
 ) {
-    /** Whether the running MCP server shows the indicator: set from the server's threads, read on the main thread. */
     @Volatile
-    private var enabled = false
+    private var configuration = Configuration(enabled = false, waitMillis = 0L)
 
-    /** The connected service's window and how it names a tool. Main thread only. */
+    @Volatile
     private var connection: Connection? = null
+
+    private var cancelPendingHide: (() -> Unit)? = null
+    private var hideGeneration = 0L
+    private var activeLabel = false
+
+    private class Configuration(
+        val enabled: Boolean,
+        val waitMillis: Long,
+    )
 
     private class Connection(
         val window: ToolCallIndicatorWindow,
-        val textFor: (String) -> CharSequence,
+        val waitingText: CharSequence,
+        val textFor: (String, String?) -> CharSequence,
     )
 
-    fun setEnabled(enabled: Boolean) {
-        this.enabled = enabled
+    fun setEnabled(
+        enabled: Boolean,
+        waitSeconds: Int,
+    ) {
+        configuration = Configuration(enabled, waitSeconds * MILLIS_PER_SECOND)
         post {
-            val window = connection?.window
-            if (enabled) window?.attach() else window?.remove()
+            cancelHide()
+            activeLabel = false
+            connection?.window?.let { window ->
+                if (configuration.enabled) {
+                    window.attach()
+                    window.hide()
+                } else {
+                    window.remove()
+                }
+            }
         }
     }
 
-    fun show(toolName: String) = post { connection?.let { it.window.show(it.textFor(toolName)) } }
-
-    fun hide() = post { connection?.window?.hide() }
-
-    /** Main thread: the service connected. Its window is attached now when a running server shows the indicator. */
-    fun onConnected(
-        window: ToolCallIndicatorWindow,
-        textFor: (String) -> CharSequence,
-    ) {
-        connection = Connection(window, textFor)
-        if (enabled) window.attach()
+    fun show(
+        toolName: String,
+        appPackageId: String? = null,
+    ) = postForCurrentConnection { current, _ ->
+        cancelHide()
+        activeLabel = true
+        current.window.show(current.textFor(toolName, appPackageId))
     }
 
-    /** Main thread: the service is going away, and its window with it. */
+    fun finish() =
+        postForCurrentConnection { current, settings ->
+            if (activeLabel) {
+                activeLabel = false
+                when (settings.waitMillis) {
+                    0L -> current.window.hide()
+                    else -> showWaiting(current, settings)
+                }
+            }
+        }
+
+    private fun showWaiting(
+        current: Connection,
+        settings: Configuration,
+    ) {
+        current.window.showWaiting(current.waitingText)
+        val generation = hideGeneration
+        cancelPendingHide =
+            scheduleHide(settings.waitMillis) {
+                if (generation == hideGeneration && connection === current && configuration === settings) {
+                    cancelPendingHide = null
+                    current.window.hide()
+                }
+            }
+    }
+
+    private fun cancelHide() {
+        hideGeneration++
+        cancelPendingHide?.invoke()
+        cancelPendingHide = null
+    }
+
+    private fun postForCurrentConnection(block: (Connection, Configuration) -> Unit) {
+        val current = connection ?: return
+        val settings = configuration
+        if (settings.enabled) {
+            post {
+                if (connection === current && configuration === settings) block(current, settings)
+            }
+        }
+    }
+
+    /** Main thread: attach once when the service connects while a running server has the indicator enabled. */
+    fun onConnected(
+        window: ToolCallIndicatorWindow,
+        waitingText: CharSequence,
+        textFor: (String, String?) -> CharSequence,
+    ) {
+        connection = Connection(window, waitingText, textFor)
+        if (configuration.enabled) window.attach()
+    }
+
+    /** Main thread: drop queued work and remove the connected service's window. */
     fun onDisconnected() {
+        cancelHide()
+        activeLabel = false
         connection?.window?.remove()
         connection = null
+    }
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000L
     }
 }

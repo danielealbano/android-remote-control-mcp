@@ -6,7 +6,6 @@ import android.accessibilityservice.InputMethod
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -24,7 +23,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolDisplayNameRes
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -85,7 +83,8 @@ class McpAccessibilityService : AccessibilityService() {
                 ::createToolCallIndicatorView,
                 ::createToolCallIndicatorLayoutParams,
             ),
-        ) { toolName -> getString(R.string.tool_call_indicator_text, toolCallIndicatorName(toolName, resources)) }
+            getString(R.string.tool_call_indicator_waiting),
+        ) { toolName, packageId -> toolCallIndicatorText(toolName, resources, packageId, packageManager) }
 
         Log.i(TAG, "Accessibility service connected")
     }
@@ -427,16 +426,29 @@ class McpAccessibilityService : AccessibilityService() {
          * and [onDestroy] calls [ToolCallIndicatorController.onDisconnected] before clearing it.
          */
         private val toolCallIndicator =
-            ToolCallIndicatorController { block ->
-                postWhileConnected(instance, { Handler(Looper.getMainLooper()).post(it) }, block)
-            }
+            ToolCallIndicatorController(
+                post = { block -> postWhileConnected(instance, { Handler(Looper.getMainLooper()).post(it) }, block) },
+                scheduleHide = { delay, block ->
+                    val handler = Handler(Looper.getMainLooper())
+                    val task = Runnable(block)
+                    val cancel: () -> Unit = { handler.removeCallbacks(task) }
+                    handler.postDelayed(task, delay)
+                    cancel
+                },
+            )
 
         /** Turns the tool-call indicator on or off for the running MCP server ([ToolCallIndicatorController]). */
-        fun setToolCallIndicatorEnabled(enabled: Boolean) = toolCallIndicator.setEnabled(enabled)
+        fun setToolCallIndicatorEnabled(
+            enabled: Boolean,
+            waitSeconds: Int,
+        ) = toolCallIndicator.setEnabled(enabled, waitSeconds)
 
-        fun showToolCallIndicator(toolName: String) = toolCallIndicator.show(toolName)
+        fun showToolCallIndicator(
+            toolName: String,
+            appPackageId: String? = null,
+        ) = toolCallIndicator.show(toolName, appPackageId)
 
-        fun hideToolCallIndicator() = toolCallIndicator.hide()
+        fun finishToolCallIndicator() = toolCallIndicator.finish()
     }
 }
 
@@ -451,14 +463,6 @@ internal fun postWhileConnected(
 ) {
     if (service != null) post(block)
 }
-
-internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
-
-/** The name of [toolName] in the language of [resources] as Settings, MCP Tools shows it, else its formatted id. */
-internal fun toolCallIndicatorName(
-    toolName: String,
-    resources: Resources,
-): String = toolDisplayNameRes(toolName)?.let(resources::getString) ?: formatToolName(toolName)
 
 /**
  * Returns true if [eventType] is a structural window change after which cached node bounds may be

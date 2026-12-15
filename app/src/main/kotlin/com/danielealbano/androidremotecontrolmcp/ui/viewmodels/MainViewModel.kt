@@ -311,6 +311,14 @@ class MainViewModel
             }
         }
 
+        fun updateToolCallIndicatorWaitSeconds(seconds: Int) {
+            if (settingsRepository.validateToolCallIndicatorWaitSeconds(seconds).isSuccess) {
+                viewModelScope.launch(ioDispatcher) {
+                    settingsRepository.updateToolCallIndicatorWaitSeconds(seconds)
+                }
+            }
+        }
+
         fun updateHttpsEnabled(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateHttpsEnabled(enabled)

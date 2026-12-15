@@ -56,6 +56,26 @@ class ToolCallIndicatorWindowTest {
     }
 
     @Test
+    fun `waiting changes only the attached window text and alpha`() {
+        window.attach()
+        window.show(TEXT)
+        window.showWaiting(WAITING_TEXT)
+        window.show(TEXT)
+        window.hide()
+
+        val view = views.single()
+        verify(exactly = 1) { windowManager.addView(view, params) }
+        verify(exactly = 0) { windowManager.removeView(any()) }
+        verifyOrder {
+            view.text = WAITING_TEXT
+            view.alpha = 0.8f
+            view.text = TEXT
+            view.alpha = 1f
+            view.alpha = 0f
+        }
+    }
+
+    @Test
     fun `a call while no window is attached shows nothing and adds no window`() {
         window.show(TEXT)
 
@@ -130,6 +150,7 @@ class ToolCallIndicatorWindowTest {
 
     private companion object {
         const val CALLS = 3
+        const val WAITING_TEXT = "Waiting for the next action"
         const val TEXT = "MCP controlling · Tap"
     }
 }

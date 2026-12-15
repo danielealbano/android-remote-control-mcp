@@ -50,6 +50,8 @@ import javax.inject.Inject
  *   --ei port 8080 \
  *   --ez auto_start_on_boot true \
  *   --ez hide_from_recents false \
+ *   --ez tool_call_indicator_enabled true \
+ *   --ei tool_call_indicator_wait_seconds 15 \
  *   --ez https_enabled false \
  *   --es certificate_source "AUTO_GENERATED" \
  *   --es certificate_hostname "android-mcp.local" \
