@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import io.mockk.mockk
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -116,8 +117,9 @@ class LoggedToolHandlerTest {
                 val tool = "get_screen_state"
                 val indicator = RecordingToolCallIndicator()
                 val recorder = RecordingServerLogRepository()
-                val displayIndicator = indicator.forToolCall(tool, properties, JsonObject(arguments))
-                loggedToolHandler(recorder, tool, displayIndicator) { ok }(request)
+                val call = CallToolRequest(CallToolRequestParams(name = tool, arguments = JsonObject(arguments)))
+                val displayIndicator = indicator.forToolCall(tool, properties, call)
+                loggedToolHandler(recorder, tool, displayIndicator) { ok }(call)
                 val label = if (captures) SCREEN_STATE_SCREENSHOT_INDICATOR else tool
                 assertEquals(listOf("started:$label", "finished:$label"), indicator.events, arguments.toString())
                 assertEquals(tool, recorder.ofType(ServerLogEntry.Type.TOOL_CALL).single().toolName)

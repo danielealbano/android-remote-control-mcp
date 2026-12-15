@@ -147,12 +147,12 @@ internal const val SCREEN_STATE_SCREENSHOT_INDICATOR = "@screen_state_screenshot
 internal fun ToolCallIndicator.forToolCall(
     toolName: String,
     inputProperties: JsonObject?,
-    arguments: JsonObject?,
+    request: CallToolRequest,
 ): ToolCallIndicator {
+    val canCapture = toolName == "get_screen_state" && inputProperties?.containsKey("include_screenshot") == true
+    val arguments = if (canCapture) request.arguments else null
     val screenshot =
-        toolName == "get_screen_state" &&
-            inputProperties?.containsKey("include_screenshot") == true &&
-            arguments?.get("include_screenshot") == JsonPrimitive(true) &&
+        arguments?.get("include_screenshot") == JsonPrimitive(true) &&
             isFreshScreenStateCursor(arguments["cursor"])
     if (!screenshot) return this
 
@@ -218,7 +218,7 @@ class LoggedToolRegistrar internal constructor(
             // The caller is bound to this request's session, whether the session runs the call inline or launches it
             val caller = inFlightToolCalls.callerOf(sessionId)
             // Logging outermost: withContext refuses to start in a cancelled request, which is still logged then
-            val indicator = toolCallIndicator.forToolCall(toolName, inputSchema.properties, request.arguments)
+            val indicator = toolCallIndicator.forToolCall(toolName, inputSchema.properties, request)
             loggedToolHandler(serverLog, toolName, indicator, toolUsageRecorder) { call ->
                 if (caller == null) cancellable(call) else withContext(caller) { cancellable(call) }
             }(request)
