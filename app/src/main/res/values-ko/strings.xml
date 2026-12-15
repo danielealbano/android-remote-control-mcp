@@ -26,7 +26,8 @@
     <string name="settings_tunnel_subtitle">무료 E2E 터널, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">MCP 도구</string>
     <string name="settings_mcp_tools_subtitle">도구 사용 설정 또는 중지</string>
-    <string name="settings_mcp_tools_missing_permission">권한이 허용되지 않아 이 도구는 클라이언트에 표시되지 않습니다. 허용하려면 탭하세요.</string>
+    <string name="settings_mcp_tools_missing_permission">권한이 허용되지 않아 이 도구가 클라이언트에 표시되지 않습니다. 허용하려면 탭하세요.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">권한이 허용되지 않아 이 도구가 클라이언트에 표시되지 않습니다. 허용하려면 탭하세요.</string>
     <string name="settings_mcp_tools_param_missing_permission">권한이 허용되지 않아 이 옵션을 사용할 수 없습니다. 허용하려면 탭하세요.</string>
     <string name="settings_mcp_tools_restart_note">변경사항은 서버를 다시 시작하면 적용됩니다.</string>
     <string name="mcp_tools_category_screen">화면</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">연락처와 연락처 그룹을 읽고 변경합니다.</string>
     <string name="permission_calls_rationale">전화를 걸고 받고 끊으며, 통화 기록과 SIM 번호를 읽습니다.</string>
     <string name="permission_calendar_rationale">캘린더와 일정을 읽고 변경하며, 초대에 응답합니다.</string>
+    <string name="permission_app_list">설치된 앱 목록</string>
+    <string name="permission_app_list_rationale">이 권한이 필요한 Android 기기에서 설치된 앱 목록을 표시하려면 필요합니다.</string>
     <string name="permission_warning_title">접근성 권한 필요</string>
     <string name="permission_warning_action">권한으로 이동</string>
     <plurals name="server_pending_approvals_title">

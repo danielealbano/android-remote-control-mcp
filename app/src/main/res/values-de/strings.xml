@@ -27,6 +27,7 @@
     <string name="settings_mcp_tools_title">MCP-Tools</string>
     <string name="settings_mcp_tools_subtitle">Tools aktivieren oder deaktivieren</string>
     <string name="settings_mcp_tools_missing_permission">Berechtigung nicht erteilt – diese Tools sind für Clients ausgeblendet. Zum Erlauben tippen.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Berechtigung nicht erteilt – dieses Tool ist für Clients ausgeblendet. Zum Erlauben tippen.</string>
     <string name="settings_mcp_tools_param_missing_permission">Berechtigung nicht erteilt – diese Option ist nicht verfügbar. Zum Erlauben tippen.</string>
     <string name="settings_mcp_tools_restart_note">Änderungen werden nach einem Neustart des Servers wirksam</string>
     <string name="mcp_tools_category_screen">Display</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Kontakte und Kontaktgruppen lesen und ändern.</string>
     <string name="permission_calls_rationale">Anrufe tätigen, annehmen und beenden sowie die Anrufliste und die SIM-Nummern lesen.</string>
     <string name="permission_calendar_rationale">Kalender und Termine lesen und ändern sowie Einladungen beantworten.</string>
+    <string name="permission_app_list">Liste installierter Apps</string>
+    <string name="permission_app_list_rationale">Erforderlich, um installierte Apps auf Android-Geräten aufzulisten, die diese Berechtigung verlangen.</string>
     <string name="permission_warning_title">Bedienungshilfen-Berechtigung nötig</string>
     <string name="permission_warning_action">Zu den Berechtigungen</string>
     <plurals name="server_pending_approvals_title">

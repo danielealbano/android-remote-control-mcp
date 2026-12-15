@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">Terowong E2E percuma, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">Alat MCP</string>
     <string name="settings_mcp_tools_subtitle">Dayakan atau lumpuhkan alat</string>
-    <string name="settings_mcp_tools_missing_permission">Kebenaran tidak diberikan — alat ini disembunyikan daripada klien. Ketik untuk beri kebenaran.</string>
-    <string name="settings_mcp_tools_param_missing_permission">Kebenaran tidak diberikan — pilihan ini tidak tersedia. Ketik untuk beri kebenaran.</string>
+    <string name="settings_mcp_tools_missing_permission">Kebenaran tidak diberi — alat ini disembunyikan daripada klien. Ketik untuk memberi.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Kebenaran tidak diberi — alat ini disembunyikan daripada klien. Ketik untuk memberi.</string>
+    <string name="settings_mcp_tools_param_missing_permission">Kebenaran tidak diberi — pilihan ini tidak tersedia. Ketik untuk memberi.</string>
     <string name="settings_mcp_tools_restart_note">Perubahan berkuat kuasa apabila pelayan dimulakan semula</string>
     <string name="mcp_tools_category_screen">Skrin</string>
     <string name="mcp_tools_category_system">Sistem</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Membaca dan mengubah kenalan serta kumpulan kenalan.</string>
     <string name="permission_calls_rationale">Membuat, menjawab dan menamatkan panggilan, serta membaca log panggilan dan nombor SIM.</string>
     <string name="permission_calendar_rationale">Membaca dan mengubah kalendar serta acara, dan menjawab jemputan.</string>
+    <string name="permission_app_list">Senarai apl dipasang</string>
+    <string name="permission_app_list_rationale">Diperlukan untuk menyenaraikan apl yang dipasang pada peranti Android yang memerlukan kebenaran ini.</string>
     <string name="permission_warning_title">Kebenaran kebolehaksesan diperlukan</string>
     <string name="permission_warning_action">Pergi ke kebenaran</string>
     <plurals name="server_pending_approvals_title">

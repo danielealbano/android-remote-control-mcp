@@ -131,21 +131,23 @@ fun McpToolsSettingsScreen(
                 // Without calling, the calling tools are never registered, so they are not listed
                 val tools =
                     category.tools.filter { OptionalToolPermissions.isToolSupported(it.toolName, callingSupported) }
-                val categoryPermissions =
-                    tools.mapNotNull { OptionalToolPermissions.permissionForTool(it.toolName) }.distinct()
+                // The category note covers a category whose tools are all hidden, else each hidden tool has its own
+                val categoryHidden = isCategoryHiddenByPermissions(tools.map { it.toolName }, isGranted)
                 item(key = "header_${category.header}") {
                     ToolCategoryHeader(
                         header = stringResource(category.header),
-                        missingPermission = categoryPermissions.any { !isGranted(it) },
+                        missingPermission = categoryHidden,
                         onNavigateToPermissions = onNavigateToPermissions,
                     )
                 }
                 items(tools, key = { it.toolName }) { tool ->
+                    val toolGranted = OptionalToolPermissions.permissionForTool(tool.toolName)?.let(isGranted) != false
                     ToolRow(
                         tool = tool,
                         perms = perms,
                         controlsEnabled = controlsEnabled,
-                        toolGranted = OptionalToolPermissions.permissionForTool(tool.toolName)?.let(isGranted) != false,
+                        toolGranted = toolGranted,
+                        showPermissionNote = !toolGranted && !categoryHidden,
                         isGranted = isGranted,
                         onNavigateToPermissions = onNavigateToPermissions,
                         onToolToggle = viewModel::updateToolEnabled,
@@ -162,6 +164,14 @@ internal fun isPermissionGranted(
     permission: OptionalToolPermission,
     granted: Set<OptionalToolPermission>,
 ): Boolean = permission in granted
+
+/** Whether every one of [toolNames] needs a permission that is not [isGranted], so the whole category is hidden. */
+internal fun isCategoryHiddenByPermissions(
+    toolNames: List<String>,
+    isGranted: (OptionalToolPermission) -> Boolean,
+): Boolean =
+    toolNames.isNotEmpty() &&
+        toolNames.all { name -> OptionalToolPermissions.permissionForTool(name)?.let { !isGranted(it) } == true }
 
 @Composable
 private fun ToolCategoryHeader(
@@ -222,27 +232,60 @@ private fun ToolRow(
     perms: ToolPermissionsConfig,
     controlsEnabled: Boolean,
     toolGranted: Boolean,
+    showPermissionNote: Boolean,
     isGranted: (OptionalToolPermission) -> Boolean,
     onNavigateToPermissions: () -> Unit,
     onToolToggle: (String, Boolean) -> Unit,
     onParamToggle: (String, String, Boolean) -> Unit,
 ) {
     val toolEnabled = perms.isToolEnabled(tool.toolName)
+    val switchEnabled = controlsEnabled && toolGranted
+    val onToggle: (Boolean) -> Unit = { onToolToggle(tool.toolName, it) }
+    val openPermissions = stringResource(R.string.a11y_action_open_permissions)
+    val toolName = stringResource(tool.displayName)
     ListItem(
+        headlineContent = { Text(toolName) },
+        // Without its permission, in a category whose other tools need none, the row opens the permission settings
+        // and the switch stands alone, named after the row, as in ToolParamRow; otherwise the whole row toggles
         modifier =
-            Modifier.toggleable(
-                value = toolEnabled,
-                enabled = controlsEnabled && toolGranted,
-                role = Role.Switch,
-                onValueChange = { onToolToggle(tool.toolName, it) },
-            ),
-        headlineContent = { Text(stringResource(tool.displayName)) },
+            if (showPermissionNote) {
+                Modifier.clickable(onClickLabel = openPermissions) { onNavigateToPermissions() }
+            } else {
+                Modifier.toggleable(
+                    value = toolEnabled,
+                    enabled = switchEnabled,
+                    role = Role.Switch,
+                    onValueChange = onToggle,
+                )
+            },
+        leadingContent =
+            if (showPermissionNote) {
+                { Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = WarningAmber) }
+            } else {
+                null
+            },
+        supportingContent =
+            if (showPermissionNote) {
+                {
+                    Text(
+                        text = stringResource(R.string.settings_mcp_tools_tool_missing_permission),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
+            },
         trailingContent = {
             Switch(
                 checked = toolEnabled,
-                onCheckedChange = null,
-                enabled = controlsEnabled && toolGranted,
-                modifier = Modifier.minimumInteractiveComponentSize(),
+                onCheckedChange = if (showPermissionNote) onToggle else null,
+                enabled = switchEnabled,
+                modifier =
+                    if (showPermissionNote) {
+                        Modifier.semantics { contentDescription = toolName }
+                    } else {
+                        Modifier.minimumInteractiveComponentSize()
+                    },
             )
         },
     )

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_mcp_tools_missing_permission">尚未授予權限，因此用戶端看不到這些工具。輕按即可授予。</string>
-    <string name="settings_mcp_tools_param_missing_permission">尚未授予權限，因此無法使用這個選項。輕按即可授予。</string>
+    <string name="settings_mcp_tools_missing_permission">尚未授予權限：這些工具不會顯示給用戶端。輕按即可授予。</string>
+    <string name="settings_mcp_tools_tool_missing_permission">尚未授予權限：這項工具不會顯示給用戶端。輕按即可授予。</string>
+    <string name="settings_mcp_tools_param_missing_permission">尚未授予權限：這個選項無法使用。輕按即可授予。</string>
     <string name="mcp_tool_tap">輕按</string>
     <string name="mcp_tool_double_tap">輕按兩下</string>
     <string name="mcp_tool_tap_node">輕按節點</string>

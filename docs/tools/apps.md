@@ -4,7 +4,7 @@ These three tools open an app, list the installed apps and stop an app that runs
 
 ## `android_open_app`
 
-Launches an installed app that has a launchable activity and returns `App opened successfully: <package_id>`, failing with invalid params when `package_id` is missing or empty, and with an action failed error when the app is not installed, has nothing to launch or does not start.
+Launches an installed app that has a launchable activity and returns `Application '<package_id>' launched successfully.`, failing with invalid params when `package_id` is missing or empty, and with an action failed error when the app is not installed, has nothing to launch or does not start, an error that ends with `The app list permission is not granted, so Android may hide this app.` on the phones whose [app list permission](../guides/permissions.md) is not granted.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -31,11 +31,11 @@ Lists the installed apps with their package id, name, version and whether they a
 [{"package_id":"com.example.app","name":"Example App","version_name":"1.2.3","version_code":42,"is_system":false}]
 ```
 
-The list needs the `QUERY_ALL_PACKAGES` permission, which Android grants at install. On devices with a separate app list permission, this tool is available only after that permission is granted (see [Permissions](../guides/permissions.md)). If the permission is later revoked, a call to the tool returns `App list permission is not granted`. Opening and closing apps remain available, but Android may hide an app that you try to open. The list call fails with invalid params when `filter` is not one of the three values, or with an action failed error when the installed apps cannot be read.
+The list needs the `QUERY_ALL_PACKAGES` permission, which Android grants at install, and on the phones that also have an [app list permission](../guides/permissions.md) of their own the tool is offered only once that permission is granted in Settings, Permissions, while a permission revoked later makes the call fail with a permission denied error ending with `App list permission is not granted`. The call also fails with invalid params when `filter` is not one of the three values, or with an action failed error when the installed apps cannot be read.
 
 ## `android_close_app`
 
-Stops the process of an app that is in the background and returns `App closed successfully: <package_id>`, using the `KILL_BACKGROUND_PROCESSES` permission that Android grants at install, so an app in the foreground has to be sent to the background first, with `android_press_home` followed by a short wait such as `android_wait_for_idle`.
+Stops the process of an app that is in the background and returns `Kill signal sent for application '<package_id>'. Note: this only affects background processes.`, using the `KILL_BACKGROUND_PROCESSES` permission that Android grants at install, so an app in the foreground has to be sent to the background first, with `android_press_home` followed by a short wait such as `android_wait_for_idle`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

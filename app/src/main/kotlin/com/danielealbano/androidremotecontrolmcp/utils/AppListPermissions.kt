@@ -52,14 +52,12 @@ object AppListPermissions {
             else -> Status.NOT_GRANTED
         }
 
-    @Suppress("DEPRECATION") // This overload works on all supported Android versions.
     private fun isDangerous(
         packageManager: PackageManager,
         name: String,
     ): Boolean =
         try {
-            val info = packageManager.getPermissionInfo(name, 0)
-            (info.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE) == PermissionInfo.PROTECTION_DANGEROUS
+            packageManager.getPermissionInfo(name, 0).protection == PermissionInfo.PROTECTION_DANGEROUS
         } catch (_: PackageManager.NameNotFoundException) {
             false
         }
