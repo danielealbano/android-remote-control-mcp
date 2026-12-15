@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">應用程式需要這些權限才能控制你的裝置。</string>
     <string name="permission_section_required_if_title">使用特定功能時必要</string>
     <string name="permission_section_required_if_subtitle">只需授予你打算使用的功能。</string>
-    <string name="permission_app_list">讀取已安裝的應用程式清單</string>
-    <string name="permission_app_list_rationale">依名稱列出應用程式時需要這項權限。部分裝置在系統設定中另有應用程式清單權限。</string>
-    <string name="permission_app_list_check">檢查可見的應用程式</string>
-    <string name="permission_app_list_checking">正在檢查可見的應用程式…</string>
-    <string name="permission_app_list_open_settings">開啟應用程式設定</string>
-    <string name="permission_app_list_visible">ARC 可見的應用程式：%1$d 個。Android 仍可能隱藏部分應用程式。</string>
-    <string name="permission_app_list_limited">ARC 可見的應用程式：%1$d 個。清單可能不完整；如果你的裝置有應用程式清單權限，請到系統設定查看。</string>
-    <string name="permission_app_list_check_failed">無法檢查可見的應用程式。請再試一次，或檢查系統設定。</string>
-    <string name="permission_app_list_settings_failed">無法開啟應用程式設定。請在 Android 設定中開啟 ARC 的應用程式資訊。</string>
     <string name="permission_section_optional_title">選用</string>
     <string name="permission_section_optional_subtitle">有的話更好；沒有也能正常運作。</string>
     <string name="permission_accessibility_rationale">讀取螢幕內容，並執行輕觸、滑動和輸入操作。</string>

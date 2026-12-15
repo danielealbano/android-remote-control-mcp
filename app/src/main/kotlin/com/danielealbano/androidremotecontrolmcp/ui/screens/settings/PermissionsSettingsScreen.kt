@@ -46,6 +46,7 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 
 @Composable
@@ -65,6 +66,7 @@ fun PermissionsSettingsScreen(
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
     onRequestCalendarPermission: () -> Unit,
+    onRequestAppListPermission: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -251,9 +253,7 @@ fun PermissionsSettingsScreen(
                 actionEnabled = !isCalendarPermissionGranted,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            AppListAccessSection()
+            AppListPermissionRow(viewModel, onRequestAppListPermission)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -382,4 +382,24 @@ private fun PermissionSectionHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(8.dp))
+}
+
+@Composable
+private fun AppListPermissionRow(
+    viewModel: MainViewModel,
+    onRequest: () -> Unit,
+) {
+    val status by viewModel.appListPermissionStatus.collectAsStateWithLifecycle()
+    if (status == null || status == AppListPermissions.Status.NOT_REQUIRED) return
+
+    val granted = status == AppListPermissions.Status.GRANTED
+    Spacer(modifier = Modifier.height(8.dp))
+    PermissionRow(
+        label = stringResource(R.string.permission_app_list),
+        rationale = stringResource(R.string.permission_app_list_rationale),
+        isEnabled = granted,
+        buttonText = stringResource(if (granted) R.string.permission_granted else R.string.permission_grant),
+        onAction = onRequest,
+        actionEnabled = !granted,
+    )
 }

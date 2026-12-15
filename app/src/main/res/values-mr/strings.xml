@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">ॲपला तुमचे डिव्हाइस नियंत्रित करण्यासाठी आवश्यक.</string>
     <string name="permission_section_required_if_title">वैशिष्ट्य वापरल्यास आवश्यक</string>
     <string name="permission_section_required_if_subtitle">तुम्ही वापरणार असलेल्या क्षमतांनाच परवानगी द्या.</string>
-    <string name="permission_app_list">इंस्टॉल केलेल्या ॲप्सची सूची वाचा</string>
-    <string name="permission_app_list_rationale">ॲप्सची नावे दाखवण्यासाठी हे आवश्यक आहे. काही डिव्हाइसवर या सूचीसाठी सिस्टम सेटिंग्जमध्ये स्वतंत्र परवानगी असते.</string>
-    <string name="permission_app_list_check">दिसणारी ॲप्स तपासा</string>
-    <string name="permission_app_list_checking">दिसणारी ॲप्स तपासत आहे…</string>
-    <string name="permission_app_list_open_settings">ॲप सेटिंग्ज उघडा</string>
-    <string name="permission_app_list_visible">ARC ला दिसणारी ॲप्स: %1$d. Android काही ॲप्स अजूनही लपवू शकतो.</string>
-    <string name="permission_app_list_limited">ARC ला दिसणारी ॲप्स: %1$d. सूची मर्यादित असू शकते. डिव्हाइसवर ॲप्सच्या सूचीसाठी परवानगी असल्यास ती सिस्टम सेटिंग्जमध्ये तपासा.</string>
-    <string name="permission_app_list_check_failed">दिसणारी ॲप्स तपासता आली नाहीत. पुन्हा प्रयत्न करा किंवा सिस्टम सेटिंग्ज तपासा.</string>
-    <string name="permission_app_list_settings_failed">ॲप सेटिंग्ज उघडता आल्या नाहीत. Android सेटिंग्जमधून ARC च्या ॲपची माहिती उघडा.</string>
     <string name="permission_section_optional_title">पर्यायी</string>
     <string name="permission_section_optional_subtitle">असल्यास उत्तम; यांच्याशिवायही सर्व काही चालते.</string>
     <string name="permission_accessibility_rationale">स्क्रीन वाचणे आणि टॅप, स्वाइप व टायपिंग करणे.</string>

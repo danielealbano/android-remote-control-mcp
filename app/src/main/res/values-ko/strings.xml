@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">앱이 기기를 제어하는 데 필요합니다.</string>
     <string name="permission_section_required_if_title">기능 사용 시 필수</string>
     <string name="permission_section_required_if_subtitle">사용하려는 기능의 권한만 허용하세요.</string>
-    <string name="permission_app_list">설치된 앱 목록 읽기</string>
-    <string name="permission_app_list_rationale">이름으로 앱을 나열하는 데 필요합니다. 일부 기기에는 시스템 설정에 앱 목록 권한이 별도로 있습니다.</string>
-    <string name="permission_app_list_check">표시되는 앱 확인</string>
-    <string name="permission_app_list_checking">표시되는 앱을 확인하는 중…</string>
-    <string name="permission_app_list_open_settings">앱 설정 열기</string>
-    <string name="permission_app_list_visible">ARC에서 볼 수 있는 앱: %1$d개. Android에서 일부 앱을 숨길 수 있습니다.</string>
-    <string name="permission_app_list_limited">ARC에서 볼 수 있는 앱: %1$d개. 목록이 제한될 수 있습니다. 기기에 앱 목록 권한이 있다면 시스템 설정에서 확인하세요.</string>
-    <string name="permission_app_list_check_failed">표시되는 앱을 확인할 수 없습니다. 다시 시도하거나 시스템 설정을 확인하세요.</string>
-    <string name="permission_app_list_settings_failed">앱 설정을 열 수 없습니다. Android 설정에서 ARC의 앱 정보 화면을 여세요.</string>
     <string name="permission_section_optional_title">선택사항</string>
     <string name="permission_section_optional_subtitle">있으면 좋지만 없어도 모든 기능이 작동합니다.</string>
     <string name="permission_accessibility_rationale">화면을 읽고 탭, 스와이프, 입력을 실행합니다.</string>

@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">应用控制您的设备时需要这些权限。</string>
     <string name="permission_section_required_if_title">使用相应功能时必需</string>
     <string name="permission_section_required_if_subtitle">仅授予您打算使用的功能所需的权限。</string>
-    <string name="permission_app_list">读取应用列表</string>
-    <string name="permission_app_list_rationale">按名称查找应用时需要。部分设备在系统设置中还有单独的读取应用列表开关。</string>
-    <string name="permission_app_list_check">检查可见应用</string>
-    <string name="permission_app_list_checking">正在检查可见应用…</string>
-    <string name="permission_app_list_open_settings">打开应用设置</string>
-    <string name="permission_app_list_visible">ARC 可见的应用：%1$d 个。系统仍可能隐藏部分应用。</string>
-    <string name="permission_app_list_limited">ARC 可见的应用：%1$d 个。列表可能不完整；如果您的设备提供「读取应用列表」开关，请在系统设置中检查。</string>
-    <string name="permission_app_list_check_failed">无法检查可见应用。请重试或检查系统设置。</string>
-    <string name="permission_app_list_settings_failed">无法打开应用设置。请在系统设置中打开 ARC 的应用信息页。</string>
     <string name="permission_section_optional_title">可选</string>
     <string name="permission_section_optional_subtitle">有则更好；没有这些权限，一切也能正常运行。</string>
     <string name="permission_accessibility_rationale">读取屏幕内容，并执行点按、滑动和输入操作。</string>
@@ -267,6 +258,8 @@
     <string name="permission_contacts_rationale">读取和更改联系人及联系人群组。</string>
     <string name="permission_calls_rationale">拨打、接听和结束通话，并读取通话记录和 SIM 卡号码。</string>
     <string name="permission_calendar_rationale">读取和更改日历及日程，并回复邀请。</string>
+    <string name="permission_app_list">已安装应用列表</string>
+    <string name="permission_app_list_rationale">部分安卓设备需要此权限才能列出已安装的应用。</string>
     <string name="permission_warning_title">需要无障碍权限</string>
     <string name="permission_warning_action">前往权限设置</string>
     <plurals name="server_pending_approvals_title">

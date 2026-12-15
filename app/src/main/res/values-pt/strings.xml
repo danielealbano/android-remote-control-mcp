@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">Necessárias para a app controlar o seu dispositivo.</string>
     <string name="permission_section_required_if_title">Obrigatórias por função</string>
     <string name="permission_section_required_if_subtitle">Conceda apenas as capacidades que pretende utilizar.</string>
-    <string name="permission_app_list">Ler a lista de aplicações instaladas</string>
-    <string name="permission_app_list_rationale">Necessário para listar as aplicações pelo nome. Alguns dispositivos têm uma permissão específica para a lista de aplicações nas definições do sistema.</string>
-    <string name="permission_app_list_check">Verificar aplicações visíveis</string>
-    <string name="permission_app_list_checking">A verificar as aplicações visíveis…</string>
-    <string name="permission_app_list_open_settings">Abrir as definições da aplicação</string>
-    <string name="permission_app_list_visible">Aplicações visíveis para o ARC: %1$d. O Android poderá ainda ocultar algumas aplicações.</string>
-    <string name="permission_app_list_limited">Aplicações visíveis para o ARC: %1$d. A lista poderá ser limitada. Se o dispositivo tiver uma permissão para a lista de aplicações, verifique-a nas definições do sistema.</string>
-    <string name="permission_app_list_check_failed">Não foi possível verificar as aplicações visíveis. Tente novamente ou verifique as definições do sistema.</string>
-    <string name="permission_app_list_settings_failed">Não foi possível abrir as definições da aplicação. Abra as informações do ARC nas definições do Android.</string>
     <string name="permission_section_optional_title">Opcionais</string>
     <string name="permission_section_optional_subtitle">Úteis, mas tudo funciona sem elas.</string>
     <string name="permission_accessibility_rationale">Ler o ecrã e executar toques, deslizes e escrita.</string>

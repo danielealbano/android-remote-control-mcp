@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">యాప్ మీ పరికరాన్ని నియంత్రించడానికి అవసరం.</string>
     <string name="permission_section_required_if_title">ఫీచర్‌ను ఉపయోగిస్తే అవసరం</string>
     <string name="permission_section_required_if_subtitle">మీరు ఉపయోగించాలనుకునే సామర్థ్యాలను మాత్రమే మంజూరు చేయండి.</string>
-    <string name="permission_app_list">ఇన్‌స్టాల్ చేసిన యాప్‌ల జాబితాను చదవండి</string>
-    <string name="permission_app_list_rationale">యాప్‌లను పేరుతో జాబితా చేయడానికి ఇది అవసరం. కొన్ని పరికరాల్లో సిస్టమ్ సెట్టింగ్‌లలో యాప్‌ల జాబితాకు ప్రత్యేక అనుమతి ఉంటుంది.</string>
-    <string name="permission_app_list_check">కనిపించే యాప్‌లను తనిఖీ చేయండి</string>
-    <string name="permission_app_list_checking">కనిపించే యాప్‌లను తనిఖీ చేస్తోంది…</string>
-    <string name="permission_app_list_open_settings">యాప్ సెట్టింగ్‌లను తెరవండి</string>
-    <string name="permission_app_list_visible">ARCకి కనిపించే యాప్‌లు: %1$d. Android కొన్ని యాప్‌లను ఇంకా దాచి ఉంచవచ్చు.</string>
-    <string name="permission_app_list_limited">ARCకి కనిపించే యాప్‌లు: %1$d. జాబితా పరిమితంగా ఉండవచ్చు. మీ పరికరంలో యాప్‌ల జాబితాకు అనుమతి ఉంటే, దాన్ని సిస్టమ్ సెట్టింగ్‌లలో తనిఖీ చేయండి.</string>
-    <string name="permission_app_list_check_failed">కనిపించే యాప్‌లను తనిఖీ చేయలేకపోయాము. మళ్లీ ప్రయత్నించండి లేదా సిస్టమ్ సెట్టింగ్‌లను తనిఖీ చేయండి.</string>
-    <string name="permission_app_list_settings_failed">యాప్ సెట్టింగ్‌లను తెరవలేకపోయాము. Android సెట్టింగ్‌లలో ARC యాప్ సమాచారాన్ని తెరవండి.</string>
     <string name="permission_section_optional_title">ఆప్షనల్</string>
     <string name="permission_section_optional_subtitle">ఉంటే మంచిది; ఇవి లేకపోయినా అన్నీ పని చేస్తాయి.</string>
     <string name="permission_accessibility_rationale">స్క్రీన్‌ను చదవడానికి, ట్యాప్‌లు, స్వైప్‌లు, టైపింగ్ చేయడానికి.</string>

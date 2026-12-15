@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckSche
 import com.danielealbano.androidremotecontrolmcp.ui.screens.MainScreen
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
@@ -100,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     onRequestContactsPermission = { requestPermissionGroup(PermissionUtils.CONTACTS_PERMISSIONS) },
                     onRequestCallsPermission = { requestPermissionGroup(CallsPermissions.CALLS_PERMISSIONS) },
                     onRequestCalendarPermission = { requestPermissionGroup(CalendarPermissions.CALENDAR_PERMISSIONS) },
+                    onRequestAppListPermission = ::requestAppListPermission,
                 )
             }
         }
@@ -158,6 +160,10 @@ class MainActivity : ComponentActivity() {
      */
     private fun requestPermissionGroup(permissions: List<String>) {
         multiplePermissionsLauncher.launch(permissions.toTypedArray())
+    }
+
+    private fun requestAppListPermission() {
+        AppListPermissions.requiredPermission(this)?.let { requestPermissionGroup(listOf(it)) }
     }
 
     private fun updateExcludeFromRecents(hide: Boolean) {

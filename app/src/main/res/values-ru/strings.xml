@@ -247,15 +247,6 @@
     <string name="permission_section_required_subtitle">Нужны, чтобы приложение могло управлять вашим устройством.</string>
     <string name="permission_section_required_if_title">Обязательные для функций</string>
     <string name="permission_section_required_if_subtitle">Разрешите только те возможности, которыми собираетесь пользоваться.</string>
-    <string name="permission_app_list">Чтение списка установленных приложений</string>
-    <string name="permission_app_list_rationale">Нужно для отображения приложений по названию. На некоторых устройствах в настройках системы есть отдельное разрешение для списка приложений.</string>
-    <string name="permission_app_list_check">Проверить видимые приложения</string>
-    <string name="permission_app_list_checking">Проверка видимых приложений…</string>
-    <string name="permission_app_list_open_settings">Открыть настройки приложения</string>
-    <string name="permission_app_list_visible">Приложений, видимых для ARC: %1$d. Android может скрывать некоторые приложения.</string>
-    <string name="permission_app_list_limited">Приложений, видимых для ARC: %1$d. Список может быть неполным. Если на устройстве есть отдельное разрешение для списка приложений, проверьте его в настройках системы.</string>
-    <string name="permission_app_list_check_failed">Не удалось проверить видимые приложения. Повторите попытку или проверьте настройки системы.</string>
-    <string name="permission_app_list_settings_failed">Не удалось открыть настройки приложения. Откройте сведения об ARC в настройках Android.</string>
     <string name="permission_section_optional_title">Необязательные</string>
     <string name="permission_section_optional_subtitle">Будут полезны, но всё работает и без них.</string>
     <string name="permission_accessibility_rationale">Чтение экрана, нажатия, свайпы и ввод текста.</string>

@@ -11,6 +11,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
@@ -96,7 +97,7 @@ class McpServerServiceTeardownTest {
         val goOn = CountDownLatch(1)
         // The permission checks of the start, which the relaxed service cannot answer: nothing may throw before
         // the registration, so only the cancellation can keep the start from turning the indicator on
-        mockkObject(PermissionUtils, CallsPermissions, CalendarPermissions)
+        mockkObject(PermissionUtils, CallsPermissions, CalendarPermissions, AppListPermissions)
         every { PermissionUtils.isCameraPermissionGranted(any()) } returns false
         every { PermissionUtils.isMicrophonePermissionGranted(any()) } returns false
         every { PermissionUtils.isLocationPermissionGranted(any()) } returns false
@@ -105,6 +106,7 @@ class McpServerServiceTeardownTest {
         every { CallsPermissions.isCallsPermissionGranted(any()) } returns false
         every { CallsPermissions.isCallingSupported(any()) } returns false
         every { CalendarPermissions.isCalendarPermissionGranted(any()) } returns false
+        every { AppListPermissions.status(any()) } returns AppListPermissions.Status.NOT_REQUIRED
         val registration = mockk<McpToolRegistration>(relaxed = true)
         // The start's coroutine, to release it only once the teardown has cancelled it
         val startJob = AtomicReference<Job?>()
