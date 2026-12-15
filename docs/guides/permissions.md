@@ -29,6 +29,8 @@ The server and the tools use the permissions below, where normal permissions are
 | `READ_PHONE_NUMBERS` | Runtime | The numbers of the SIMs themselves, for the calls tools |
 | `READ_CALENDAR` | Runtime | The calendar tools, together with `WRITE_CALENDAR` |
 | `WRITE_CALENDAR` | Runtime | The calendar tools, together with `READ_CALENDAR` |
+| `com.android.permission.GET_INSTALLED_APPS` | Runtime, some phones only | Listing the installed apps with `android_list_apps` on the phones that have this permission, where Settings, Permissions shows it as Installed app list, while the phones with neither this permission nor the Samsung one below do not show the row and list the apps with `QUERY_ALL_PACKAGES` alone |
+| `com.samsung.android.permission.GET_APP_LIST` | Runtime, some Samsung phones only | The same as `com.android.permission.GET_INSTALLED_APPS`, on the Samsung phones that use this name for it |
 | `READ_MEDIA_IMAGES` | Runtime | All the images in the built-in storage locations, on Android 13 and later |
 | `READ_MEDIA_VIDEO` | Runtime | All the videos in the built-in storage locations, on Android 13 and later |
 | `READ_MEDIA_AUDIO` | Runtime | All the audio in the built-in storage locations, on Android 13 and later |
@@ -36,6 +38,6 @@ The server and the tools use the permissions below, where normal permissions are
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Normal, GMS build only | Asking Android with a single dialog to leave the app out of battery optimization, so the server keeps running in the background, while the FOSS build opens the battery settings instead |
 | `moe.shizuku.manager.permission.API_V23` | Runtime, Shizuku | Elevated shell commands through Shizuku, granted in Settings, Shell, Grant access or in the Shizuku app |
 
-On devices that require a separate app list permission, **Installed app list** appears under Settings → Permissions. Tap **Grant** to open the Android permission prompt. Other devices do not show this row. After granting the permission, restart a running server to make the list apps tool available.
+A permission that hides tools until it is granted, such as Camera, Contacts or Installed app list, turns them on at the next start of the server when you grant it while the server runs, since the server decides which tools it offers when it starts.
 
 Nothing is granted silently, since every sensitive permission needs an action of yours, while `su` access for elevated commands comes from your root manager, and storage locations beyond the built-in ones are added in Settings, Storage through the system file picker, which grants the app access to the folder you pick and nothing else.
