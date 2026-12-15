@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">免費 E2E 通道、Cloudflare、ngrok</string>
     <string name="settings_mcp_tools_title">MCP 工具</string>
     <string name="settings_mcp_tools_subtitle">啟用或停用工具</string>
-    <string name="settings_mcp_tools_missing_permission">尚未授予權限，因此用戶端看不到這些工具。輕觸即可授予。</string>
-    <string name="settings_mcp_tools_param_missing_permission">尚未授予權限，因此無法使用這個選項。輕觸即可授予。</string>
+    <string name="settings_mcp_tools_missing_permission">尚未授予權限：這些工具不會顯示給用戶端。輕觸即可授予。</string>
+    <string name="settings_mcp_tools_tool_missing_permission">尚未授予權限：這項工具不會顯示給用戶端。輕觸即可授予。</string>
+    <string name="settings_mcp_tools_param_missing_permission">尚未授予權限：這個選項無法使用。輕觸即可授予。</string>
     <string name="settings_mcp_tools_restart_note">變更會在伺服器重新啟動後生效</string>
     <string name="mcp_tools_category_screen">螢幕</string>
     <string name="mcp_tools_category_system">系統</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">讀取及變更聯絡人和聯絡人群組。</string>
     <string name="permission_calls_rationale">撥打、接聽和結束通話，並讀取通話記錄和 SIM 卡號碼。</string>
     <string name="permission_calendar_rationale">讀取及變更日曆和活動，並回覆邀請。</string>
+    <string name="permission_app_list">已安裝的應用程式清單</string>
+    <string name="permission_app_list_rationale">在需要此權限的 Android 裝置上，列出已安裝的應用程式時必須具備此權限。</string>
     <string name="permission_warning_title">需要無障礙權限</string>
     <string name="permission_warning_action">前往權限</string>
     <plurals name="server_pending_approvals_title">

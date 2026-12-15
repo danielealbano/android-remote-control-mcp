@@ -27,6 +27,7 @@
     <string name="settings_mcp_tools_title">MCP 工具</string>
     <string name="settings_mcp_tools_subtitle">启用或停用工具</string>
     <string name="settings_mcp_tools_missing_permission">未授予权限，这些工具已对客户端隐藏。点按即可授予。</string>
+    <string name="settings_mcp_tools_tool_missing_permission">未授予权限，此工具已对客户端隐藏。点按即可授予。</string>
     <string name="settings_mcp_tools_param_missing_permission">未授予权限，此选项不可用。点按即可授予。</string>
     <string name="settings_mcp_tools_restart_note">更改将在服务器重启后生效</string>
     <string name="mcp_tools_category_screen">屏幕</string>

@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">Tunnel E2E gratuit, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">Outils MCP</string>
     <string name="settings_mcp_tools_subtitle">Activer ou désactiver des outils</string>
-    <string name="settings_mcp_tools_missing_permission">Autorisation non accordée : ces outils sont masqués pour les clients. Appuyez pour autoriser.</string>
-    <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Appuyez pour autoriser.</string>
+    <string name="settings_mcp_tools_missing_permission">Autorisation non accordée : ces outils sont masqués pour les clients. Appuyez pour l\'accorder.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Autorisation non accordée : cet outil est masqué pour les clients. Appuyez pour l\'accorder.</string>
+    <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Appuyez pour l\'accorder.</string>
     <string name="settings_mcp_tools_restart_note">Modifications appliquées au redémarrage du serveur</string>
     <string name="mcp_tools_category_screen">Écran</string>
     <string name="mcp_tools_category_system">Système</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Lire et modifier les contacts et les groupes de contacts.</string>
     <string name="permission_calls_rationale">Passer, prendre et terminer des appels, et lire le journal d\'appels et les numéros des cartes SIM.</string>
     <string name="permission_calendar_rationale">Lire et modifier les agendas et les événements, et répondre aux invitations.</string>
+    <string name="permission_app_list">Liste des applis installées</string>
+    <string name="permission_app_list_rationale">Nécessaire pour lister les applis installées sur les appareils Android qui exigent cette autorisation.</string>
     <string name="permission_warning_title">Autorisation d\'accessibilité requise</string>
     <string name="permission_warning_action">Voir les autorisations</string>
     <plurals name="server_pending_approvals_title">

@@ -26,7 +26,8 @@
     <string name="settings_tunnel_subtitle">Túnel E2E gratuito, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">Ferramentas MCP</string>
     <string name="settings_mcp_tools_subtitle">Ativar ou desativar ferramentas</string>
-    <string name="settings_mcp_tools_missing_permission">Autorização não concedida — estas ferramentas estão ocultas para os clientes. Toque para conceder.</string>
+    <string name="settings_mcp_tools_missing_permission">Autorização não concedida — estas ferramentas estão ocultas dos clientes. Toque para conceder.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Autorização não concedida — esta ferramenta está oculta dos clientes. Toque para conceder.</string>
     <string name="settings_mcp_tools_param_missing_permission">Autorização não concedida — esta opção não está disponível. Toque para conceder.</string>
     <string name="settings_mcp_tools_restart_note">As alterações têm efeito ao reiniciar o servidor</string>
     <string name="mcp_tools_category_screen">Ecrã</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Ler e alterar contactos e grupos de contactos.</string>
     <string name="permission_calls_rationale">Efetuar, atender e terminar chamadas, e ler o registo de chamadas e os números do SIM.</string>
     <string name="permission_calendar_rationale">Ler e alterar calendários e eventos, e responder a convites.</string>
+    <string name="permission_app_list">Lista de apps instaladas</string>
+    <string name="permission_app_list_rationale">Necessária para listar as apps instaladas em dispositivos Android que exigem esta autorização.</string>
     <string name="permission_warning_title">Autorização de acessibilidade necessária</string>
     <string name="permission_warning_action">Ir para autorizações</string>
     <plurals name="server_pending_approvals_title">

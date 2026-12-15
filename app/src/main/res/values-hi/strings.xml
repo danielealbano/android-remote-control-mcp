@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">मुफ़्त E2E टनल, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">MCP टूल</string>
     <string name="settings_mcp_tools_subtitle">टूल चालू या बंद करें</string>
-    <string name="settings_mcp_tools_missing_permission">अनुमति नहीं दी गई है — ये टूल क्लाइंट से छिपे हुए हैं. अनुमति देने के लिए टैप करें.</string>
-    <string name="settings_mcp_tools_param_missing_permission">अनुमति नहीं दी गई है — यह विकल्प उपलब्ध नहीं है. अनुमति देने के लिए टैप करें.</string>
+    <string name="settings_mcp_tools_missing_permission">अनुमति नहीं दी गई है — ये टूल क्लाइंट से छिपे हुए हैं। अनुमति देने के लिए टैप करें।</string>
+    <string name="settings_mcp_tools_tool_missing_permission">अनुमति नहीं दी गई है — यह टूल क्लाइंट से छिपा हुआ है। अनुमति देने के लिए टैप करें।</string>
+    <string name="settings_mcp_tools_param_missing_permission">अनुमति नहीं दी गई है — यह विकल्प उपलब्ध नहीं है। अनुमति देने के लिए टैप करें।</string>
     <string name="settings_mcp_tools_restart_note">बदलाव, सर्वर रीस्टार्ट होने पर लागू होंगे</string>
     <string name="mcp_tools_category_screen">स्क्रीन</string>
     <string name="mcp_tools_category_system">सिस्टम</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">संपर्क और संपर्क ग्रुप पढ़ने और उनमें बदलाव करने के लिए.</string>
     <string name="permission_calls_rationale">कॉल करने, उनका जवाब देने और उन्हें खत्म करने, और कॉल लॉग और सिम के नंबर पढ़ने के लिए.</string>
     <string name="permission_calendar_rationale">कैलेंडर और इवेंट पढ़ने और उनमें बदलाव करने, और न्योतों का जवाब देने के लिए.</string>
+    <string name="permission_app_list">इंस्टॉल किए गए ऐप की सूची</string>
+    <string name="permission_app_list_rationale">उन Android डिवाइस पर इंस्टॉल किए गए ऐप की सूची बनाने के लिए ज़रूरी है, जिन पर यह अनुमति आवश्यक होती है।</string>
     <string name="permission_warning_title">सुलभता की अनुमति ज़रूरी है</string>
     <string name="permission_warning_action">अनुमतियों पर जाएं</string>
     <plurals name="server_pending_approvals_title">

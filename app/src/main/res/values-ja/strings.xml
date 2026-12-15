@@ -27,6 +27,7 @@
     <string name="settings_mcp_tools_title">MCP ツール</string>
     <string name="settings_mcp_tools_subtitle">ツールの有効化と無効化</string>
     <string name="settings_mcp_tools_missing_permission">権限が許可されていないため、これらのツールはクライアントに表示されません。タップして許可してください。</string>
+    <string name="settings_mcp_tools_tool_missing_permission">権限が許可されていないため、このツールはクライアントに表示されません。タップして許可してください。</string>
     <string name="settings_mcp_tools_param_missing_permission">権限が許可されていないため、このオプションは利用できません。タップして許可してください。</string>
     <string name="settings_mcp_tools_restart_note">変更はサーバーの再起動後に反映されます</string>
     <string name="mcp_tools_category_screen">画面</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">連絡先と連絡先グループを読み取り、変更します。</string>
     <string name="permission_calls_rationale">電話の発信、応答、終了と、通話履歴および SIM の電話番号の読み取りを行います。</string>
     <string name="permission_calendar_rationale">カレンダーと予定を読み取り、変更し、招待に返答します。</string>
+    <string name="permission_app_list">インストール済みアプリの一覧</string>
+    <string name="permission_app_list_rationale">この権限が必要な Android デバイスで、インストール済みのアプリを一覧表示するために必要です。</string>
     <string name="permission_warning_title">ユーザー補助の権限が必要です</string>
     <string name="permission_warning_action">権限に移動</string>
     <plurals name="server_pending_approvals_title">

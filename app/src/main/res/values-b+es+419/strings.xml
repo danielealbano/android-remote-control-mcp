@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">Túnel E2E gratuito, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">Herramientas MCP</string>
     <string name="settings_mcp_tools_subtitle">Activar o desactivar herramientas</string>
-    <string name="settings_mcp_tools_missing_permission">Permiso no otorgado: estas herramientas están ocultas para los clientes. Presiona para otorgarlo.</string>
-    <string name="settings_mcp_tools_param_missing_permission">Permiso no otorgado: esta opción no está disponible. Presiona para otorgarlo.</string>
+    <string name="settings_mcp_tools_missing_permission">Permiso no otorgado: estas herramientas están ocultas para los clientes. Toca para otorgarlo.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Permiso no otorgado: esta herramienta está oculta para los clientes. Toca para otorgarlo.</string>
+    <string name="settings_mcp_tools_param_missing_permission">Permiso no otorgado: esta opción no está disponible. Toca para otorgarlo.</string>
     <string name="settings_mcp_tools_restart_note">Los cambios se aplican al reiniciar el servidor</string>
     <string name="mcp_tools_category_screen">Pantalla</string>
     <string name="mcp_tools_category_system">Sistema</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Leer y modificar contactos y grupos de contactos.</string>
     <string name="permission_calls_rationale">Hacer, contestar y finalizar llamadas, y leer el registro de llamadas y los números de la SIM.</string>
     <string name="permission_calendar_rationale">Leer y modificar calendarios y eventos, y responder invitaciones.</string>
+    <string name="permission_app_list">Lista de apps instaladas</string>
+    <string name="permission_app_list_rationale">Es necesario para mostrar las apps instaladas en dispositivos Android que requieren este permiso.</string>
     <string name="permission_warning_title">Se requiere permiso de accesibilidad</string>
     <string name="permission_warning_action">Ir a permisos</string>
     <plurals name="server_pending_approvals_title">

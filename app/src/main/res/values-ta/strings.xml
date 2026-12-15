@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">இலவச E2E டன்னல், Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">MCP கருவிகள்</string>
     <string name="settings_mcp_tools_subtitle">கருவிகளை இயக்கு அல்லது முடக்கு</string>
-    <string name="settings_mcp_tools_missing_permission">அனுமதி வழங்கப்படவில்லை — இந்தக் கருவிகள் கிளையன்ட்களிடமிருந்து மறைக்கப்பட்டுள்ளன. அனுமதி வழங்கத் தட்டவும்.</string>
-    <string name="settings_mcp_tools_param_missing_permission">அனுமதி வழங்கப்படவில்லை — இந்த விருப்பம் கிடைக்காது. அனுமதி வழங்கத் தட்டவும்.</string>
+    <string name="settings_mcp_tools_missing_permission">அனுமதி வழங்கப்படவில்லை — இந்தக் கருவிகள் கிளையன்ட்களுக்குத் தெரியாது. அனுமதிக்கத் தட்டவும்.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">அனுமதி வழங்கப்படவில்லை — இந்தக் கருவி கிளையன்ட்களுக்குத் தெரியாது. அனுமதிக்கத் தட்டவும்.</string>
+    <string name="settings_mcp_tools_param_missing_permission">அனுமதி வழங்கப்படவில்லை — இந்த விருப்பம் கிடைக்காது. அனுமதிக்கத் தட்டவும்.</string>
     <string name="settings_mcp_tools_restart_note">சேவையகத்தை மீண்டும் தொடங்கும்போது மாற்றங்கள் செயல்படும்</string>
     <string name="mcp_tools_category_screen">திரை</string>
     <string name="mcp_tools_category_system">சிஸ்டம்</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">தொடர்புகளையும் தொடர்புக் குழுக்களையும் படிக்கவும் மாற்றவும்.</string>
     <string name="permission_calls_rationale">அழைப்புகளைச் செய்யவும், ஏற்கவும், முடிக்கவும், அழைப்புப் பதிவையும் SIM எண்களையும் படிக்கவும்.</string>
     <string name="permission_calendar_rationale">கேலெண்டர்களையும் நிகழ்வுகளையும் படிக்கவும் மாற்றவும், அழைப்பிதழ்களுக்குப் பதிலளிக்கவும்.</string>
+    <string name="permission_app_list">நிறுவப்பட்ட ஆப்ஸ் பட்டியல்</string>
+    <string name="permission_app_list_rationale">இந்த அனுமதி தேவைப்படும் Android சாதனங்களில் நிறுவப்பட்ட ஆப்ஸைப் பட்டியலிட இது தேவை.</string>
     <string name="permission_warning_title">அணுகல்தன்மை அனுமதி தேவை</string>
     <string name="permission_warning_action">அனுமதிகளுக்குச் செல்</string>
     <plurals name="server_pending_approvals_title">

@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">ఉచిత E2E టన్నెల్, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">MCP టూల్స్</string>
     <string name="settings_mcp_tools_subtitle">టూల్స్‌ను ప్రారంభించండి లేదా నిలిపివేయండి</string>
-    <string name="settings_mcp_tools_missing_permission">అనుమతి మంజూరు చేయలేదు — ఈ టూల్స్ క్లయింట్‌లకు కనిపించవు. మంజూరు చేయడానికి ట్యాప్ చేయండి.</string>
-    <string name="settings_mcp_tools_param_missing_permission">అనుమతి మంజూరు చేయలేదు — ఈ ఆప్షన్ అందుబాటులో లేదు. మంజూరు చేయడానికి ట్యాప్ చేయండి.</string>
+    <string name="settings_mcp_tools_missing_permission">అనుమతి మంజూరు చేయలేదు — ఈ టూల్స్ క్లయింట్‌లకు కనిపించవు. మంజూరు చేయడానికి నొక్కండి.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">అనుమతి మంజూరు చేయలేదు — ఈ టూల్ క్లయింట్‌లకు కనిపించదు. మంజూరు చేయడానికి నొక్కండి.</string>
+    <string name="settings_mcp_tools_param_missing_permission">అనుమతి మంజూరు చేయలేదు — ఈ ఎంపిక అందుబాటులో లేదు. మంజూరు చేయడానికి నొక్కండి.</string>
     <string name="settings_mcp_tools_restart_note">సర్వర్‌ను రీస్టార్ట్ చేసినప్పుడు మార్పులు అమలులోకి వస్తాయి</string>
     <string name="mcp_tools_category_screen">స్క్రీన్</string>
     <string name="mcp_tools_category_system">సిస్టమ్</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">కాంటాక్ట్‌లు, కాంటాక్ట్ గ్రూప్‌లను చదవడానికి, మార్చడానికి.</string>
     <string name="permission_calls_rationale">కాల్స్ చేయడానికి, సమాధానమివ్వడానికి, ముగించడానికి, అలాగే కాల్ లాగ్, SIM నంబర్‌లను చదవడానికి.</string>
     <string name="permission_calendar_rationale">క్యాలెండర్‌లు, ఈవెంట్‌లను చదవడానికి, మార్చడానికి, ఆహ్వానాలకు ప్రతిస్పందించడానికి.</string>
+    <string name="permission_app_list">ఇన్‌స్టాల్ చేసిన యాప్‌ల లిస్ట్</string>
+    <string name="permission_app_list_rationale">ఈ అనుమతి అవసరమయ్యే Android పరికరాల్లో ఇన్‌స్టాల్ చేసిన యాప్‌లను లిస్ట్ చేయడానికి ఇది అవసరం.</string>
     <string name="permission_warning_title">యాక్సెసిబిలిటీ అనుమతి అవసరం</string>
     <string name="permission_warning_action">అనుమతులకు వెళ్లు</string>
     <plurals name="server_pending_approvals_title">

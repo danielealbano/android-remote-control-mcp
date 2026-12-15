@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_mcp_tools_missing_permission">Autorisation non accordée : ces outils sont masqués pour les clients. Touchez pour autoriser.</string>
-    <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Touchez pour autoriser.</string>
+    <string name="settings_mcp_tools_missing_permission">Autorisation non accordée : ces outils sont masqués pour les clients. Touchez pour l\'accorder.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Autorisation non accordée : cet outil est masqué pour les clients. Touchez pour l\'accorder.</string>
+    <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Touchez pour l\'accorder.</string>
     <string name="mcp_tool_tap">Toucher</string>
     <string name="permission_accessibility_rationale">Lire l\'écran, toucher, balayer et saisir du texte.</string>
+    <string name="permission_calendar_rationale">Lire et modifier les calendriers et les événements, et répondre aux invitations.</string>
+    <string name="permission_app_list">Liste des applications installées</string>
+    <string name="permission_app_list_rationale">Nécessaire pour lister les applications installées sur les appareils Android qui exigent cette autorisation.</string>
     <string name="storage_location_no_locations">Aucun emplacement de stockage ajouté. Touchez + pour en ajouter un.</string>
     <plurals name="notification_oauth_approval_body">
         <item quantity="one">%1$d demande en attente — touchez pour l\'examiner</item>

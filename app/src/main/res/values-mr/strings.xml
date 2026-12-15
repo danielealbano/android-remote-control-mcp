@@ -26,7 +26,8 @@
     <string name="settings_tunnel_subtitle">मोफत E2E टनेल, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">MCP टूल</string>
     <string name="settings_mcp_tools_subtitle">टूल सुरू किंवा बंद करा</string>
-    <string name="settings_mcp_tools_missing_permission">परवानगी दिलेली नाही — ही टूल क्लायंटपासून लपवलेली आहेत. परवानगी देण्यासाठी टॅप करा.</string>
+    <string name="settings_mcp_tools_missing_permission">परवानगी दिलेली नाही — ही टूल क्लायंटपासून लपवली आहेत. परवानगी देण्यासाठी टॅप करा.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">परवानगी दिलेली नाही — हे टूल क्लायंटपासून लपवले आहे. परवानगी देण्यासाठी टॅप करा.</string>
     <string name="settings_mcp_tools_param_missing_permission">परवानगी दिलेली नाही — हा पर्याय उपलब्ध नाही. परवानगी देण्यासाठी टॅप करा.</string>
     <string name="settings_mcp_tools_restart_note">सर्व्हर रीस्टार्ट केल्यावर बदल लागू होतात</string>
     <string name="mcp_tools_category_screen">स्क्रीन</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">संपर्क आणि संपर्क गट वाचणे व बदलणे.</string>
     <string name="permission_calls_rationale">कॉल करणे, त्यांना उत्तर देणे व ते बंद करणे आणि कॉल लॉग व SIM नंबर वाचणे.</string>
     <string name="permission_calendar_rationale">कॅलेंडर आणि इव्हेंट वाचणे व बदलणे आणि आमंत्रणांना उत्तर देणे.</string>
+    <string name="permission_app_list">इन्स्टॉल केलेल्या अ‍ॅप्सची सूची</string>
+    <string name="permission_app_list_rationale">ही परवानगी आवश्यक असलेल्या Android डिव्हाइसवर इन्स्टॉल केलेल्या अ‍ॅप्सची सूची दाखवण्यासाठी आवश्यक.</string>
     <string name="permission_warning_title">अ‍ॅक्सेसिबिलिटी परवानगी आवश्यक</string>
     <string name="permission_warning_action">परवानग्यांवर जा</string>
     <plurals name="server_pending_approvals_title">

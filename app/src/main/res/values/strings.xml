@@ -64,6 +64,8 @@
     <string name="settings_mcp_tools_subtitle">Enable or disable tools</string>
     <!-- Settings, MCP Tools: shown under a category whose Android permission is not granted; tapping it opens Settings, Permissions -->
     <string name="settings_mcp_tools_missing_permission">Permission not granted — these tools are hidden from clients. Tap to grant.</string>
+    <!-- Settings, MCP Tools: shown under a single tool whose Android permission is not granted, in a category whose other tools need no permission; tapping it opens Settings, Permissions; the same sentence, in the singular, as the note shown under a whole category (settings_mcp_tools_missing_permission) -->
+    <string name="settings_mcp_tools_tool_missing_permission">Permission not granted — this tool is hidden from clients. Tap to grant.</string>
     <!-- Settings, MCP Tools: shown under a tool option whose Android permission is not granted; tapping it opens Settings, Permissions -->
     <string name="settings_mcp_tools_param_missing_permission">Permission not granted — this option is unavailable. Tap to grant.</string>
     <!-- Settings, MCP Tools: note at the top of the page; the server is the MCP Server -->
@@ -550,9 +552,9 @@
     <string name="permission_calls_rationale">Place, answer and end calls, and read the call log and the SIM numbers.</string>
     <!-- Settings, Permissions: why the app needs the calendar permission -->
     <string name="permission_calendar_rationale">Read and change calendars and events, and answer invitations.</string>
-    <!-- Label for the optional permission to list installed apps. -->
+    <!-- Settings, Permissions: name of the permission to read the list of installed apps, which only some Android phones have; the row is shown only on those phones -->
     <string name="permission_app_list">Installed app list</string>
-    <!-- Explains why users may need to grant the installed app list permission. -->
+    <!-- Settings, Permissions: why the app needs the installed app list permission, shown under its name -->
     <string name="permission_app_list_rationale">Needed to list installed apps on Android devices that require this permission.</string>
 
     <!-- Server tab: cards and alerts shown at the top -->

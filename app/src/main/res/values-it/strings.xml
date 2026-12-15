@@ -27,6 +27,7 @@
     <string name="settings_mcp_tools_title">Strumenti MCP</string>
     <string name="settings_mcp_tools_subtitle">Attiva o disattiva gli strumenti</string>
     <string name="settings_mcp_tools_missing_permission">Autorizzazione non concessa: questi strumenti sono nascosti ai client. Tocca per concederla.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Autorizzazione non concessa: questo strumento è nascosto ai client. Tocca per concederla.</string>
     <string name="settings_mcp_tools_param_missing_permission">Autorizzazione non concessa: questa opzione non è disponibile. Tocca per concederla.</string>
     <string name="settings_mcp_tools_restart_note">Le modifiche si applicano al riavvio del server</string>
     <string name="mcp_tools_category_screen">Schermo</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Leggere e modificare contatti e gruppi di contatti.</string>
     <string name="permission_calls_rationale">Effettuare, rispondere e terminare chiamate, e leggere il registro chiamate e i numeri delle SIM.</string>
     <string name="permission_calendar_rationale">Leggere e modificare calendari ed eventi e rispondere agli inviti.</string>
+    <string name="permission_app_list">Elenco app installate</string>
+    <string name="permission_app_list_rationale">Necessaria per elencare le app installate sui dispositivi Android che richiedono questa autorizzazione.</string>
     <string name="permission_warning_title">Autorizzazione di accessibilità richiesta</string>
     <string name="permission_warning_action">Vai alle autorizzazioni</string>
     <plurals name="server_pending_approvals_title">

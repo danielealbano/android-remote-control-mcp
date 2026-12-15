@@ -27,7 +27,8 @@
     <string name="settings_mcp_tools_title">MCP টুল</string>
     <string name="settings_mcp_tools_subtitle">টুল চালু বা বন্ধ করুন</string>
     <string name="settings_mcp_tools_missing_permission">অনুমতি দেওয়া হয়নি — এই টুলগুলি ক্লায়েন্টদের থেকে লুকানো আছে। অনুমতি দিতে ট্যাপ করুন।</string>
-    <string name="settings_mcp_tools_param_missing_permission">অনুমতি দেওয়া হয়নি — এই বিকল্পটি উপলভ্য নয়। অনুমতি দিতে ট্যাপ করুন।</string>
+    <string name="settings_mcp_tools_tool_missing_permission">অনুমতি দেওয়া হয়নি — এই টুলটি ক্লায়েন্টদের থেকে লুকানো আছে। অনুমতি দিতে ট্যাপ করুন।</string>
+    <string name="settings_mcp_tools_param_missing_permission">অনুমতি দেওয়া হয়নি — এই বিকল্পটি উপলব্ধ নেই। অনুমতি দিতে ট্যাপ করুন।</string>
     <string name="settings_mcp_tools_restart_note">সার্ভার রিস্টার্ট করলে পরিবর্তনগুলি কার্যকর হবে</string>
     <string name="mcp_tools_category_screen">স্ক্রিন</string>
     <string name="mcp_tools_category_system">সিস্টেম</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">পরিচিতি ও পরিচিতি গ্রুপ পড়া এবং পরিবর্তন করা।</string>
     <string name="permission_calls_rationale">কল করা, ধরা ও কেটে দেওয়া, এবং কল লগ ও SIM নম্বর পড়া।</string>
     <string name="permission_calendar_rationale">ক্যালেন্ডার ও ইভেন্ট পড়া এবং পরিবর্তন করা, আর আমন্ত্রণের উত্তর দেওয়া।</string>
+    <string name="permission_app_list">ইনস্টল করা অ্যাপের তালিকা</string>
+    <string name="permission_app_list_rationale">এই অনুমতি প্রয়োজন এমন Android ডিভাইসে ইনস্টল করা অ্যাপের তালিকা দেখাতে এটি দরকার।</string>
     <string name="permission_warning_title">অ্যাক্সেসিবিলিটি অনুমতি প্রয়োজন</string>
     <string name="permission_warning_action">অনুমতিতে যান</string>
     <plurals name="server_pending_approvals_title">

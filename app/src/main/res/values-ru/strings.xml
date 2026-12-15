@@ -26,8 +26,9 @@
     <string name="settings_tunnel_subtitle">Бесплатный E2E-туннель, Cloudflare, ngrok</string>
     <string name="settings_mcp_tools_title">Инструменты MCP</string>
     <string name="settings_mcp_tools_subtitle">Включение и отключение инструментов</string>
-    <string name="settings_mcp_tools_missing_permission">Разрешение не предоставлено, поэтому эти инструменты скрыты от клиентов. Нажмите, чтобы разрешить.</string>
-    <string name="settings_mcp_tools_param_missing_permission">Разрешение не предоставлено, поэтому этот параметр недоступен. Нажмите, чтобы разрешить.</string>
+    <string name="settings_mcp_tools_missing_permission">Разрешение не предоставлено — эти инструменты скрыты от клиентов. Нажмите, чтобы разрешить.</string>
+    <string name="settings_mcp_tools_tool_missing_permission">Разрешение не предоставлено — этот инструмент скрыт от клиентов. Нажмите, чтобы разрешить.</string>
+    <string name="settings_mcp_tools_param_missing_permission">Разрешение не предоставлено — эта опция недоступна. Нажмите, чтобы разрешить.</string>
     <string name="settings_mcp_tools_restart_note">Изменения вступят в силу после перезапуска сервера</string>
     <string name="mcp_tools_category_screen">Экран</string>
     <string name="mcp_tools_category_system">Система</string>
@@ -258,6 +259,8 @@
     <string name="permission_contacts_rationale">Чтение и изменение контактов и групп контактов.</string>
     <string name="permission_calls_rationale">Совершение, прием и завершение звонков, чтение списка вызовов и номеров SIM-карт.</string>
     <string name="permission_calendar_rationale">Чтение и изменение календарей и мероприятий, ответы на приглашения.</string>
+    <string name="permission_app_list">Список установленных приложений</string>
+    <string name="permission_app_list_rationale">Нужно, чтобы получать список установленных приложений на устройствах Android, где требуется это разрешение.</string>
     <string name="permission_warning_title">Нужен доступ к спец. возможностям</string>
     <string name="permission_warning_action">К разрешениям</string>
     <plurals name="server_pending_approvals_title">
