@@ -79,6 +79,7 @@ class McpToolRegistrationTest {
             McpIntegrationTestHelper.callsToolDeps(deps),
             CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
             toolUsageRecorder,
+            context = mockk(),
         )
 
     /** The tool names [McpToolRegistration.registerAll] puts on a fresh SDK server. */
