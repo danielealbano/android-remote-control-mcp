@@ -2,11 +2,16 @@ package com.danielealbano.androidremotecontrolmcp.integration
 
 import com.danielealbano.androidremotecontrolmcp.data.model.AppFilter
 import com.danielealbano.androidremotecontrolmcp.data.model.AppInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermission
+import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
+import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -75,6 +80,66 @@ class AppManagementToolsIntegrationTest {
                 assertEquals(true, result.isError)
                 val text = (result.content[0] as TextContent).text
                 assertTrue(text.contains("Missing required parameter"))
+            }
+        }
+
+    @Test
+    fun `starting without app list permission hides list_apps but leaves open and close visible`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies().copy(isAppListAllowed = { false })
+            coEvery { deps.appManager.openApp("com.test.app") } returns Result.success(Unit)
+            val perms =
+                OptionalToolPermissions.effectivePermissions(
+                    ToolPermissionsConfig(),
+                    OptionalToolPermission.entries.toSet() - OptionalToolPermission.APP_LIST,
+                    callingSupported = true,
+                )
+            McpIntegrationTestHelper.withTestApplication(deps, perms = perms) { client, _ ->
+                val names =
+                    client
+                        .listTools()
+                        .tools
+                        .map { it.name }
+                        .toSet()
+                assertFalse("android_list_apps" in names)
+                assertTrue("android_open_app" in names)
+                assertTrue("android_close_app" in names)
+                val result = client.callTool("android_open_app", mapOf("package_id" to "com.test.app"))
+                assertNotEquals(true, result.isError)
+            }
+        }
+
+    @Test
+    fun `revoking app list permission blocks reads from an already registered tool`() =
+        runTest {
+            var granted = true
+            val deps = McpIntegrationTestHelper.createMockDependencies().copy(isAppListAllowed = { granted })
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                assertTrue(client.listTools().tools.any { it.name == "android_list_apps" })
+                granted = false
+                val result = client.callTool("android_list_apps", emptyMap())
+                assertEquals(true, result.isError)
+                assertTrue((result.content[0] as TextContent).text.contains("App list permission is not granted"))
+                coVerify(exactly = 0) { deps.appManager.listInstalledApps(any(), any()) }
+            }
+        }
+
+    @Test
+    fun `failed open hints about visibility only when app list permission is missing`() =
+        runTest {
+            var granted = false
+            val deps = McpIntegrationTestHelper.createMockDependencies().copy(isAppListAllowed = { granted })
+            coEvery { deps.appManager.openApp("com.unknown") } returns
+                Result.failure(IllegalArgumentException("Not found"))
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                val hint = "The app list permission is not granted, so Android may hide this app."
+                val denied = client.callTool("android_open_app", mapOf("package_id" to "com.unknown"))
+                assertEquals(true, denied.isError)
+                assertTrue((denied.content[0] as TextContent).text.trimEnd().endsWith(hint))
+                granted = true
+                val allowed = client.callTool("android_open_app", mapOf("package_id" to "com.unknown"))
+                assertEquals(true, allowed.isError)
+                assertFalse((allowed.content[0] as TextContent).text.contains(hint))
             }
         }
 

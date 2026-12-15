@@ -550,6 +550,10 @@
     <string name="permission_calls_rationale">Place, answer and end calls, and read the call log and the SIM numbers.</string>
     <!-- Settings, Permissions: why the app needs the calendar permission -->
     <string name="permission_calendar_rationale">Read and change calendars and events, and answer invitations.</string>
+    <!-- Label for the optional permission to list installed apps. -->
+    <string name="permission_app_list">Installed app list</string>
+    <!-- Explains why users may need to grant the installed app list permission. -->
+    <string name="permission_app_list_rationale">Needed to list installed apps on Android devices that require this permission.</string>
 
     <!-- Server tab: cards and alerts shown at the top -->
     <string name="permission_warning_title">Accessibility permission required</string>

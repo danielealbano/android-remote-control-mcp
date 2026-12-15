@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
+import android.content.Context
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
@@ -27,6 +28,8 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTool
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerUtilityTools
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityToolCallIndicator
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import javax.inject.Inject
 
@@ -49,6 +52,7 @@ class McpToolRegistration
         private val calls: CallsToolDeps,
         private val calendar: CalendarToolDeps,
         private val toolUsageRecorder: ToolUsageRecorder,
+        @ApplicationContext private val context: Context,
     ) {
         /** The indicator of the last [registerAll] (the start's thread), turned off by [releaseToolCallIndicator]. */
         @Volatile
@@ -80,7 +84,9 @@ class McpToolRegistration
             registerAccessibilityToolBundle(registrar, toolNamePrefix, perms)
             val d = device
             registerFileTools(registrar, d.storageLocationProvider, d.fileOperationProvider, toolNamePrefix, perms)
-            registerAppManagementTools(registrar, d.appManager, privacy.privacyToolGate, toolNamePrefix, perms)
+            registerAppManagementTools(registrar, d.appManager, privacy.privacyToolGate, toolNamePrefix, perms) {
+                AppListPermissions.status(context).allowsListing
+            }
             registerCameraTools(registrar, d.cameraProvider, d.fileOperationProvider, toolNamePrefix, perms)
             registerIntentTools(registrar, d.intentDispatcher, toolNamePrefix, perms)
             registerNotificationTools(

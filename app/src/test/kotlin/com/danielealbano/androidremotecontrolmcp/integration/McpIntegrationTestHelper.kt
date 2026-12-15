@@ -388,7 +388,14 @@ object McpIntegrationTestHelper {
         perms: ToolPermissionsConfig,
     ) {
         registerFileTools(registrar, deps.storageLocationProvider, deps.fileOperationProvider, toolNamePrefix, perms)
-        registerAppManagementTools(registrar, deps.appManager, deps.privacyToolGate, toolNamePrefix, perms)
+        registerAppManagementTools(
+            registrar,
+            deps.appManager,
+            deps.privacyToolGate,
+            toolNamePrefix,
+            perms,
+            deps.isAppListAllowed,
+        )
         registerCameraTools(registrar, deps.cameraProvider, deps.fileOperationProvider, toolNamePrefix, perms)
         registerIntentTools(registrar, deps.intentDispatcher, toolNamePrefix, perms)
         registerNotificationTools(
@@ -692,6 +699,7 @@ data class MockDependencies(
     val storageLocationProvider: StorageLocationProvider,
     val fileOperationProvider: FileOperationProvider,
     val appManager: AppManager,
+    val isAppListAllowed: () -> Boolean = { true },
     val typeInputController: TypeInputController,
     val screenshotAnnotator: ScreenshotAnnotator,
     val screenshotEncoder: ScreenshotEncoder,

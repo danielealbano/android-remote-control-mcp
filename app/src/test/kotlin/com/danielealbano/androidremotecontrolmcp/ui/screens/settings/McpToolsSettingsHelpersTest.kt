@@ -41,6 +41,7 @@ class McpToolsSettingsHelpersTest {
                 contacts = true,
                 calls = false,
                 calendar = false,
+                appList = true,
             )
         assertTrue(isPermissionGranted(OptionalToolPermission.CONTACTS, granted))
         assertFalse(isPermissionGranted(OptionalToolPermission.LOCATION, granted))
@@ -63,6 +64,7 @@ class McpToolsSettingsHelpersTest {
                 contacts = false,
                 calls = true,
                 calendar = false,
+                appList = true,
             )
         assertTrue(isPermissionGranted(OptionalToolPermission.CALLS, granted))
         assertFalse(isPermissionGranted(OptionalToolPermission.CALLS, granted - OptionalToolPermission.CALLS))
@@ -87,6 +89,7 @@ class McpToolsSettingsHelpersTest {
                 contacts = false,
                 calls = false,
                 calendar = true,
+                appList = true,
             )
         assertTrue(isPermissionGranted(OptionalToolPermission.CALENDAR, granted))
         assertFalse(isPermissionGranted(OptionalToolPermission.CALENDAR, granted - OptionalToolPermission.CALENDAR))

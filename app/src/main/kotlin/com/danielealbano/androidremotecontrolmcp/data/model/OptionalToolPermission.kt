@@ -15,6 +15,9 @@ enum class OptionalToolPermission {
 
     /** READ_CALENDAR and WRITE_CALENDAR, both needed. */
     CALENDAR,
+
+    /** Installed-app visibility on Android builds that require a runtime grant. */
+    APP_LIST,
 }
 
 /** Single source of truth mapping each optional permission to the tools (or params) it gates. */
@@ -65,6 +68,7 @@ object OptionalToolPermissions {
                     "end_call",
                     "search_call_log",
                 ),
+            OptionalToolPermission.APP_LIST to setOf("list_apps"),
             OptionalToolPermission.CALENDAR to
                 setOf(
                     "list_calendars",
@@ -150,6 +154,7 @@ object OptionalToolPermissions {
         contacts: Boolean,
         calls: Boolean,
         calendar: Boolean,
+        appList: Boolean,
     ): Set<OptionalToolPermission> =
         buildSet {
             if (camera) add(OptionalToolPermission.CAMERA)
@@ -159,6 +164,7 @@ object OptionalToolPermissions {
             if (contacts) add(OptionalToolPermission.CONTACTS)
             if (calls) add(OptionalToolPermission.CALLS)
             if (calendar) add(OptionalToolPermission.CALENDAR)
+            if (appList) add(OptionalToolPermission.APP_LIST)
         }
 
     /**
