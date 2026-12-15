@@ -258,6 +258,8 @@
     <string name="permission_contacts_rationale">读取和更改联系人及联系人群组。</string>
     <string name="permission_calls_rationale">拨打、接听和结束通话，并读取通话记录和 SIM 卡号码。</string>
     <string name="permission_calendar_rationale">读取和更改日历及日程，并回复邀请。</string>
+    <string name="permission_app_list">应用列表</string>
+    <string name="permission_app_list_rationale">部分安卓设备需要此权限才能列出已安装的应用。</string>
     <string name="permission_warning_title">需要无障碍权限</string>
     <string name="permission_warning_action">前往权限设置</string>
     <plurals name="server_pending_approvals_title">

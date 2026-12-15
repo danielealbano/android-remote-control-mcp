@@ -31,7 +31,7 @@ Lists the installed apps with their package id, name, version and whether they a
 [{"package_id":"com.example.app","name":"Example App","version_name":"1.2.3","version_code":42,"is_system":false}]
 ```
 
-The list needs the `QUERY_ALL_PACKAGES` permission, which Android grants at install, and the call fails with invalid params when `filter` is not one of the three values, or with an action failed error when the installed apps cannot be read.
+The list needs the `QUERY_ALL_PACKAGES` permission, which Android grants at install. On devices with a separate app list permission, this tool is available only after that permission is granted (see [Permissions](../guides/permissions.md)). If the permission is later revoked, a call to the tool returns `App list permission is not granted`. Opening and closing apps remain available, but Android may hide an app that you try to open. The list call fails with invalid params when `filter` is not one of the three values, or with an action failed error when the installed apps cannot be read.
 
 ## `android_close_app`
 
