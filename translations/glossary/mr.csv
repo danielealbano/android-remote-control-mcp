@@ -49,3 +49,4 @@ Grant,परवानगी द्या,button that grants a permission
 Dismiss,डिसमिस करा,button that hides a card or an alert
 Retry,पुन्हा प्रयत्न करा,button that tries an action again
 Revoke,रद्द करा,button that removes an AI client's access
+Recents,अलीकडील,Android's screen of the recently used apps and the button that opens it

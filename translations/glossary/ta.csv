@@ -49,3 +49,4 @@ Grant,அனுமதி,button that grants a permission
 Dismiss,நிராகரி,button that hides a card or an alert
 Retry,மீண்டும் முயல்,button that tries an action again
 Revoke,அணுகலை ரத்துசெய்,button that removes an AI client's access
+Recents,சமீபத்தியவை,Android's screen of the recently used apps and the button that opens it

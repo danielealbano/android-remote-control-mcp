@@ -49,3 +49,4 @@ Grant,Concedi,button that grants a permission
 Dismiss,Ignora,button that hides a card or an alert
 Retry,Riprova,button that tries an action again
 Revoke,Revoca,button that removes an AI client's access
+Recents,Recenti,Android's screen of the recently used apps and the button that opens it

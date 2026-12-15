@@ -215,7 +215,7 @@
     <string name="config_token_hide">隐藏令牌</string>
     <string name="config_auto_start_label">开机时自动启动</string>
     <string name="config_hide_from_recents_label">从最近任务中隐藏</string>
-    <string name="config_hide_from_recents_description">不在 Android 的最近用过的应用概览中显示此应用。</string>
+    <string name="config_hide_from_recents_description">不在 Android 的最近任务概览中显示此应用。</string>
     <string name="config_tool_call_indicator_label">显示工具调用指示器</string>
     <string name="config_tool_call_indicator_description">当 MCP 客户端控制此设备时，显示不泄露隐私的叠加层。</string>
     <string name="tool_call_indicator_text">MCP 控制中 · %1$s</string>
@@ -498,7 +498,7 @@
     <string name="oauth_clients_empty">没有已连接的客户端。客户端通过 OAuth 连接后会显示在这里。</string>
     <string name="oauth_clients_created">创建时间：%1$s</string>
     <string name="oauth_clients_last_used">上次使用时间：%1$s</string>
-    <string name="oauth_clients_revoke_named">撤消 %1$s</string>
+    <string name="oauth_clients_revoke_named">撤消授权：%1$s</string>
     <string name="oauth_clients_unknown_client">未知</string>
     <string name="oauth_clients_type_web">Web 应用</string>
     <string name="oauth_clients_type_native">原生应用</string>
@@ -506,8 +506,8 @@
         <item quantity="other">%1$d 个连接</item>
     </plurals>
     <string name="oauth_clients_revoke_dialog_title">要撤消对此客户端的授权吗？</string>
-    <string name="oauth_clients_revoke_dialog_body">撤消后，此客户端的令牌会立即失效。它必须重新授权才能再次连接。</string>
-    <string name="oauth_clients_revoke_dialog_body_app">撤消后，此应用的所有连接会立即终止。每个连接都必须重新授权才能再次连接。</string>
+    <string name="oauth_clients_revoke_dialog_body">撤消授权会立即使此客户端的令牌失效。该客户端必须重新授权才能重新连接。</string>
+    <string name="oauth_clients_revoke_dialog_body_app">撤消授权会立即终止此应用的所有连接。每个连接都必须重新授权才能重新连接。</string>
     <string name="oauth_clients_revoke_confirm">撤消授权</string>
     <string name="oauth_clients_revoke_cancel">取消</string>
     <string name="approval_title">连接请求</string>
@@ -692,7 +692,7 @@
     <string name="log_specific_bind_address_changed">指定绑定地址已更改：“%1$s” → “%2$s”</string>
     <string name="log_tunnel_local_port_changed">隧道本地端口已更改：%1$s → %2$s</string>
     <string name="log_subject_auto_start">开机自动启动</string>
-    <string name="log_subject_hide_from_recents">从最近用过的应用中隐藏</string>
+    <string name="log_subject_hide_from_recents">从最近任务中隐藏</string>
     <string name="log_subject_tool_call_indicator">工具调用指示器</string>
     <string name="log_certificate_source_changed">证书来源已更改：%1$s → %2$s</string>
     <string name="log_certificate_hostname_changed">证书主机名已更改：%1$s → %2$s</string>
@@ -830,7 +830,7 @@
     <string name="log_oauth_authorization_expired">%1$s 的 OAuth 授权已过期</string>
     <string name="log_oauth_authorization_denied">已拒绝 %1$s 的 OAuth 授权</string>
     <string name="log_oauth_connection_ended_too_many">%1$s 的 OAuth 连接已终止：连接数过多（上限：%2$d）</string>
-    <string name="log_oauth_client_revoked">OAuth 客户端已撤消：%1$s</string>
+    <string name="log_oauth_client_revoked">已撤消 OAuth 客户端的授权：%1$s</string>
     <string name="log_arc_tunnel_cert_renewed_installed">免费 E2E 隧道证书已续期并安装</string>
     <string name="log_arc_tunnel_renewal_failed">免费 E2E 隧道续期失败：%1$s</string>
     <string name="log_arc_tunnel_renewed_at_start">免费 E2E 隧道证书已在启动时续期</string>

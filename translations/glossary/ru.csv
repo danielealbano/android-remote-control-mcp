@@ -49,3 +49,4 @@ Grant,Разрешить,button that grants a permission
 Dismiss,Скрыть,button that hides a card or an alert
 Retry,Повторить,button that tries an action again
 Revoke,Отозвать,button that removes an AI client's access
+Recents,Обзор,Android's screen of the recently used apps and the button that opens it

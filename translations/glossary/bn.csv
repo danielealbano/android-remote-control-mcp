@@ -49,3 +49,4 @@ Grant,অনুমতি দিন,button that grants a permission
 Dismiss,খারিজ করুন,button that hides a card or an alert
 Retry,আবার চেষ্টা করুন,button that tries an action again
 Revoke,প্রত্যাহার করুন,button that removes an AI client's access
+Recents,রিসেন্ট,Android's screen of the recently used apps and the button that opens it

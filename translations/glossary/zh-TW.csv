@@ -49,3 +49,4 @@ Grant,授予,button that grants a permission
 Dismiss,關閉,button that hides a card or an alert
 Retry,重試,button that tries an action again
 Revoke,撤銷,button that removes an AI client's access
+Recents,最近使用,Android's screen of the recently used apps and the button that opens it
