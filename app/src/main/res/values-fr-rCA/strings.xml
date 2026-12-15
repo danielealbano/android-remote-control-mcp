@@ -4,6 +4,12 @@
     <string name="settings_mcp_tools_tool_missing_permission">Autorisation non accordée : cet outil est masqué pour les clients. Touchez pour l\'accorder.</string>
     <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Touchez pour l\'accorder.</string>
     <string name="mcp_tool_tap">Toucher</string>
+    <string name="tool_call_action_press_recents">Ouverture des applications récentes</string>
+    <string name="tool_call_action_tap">Toucher l\'écran</string>
+    <string name="tool_call_action_double_tap">Double touchement de l\'écran</string>
+    <string name="tool_call_action_open_app">Ouverture d\'une application</string>
+    <string name="tool_call_action_list_apps">Liste des applications</string>
+    <string name="tool_call_action_close_app">Fermeture d\'une application</string>
     <string name="permission_accessibility_rationale">Lire l\'écran, toucher, balayer et saisir du texte.</string>
     <string name="permission_calendar_rationale">Lire et modifier les calendriers et les événements, et répondre aux invitations.</string>
     <string name="permission_app_list">Liste des applications installées</string>

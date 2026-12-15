@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -98,7 +99,14 @@ class LoggedToolHandlerTest {
                 listOf(
                     Triple(activeSchema, emptyMap(), false),
                     Triple(activeSchema, mapOf(boolean to JsonPrimitive(false)), false),
-                    Triple(activeSchema, mapOf(boolean to JsonPrimitive("true")), false),
+                    // Strings parse as GetScreenStateHandler parses them, so "true" takes a screenshot
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive("true")), true),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive("false")), false),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive("yes")), false),
+                    Triple(activeSchema, mapOf(boolean to JsonNull), false),
+                    Triple(activeSchema, mapOf(boolean to JsonPrimitive(1)), false),
+                    Triple(activeSchema, mapOf(boolean to JsonObject(emptyMap())), false),
+                    Triple(activeSchema, mapOf(boolean to JsonArray(emptyList())), false),
                     Triple(
                         activeSchema,
                         mapOf(boolean to JsonPrimitive(true), "cursor" to JsonPrimitive("key.2")),

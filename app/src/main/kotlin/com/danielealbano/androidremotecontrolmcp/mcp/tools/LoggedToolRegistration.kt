@@ -23,6 +23,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -153,8 +154,9 @@ internal fun ToolCallIndicator.forToolCall(
     val canCapture = toolName == "get_screen_state" && inputProperties?.containsKey("include_screenshot") == true
     val canOpenApp = toolName == OpenAppHandler.TOOL_NAME && inputProperties?.containsKey("package_id") == true
     val arguments = if (canCapture || canOpenApp) request.arguments else null
+    // Parsed as GetScreenStateHandler parses it, so a "true" string, which takes a screenshot, shows one too
     val screenshot =
-        canCapture && arguments?.get("include_screenshot") == JsonPrimitive(true) &&
+        canCapture && (arguments?.get("include_screenshot") as? JsonPrimitive)?.booleanOrNull == true &&
             isFreshScreenStateCursor(arguments["cursor"])
     val appPackageId =
         if (canOpenApp) {

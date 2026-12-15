@@ -78,6 +78,38 @@ class ToolCallIndicatorFormattingTest {
     }
 
     @Test
+    fun `an app label loses its format characters but keeps the joiners its script needs`() {
+        every {
+            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+        } returns appInfo
+        val label = "\u200fEvil\u200b App\ufeff\u200e\u2060 \u0915\u094d\u200d\u0937\u200c\u093e"
+        every { packageManager.getApplicationLabel(appInfo) } returns label
+        val expected = "Evil App \u0915\u094d\u200d\u0937\u200c\u093e"
+        every { resources.getString(R.string.tool_call_action_open_named_app, expected) } returns "Opening $expected"
+
+        assertEquals(
+            "Opening $expected",
+            toolCallIndicatorText("open_app", resources, APP_PACKAGE, packageManager),
+        )
+    }
+
+    @Test
+    fun `an app label is cut to 48 characters only after its format characters are dropped`() {
+        every {
+            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+        } returns appInfo
+        val fits = "a".repeat(48)
+        every { packageManager.getApplicationLabel(appInfo) } returns "\u200b" + fits + "\u200f\ufeff"
+        every { resources.getString(R.string.tool_call_action_open_named_app, fits) } returns "Opening $fits"
+        assertEquals("Opening $fits", toolCallIndicatorText("open_app", resources, APP_PACKAGE, packageManager))
+
+        val cut = "b".repeat(48) + "\u2026"
+        every { packageManager.getApplicationLabel(appInfo) } returns "b".repeat(60)
+        every { resources.getString(R.string.tool_call_action_open_named_app, cut) } returns "Opening $cut"
+        assertEquals("Opening $cut", toolCallIndicatorText("open_app", resources, APP_PACKAGE, packageManager))
+    }
+
+    @Test
     fun `non-app actions do not look up even a supplied package`() {
         assertEquals("Swiping", toolCallIndicatorText("swipe", resources, APP_PACKAGE, packageManager))
         verify { packageManager wasNot Called }
