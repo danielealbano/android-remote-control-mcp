@@ -251,6 +251,28 @@ class ScreenIntrospectionToolsTest {
             }
 
         @Test
+        @DisplayName("includes screenshot when include_screenshot is the string true, as the banner expects")
+        fun includesScreenshotWhenIncludeScreenshotIsTheStringTrue() =
+            runTest {
+                setupReadyService()
+                every { mockScreenCaptureProvider.isScreenCaptureAvailable() } returns true
+                coEvery {
+                    mockScreenCaptureProvider.captureScreenshotBitmap(any(), any())
+                } returns Result.success(mockk<Bitmap>(relaxed = true))
+                every {
+                    mockScreenshotAnnotator.annotate(any(), any(), any(), any())
+                } returns mockk<Bitmap>(relaxed = true)
+                every {
+                    mockScreenshotEncoder.bitmapToScreenshotData(any(), any())
+                } returns ScreenshotData(data = "base64data", width = 700, height = 500)
+
+                val result = handler.execute(buildJsonObject { put("include_screenshot", "true") })
+
+                assertEquals(2, result.content.size)
+                assertEquals("base64data", (result.content[1] as ImageContent).data)
+            }
+
+        @Test
         @DisplayName("screenshot uses 700px max size")
         fun screenshotUses700pxMaxSize() =
             runTest {
