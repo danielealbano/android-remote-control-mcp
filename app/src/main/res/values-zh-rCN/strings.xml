@@ -27,6 +27,7 @@
     <string name="settings_mcp_tools_title">MCP 工具</string>
     <string name="settings_mcp_tools_subtitle">启用或停用工具</string>
     <string name="settings_mcp_tools_missing_permission">未授予权限，这些工具已对客户端隐藏。点按即可授予。</string>
+    <string name="settings_mcp_tools_tool_missing_permission">未授予权限，此工具已对客户端隐藏。点按即可授予。</string>
     <string name="settings_mcp_tools_param_missing_permission">未授予权限，此选项不可用。点按即可授予。</string>
     <string name="settings_mcp_tools_restart_note">更改将在服务器重启后生效</string>
     <string name="mcp_tools_category_screen">屏幕</string>
@@ -218,10 +219,10 @@
     <string name="config_hide_from_recents_description">不在 Android 的最近任务概览中显示此应用。</string>
     <string name="config_tool_call_indicator_label">显示工具调用指示器</string>
     <string name="config_tool_call_indicator_description">当 MCP 客户端控制此设备时，显示不泄露隐私的叠加层。</string>
-    <string name="tool_call_indicator_text">MCP 控制中 · %1$s</string>
     <!-- Settings, General: idle banner duration field, in seconds -->
     <string name="config_tool_call_indicator_wait_label">横幅等待时间（秒）</string>
     <!-- Settings, General: explains the idle banner duration and when it takes effect -->
+    <string name="config_tool_call_indicator_wait_value">%1$d 秒</string>
     <string name="config_tool_call_indicator_wait_description">最后一次工具调用结束后，横幅继续显示的时间。设为 0 时立即隐藏，下次启动服务器时生效。</string>
     <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
     <string name="tool_call_indicator_waiting">等待下一步操作</string>
@@ -229,14 +230,105 @@
     <string name="validation_tool_call_indicator_wait_range">请输入 %1$d 到 %2$d 之间的数字。</string>
     <!-- Active tool banner: Reads the screen; it does not necessarily take a screenshot. -->
     <string name="tool_call_action_read_screen">正在读取屏幕</string>
-    <!-- Active tool banner: Captures part of the screen. -->
     <string name="tool_call_action_screenshot">正在截图</string>
-    <!-- Active tool banner: Opens an app without displaying its name. -->
-    <string name="tool_call_action_open_app">正在打开应用</string>
-    <!-- Active tool banner: Taps a point or an element on the screen. -->
+    <string name="tool_call_action_press_back">正在返回上一页</string>
+    <string name="tool_call_action_press_home">正在返回主屏幕</string>
+    <string name="tool_call_action_press_recents">正在打开最近任务</string>
+    <string name="tool_call_action_open_notifications">正在展开通知栏</string>
+    <string name="tool_call_action_open_quick_settings">正在打开快捷设置</string>
+    <string name="tool_call_action_lock_screen">正在锁定屏幕</string>
+    <string name="tool_call_action_wake_screen">正在唤醒屏幕</string>
+    <string name="tool_call_action_dismiss_keyboard">正在收起键盘</string>
     <string name="tool_call_action_tap">正在点按屏幕</string>
-    <!-- Active tool banner: Swipes the screen. -->
+    <string name="tool_call_action_long_press">正在长按屏幕</string>
+    <string name="tool_call_action_double_tap">正在双击屏幕</string>
     <string name="tool_call_action_swipe">正在滑动</string>
+    <string name="tool_call_action_scroll">正在滚动页面</string>
+    <string name="tool_call_action_pinch">正在双指缩放</string>
+    <string name="tool_call_action_custom_gesture">正在执行手势</string>
+    <string name="tool_call_action_find_nodes">正在查找界面元素</string>
+    <string name="tool_call_action_click_node">正在点击界面元素</string>
+    <string name="tool_call_action_long_click_node">正在长按界面元素</string>
+    <string name="tool_call_action_perform_node_action">正在操作界面元素</string>
+    <string name="tool_call_action_scroll_to_node">正在滚动到目标元素</string>
+    <string name="tool_call_action_scroll_node">正在滚动界面元素</string>
+    <string name="tool_call_action_type_append_text">正在追加文本</string>
+    <string name="tool_call_action_type_insert_text">正在插入文本</string>
+    <string name="tool_call_action_type_replace_text">正在替换文本</string>
+    <string name="tool_call_action_type_clear_text">正在清空文本</string>
+    <string name="tool_call_action_press_key">正在按键</string>
+    <string name="tool_call_action_get_clipboard">正在读取剪贴板</string>
+    <string name="tool_call_action_set_clipboard">正在更新剪贴板</string>
+    <string name="tool_call_action_wait_for_node">正在等待界面元素出现</string>
+    <string name="tool_call_action_wait_for_idle">正在等待界面稳定</string>
+    <string name="tool_call_action_get_node_details">正在读取界面元素详情</string>
+    <string name="tool_call_action_list_storage_locations">正在列出存储位置</string>
+    <string name="tool_call_action_list_files">正在列出文件</string>
+    <string name="tool_call_action_read_file">正在读取文件</string>
+    <string name="tool_call_action_write_file">正在写入文件</string>
+    <string name="tool_call_action_append_file">正在向文件追加内容</string>
+    <string name="tool_call_action_file_replace">正在替换文件中的文本</string>
+    <string name="tool_call_action_download_from_url">正在下载文件</string>
+    <string name="tool_call_action_delete_file">正在删除文件</string>
+    <string name="tool_call_action_open_app">正在打开应用</string>
+    <string name="tool_call_action_list_apps">正在读取应用列表</string>
+    <string name="tool_call_action_close_app">正在关闭应用</string>
+    <string name="tool_call_action_list_cameras">正在列出相机</string>
+    <string name="tool_call_action_list_camera_photo_resolutions">正在查看照片分辨率</string>
+    <string name="tool_call_action_list_camera_video_resolutions">正在查看视频分辨率</string>
+    <string name="tool_call_action_take_camera_photo">正在拍照</string>
+    <string name="tool_call_action_save_camera_photo">正在保存相机照片</string>
+    <string name="tool_call_action_save_camera_video">正在录制视频</string>
+    <string name="tool_call_action_send_intent">正在发送 Android Intent</string>
+    <string name="tool_call_action_open_uri">正在打开链接</string>
+    <string name="tool_call_action_notification_list">正在读取通知列表</string>
+    <string name="tool_call_action_notification_open">正在打开通知</string>
+    <string name="tool_call_action_notification_dismiss">正在关闭通知</string>
+    <string name="tool_call_action_notification_snooze">正在延后通知</string>
+    <string name="tool_call_action_notification_action">正在执行通知操作</string>
+    <string name="tool_call_action_notification_reply">正在回复通知</string>
+    <string name="tool_call_action_get_location">正在获取设备位置</string>
+    <string name="tool_call_action_get_shared_content">正在读取分享内容</string>
+    <string name="tool_call_action_share_file_via_web">正在创建文件分享链接</string>
+    <string name="tool_call_action_shell_exec">正在执行 Shell 命令</string>
+    <string name="tool_call_action_shell_start">正在启动 Shell 进程</string>
+    <string name="tool_call_action_shell_output">正在读取 Shell 输出</string>
+    <string name="tool_call_action_shell_kill">正在停止 Shell 进程</string>
+    <string name="tool_call_action_shell_list">正在列出 Shell 进程</string>
+    <string name="tool_call_action_list_contact_accounts">正在列出联系人账号</string>
+    <string name="tool_call_action_search_contacts">正在搜索联系人</string>
+    <string name="tool_call_action_get_contact">正在读取联系人</string>
+    <string name="tool_call_action_create_contact">正在添加联系人</string>
+    <string name="tool_call_action_update_contact">正在更新联系人</string>
+    <string name="tool_call_action_delete_contact">正在删除联系人</string>
+    <string name="tool_call_action_list_contact_groups">正在列出联系人群组</string>
+    <string name="tool_call_action_create_contact_group">正在添加联系人群组</string>
+    <string name="tool_call_action_rename_contact_group">正在重命名联系人群组</string>
+    <string name="tool_call_action_delete_contact_group">正在删除联系人群组</string>
+    <string name="tool_call_action_list_phone_accounts">正在列出电话账号</string>
+    <string name="tool_call_action_get_sim_phone_numbers">正在查询 SIM 卡电话号码</string>
+    <string name="tool_call_action_get_call_state">正在查看通话状态</string>
+    <string name="tool_call_action_place_call">正在拨打电话</string>
+    <string name="tool_call_action_answer_call">正在接听来电</string>
+    <string name="tool_call_action_reject_call">正在拒接来电</string>
+    <string name="tool_call_action_end_call">正在结束通话</string>
+    <string name="tool_call_action_search_call_log">正在搜索通话记录</string>
+    <string name="tool_call_action_list_calendars">正在列出日历</string>
+    <string name="tool_call_action_create_calendar">正在添加日历</string>
+    <string name="tool_call_action_update_calendar">正在更新日历</string>
+    <string name="tool_call_action_delete_calendar">正在删除日历</string>
+    <string name="tool_call_action_search_calendar_events">正在搜索日历活动</string>
+    <string name="tool_call_action_get_calendar_event">正在读取日历活动</string>
+    <string name="tool_call_action_create_calendar_event">正在添加日历活动</string>
+    <string name="tool_call_action_update_calendar_event">正在更新日历活动</string>
+    <string name="tool_call_action_delete_calendar_event">正在删除日历活动</string>
+    <string name="tool_call_action_respond_to_calendar_event">正在回复日历活动邀请</string>
+    <string name="tool_call_action_open_named_app">正在打开%1$s</string>
+    <string name="tool_call_action_generic">正在使用工具</string>
+    <!-- Active tool banner: Captures part of the screen. -->
+    <!-- Active tool banner: Opens an app without displaying its name. -->
+    <!-- Active tool banner: Taps a point or an element on the screen. -->
+    <!-- Active tool banner: Swipes the screen. -->
     <string name="config_https_enabled_label">启用 HTTPS</string>
     <string name="config_certificate_title">HTTPS 证书</string>
     <string name="config_cert_auto_generated">自动生成的自签名证书</string>
@@ -725,6 +817,7 @@
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 隧道额外参数已更改：%1$s → %2$s</string>
     <string name="log_file_size_limit_changed">文件大小上限已更改：%1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">下载超时时间已更改：%1$s → %2$s 秒</string>
+    <string name="log_tool_call_indicator_wait_changed">横幅等待时间已更改：%1$s → %2$s 秒</string>
     <string name="log_device_slug_changed">设备短名称已更改：%1$s → %2$s</string>
     <string name="log_storage_location_added">已添加存储位置：%1$s</string>
     <string name="log_storage_location_removed">已移除存储位置：%1$s</string>

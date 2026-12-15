@@ -96,4 +96,7 @@
     <string name="log_shell_refusal_denied">用戶已拒絕這個提權指令。</string>
     <string name="log_shizuku_needs_restart">由於提權功能是在應用程式啟動後才開啟，應用程式重新啟動前 Shizuku 無法連線（請在應用程式的 Shell 設定中輕按「重新啟動應用程式」）</string>
     <string name="tool_call_action_tap">正在輕按螢幕</string>
+    <string name="tool_call_action_double_tap">正在輕按螢幕兩下</string>
+    <string name="tool_call_action_list_camera_photo_resolutions">正在查看相片解像度</string>
+    <string name="tool_call_action_list_camera_video_resolutions">正在查看影片解像度</string>
 </resources>

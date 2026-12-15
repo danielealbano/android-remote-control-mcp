@@ -8,6 +8,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -125,6 +126,91 @@ class LoggedToolHandlerTest {
                 assertEquals(tool, recorder.ofType(ServerLogEntry.Type.TOOL_CALL).single().toolName)
             }
         }
+
+    @Test
+    fun `same-name overlapping app opens keep the correct packages only in the indicator`() =
+        runTest {
+            val actions = mutableListOf<String?>()
+            val delegate =
+                object : ToolCallIndicator {
+                    override fun onToolCallStarted(
+                        toolName: String,
+                        appTarget: ToolCallAppTarget?,
+                    ) {
+                        actions += appTarget?.packageId
+                    }
+
+                    override fun onToolCallStarted(toolName: String) = Unit
+
+                    override fun onToolCallFinished(toolName: String) {
+                        actions += null
+                    }
+                }
+            val indicator = ReferenceCountedToolCallIndicator(delegate)
+            val schema = JsonObject(mapOf("package_id" to JsonObject(emptyMap())))
+            val log = RecordingServerLogRepository()
+            val packages = listOf("com.example.calculator", "com.example.settings")
+            val completions = List(packages.size) { CompletableDeferred<Unit>() }
+            val tool = OpenAppHandler.TOOL_NAME
+
+            val jobs =
+                packages.mapIndexed { index, packageId ->
+                    val args = JsonObject(mapOf("package_id" to JsonPrimitive(packageId)))
+                    val call = CallToolRequest(CallToolRequestParams(name = tool, arguments = args))
+                    val action = indicator.forToolCall(tool, schema, call)
+                    launch {
+                        loggedToolHandler(log, tool, action) {
+                            completions[index].await()
+                            ok
+                        }(call)
+                    }
+                }
+            advanceTimeBy(1)
+
+            completions[0].complete(Unit)
+            jobs[0].join()
+            assertEquals(packages, actions)
+
+            completions[1].complete(Unit)
+            jobs[1].join()
+            assertEquals(packages + listOf(null), actions)
+            val logged = log.ofType(ServerLogEntry.Type.TOOL_CALL)
+            assertEquals(listOf(tool, tool), logged.map { it.toolName })
+            assertTrue(logged.all { it.message.isEmpty() })
+        }
+
+    @Test
+    fun `two calls opening the same app are still distinct`() {
+        val events = mutableListOf<String>()
+        val indicator =
+            ReferenceCountedToolCallIndicator(
+                object : ToolCallIndicator {
+                    override fun onToolCallStarted(toolName: String) {
+                        events += "started:$toolName"
+                    }
+
+                    override fun onToolCallFinished(toolName: String) {
+                        events += "finished:$toolName"
+                    }
+                },
+            )
+        val first = ToolCallAppTarget("com.example.calculator")
+        val last = ToolCallAppTarget("com.example.calculator")
+        indicator.onToolCallStarted("open_app", first)
+        indicator.onToolCallStarted("tap")
+        indicator.onToolCallStarted("open_app", last)
+        indicator.onToolCallFinished("open_app", first)
+
+        assertEquals(listOf("started:open_app", "started:tap", "started:open_app"), events)
+
+        indicator.onToolCallFinished("open_app", last)
+        indicator.onToolCallFinished("tap")
+
+        assertEquals(
+            listOf("started:open_app", "started:tap", "started:open_app", "started:tap", "finished:tap"),
+            events,
+        )
+    }
 
     @Test
     fun `thrown tool invocation still hides the visual indicator`() =

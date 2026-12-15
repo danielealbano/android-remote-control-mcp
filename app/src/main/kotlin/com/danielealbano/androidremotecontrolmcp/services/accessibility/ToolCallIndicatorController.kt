@@ -27,7 +27,7 @@ internal class ToolCallIndicatorController(
     private class Connection(
         val window: ToolCallIndicatorWindow,
         val waitingText: CharSequence,
-        val textFor: (String) -> CharSequence,
+        val textFor: (String, String?) -> CharSequence,
     )
 
     fun setEnabled(
@@ -49,12 +49,14 @@ internal class ToolCallIndicatorController(
         }
     }
 
-    fun show(toolName: String) =
-        postForCurrentConnection { current, _ ->
-            cancelHide()
-            activeLabel = true
-            current.window.show(current.textFor(toolName))
-        }
+    fun show(
+        toolName: String,
+        appPackageId: String? = null,
+    ) = postForCurrentConnection { current, _ ->
+        cancelHide()
+        activeLabel = true
+        current.window.show(current.textFor(toolName, appPackageId))
+    }
 
     fun finish() =
         postForCurrentConnection { current, settings ->
@@ -102,7 +104,7 @@ internal class ToolCallIndicatorController(
     fun onConnected(
         window: ToolCallIndicatorWindow,
         waitingText: CharSequence,
-        textFor: (String) -> CharSequence,
+        textFor: (String, String?) -> CharSequence,
     ) {
         connection = Connection(window, waitingText, textFor)
         if (configuration.enabled) window.attach()

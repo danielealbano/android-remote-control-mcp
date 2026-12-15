@@ -3,8 +3,10 @@ package com.danielealbano.androidremotecontrolmcp.services.mcp
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.integration.McpIntegrationTestHelper
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ALL_TOOL_CATEGORIES
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolActionTextRes
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
@@ -121,6 +123,21 @@ class McpToolRegistrationTest {
 
         assertTrue(expected.isNotEmpty())
         assertEquals(expected, actual)
+    }
+
+    @Test
+    fun `every registered tool has its own action key in the descriptor list`() {
+        val prefix = McpToolUtils.buildToolNamePrefix(DEVICE_SLUG)
+        val registeredNames =
+            registered(deviceSlug = DEVICE_SLUG, perms = ToolPermissionsConfig(disabledTools = emptySet()))
+                .map { it.removePrefix(prefix) }
+                .toSet()
+        val descriptors = ALL_TOOL_CATEGORIES.flatMap { it.tools }
+        val names = descriptors.map { it.toolName }.toSet()
+
+        assertEquals(descriptors.size, names.size)
+        assertEquals(registeredNames, names)
+        assertTrue(registeredNames.all { toolActionTextRes(it) != null })
     }
 
     @Test

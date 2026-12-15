@@ -512,7 +512,9 @@ class SettingsRepositoryImpl
         override suspend fun updateToolCallIndicatorEnabled(enabled: Boolean) =
             dataStore.storeToolCallIndicatorEnabled(enabled, settingsChangeLogger)
 
-        override suspend fun updateToolCallIndicatorWaitSeconds(seconds: Int) = dataStore.storeIndicatorWait(seconds)
+        override suspend fun updateToolCallIndicatorWaitSeconds(seconds: Int) {
+            dataStore.storeIndicatorWait(seconds, settingsChangeLogger)
+        }
 
         override fun validateToolCallIndicatorWaitSeconds(seconds: Int): Result<Int> = validatedIndicatorWait(seconds)
 

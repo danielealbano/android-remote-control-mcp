@@ -1,13 +1,24 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 /**
- * Surfaces MCP tool activity to the device user without exposing tool arguments or results.
+ * Surfaces MCP tool activity without showing tool arguments or results.
+ * Only opening an app may show its installed display name.
  * Implementations must be non-blocking so they never delay a tool invocation.
  */
 interface ToolCallIndicator {
     fun onToolCallStarted(toolName: String)
 
+    fun onToolCallStarted(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) = onToolCallStarted(toolName)
+
     fun onToolCallFinished(toolName: String)
+
+    fun onToolCallFinished(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) = onToolCallFinished(toolName)
 
     fun setEnabled(enabled: Boolean) = Unit
 
@@ -20,3 +31,8 @@ interface ToolCallIndicator {
             }
     }
 }
+
+/** An open-app call's private lookup target. Reference identity distinguishes concurrent opens of the same app. */
+class ToolCallAppTarget(
+    val packageId: String,
+)

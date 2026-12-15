@@ -23,6 +23,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -150,20 +151,30 @@ internal fun ToolCallIndicator.forToolCall(
     request: CallToolRequest,
 ): ToolCallIndicator {
     val canCapture = toolName == "get_screen_state" && inputProperties?.containsKey("include_screenshot") == true
-    val arguments = if (canCapture) request.arguments else null
+    val canOpenApp = toolName == OpenAppHandler.TOOL_NAME && inputProperties?.containsKey("package_id") == true
+    val arguments = if (canCapture || canOpenApp) request.arguments else null
     val screenshot =
-        arguments?.get("include_screenshot") == JsonPrimitive(true) &&
+        canCapture && arguments?.get("include_screenshot") == JsonPrimitive(true) &&
             isFreshScreenStateCursor(arguments["cursor"])
-    if (!screenshot) return this
+    val appPackageId =
+        if (canOpenApp) {
+            (arguments?.get("package_id") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        } else {
+            null
+        }
+
+    if (!screenshot && appPackageId == null) return this
 
     val delegate = this
+    val appTarget = appPackageId?.let(::ToolCallAppTarget)
+    val action = if (screenshot) SCREEN_STATE_SCREENSHOT_INDICATOR else toolName
     return object : ToolCallIndicator by delegate {
         override fun onToolCallStarted(toolName: String) {
-            delegate.onToolCallStarted(SCREEN_STATE_SCREENSHOT_INDICATOR)
+            delegate.onToolCallStarted(action, appTarget)
         }
 
         override fun onToolCallFinished(toolName: String) {
-            delegate.onToolCallFinished(SCREEN_STATE_SCREENSHOT_INDICATOR)
+            delegate.onToolCallFinished(action, appTarget)
         }
     }
 }

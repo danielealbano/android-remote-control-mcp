@@ -24,9 +24,21 @@ internal suspend fun DataStore<Preferences>.storeToolCallIndicatorEnabled(
     }
 }
 
-internal suspend fun DataStore<Preferences>.storeIndicatorWait(seconds: Int) {
-    val valid = validatedIndicatorWait(seconds).getOrThrow()
-    edit { prefs -> prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] = valid }
+internal suspend fun DataStore<Preferences>.storeIndicatorWait(
+    seconds: Int,
+    logger: SettingsChangeLogger,
+) {
+    val validWait = validatedIndicatorWait(seconds).getOrThrow()
+    edit { prefs ->
+        val old = prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] ?: ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS
+        prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] = validWait
+        logger.submit(
+            TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY.name,
+            old.toString(),
+            validWait.toString(),
+            changed(R.string.log_tool_call_indicator_wait_changed),
+        )
+    }
 }
 
 internal fun validatedIndicatorWait(seconds: Int): Result<Int> {

@@ -1211,52 +1211,40 @@ class MainViewModelTest {
         }
 
     @Test
-    fun `tool-call indicator wait reflects its default and external setting changes`() =
+    fun `tool-call indicator reflects off-step ADB value without rewriting it`() =
         runTest {
             advanceUntilIdle()
-            assertEquals("15", viewModel.toolCallIndicatorWaitInput.value)
+            assertEquals(15, viewModel.serverConfig.value.toolCallIndicatorWaitSeconds)
 
             configFlow.value = configFlow.value.copy(toolCallIndicatorWaitSeconds = 32)
             advanceUntilIdle()
 
-            assertEquals("32", viewModel.toolCallIndicatorWaitInput.value)
-            assertNull(viewModel.toolCallIndicatorWaitError.value)
+            assertEquals(32, viewModel.serverConfig.value.toolCallIndicatorWaitSeconds)
+            coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
         }
 
     @Test
-    fun `tool-call indicator wait persists zero and sixty seconds`() =
+    fun `tool-call indicator persists explicitly selected slider values`() =
         runTest {
             advanceUntilIdle()
-            every { settingsRepository.validateToolCallIndicatorWaitSeconds(0) } returns Result.success(0)
-            every { settingsRepository.validateToolCallIndicatorWaitSeconds(60) } returns Result.success(60)
-
-            viewModel.updateToolCallIndicatorWaitSeconds("0")
-            advanceUntilIdle()
-            assertEquals("0", viewModel.toolCallIndicatorWaitInput.value)
-            assertNull(viewModel.toolCallIndicatorWaitError.value)
-
-            viewModel.updateToolCallIndicatorWaitSeconds("60")
-            advanceUntilIdle()
-            assertEquals("60", viewModel.toolCallIndicatorWaitInput.value)
-            assertNull(viewModel.toolCallIndicatorWaitError.value)
-            coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(0) }
-            coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(60) }
+            for (seconds in listOf(0, 25, 60)) {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(seconds) } returns
+                    Result.success(seconds)
+                viewModel.updateToolCallIndicatorWaitSeconds(seconds)
+                advanceUntilIdle()
+                coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(seconds) }
+            }
         }
 
     @Test
-    fun `tool-call indicator wait flags invalid input without persisting it`() =
+    fun `tool-call indicator does not persist out-of-range values`() =
         runTest {
             advanceUntilIdle()
             every { settingsRepository.validateToolCallIndicatorWaitSeconds(61) } returns
                 invalidSetting(TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE, "Out of range", 0, 60)
-            val error = UiText(R.string.validation_tool_call_indicator_wait_range, listOf(0, 60))
 
-            for (input in listOf("", "abc", "61")) {
-                viewModel.updateToolCallIndicatorWaitSeconds(input)
-                advanceUntilIdle()
-                assertEquals(input, viewModel.toolCallIndicatorWaitInput.value)
-                assertEquals(error, viewModel.toolCallIndicatorWaitError.value)
-            }
+            viewModel.updateToolCallIndicatorWaitSeconds(61)
+            advanceUntilIdle()
 
             coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
         }

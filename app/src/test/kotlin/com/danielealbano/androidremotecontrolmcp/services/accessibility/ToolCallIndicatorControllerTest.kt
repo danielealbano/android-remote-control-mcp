@@ -50,7 +50,7 @@ class ToolCallIndicatorControllerTest {
     }
 
     private fun connect(window: ToolCallIndicatorWindow = this.window) =
-        controller.onConnected(window, WAITING_TEXT) { toolName -> "MCP controlling · $toolName" }
+        controller.onConnected(window, WAITING_TEXT) { toolName, _ -> "Action: $toolName" }
 
     private fun start(waitSeconds: Int = WAIT_SECONDS) {
         controller.setEnabled(true, waitSeconds)
@@ -108,8 +108,8 @@ class ToolCallIndicatorControllerTest {
 
         verifyOrder {
             window.attach()
-            window.show("MCP controlling · tap")
-            window.show("MCP controlling · swipe")
+            window.show("Action: tap")
+            window.show("Action: swipe")
             window.showWaiting(WAITING_TEXT)
             window.hide()
         }
@@ -133,7 +133,7 @@ class ToolCallIndicatorControllerTest {
         verify(exactly = 0) { window.hide() }
         verifyOrder {
             window.showWaiting(WAITING_TEXT)
-            window.show("MCP controlling · swipe")
+            window.show("Action: swipe")
         }
 
         controller.finish()
@@ -148,7 +148,7 @@ class ToolCallIndicatorControllerTest {
         finishCall()
 
         verifyOrder {
-            window.show("MCP controlling · tap")
+            window.show("Action: tap")
             window.hide()
         }
         verify(exactly = 0) { window.showWaiting(any()) }
@@ -171,7 +171,7 @@ class ToolCallIndicatorControllerTest {
         assertEquals(true, oldHide.cancelled)
         verify(exactly = 1) { window.remove() }
         verify(exactly = 1) { window.showWaiting(WAITING_TEXT) }
-        verify(exactly = 0) { window.show("MCP controlling · swipe") }
+        verify(exactly = 0) { window.show("Action: swipe") }
         verify(exactly = 0) { window.hide() }
     }
 

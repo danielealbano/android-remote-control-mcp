@@ -64,6 +64,8 @@
     <string name="settings_mcp_tools_subtitle">Enable or disable tools</string>
     <!-- Settings, MCP Tools: shown under a category whose Android permission is not granted; tapping it opens Settings, Permissions -->
     <string name="settings_mcp_tools_missing_permission">Permission not granted — these tools are hidden from clients. Tap to grant.</string>
+    <!-- Settings, MCP Tools: shown under a single tool whose Android permission is not granted, in a category whose other tools need no permission; tapping it opens Settings, Permissions; the same sentence, in the singular, as the note shown under a whole category (settings_mcp_tools_missing_permission) -->
+    <string name="settings_mcp_tools_tool_missing_permission">Permission not granted — this tool is hidden from clients. Tap to grant.</string>
     <!-- Settings, MCP Tools: shown under a tool option whose Android permission is not granted; tapping it opens Settings, Permissions -->
     <string name="settings_mcp_tools_param_missing_permission">Permission not granted — this option is unavailable. Tap to grant.</string>
     <!-- Settings, MCP Tools: note at the top of the page; the server is the MCP Server -->
@@ -466,26 +468,208 @@
     <string name="config_tool_call_indicator_label">Show tool-call indicator</string>
     <!-- Settings, General: description under the switch for the on-screen indicator shown while an AI agent uses the phone -->
     <string name="config_tool_call_indicator_description">Display a privacy-safe overlay while an MCP client controls this device.</string>
-    <!-- Small banner at the top of the screen while an AI agent uses the phone; %1$s is the name of the tool it uses, as in Settings, MCP Tools -->
-    <string name="tool_call_indicator_text">MCP controlling · %1$s</string>
-    <!-- Settings, General: idle banner duration field, in seconds -->
+    <!-- Settings, General: idle banner duration slider, in seconds -->
     <string name="config_tool_call_indicator_wait_label">Banner wait (seconds)</string>
+    <!-- Settings, General: current value next to the banner wait slider; %1$d is a number of seconds -->
+    <string name="config_tool_call_indicator_wait_value">%1$d s</string>
     <!-- Settings, General: explains the idle banner duration and when it takes effect -->
     <string name="config_tool_call_indicator_wait_description">How long the banner stays visible after the last tool call. Set to 0 to hide it immediately. Applies at the next server start.</string>
     <!-- On-device banner shown between tool calls; does not imply the agent is still working -->
     <string name="tool_call_indicator_waiting">Waiting for the next action</string>
     <!-- Settings, General: invalid idle banner duration -->
     <string name="validation_tool_call_indicator_wait_range">Enter a number from %1$d to %2$d.</string>
-    <!-- Active tool banner: Reads the screen; it does not necessarily take a screenshot. -->
+    <!-- Active tool banner: Reads the screen without capturing a screenshot. -->
     <string name="tool_call_action_read_screen">Reading the screen</string>
-    <!-- Active tool banner: Captures part of the screen. -->
+    <!-- Active tool banner: Captures an image of the screen or a screen element. -->
     <string name="tool_call_action_screenshot">Taking a screenshot</string>
-    <!-- Active tool banner: Opens an app without displaying its name. -->
-    <string name="tool_call_action_open_app">Opening an app</string>
-    <!-- Active tool banner: Taps a point or an element on the screen. -->
+    <!-- Active tool banner: Presses Android’s Back button. -->
+    <string name="tool_call_action_press_back">Going back</string>
+    <!-- Active tool banner: Presses Android’s Home button. -->
+    <string name="tool_call_action_press_home">Going to the home screen</string>
+    <!-- Active tool banner: Shows Android’s recent apps screen. -->
+    <string name="tool_call_action_press_recents">Opening recent apps</string>
+    <!-- Active tool banner: Opens the notification shade. -->
+    <string name="tool_call_action_open_notifications">Opening notifications</string>
+    <!-- Active tool banner: Opens the Android Quick Settings panel. -->
+    <string name="tool_call_action_open_quick_settings">Opening Quick Settings</string>
+    <!-- Active tool banner: Locks the device screen. -->
+    <string name="tool_call_action_lock_screen">Locking the screen</string>
+    <!-- Active tool banner: Turns on the screen without unlocking the device. -->
+    <string name="tool_call_action_wake_screen">Waking the screen</string>
+    <!-- Active tool banner: Closes the on-screen keyboard. -->
+    <string name="tool_call_action_dismiss_keyboard">Hiding the keyboard</string>
+    <!-- Active tool banner: Taps a point or a screen element. -->
     <string name="tool_call_action_tap">Tapping the screen</string>
-    <!-- Active tool banner: Swipes the screen. -->
+    <!-- Active tool banner: Touches a point and holds it. -->
+    <string name="tool_call_action_long_press">Long-pressing the screen</string>
+    <!-- Active tool banner: Taps the same point twice. -->
+    <string name="tool_call_action_double_tap">Double-tapping the screen</string>
+    <!-- Active tool banner: Swipes across the screen. -->
     <string name="tool_call_action_swipe">Swiping</string>
+    <!-- Active tool banner: Scrolls part of the screen. -->
+    <string name="tool_call_action_scroll">Scrolling</string>
+    <!-- Active tool banner: Performs a two-finger pinch gesture. -->
+    <string name="tool_call_action_pinch">Pinching the screen</string>
+    <!-- Active tool banner: Performs a custom touch gesture. -->
+    <string name="tool_call_action_custom_gesture">Performing a gesture</string>
+    <!-- Active tool banner: Looks for one or more matching screen elements. -->
+    <string name="tool_call_action_find_nodes">Finding screen elements</string>
+    <!-- Active tool banner: Activates a screen element through accessibility. -->
+    <string name="tool_call_action_click_node">Clicking a screen element</string>
+    <!-- Active tool banner: Activates a long click through accessibility. -->
+    <string name="tool_call_action_long_click_node">Long-pressing a screen element</string>
+    <!-- Active tool banner: Performs an accessibility action on a screen element. -->
+    <string name="tool_call_action_perform_node_action">Acting on a screen element</string>
+    <!-- Active tool banner: Scrolls until a screen element comes into view. -->
+    <string name="tool_call_action_scroll_to_node">Scrolling to a screen element</string>
+    <!-- Active tool banner: Scrolls within a specific screen element. -->
+    <string name="tool_call_action_scroll_node">Scrolling a screen element</string>
+    <!-- Active tool banner: Adds text to the end of an input field. -->
+    <string name="tool_call_action_type_append_text">Appending text</string>
+    <!-- Active tool banner: Adds text at the cursor in an input field. -->
+    <string name="tool_call_action_type_insert_text">Inserting text</string>
+    <!-- Active tool banner: Replaces the contents of an input field. -->
+    <string name="tool_call_action_type_replace_text">Replacing text</string>
+    <!-- Active tool banner: Removes all text from an input field. -->
+    <string name="tool_call_action_type_clear_text">Clearing text</string>
+    <!-- Active tool banner: Sends a key event without showing the key. -->
+    <string name="tool_call_action_press_key">Pressing a key</string>
+    <!-- Active tool banner: Reads the clipboard without showing its contents. -->
+    <string name="tool_call_action_get_clipboard">Reading the clipboard</string>
+    <!-- Active tool banner: Writes to the clipboard without showing its contents. -->
+    <string name="tool_call_action_set_clipboard">Updating the clipboard</string>
+    <!-- Active tool banner: Waits for a matching screen element. -->
+    <string name="tool_call_action_wait_for_node">Waiting for a screen element</string>
+    <!-- Active tool banner: Waits for device UI events to settle. -->
+    <string name="tool_call_action_wait_for_idle">Waiting for the screen to settle</string>
+    <!-- Active tool banner: Reads details about a screen element. -->
+    <string name="tool_call_action_get_node_details">Reading screen element details</string>
+    <!-- Active tool banner: Lists places where files can be stored. -->
+    <string name="tool_call_action_list_storage_locations">Listing storage locations</string>
+    <!-- Active tool banner: Lists files in a storage location. -->
+    <string name="tool_call_action_list_files">Listing files</string>
+    <!-- Active tool banner: Reads a file without showing its name or contents. -->
+    <string name="tool_call_action_read_file">Reading a file</string>
+    <!-- Active tool banner: Writes a file without showing its name or contents. -->
+    <string name="tool_call_action_write_file">Writing a file</string>
+    <!-- Active tool banner: Adds data to the end of a file. -->
+    <string name="tool_call_action_append_file">Appending to a file</string>
+    <!-- Active tool banner: Replaces matching content inside a file. -->
+    <string name="tool_call_action_file_replace">Replacing text in a file</string>
+    <!-- Active tool banner: Downloads a file without showing its address. -->
+    <string name="tool_call_action_download_from_url">Downloading a file</string>
+    <!-- Active tool banner: Deletes a file without showing its name. -->
+    <string name="tool_call_action_delete_file">Deleting a file</string>
+    <!-- Active tool banner: Opens an app; this version is used when the app name is unavailable. -->
+    <string name="tool_call_action_open_app">Opening an app</string>
+    <!-- Active tool banner: Lists installed apps. -->
+    <string name="tool_call_action_list_apps">Listing apps</string>
+    <!-- Active tool banner: Closes an app without displaying its name. -->
+    <string name="tool_call_action_close_app">Closing an app</string>
+    <!-- Active tool banner: Lists the device’s cameras, without activating any. -->
+    <string name="tool_call_action_list_cameras">Listing cameras</string>
+    <!-- Active tool banner: Lists the photo resolutions the camera supports. -->
+    <string name="tool_call_action_list_camera_photo_resolutions">Checking photo resolutions</string>
+    <!-- Active tool banner: Lists the video resolutions the camera supports. -->
+    <string name="tool_call_action_list_camera_video_resolutions">Checking video resolutions</string>
+    <!-- Active tool banner: Captures a photo with the device camera. -->
+    <string name="tool_call_action_take_camera_photo">Taking a photo</string>
+    <!-- Active tool banner: Captures a photo with the device camera and saves it to a file. -->
+    <string name="tool_call_action_save_camera_photo">Saving a camera photo</string>
+    <!-- Active tool banner: Records a video with the device camera and saves it to a file. -->
+    <string name="tool_call_action_save_camera_video">Recording a video</string>
+    <!-- Active tool banner: Sends a platform message to an Android component. -->
+    <string name="tool_call_action_send_intent">Sending an Android intent</string>
+    <!-- Active tool banner: Opens an address without showing it in the banner. -->
+    <string name="tool_call_action_open_uri">Opening a link</string>
+    <!-- Active tool banner: Lists received notifications without displaying their contents. -->
+    <string name="tool_call_action_notification_list">Listing notifications</string>
+    <!-- Active tool banner: Opens a received notification. -->
+    <string name="tool_call_action_notification_open">Opening a notification</string>
+    <!-- Active tool banner: Dismisses a received notification. -->
+    <string name="tool_call_action_notification_dismiss">Dismissing a notification</string>
+    <!-- Active tool banner: Temporarily postpones a received notification. -->
+    <string name="tool_call_action_notification_snooze">Snoozing a notification</string>
+    <!-- Active tool banner: Uses a button on a received notification. -->
+    <string name="tool_call_action_notification_action">Using a notification action</string>
+    <!-- Active tool banner: Replies without displaying what is sent. -->
+    <string name="tool_call_action_notification_reply">Replying to a notification</string>
+    <!-- Active tool banner: Reads the device’s location without showing it. -->
+    <string name="tool_call_action_get_location">Checking the device location</string>
+    <!-- Active tool banner: Reads content the user shared with ARC. -->
+    <string name="tool_call_action_get_shared_content">Reading shared content</string>
+    <!-- Active tool banner: Creates a link to share a file without showing it. -->
+    <string name="tool_call_action_share_file_via_web">Creating a file link</string>
+    <!-- Active tool banner: Runs a shell command without showing its text. -->
+    <string name="tool_call_action_shell_exec">Running a shell command</string>
+    <!-- Active tool banner: Starts a shell process without showing its command. -->
+    <string name="tool_call_action_shell_start">Starting a shell process</string>
+    <!-- Active tool banner: Reads a shell process’s output without displaying the contents. -->
+    <string name="tool_call_action_shell_output">Reading shell output</string>
+    <!-- Active tool banner: Stops a running shell process. -->
+    <string name="tool_call_action_shell_kill">Stopping a shell process</string>
+    <!-- Active tool banner: Lists tracked shell processes. -->
+    <string name="tool_call_action_shell_list">Listing shell processes</string>
+    <!-- Active tool banner: Lists the accounts that store contacts. -->
+    <string name="tool_call_action_list_contact_accounts">Listing contact accounts</string>
+    <!-- Active tool banner: Searches contacts without displaying the query. -->
+    <string name="tool_call_action_search_contacts">Searching contacts</string>
+    <!-- Active tool banner: Reads a contact without displaying its details. -->
+    <string name="tool_call_action_get_contact">Reading a contact</string>
+    <!-- Active tool banner: Adds a contact without displaying its details. -->
+    <string name="tool_call_action_create_contact">Adding a contact</string>
+    <!-- Active tool banner: Updates a contact without displaying its details. -->
+    <string name="tool_call_action_update_contact">Updating a contact</string>
+    <!-- Active tool banner: Deletes a contact without displaying its details. -->
+    <string name="tool_call_action_delete_contact">Deleting a contact</string>
+    <!-- Active tool banner: Lists groups of contacts. -->
+    <string name="tool_call_action_list_contact_groups">Listing contact groups</string>
+    <!-- Active tool banner: Adds a group of contacts. -->
+    <string name="tool_call_action_create_contact_group">Adding a contact group</string>
+    <!-- Active tool banner: Renames a group of contacts without displaying its name. -->
+    <string name="tool_call_action_rename_contact_group">Renaming a contact group</string>
+    <!-- Active tool banner: Deletes a group of contacts. -->
+    <string name="tool_call_action_delete_contact_group">Deleting a contact group</string>
+    <!-- Active tool banner: Lists the accounts available for phone calls. -->
+    <string name="tool_call_action_list_phone_accounts">Listing calling accounts</string>
+    <!-- Active tool banner: Looks up the device’s own phone numbers without showing them. -->
+    <string name="tool_call_action_get_sim_phone_numbers">Checking SIM phone numbers</string>
+    <!-- Active tool banner: Checks if a phone call is in progress or ringing. -->
+    <string name="tool_call_action_get_call_state">Checking call status</string>
+    <!-- Active tool banner: Starts a phone call without showing the number. -->
+    <string name="tool_call_action_place_call">Placing a call</string>
+    <!-- Active tool banner: Answers an incoming phone call. -->
+    <string name="tool_call_action_answer_call">Answering a call</string>
+    <!-- Active tool banner: Declines an incoming phone call. -->
+    <string name="tool_call_action_reject_call">Rejecting a call</string>
+    <!-- Active tool banner: Ends a phone call in progress. -->
+    <string name="tool_call_action_end_call">Ending a call</string>
+    <!-- Active tool banner: Searches past phone calls without showing the results. -->
+    <string name="tool_call_action_search_call_log">Searching the call history</string>
+    <!-- Active tool banner: Lists the calendars synced to the device. -->
+    <string name="tool_call_action_list_calendars">Listing calendars</string>
+    <!-- Active tool banner: Adds a calendar. -->
+    <string name="tool_call_action_create_calendar">Adding a calendar</string>
+    <!-- Active tool banner: Updates a calendar’s settings. -->
+    <string name="tool_call_action_update_calendar">Updating a calendar</string>
+    <!-- Active tool banner: Deletes a calendar. -->
+    <string name="tool_call_action_delete_calendar">Deleting a calendar</string>
+    <!-- Active tool banner: Looks for events saved in calendars. -->
+    <string name="tool_call_action_search_calendar_events">Searching calendar events</string>
+    <!-- Active tool banner: Reads details about an event without showing them. -->
+    <string name="tool_call_action_get_calendar_event">Reading a calendar event</string>
+    <!-- Active tool banner: Adds an event without displaying its details. -->
+    <string name="tool_call_action_create_calendar_event">Adding a calendar event</string>
+    <!-- Active tool banner: Updates an event without displaying its details. -->
+    <string name="tool_call_action_update_calendar_event">Updating a calendar event</string>
+    <!-- Active tool banner: Deletes an event without displaying its details. -->
+    <string name="tool_call_action_delete_calendar_event">Deleting a calendar event</string>
+    <!-- Active tool banner: Sends a response to a calendar invitation. -->
+    <string name="tool_call_action_respond_to_calendar_event">Responding to a calendar invitation</string>
+    <!-- Active tool banner: Opens an installed app; %1$s is the app’s on-device display name. -->
+    <string name="tool_call_action_open_named_app">Opening %1$s</string>
+    <!-- Active tool banner: A tool is running but no action text is registered for it. -->
+    <string name="tool_call_action_generic">Using a tool</string>
     <!-- Settings, Security: switch that turns on HTTPS for the MCP Server -->
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <!-- Settings, Security: heading of the HTTPS certificate options -->
@@ -568,9 +752,9 @@
     <string name="permission_calls_rationale">Place, answer and end calls, and read the call log and the SIM numbers.</string>
     <!-- Settings, Permissions: why the app needs the calendar permission -->
     <string name="permission_calendar_rationale">Read and change calendars and events, and answer invitations.</string>
-    <!-- Label for the optional permission to list installed apps. -->
+    <!-- Settings, Permissions: name of the permission to read the list of installed apps, which only some Android phones have; the row is shown only on those phones -->
     <string name="permission_app_list">Installed app list</string>
-    <!-- Explains why users may need to grant the installed app list permission. -->
+    <!-- Settings, Permissions: why the app needs the installed app list permission, shown under its name -->
     <string name="permission_app_list_rationale">Needed to list installed apps on Android devices that require this permission.</string>
 
     <!-- Server tab: cards and alerts shown at the top -->
@@ -1505,6 +1689,8 @@
     <string name="log_file_size_limit_changed">File size limit changed %1$s → %2$s MB</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; s is seconds -->
     <string name="log_download_timeout_changed">Download timeout changed %1$s → %2$s s</string>
+    <!-- Server log entry; %1$s is the old banner wait and %2$s the new wait, in seconds -->
+    <string name="log_tool_call_indicator_wait_changed">Banner wait changed: %1$s → %2$s s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
     <string name="log_device_slug_changed">Device slug changed %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the description the user gave the location, inserted as is -->

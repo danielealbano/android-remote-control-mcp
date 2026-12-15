@@ -6,7 +6,6 @@ import android.accessibilityservice.InputMethod
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -24,8 +23,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.mcp.tools.SCREEN_STATE_SCREENSHOT_INDICATOR
-import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolDisplayNameRes
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -87,7 +84,7 @@ class McpAccessibilityService : AccessibilityService() {
                 ::createToolCallIndicatorLayoutParams,
             ),
             getString(R.string.tool_call_indicator_waiting),
-        ) { toolName -> toolCallIndicatorText(toolName, resources) }
+        ) { toolName, packageId -> toolCallIndicatorText(toolName, resources, packageId, packageManager) }
 
         Log.i(TAG, "Accessibility service connected")
     }
@@ -446,7 +443,10 @@ class McpAccessibilityService : AccessibilityService() {
             waitSeconds: Int,
         ) = toolCallIndicator.setEnabled(enabled, waitSeconds)
 
-        fun showToolCallIndicator(toolName: String) = toolCallIndicator.show(toolName)
+        fun showToolCallIndicator(
+            toolName: String,
+            appPackageId: String? = null,
+        ) = toolCallIndicator.show(toolName, appPackageId)
 
         fun finishToolCallIndicator() = toolCallIndicator.finish()
     }
@@ -462,28 +462,6 @@ internal fun postWhileConnected(
     block: () -> Unit,
 ) {
     if (service != null) post(block)
-}
-
-internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
-
-/** The active action shown in the banner. Derive it from the registered tool id, never request arguments. */
-internal fun toolCallIndicatorText(
-    toolName: String,
-    resources: Resources,
-): String {
-    val action =
-        when (toolName) {
-            "get_screen_state" -> R.string.tool_call_action_read_screen
-            "get_node_screenshots", SCREEN_STATE_SCREENSHOT_INDICATOR -> R.string.tool_call_action_screenshot
-            "open_app" -> R.string.tool_call_action_open_app
-            "tap", "tap_node" -> R.string.tool_call_action_tap
-            "swipe" -> R.string.tool_call_action_swipe
-            else -> null
-        }
-    if (action != null) return resources.getString(action)
-
-    val name = toolDisplayNameRes(toolName)?.let(resources::getString) ?: formatToolName(toolName)
-    return resources.getString(R.string.tool_call_indicator_text, name)
 }
 
 /**

@@ -828,6 +828,21 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("ADB preserves a wait value between slider stops")
+        fun keepsExactIndicatorWait() =
+            runTest {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(17) } returns Result.success(17)
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, 17)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(17) }
+            }
+
+        @Test
         @DisplayName("an invalid tool indicator wait is ignored and logged")
         fun rejectsInvalidIndicatorWait() =
             runTest {
