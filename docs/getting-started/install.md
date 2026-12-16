@@ -13,7 +13,7 @@ The app is now on the phone, and [setting up the phone](setup.md) is the next st
 
 ## From a computer with adb
 
-Installing from a computer with adb skips the Play Protect steps, since Play Protect does not block the app when it is installed with adb, and Android does not restrict its accessibility service or its notification listener either, so the restricted settings of the next step do not apply.
+Installing from a computer with adb skips the Play Protect steps, since Play Protect does not block the app when it is installed with adb, and Android does not restrict its accessibility service or its notification listener either, so the restricted settings of the next step do not apply, except when adb updates an app that was first downloaded on the phone, which keeps the restricted settings of the download.
 
 ### Set up the computer
 
@@ -55,4 +55,4 @@ $url = ((Invoke-RestMethod https://api.github.com/repos/danielealbano/android-re
 Invoke-WebRequest $url -OutFile android-remote-control-mcp.apk; if ($?) { adb install android-remote-control-mcp.apk }
 ```
 
-The app is now on the phone, without the restricted settings of a download, and [setting up the phone](setup.md) is the next step.
+The app is now on the phone, and [setting up the phone](setup.md) is the next step.
