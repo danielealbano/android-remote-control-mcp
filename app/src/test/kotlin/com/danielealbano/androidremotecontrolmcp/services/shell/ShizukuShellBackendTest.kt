@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import android.content.Context
 import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
@@ -15,10 +16,12 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -120,6 +123,54 @@ class ShizukuShellBackendTest {
 
             assertTrue(elapsedMs in 150..WAIT_MS, "took $elapsedMs ms")
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `the app's backend waits 30 seconds for the helper`() =
+        runTest {
+            autoConnect = false
+            val context = mockk<Context> { every { packageName } returns "com.example" }
+            val backend = ShizukuShellBackend(context, api)
+
+            val error = runCatching { backend.spawn(1, "a") }.exceptionOrNull()
+
+            assertEquals(BIND_TIMEOUT_MS, currentTime)
+            assertEquals("Shizuku did not start the shell helper within 30 seconds", error?.message)
+        }
+
+    @Test
+    fun `releaseAll while the helper is starting fails the spawn at once and the next spawn binds again`() =
+        runBlocking {
+            autoConnect = false
+            val backend = backend(bindTimeout = 60.seconds)
+            val spawn = async { runCatching { backend.spawn(1, "a") } }
+            withTimeout(WAIT_MS) { while (connections.isEmpty()) delay(POLL_MS) }
+
+            backend.releaseAll()
+            val error = withTimeout(WAIT_MS) { spawn.await() }.exceptionOrNull()
+            autoConnect = true
+            backend.spawn(2, "b")
+
+            assertTrue(error?.message.orEmpty().contains("stopped while it was starting"), error?.message)
+            verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
+            assertEquals(2, connections.size)
+        }
+
+    @Test
+    fun `releaseAll before the bind returns unbinds after the bind`() =
+        runBlocking {
+            autoConnect = false
+            val backend = backend(bindTimeout = 60.seconds)
+            coEvery { api.bindUserService(any(), any()) } answers {
+                backend.releaseAll()
+                recordBind(firstArg(), secondArg())
+            }
+
+            val error = assertThrows<IllegalStateException> { runBlocking { backend.spawn(1, "a") } }
+
+            assertTrue(error.message.orEmpty().contains("stopped while it was starting"), error.message)
+            verify(exactly = 2) { api.unbindUserService(args[0], connections[0]) }
         }
 
     @Test
@@ -285,20 +336,20 @@ class ShizukuShellBackendTest {
         }
 
     @Test
-    fun `a binding dropped while connecting is unbound and fails its spawn`() =
+    fun `a helper lost before its spawn resumes is unbound and fails the spawn`() =
         runBlocking {
             autoConnect = false
             val backend = backend(bindTimeout = 5.seconds)
-            val spawn = async(Dispatchers.Default) { runCatching { backend.spawn(1, "a") } }
+            val spawn = async { runCatching { backend.spawn(1, "a") } }
             withTimeout(WAIT_MS) { while (connections.isEmpty()) delay(POLL_MS) }
 
-            backend.releaseAll()
             connect(0)
+            connections[0].onServiceDisconnected(null)
             val error = spawn.await().exceptionOrNull()
 
             assertTrue(error is IllegalStateException, error.toString())
             assertTrue(error?.message.orEmpty().contains("stopped while it was starting"), error?.message)
-            verify(atLeast = 1) { api.unbindUserService(args[0], connections[0]) }
+            verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
         }
 
     @Test
@@ -313,6 +364,7 @@ class ShizukuShellBackendTest {
         }
 
     private companion object {
+        const val BIND_TIMEOUT_MS = 30_000L
         const val WAIT_MS = 5_000L
         const val POLL_MS = 5L
         const val NANOS_PER_MS = 1_000_000L

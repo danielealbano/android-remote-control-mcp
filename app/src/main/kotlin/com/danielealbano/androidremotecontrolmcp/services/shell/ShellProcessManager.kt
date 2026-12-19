@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 
 private const val TAG = "MCP:ShellProcessManager"
 private const val MILLIS_PER_MINUTE = 60_000L
@@ -68,6 +69,7 @@ class ShellProcessManagerImpl internal constructor(
     private val scriptBuilder: ShellScriptBuilder,
     ioDispatcher: CoroutineDispatcher,
     private val clock: () -> Long,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ShellProcessManager {
     @Inject
     constructor(
@@ -110,9 +112,11 @@ class ShellProcessManagerImpl internal constructor(
         waitMs: Long,
         maxBytes: Int,
     ): ShellProcessPage {
+        val startedAt = timeSource.markNow()
         val process = start(launch, config)
+        val remainingMs = waitMs - startedAt.elapsedNow().inWholeMilliseconds
         try {
-            if (waitMs > 0) withTimeoutOrNull(waitMs) { process.awaitEnd() }
+            if (remainingMs > 0) withTimeoutOrNull(remainingMs) { process.awaitEnd() }
         } catch (e: CancellationException) {
             process.stop(ShellProcessState.KILLED)
             throw e

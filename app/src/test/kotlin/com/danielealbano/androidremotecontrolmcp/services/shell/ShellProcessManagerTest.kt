@@ -15,9 +15,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,6 +34,7 @@ import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.TimeSource
 
 @EnabledOnOs(OS.LINUX)
 @DisplayName("ShellProcessManagerImpl")
@@ -53,7 +58,7 @@ class ShellProcessManagerTest {
 
     private lateinit var manager: ShellProcessManagerImpl
 
-    private fun newManager(): ShellProcessManagerImpl =
+    private fun newManager(timeSource: TimeSource = TimeSource.Monotonic): ShellProcessManagerImpl =
         ShellProcessManagerImpl(
             app,
             { selectElevated() },
@@ -63,6 +68,7 @@ class ShellProcessManagerTest {
             ShellScriptBuilder("/bin/sh", "/usr/bin/setsid", "/usr/bin/id"),
             Dispatchers.IO,
             System::currentTimeMillis,
+            timeSource,
         )
 
     @BeforeEach
@@ -192,6 +198,27 @@ class ShellProcessManagerTest {
 
             assertEquals(ShellProcessState.RUNNING, page.snapshot.state)
             assertTrue(elapsedMs in 200..WAIT_MS, "took $elapsedMs ms")
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `the time spent starting the command counts toward waitMs`() =
+        runTest {
+            val other = newManager(testScheduler.timeSource).apply { open() }
+            try {
+                val gate = CompletableDeferred<Unit>()
+                fake.gate = gate
+                val call = async { start("work", waitMs = BUDGET_MS, elevated = true, target = other) }
+
+                advanceTimeBy(SPAWN_DELAY_MS)
+                gate.complete(Unit)
+                val page = call.await()
+
+                assertEquals(ShellProcessState.RUNNING, page.snapshot.state)
+                assertEquals(BUDGET_MS, currentTime)
+            } finally {
+                other.shutdown()
+            }
         }
 
     @Test
@@ -627,6 +654,8 @@ class ShellProcessManagerTest {
 
     private companion object {
         const val WAIT_MS = 5_000L
+        const val BUDGET_MS = 3_000L
+        const val SPAWN_DELAY_MS = 1_500L
         const val POLL_MS = 50L
         const val SETTLE_MS = 500L
         const val MAX_BYTES = 64 * 1024

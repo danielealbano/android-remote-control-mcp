@@ -29,7 +29,8 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "MCP:ShizukuShellBackend"
 private const val PROCESS_SUFFIX = "shell"
 private const val SERVICE_TAG = "shell"
-private val BIND_TIMEOUT = 10.seconds
+private val BIND_TIMEOUT = 30.seconds
+private const val STOPPED_WHILE_STARTING = "The shell helper was stopped while it was starting"
 
 internal class ShellServiceBinding(
     val args: Shizuku.UserServiceArgs,
@@ -131,14 +132,15 @@ class ShizukuShellBackend internal constructor(
             binding = null
             throw IllegalStateException("Shizuku could not start the shell helper")
         }
-        val service = withTimeoutOrNull(bindTimeout) { fresh.connected.await() }
-        if (service == null || binding !== fresh) {
+        val service = if (binding === fresh) withTimeoutOrNull(bindTimeout) { fresh.connected.await() } else null
+        val stopped = binding !== fresh
+        if (service == null || stopped) {
             drop(fresh)
             val reason =
-                if (service == null) {
-                    "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds"
+                if (stopped) {
+                    STOPPED_WHILE_STARTING
                 } else {
-                    "The shell helper was stopped while it was starting"
+                    "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds"
                 }
             throw IllegalStateException(reason)
         }
@@ -164,6 +166,7 @@ class ShizukuShellBackend internal constructor(
 
     private fun drop(stale: ShellServiceBinding) {
         if (binding === stale) binding = null
+        stale.connected.completeExceptionally(IllegalStateException(STOPPED_WHILE_STARTING))
         useShizuku("unbind") { api.unbindUserService(stale.args, stale) }
     }
 
