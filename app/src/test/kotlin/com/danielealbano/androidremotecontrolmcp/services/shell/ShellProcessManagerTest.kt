@@ -195,6 +195,23 @@ class ShellProcessManagerTest {
         }
 
     @Test
+    fun `the time spent starting the command counts toward waitMs`() =
+        runBlocking {
+            val gate = CompletableDeferred<Unit>()
+            fake.gate = gate
+            val started = System.nanoTime()
+            val call = async(Dispatchers.Default) { start("work", waitMs = BUDGET_MS, elevated = true) }
+
+            delay(SPAWN_DELAY_MS)
+            gate.complete(Unit)
+            val page = call.await()
+            val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
+
+            assertEquals(ShellProcessState.RUNNING, page.snapshot.state)
+            assertTrue(elapsedMs in BUDGET_MS until BUDGET_MS + SPAWN_DELAY_MS, "took $elapsedMs ms")
+        }
+
+    @Test
     fun `a cancelled wait kills the process`() =
         runBlocking {
             val call = async(start = CoroutineStart.UNDISPATCHED) { start("sleep 300", waitMs = 60_000) }
@@ -627,6 +644,8 @@ class ShellProcessManagerTest {
 
     private companion object {
         const val WAIT_MS = 5_000L
+        const val BUDGET_MS = 3_000L
+        const val SPAWN_DELAY_MS = 1_500L
         const val POLL_MS = 50L
         const val SETTLE_MS = 500L
         const val MAX_BYTES = 64 * 1024
