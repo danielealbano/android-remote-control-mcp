@@ -132,18 +132,15 @@ class ShizukuShellBackend internal constructor(
             binding = null
             throw IllegalStateException("Shizuku could not start the shell helper")
         }
-        if (binding !== fresh) {
-            drop(fresh)
-            throw IllegalStateException(STOPPED_WHILE_STARTING)
-        }
-        val service = withTimeoutOrNull(bindTimeout) { fresh.connected.await() }
-        if (service == null || binding !== fresh) {
+        val service = if (binding === fresh) withTimeoutOrNull(bindTimeout) { fresh.connected.await() } else null
+        val stopped = binding !== fresh
+        if (service == null || stopped) {
             drop(fresh)
             val reason =
-                if (service == null) {
-                    "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds"
-                } else {
+                if (stopped) {
                     STOPPED_WHILE_STARTING
+                } else {
+                    "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds"
                 }
             throw IllegalStateException(reason)
         }
