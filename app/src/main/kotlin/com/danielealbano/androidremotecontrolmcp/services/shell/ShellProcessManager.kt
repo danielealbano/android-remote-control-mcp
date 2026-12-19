@@ -69,6 +69,7 @@ class ShellProcessManagerImpl internal constructor(
     private val scriptBuilder: ShellScriptBuilder,
     ioDispatcher: CoroutineDispatcher,
     private val clock: () -> Long,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ShellProcessManager {
     @Inject
     constructor(
@@ -111,7 +112,7 @@ class ShellProcessManagerImpl internal constructor(
         waitMs: Long,
         maxBytes: Int,
     ): ShellProcessPage {
-        val startedAt = TimeSource.Monotonic.markNow()
+        val startedAt = timeSource.markNow()
         val process = start(launch, config)
         val remainingMs = waitMs - startedAt.elapsedNow().inWholeMilliseconds
         try {

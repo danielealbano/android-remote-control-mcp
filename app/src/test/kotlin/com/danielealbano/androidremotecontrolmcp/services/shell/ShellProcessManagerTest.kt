@@ -15,9 +15,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,6 +34,7 @@ import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.TimeSource
 
 @EnabledOnOs(OS.LINUX)
 @DisplayName("ShellProcessManagerImpl")
@@ -53,7 +58,7 @@ class ShellProcessManagerTest {
 
     private lateinit var manager: ShellProcessManagerImpl
 
-    private fun newManager(): ShellProcessManagerImpl =
+    private fun newManager(timeSource: TimeSource = TimeSource.Monotonic): ShellProcessManagerImpl =
         ShellProcessManagerImpl(
             app,
             { selectElevated() },
@@ -63,6 +68,7 @@ class ShellProcessManagerTest {
             ShellScriptBuilder("/bin/sh", "/usr/bin/setsid", "/usr/bin/id"),
             Dispatchers.IO,
             System::currentTimeMillis,
+            timeSource,
         )
 
     @BeforeEach
@@ -194,21 +200,25 @@ class ShellProcessManagerTest {
             assertTrue(elapsedMs in 200..WAIT_MS, "took $elapsedMs ms")
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `the time spent starting the command counts toward waitMs`() =
-        runBlocking {
-            val gate = CompletableDeferred<Unit>()
-            fake.gate = gate
-            val started = System.nanoTime()
-            val call = async(Dispatchers.Default) { start("work", waitMs = BUDGET_MS, elevated = true) }
+        runTest {
+            val other = newManager(testScheduler.timeSource).apply { open() }
+            try {
+                val gate = CompletableDeferred<Unit>()
+                fake.gate = gate
+                val call = async { start("work", waitMs = BUDGET_MS, elevated = true, target = other) }
 
-            delay(SPAWN_DELAY_MS)
-            gate.complete(Unit)
-            val page = call.await()
-            val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
+                advanceTimeBy(SPAWN_DELAY_MS)
+                gate.complete(Unit)
+                val page = call.await()
 
-            assertEquals(ShellProcessState.RUNNING, page.snapshot.state)
-            assertTrue(elapsedMs in BUDGET_MS until BUDGET_MS + SPAWN_DELAY_MS, "took $elapsedMs ms")
+                assertEquals(ShellProcessState.RUNNING, page.snapshot.state)
+                assertEquals(BUDGET_MS, currentTime)
+            } finally {
+                other.shutdown()
+            }
         }
 
     @Test
