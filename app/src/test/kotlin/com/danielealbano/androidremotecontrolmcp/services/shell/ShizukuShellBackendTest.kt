@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import android.content.Context
 import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -120,6 +122,18 @@ class ShizukuShellBackendTest {
 
             assertTrue(elapsedMs in 150..WAIT_MS, "took $elapsedMs ms")
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
+        }
+
+    @Test
+    fun `the app's backend waits 30 seconds for the helper`() =
+        runTest {
+            autoConnect = false
+            val context = mockk<Context> { every { packageName } returns "com.example" }
+            val backend = ShizukuShellBackend(context, api)
+
+            val error = runCatching { backend.spawn(1, "a") }.exceptionOrNull()
+
+            assertEquals("Shizuku did not start the shell helper within 30 seconds", error?.message)
         }
 
     @Test

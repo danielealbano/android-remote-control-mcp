@@ -109,7 +109,7 @@ Lists the running processes and the kept finished ones, oldest first, as `{"proc
 |---|---|
 | Invalid params | A parameter is missing, has the wrong type or is out of range, `workdir` is not absolute, `justification` is missing for an elevated command, the command is too long once quoted, or `process_id` is unknown because the process never existed, the server restarted or the process left the finished list |
 | Permission denied | The command matches the blocklist, elevation is off, the app cannot show the approval notification, you denied the command or did not answer in time, the server is stopping, or no elevated backend is usable, where the message says why Shizuku cannot be used, such as when it is not installed, not running, older than version 13, without access granted, or waiting for the app to restart, and adds that `su` was not found |
-| Action failed | The running limit is reached, the server is not running, or the command could not start through its backend, as when Shizuku does not start its helper within 10 seconds |
+| Action failed | The running limit is reached, the server is not running, or the command could not start through its backend, as when Shizuku does not start its helper within 30 seconds |
 
 ## Security
 

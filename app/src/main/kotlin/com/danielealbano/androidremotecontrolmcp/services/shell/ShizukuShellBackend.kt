@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "MCP:ShizukuShellBackend"
 private const val PROCESS_SUFFIX = "shell"
 private const val SERVICE_TAG = "shell"
-private val BIND_TIMEOUT = 10.seconds
+private val BIND_TIMEOUT = 30.seconds
 
 internal class ShellServiceBinding(
     val args: Shizuku.UserServiceArgs,
