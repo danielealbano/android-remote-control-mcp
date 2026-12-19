@@ -30,6 +30,7 @@ private const val TAG = "MCP:ShizukuShellBackend"
 private const val PROCESS_SUFFIX = "shell"
 private const val SERVICE_TAG = "shell"
 private val BIND_TIMEOUT = 30.seconds
+private const val STOPPED_WHILE_STARTING = "The shell helper was stopped while it was starting"
 
 internal class ShellServiceBinding(
     val args: Shizuku.UserServiceArgs,
@@ -138,7 +139,7 @@ class ShizukuShellBackend internal constructor(
                 if (service == null) {
                     "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds"
                 } else {
-                    "The shell helper was stopped while it was starting"
+                    STOPPED_WHILE_STARTING
                 }
             throw IllegalStateException(reason)
         }
@@ -164,6 +165,7 @@ class ShizukuShellBackend internal constructor(
 
     private fun drop(stale: ShellServiceBinding) {
         if (binding === stale) binding = null
+        stale.connected.completeExceptionally(IllegalStateException(STOPPED_WHILE_STARTING))
         useShizuku("unbind") { api.unbindUserService(stale.args, stale) }
     }
 

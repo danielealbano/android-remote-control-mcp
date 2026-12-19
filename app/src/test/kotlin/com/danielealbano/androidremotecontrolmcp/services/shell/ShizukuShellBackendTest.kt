@@ -17,9 +17,11 @@ import io.mockk.runs
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
@@ -124,6 +126,7 @@ class ShizukuShellBackendTest {
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `the app's backend waits 30 seconds for the helper`() =
         runTest {
@@ -133,7 +136,26 @@ class ShizukuShellBackendTest {
 
             val error = runCatching { backend.spawn(1, "a") }.exceptionOrNull()
 
+            assertEquals(BIND_TIMEOUT_MS, currentTime)
             assertEquals("Shizuku did not start the shell helper within 30 seconds", error?.message)
+        }
+
+    @Test
+    fun `releaseAll while the helper is starting fails the spawn at once and the next spawn binds again`() =
+        runBlocking {
+            autoConnect = false
+            val backend = backend(bindTimeout = 60.seconds)
+            val spawn = async(Dispatchers.Default) { runCatching { backend.spawn(1, "a") } }
+            withTimeout(WAIT_MS) { while (connections.isEmpty()) delay(POLL_MS) }
+
+            backend.releaseAll()
+            val error = withTimeout(WAIT_MS) { spawn.await() }.exceptionOrNull()
+            autoConnect = true
+            backend.spawn(2, "b")
+
+            assertTrue(error?.message.orEmpty().contains("stopped while it was starting"), error?.message)
+            verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
+            assertEquals(2, connections.size)
         }
 
     @Test
@@ -327,6 +349,7 @@ class ShizukuShellBackendTest {
         }
 
     private companion object {
+        const val BIND_TIMEOUT_MS = 30_000L
         const val WAIT_MS = 5_000L
         const val POLL_MS = 5L
         const val NANOS_PER_MS = 1_000_000L
