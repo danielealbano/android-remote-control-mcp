@@ -16,7 +16,6 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -145,7 +144,7 @@ class ShizukuShellBackendTest {
         runBlocking {
             autoConnect = false
             val backend = backend(bindTimeout = 60.seconds)
-            val spawn = async(Dispatchers.Default) { runCatching { backend.spawn(1, "a") } }
+            val spawn = async { runCatching { backend.spawn(1, "a") } }
             withTimeout(WAIT_MS) { while (connections.isEmpty()) delay(POLL_MS) }
 
             backend.releaseAll()
@@ -156,6 +155,22 @@ class ShizukuShellBackendTest {
             assertTrue(error?.message.orEmpty().contains("stopped while it was starting"), error?.message)
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
             assertEquals(2, connections.size)
+        }
+
+    @Test
+    fun `releaseAll before the bind returns unbinds after the bind`() =
+        runBlocking {
+            autoConnect = false
+            val backend = backend(bindTimeout = 60.seconds)
+            coEvery { api.bindUserService(any(), any()) } answers {
+                backend.releaseAll()
+                recordBind(firstArg(), secondArg())
+            }
+
+            val error = assertThrows<IllegalStateException> { runBlocking { backend.spawn(1, "a") } }
+
+            assertTrue(error.message.orEmpty().contains("stopped while it was starting"), error.message)
+            verify(exactly = 2) { api.unbindUserService(args[0], connections[0]) }
         }
 
     @Test
@@ -321,20 +336,20 @@ class ShizukuShellBackendTest {
         }
 
     @Test
-    fun `a binding dropped while connecting is unbound and fails its spawn`() =
+    fun `a helper lost before its spawn resumes is unbound and fails the spawn`() =
         runBlocking {
             autoConnect = false
             val backend = backend(bindTimeout = 5.seconds)
-            val spawn = async(Dispatchers.Default) { runCatching { backend.spawn(1, "a") } }
+            val spawn = async { runCatching { backend.spawn(1, "a") } }
             withTimeout(WAIT_MS) { while (connections.isEmpty()) delay(POLL_MS) }
 
-            backend.releaseAll()
             connect(0)
+            connections[0].onServiceDisconnected(null)
             val error = spawn.await().exceptionOrNull()
 
             assertTrue(error is IllegalStateException, error.toString())
             assertTrue(error?.message.orEmpty().contains("stopped while it was starting"), error?.message)
-            verify(atLeast = 1) { api.unbindUserService(args[0], connections[0]) }
+            verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
         }
 
     @Test
