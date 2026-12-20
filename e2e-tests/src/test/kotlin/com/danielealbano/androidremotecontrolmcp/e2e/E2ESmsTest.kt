@@ -41,10 +41,18 @@ class E2ESmsTest {
         val previous = mode?.groupValues?.get(1) ?: "default"
         try {
             if (previous != "allow") StorageE2E.shell("cmd appops set $op allow")
-            StorageE2E.shell(command)
+            // Redroid runs adbd as root. Only the shell UID holds the WRITE_SMS grant above.
+            val writer = if (StorageE2E.shell("id -u") == "0") "su shell " else ""
+            StorageE2E.shell("$writer$command")
         } finally {
             if (previous != "allow") StorageE2E.shell("cmd appops set $op $previous")
         }
+    }
+
+    private suspend fun unreadMessage(filter: JsonObject): JsonObject {
+        val messages = call("list_sms", filter).getValue("messages").jsonArray
+        assertEquals(1, messages.size, "Expected one unread SMS matching the redroid fixture")
+        return messages.single().jsonObject
     }
 
     @Test
@@ -70,27 +78,17 @@ class E2ESmsTest {
                     "content insert --uri content://sms/inbox --bind address:s:$number " +
                         "--bind body:s:$body --bind read:i:0 --bind status:i:-1",
                 )
-                val entry =
-                    call("list_sms", filter)
-                        .getValue("messages")
-                        .jsonArray
-                        .single()
-                        .jsonObject
+                val entry = unreadMessage(filter)
                 assertFalse("body" in entry)
                 assertFalse(entry.getValue("read").jsonPrimitive.boolean)
                 assertEquals("none", entry.getValue("delivery").jsonPrimitive.content)
                 val id = entry.getValue("id").jsonPrimitive.long
                 val peek = call("peek_sms", buildJsonObject { put("id", id) })
                 assertEquals(body, peek.getValue("body").jsonPrimitive.content)
-                val again =
-                    call("list_sms", filter)
-                        .getValue("messages")
-                        .jsonArray
-                        .single()
-                        .jsonObject
-                assertEquals(id, again.getValue("id").jsonPrimitive.long)
+                assertEquals(id, unreadMessage(filter).getValue("id").jsonPrimitive.long)
             } finally {
                 writeFixture("content delete --uri content://sms --where \"address='$number' AND body='$body'\"")
             }
+            assertTrue(call("list_sms", filter).getValue("messages").jsonArray.isEmpty(), "SMS fixture was not removed")
         }
 }
