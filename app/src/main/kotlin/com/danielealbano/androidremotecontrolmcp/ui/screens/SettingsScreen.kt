@@ -38,7 +38,7 @@ fun SettingsScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
-    onRequestSmsPermission: (String) -> Unit,
+    onRequestSmsPermission: () -> Unit,
     onRequestCalendarPermission: () -> Unit,
     onRequestAppListPermission: () -> Unit,
     pendingRoute: String? = null,

@@ -44,7 +44,7 @@ fun MainScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
-    onRequestSmsPermission: (String) -> Unit,
+    onRequestSmsPermission: () -> Unit,
     onRequestCalendarPermission: () -> Unit,
     onRequestAppListPermission: () -> Unit,
     viewModel: MainViewModel = hiltViewModel(),

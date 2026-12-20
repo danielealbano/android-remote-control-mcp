@@ -125,8 +125,10 @@ class MainViewModel
         private val _isCallingSupported = MutableStateFlow(false)
         val isCallingSupported: StateFlow<Boolean> = _isCallingSupported.asStateFlow()
 
-        private val _smsPermissions = MutableStateFlow(SmsPermissions())
-        val smsPermissions: StateFlow<SmsPermissions> = _smsPermissions.asStateFlow()
+        private val _isSmsPermissionGranted = MutableStateFlow(false)
+        val isSmsPermissionGranted: StateFlow<Boolean> = _isSmsPermissionGranted.asStateFlow()
+        private val _isMessagingSupported = MutableStateFlow(false)
+        val isMessagingSupported: StateFlow<Boolean> = _isMessagingSupported.asStateFlow()
 
         private val _isCalendarPermissionGranted = MutableStateFlow(false)
         val isCalendarPermissionGranted: StateFlow<Boolean> = _isCalendarPermissionGranted.asStateFlow()
@@ -390,7 +392,8 @@ class MainViewModel
                 PermissionUtils.isContactsPermissionGranted(context)
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(context)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(context)
-            _smsPermissions.value = SmsPermissions.status(context)
+            _isSmsPermissionGranted.value = SmsPermissions.isGranted(context)
+            _isMessagingSupported.value = SmsPermissions.isMessagingSupported(context)
             _isCalendarPermissionGranted.value = CalendarPermissions.isCalendarPermissionGranted(context)
             _appListPermissionStatus.value = AppListPermissions.status(context)
             _isNotificationListenerEnabled.value =

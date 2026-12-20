@@ -84,12 +84,12 @@ class ChannelViewModel
                     _authTokenInput.value = config.authToken
                 }
             }
-            refreshCallsPermission()
+            refreshPhonePermissions()
         }
 
-        /** Re-reads the Calls permission and the calling feature: the user may have granted Calls meanwhile. */
-        fun refreshCallsPermission() {
-            _canReceiveSms.value = SmsPermissions.status(appContext).receive
+        /** Refresh the SMS and Calls permissions and the calling feature after returning from Settings. */
+        fun refreshPhonePermissions() {
+            _canReceiveSms.value = SmsPermissions.isGranted(appContext)
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(appContext)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(appContext)
         }

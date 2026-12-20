@@ -254,7 +254,6 @@ class McpServerService : Service() {
             // Share the same permission checks as MainViewModel so server registration and the settings UI agree.
             // Do NOT use cameraProvider.isCameraPermissionGranted()/
             // isMicrophonePermissionGranted() or notificationProvider.isReady() here.
-            val sms = SmsPermissions.status(this@McpServerService)
             val grantedOptionalPermissions =
                 OptionalToolPermissions.grantedPermissions(
                     camera = PermissionUtils.isCameraPermissionGranted(this@McpServerService),
@@ -267,8 +266,7 @@ class McpServerService : Service() {
                         ),
                     contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                     calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
-                    smsRead = sms.read,
-                    smsSend = sms.send,
+                    sms = SmsPermissions.isGranted(this@McpServerService),
                     calendar = CalendarPermissions.isCalendarPermissionGranted(this@McpServerService),
                     appList = AppListPermissions.status(this@McpServerService).allowsListing,
                 )
@@ -277,6 +275,7 @@ class McpServerService : Service() {
                     config.toolPermissionsConfig,
                     grantedOptionalPermissions,
                     callingSupported = CallsPermissions.isCallingSupported(this@McpServerService),
+                    messagingSupported = SmsPermissions.isMessagingSupported(this@McpServerService),
                 )
             // A start the teardown stopped waiting for must not turn the indicator on after its release
             currentCoroutineContext().ensureActive()

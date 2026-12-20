@@ -144,6 +144,27 @@ class EventChannelSettingsTest {
             }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `SMS events are opt in and persist independently of calls`(
+        @TempDir directory: File,
+    ) = runTest {
+        val settings =
+            EventChannelSettingsImpl(
+                PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { File(directory, "sms.preferences_pb") },
+                ),
+                SettingsChangeLogger(RecordingServerLogRepository(), Dispatchers.Unconfined, 0L),
+            )
+        val defaults = settings.getEventChannelConfig()
+        assertFalse(defaults.smsEnabled)
+        settings.updateSmsChannelEnabled(true)
+        assertEquals(defaults.copy(smsEnabled = true), settings.getEventChannelConfig())
+        settings.updateSmsChannelEnabled(false)
+        assertEquals(defaults, settings.getEventChannelConfig())
+    }
+
     @Nested
     @DisplayName("URL validation")
     inner class UrlValidation {

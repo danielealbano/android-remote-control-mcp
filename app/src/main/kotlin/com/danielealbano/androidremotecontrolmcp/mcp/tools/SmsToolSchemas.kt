@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.IDEMPOTENCY_KEY_ARGUMENT
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsRequest
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -27,11 +28,16 @@ private fun JsonObjectBuilder.property(
 }
 
 internal object SmsToolSchemas {
+    private fun JsonObjectBuilder.contact() {
+        property("include_contact", "boolean", "Include a matching contact with Contacts permission (default false)")
+    }
+
     val list =
         ToolSchema(
             properties =
                 buildJsonObject {
-                    property("number", "string", "Exact sender or recipient as stored, including any country prefix")
+                    contact()
+                    property("number", "string", "Local or international number, or exact sender ID")
                     property("mailbox", "string", "Limit to a mailbox, otherwise include all SMS") {
                         putJsonArray("enum") {
                             add("inbox")
@@ -54,23 +60,37 @@ internal object SmsToolSchemas {
             required = emptyList(),
         )
 
-    val read =
-        ToolSchema(
-            properties = buildJsonObject { property("id", "integer", "SMS row ID") { put("minimum", 1) } },
-            required = listOf("id"),
-        )
-
-    val send =
+    val peek =
         ToolSchema(
             properties =
                 buildJsonObject {
-                    property("number", "string", "One recipient, digits with an optional leading +")
+                    contact()
+                    property("id", "integer", "SMS row ID") { put("minimum", 1) }
+                },
+            required = listOf("id"),
+        )
+
+    fun send(accountEnabled: Boolean) =
+        ToolSchema(
+            properties =
+                buildJsonObject {
+                    property("number", "string", "Recipient number, passed to Android as given")
                     property("body", "string", "Message to send. Long SMS can incur multiple charges.") {
                         put("minLength", 1)
                         put("maxLength", SMS_MAX_BODY)
                     }
-                    property("subscription_id", "integer", "Android subscription ID, defaults to the SMS SIM") {
+                    if (accountEnabled) {
+                        property("account_id", "integer", "ID from list_phone_accounts, defaults to the SMS SIM") {
+                            put("minimum", 1)
+                        }
+                    }
+                    property("wait_seconds", "integer", "Wait for sending, 0 returns pending immediately") {
                         put("minimum", 0)
+                        put("maximum", SmsRequest.MAX_WAIT_SECONDS)
+                        put("default", SmsRequest.DEFAULT_WAIT_SECONDS)
+                    }
+                    property("delivery_report", "boolean", "Request a carrier delivery report. Charges may apply.") {
+                        put("default", false)
                     }
                     property(IDEMPOTENCY_KEY_ARGUMENT, "string", CONTACT_KEY_SENTENCE) {
                         put("minLength", 1)

@@ -239,7 +239,7 @@ class McpProtocolIntegrationTest {
                 "android_end_call",
                 "android_search_call_log",
                 "android_list_sms",
-                "android_read_sms",
+                "android_peek_sms",
                 "android_send_sms",
                 "android_list_calendars",
                 "android_create_calendar",

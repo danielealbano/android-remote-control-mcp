@@ -76,7 +76,7 @@ class EventChannelService : Service() {
     @VisibleForTesting
     internal var wifiEventListener: WifiEventListener? = null
     private var callEventListener: CallEventListener? = null
-    private val smsEvents by lazy { SmsEventListener(this, eventDispatcher, serviceScope, privacyToolGate) }
+    private var smsEvents: SmsEventListener? = null
 
     /** Set right after the listeners start, cleared on stop: [ACTION_REFRESH_SOURCES] is ignored while false. */
     @VisibleForTesting
@@ -199,7 +199,8 @@ class EventChannelService : Service() {
         wifiEventListener?.stop()
         wifiEventListener = null
         callEventListener?.stop()
-        smsEvents.stop()
+        smsEvents?.stop()
+        smsEvents = null
         callEventListener = null
         geofenceController.onChannelStopped()
         eventDispatcher.stop()
@@ -228,7 +229,13 @@ class EventChannelService : Service() {
     }
 
     private fun updateSmsEvents(config: EventChannelConfig) {
-        if (config.smsEnabled && SmsPermissions.status(this).receive) smsEvents.start() else smsEvents.stop()
+        if (!config.smsEnabled || !SmsPermissions.isGranted(this)) {
+            smsEvents?.stop()
+            smsEvents = null
+        } else if (smsEvents == null) {
+            smsEvents = SmsEventListener(this, eventDispatcher, serviceScope, privacyToolGate, callPartyResolver)
+            smsEvents?.start()
+        }
     }
 
     private fun reconfigureListeners(config: EventChannelConfig) {
@@ -291,7 +298,8 @@ class EventChannelService : Service() {
         listenersStarted = false
         notificationEventListener?.stop()
         wifiEventListener?.stop()
-        smsEvents.stop()
+        smsEvents?.stop()
+        smsEvents = null
         callEventListener?.stop()
         geofenceController.onChannelStopped()
         eventDispatcher.stop()

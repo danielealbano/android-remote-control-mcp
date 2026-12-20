@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
@@ -90,7 +91,7 @@ fun ChannelSettingsScreen(
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    viewModel.refreshCallsPermission()
+                    viewModel.refreshPhonePermissions()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -281,16 +282,23 @@ fun ChannelSettingsScreen(
                 ListItem(
                     headlineContent = { Text(label) },
                     supportingContent = {
-                        val hint = if (canReceiveSms) R.string.channel_sms_warning else R.string.channel_sms_grant
-                        Text(stringResource(hint))
+                        Column {
+                            if (!canReceiveSms) Text(stringResource(R.string.channel_sms_needs_permission))
+                            Text(stringResource(R.string.channel_sms_warning))
+                        }
                     },
+                    leadingContent = { Icon(Icons.Default.Sms, contentDescription = null) },
                     trailingContent = {
-                        Switch(
-                            checked = config.smsEnabled,
-                            enabled = canReceiveSms || config.smsEnabled,
-                            onCheckedChange = viewModel::updateSmsChannelEnabled,
-                            modifier = Modifier.semantics { contentDescription = label },
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(
+                                checked = config.smsEnabled,
+                                enabled = canReceiveSms,
+                                onCheckedChange = viewModel::updateSmsChannelEnabled,
+                                modifier = Modifier.semantics { contentDescription = label },
+                            )
+                            // Reserve the same space as the other sources' arrow and its gap.
+                            Spacer(Modifier.width(28.dp))
+                        }
                     },
                 )
             }

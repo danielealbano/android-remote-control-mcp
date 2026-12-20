@@ -122,7 +122,7 @@ internal object CallToolJson {
             }
         }
 
-    private fun contactOf(contact: CallContact?): JsonElement =
+    fun contactOf(contact: CallContact?): JsonElement =
         contact?.let {
             buildJsonObject {
                 put("contact_id", it.contactId)

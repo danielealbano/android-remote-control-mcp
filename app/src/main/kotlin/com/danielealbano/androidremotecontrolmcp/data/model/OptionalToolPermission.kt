@@ -13,8 +13,7 @@ enum class OptionalToolPermission {
     /** READ_PHONE_STATE, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG and READ_PHONE_NUMBERS, all needed. */
     CALLS,
 
-    SMS_READ,
-    SMS_SEND,
+    SMS,
 
     /** READ_CALENDAR and WRITE_CALENDAR, both needed. */
     CALENDAR,
@@ -72,8 +71,7 @@ object OptionalToolPermissions {
                     "search_call_log",
                 ),
             OptionalToolPermission.APP_LIST to setOf("list_apps"),
-            OptionalToolPermission.SMS_READ to setOf("list_sms", "read_sms"),
-            OptionalToolPermission.SMS_SEND to setOf("send_sms"),
+            OptionalToolPermission.SMS to setOf("list_sms", "peek_sms", "send_sms"),
             OptionalToolPermission.CALENDAR to
                 setOf(
                     "list_calendars",
@@ -101,15 +99,17 @@ object OptionalToolPermissions {
             "end_call",
         )
 
-    /** Whether [toolName] can run on a device where calling is [callingSupported] or not. */
+    /** Whether the device has the hardware required by [toolName]. */
     fun isToolSupported(
         toolName: String,
         callingSupported: Boolean,
-    ): Boolean = callingSupported || toolName !in CALLING_TOOLS
+        messagingSupported: Boolean = true,
+    ): Boolean = (callingSupported || toolName !in CALLING_TOOLS) && (messagingSupported || toolName != "send_sms")
 
     /** Param-level gates: permission -> (toolName -> paramNames). */
     val PARAMS_BY_PERMISSION: Map<OptionalToolPermission, Map<String, Set<String>>> =
         mapOf(
+            OptionalToolPermission.CALLS to mapOf("send_sms" to setOf("account_id")),
             OptionalToolPermission.MICROPHONE to mapOf("save_camera_video" to setOf("audio")),
         )
 
@@ -160,8 +160,7 @@ object OptionalToolPermissions {
         calls: Boolean,
         calendar: Boolean,
         appList: Boolean,
-        smsRead: Boolean = false,
-        smsSend: Boolean = false,
+        sms: Boolean = false,
     ): Set<OptionalToolPermission> =
         buildSet {
             if (camera) add(OptionalToolPermission.CAMERA)
@@ -172,8 +171,7 @@ object OptionalToolPermissions {
             if (calls) add(OptionalToolPermission.CALLS)
             if (calendar) add(OptionalToolPermission.CALENDAR)
             if (appList) add(OptionalToolPermission.APP_LIST)
-            if (smsRead) add(OptionalToolPermission.SMS_READ)
-            if (smsSend) add(OptionalToolPermission.SMS_SEND)
+            if (sms) add(OptionalToolPermission.SMS)
         }
 
     /**
@@ -185,13 +183,15 @@ object OptionalToolPermissions {
         stored: ToolPermissionsConfig,
         granted: Set<OptionalToolPermission>,
         callingSupported: Boolean,
+        messagingSupported: Boolean = true,
     ): ToolPermissionsConfig {
         val missingParams = paramsMissingPermission(granted)
         val mergedParams =
             (stored.disabledParams.keys + missingParams.keys).associateWith { tool ->
                 stored.disabledParams[tool].orEmpty() + missingParams[tool].orEmpty()
             }
-        val unsupported = if (callingSupported) emptySet() else CALLING_TOOLS
+        val unsupported =
+            (CALLING_TOOLS + "send_sms").filterNot { isToolSupported(it, callingSupported, messagingSupported) }
         return stored.copy(
             disabledTools = stored.disabledTools + toolsMissingPermission(granted) + unsupported,
             disabledParams = mergedParams,

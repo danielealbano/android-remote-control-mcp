@@ -358,7 +358,7 @@ class ToolPermissionsIntegrationTest {
                 "end_call",
                 "search_call_log",
                 "list_sms",
-                "read_sms",
+                "peek_sms",
                 "send_sms",
                 "list_calendars",
                 "create_calendar",

@@ -104,6 +104,7 @@ import com.danielealbano.androidremotecontrolmcp.services.screencapture.Screensh
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotRedactor
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInbox
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
@@ -447,7 +448,7 @@ object McpIntegrationTestHelper {
         )
         registerSmsTools(
             registrar,
-            SmsToolDeps(mockk(), deps.idempotencyStore, deps.privacyModeManager),
+            smsToolDeps(deps),
             privacy,
             toolNamePrefix,
             perms,
@@ -460,6 +461,14 @@ object McpIntegrationTestHelper {
             perms,
         )
     }
+
+    fun smsToolDeps(deps: MockDependencies): SmsToolDeps =
+        SmsToolDeps(
+            deps.smsProvider,
+            deps.idempotencyStore,
+            deps.privacyModeManager,
+            CallPartyResolver(deps.contactsManager, deps.privacyModeManager, deps.privacyToolGate),
+        )
 
     /** The calls tools' deps over [deps]: a real [CallPartyResolver] over the mocked contacts and privacy wiring. */
     fun callsToolDeps(deps: MockDependencies): CallsToolDeps =
@@ -752,6 +761,7 @@ data class MockDependencies(
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
     val contactsManager: ContactsManager = mockk(),
     val callsManager: CallsManager = mockk(),
+    val smsProvider: SmsProvider = mockk(),
     val calendarManager: CalendarManager = mockk(),
     /** A real store, as the contacts tools' keyed writes and place_call run through it in production. */
     val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),

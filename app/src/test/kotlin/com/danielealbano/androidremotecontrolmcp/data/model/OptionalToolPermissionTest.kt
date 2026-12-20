@@ -72,7 +72,7 @@ class OptionalToolPermissionTest {
         val missing = OptionalToolPermissions.toolsMissingPermission(emptySet())
         assertEquals(
             cameraTools + setOf("get_location") + notificationTools + contactTools + callTools +
-                calendarTools + "list_apps" + setOf("list_sms", "read_sms", "send_sms"),
+                calendarTools + "list_apps" + setOf("list_sms", "peek_sms", "send_sms"),
             missing,
         )
         assertEquals(45, missing.size)
@@ -212,8 +212,7 @@ class OptionalToolPermissionTest {
         calls: Boolean = false,
         calendar: Boolean = false,
         appList: Boolean = false,
-        smsRead: Boolean = false,
-        smsSend: Boolean = false,
+        sms: Boolean = false,
     ): Set<OptionalToolPermission> =
         grantedPermissions(
             camera = camera,
@@ -224,8 +223,7 @@ class OptionalToolPermissionTest {
             calls = calls,
             calendar = calendar,
             appList = appList,
-            smsRead = smsRead,
-            smsSend = smsSend,
+            sms = sms,
         )
 
     @Test
@@ -247,8 +245,7 @@ class OptionalToolPermissionTest {
                 calls = true,
                 calendar = true,
                 appList = true,
-                smsRead = true,
-                smsSend = true,
+                sms = true,
             ),
         )
         assertTrue(granted().isEmpty())
@@ -292,5 +289,17 @@ class OptionalToolPermissionTest {
 
         assertEquals(setOf("tap"), stored.disabledTools)
         assertEquals(mapOf("get_screen_state" to setOf("include_screenshot")), stored.disabledParams)
+    }
+
+    @Test
+    fun `Calls gates only the SIM selector and messaging support gates only sending`() {
+        val grants = all - OptionalToolPermission.CALLS
+        val available = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), grants, true, true)
+        assertTrue(available.isToolEnabled("send_sms"))
+        assertFalse(available.isParamEnabled("send_sms", "account_id"))
+        val tablet = OptionalToolPermissions.effectivePermissions(ToolPermissionsConfig(), all, false, false)
+        assertFalse(tablet.isToolEnabled("send_sms"))
+        assertTrue(tablet.isToolEnabled("list_sms"))
+        assertTrue(tablet.isToolEnabled("peek_sms"))
     }
 }

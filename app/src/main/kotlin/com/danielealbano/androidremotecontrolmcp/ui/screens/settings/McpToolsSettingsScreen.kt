@@ -72,7 +72,8 @@ fun McpToolsSettingsScreen(
     val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
-    val sms by viewModel.smsPermissions.collectAsStateWithLifecycle()
+    val sms by viewModel.isSmsPermissionGranted.collectAsStateWithLifecycle()
+    val messagingSupported by viewModel.isMessagingSupported.collectAsStateWithLifecycle()
     val calendarGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
     val appListStatus by viewModel.appListPermissionStatus.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
@@ -108,8 +109,7 @@ fun McpToolsSettingsScreen(
                 notificationListener = notificationListenerGranted,
                 contacts = contactsGranted,
                 calls = callsGranted,
-                smsRead = sms.read,
-                smsSend = sms.send,
+                sms = sms,
                 calendar = calendarGranted,
                 appList = appListStatus?.allowsListing == true,
             )
@@ -134,7 +134,9 @@ fun McpToolsSettingsScreen(
             ALL_TOOL_CATEGORIES.forEach { category ->
                 // Without calling, the calling tools are never registered, so they are not listed
                 val tools =
-                    category.tools.filter { OptionalToolPermissions.isToolSupported(it.toolName, callingSupported) }
+                    category.tools.filter {
+                        OptionalToolPermissions.isToolSupported(it.toolName, callingSupported, messagingSupported)
+                    }
                 // The category note covers a category whose tools are all hidden, else each hidden tool has its own
                 val categoryHidden = isCategoryHiddenByPermissions(tools.map { it.toolName }, isGranted)
                 item(key = "header_${category.header}") {
