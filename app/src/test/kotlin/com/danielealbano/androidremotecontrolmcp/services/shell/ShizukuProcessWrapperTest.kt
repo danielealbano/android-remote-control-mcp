@@ -27,6 +27,7 @@ class ShizukuProcessWrapperTest {
 
     private inner class Wrapper(
         command: String,
+        launchScript: String = script(command),
     ) {
         private val pidFile = File(tempDir, "wrapper-${System.nanoTime()}.pid")
 
@@ -37,7 +38,7 @@ class ShizukuProcessWrapperTest {
                 "-c",
                 "echo \$\$ > ${pidFile.absolutePath}; exec /bin/sh -c \"\$0\" sh \"\$1\"",
                 shizukuProcessWrapper("/bin/sh"),
-                script(command),
+                launchScript,
             ).start().also(started::add)
         val stdout: BufferedReader = process.inputStream.bufferedReader()
 
@@ -161,6 +162,49 @@ class ShizukuProcessWrapperTest {
     }
 
     @Test
+    fun `a stop before the launch script has made its process group still kills it`() {
+        val marker = File(tempDir, "after-the-wait")
+        val wrapper = Wrapper("", "sleep 2; touch ${marker.absolutePath}; ${script("true")}")
+        wrapper.go()
+        Thread.sleep(EARLY_STOP_MS)
+        val stoppedAt = System.currentTimeMillis()
+
+        wrapper.closeStdin()
+
+        assertEquals(EXIT_KILLED, wrapper.exitCode())
+        assertTrue(System.currentTimeMillis() - stoppedAt < LAUNCH_WAIT_MS, "the stop must not wait for the script")
+        Thread.sleep(LAUNCH_WAIT_MS)
+        assertFalse(marker.exists())
+    }
+
+    @Test
+    fun `a command that kills its own children cannot escape a stop`() {
+        val wrapper = Wrapper("pkill -P \$\$; echo cleaned; sleep 300")
+        wrapper.go()
+        val header = wrapper.header()
+        assertEquals("cleaned", wrapper.stdout.readLine())
+
+        wrapper.closeStdin()
+
+        assertEquals(EXIT_KILLED, wrapper.exitCode())
+        assertTrue(gone { groupEmpty(header.pgid) }, "group ${header.pgid} still has processes")
+    }
+
+    @Test
+    fun `a pkill -f matching the command's own text cannot spare its background jobs`() {
+        val selfMatching = "pkill -f 'shizuku-wrapper-self-[t]oken'; sleep 301 # shizuku-wrapper-self-token"
+        val wrapper = Wrapper("sleep 300 & echo \$!; $selfMatching")
+        wrapper.go()
+        val header = wrapper.header()
+        val background = wrapper.stdout.readLine().trim()
+
+        wrapper.closeStdin()
+
+        assertTrue(gone { pidGone(background) }, "background process $background still alive")
+        assertTrue(gone { groupEmpty(header.pgid) }, "group ${header.pgid} still has processes")
+    }
+
+    @Test
     fun `leftovers are killed when the command exits`() {
         val wrapper = Wrapper("sleep 300 & echo \$!; echo done")
         wrapper.go()
@@ -189,6 +233,8 @@ class ShizukuProcessWrapperTest {
         const val EXIT_NO_GO = 125
         const val EXIT_COMMAND = 3
         const val EXIT_KILLED = 137
+        const val EARLY_STOP_MS = 300L
+        const val LAUNCH_WAIT_MS = 2_000L
         const val SIGNALS_IGNORED = "grep SigIgn /proc/self/status"
     }
 }

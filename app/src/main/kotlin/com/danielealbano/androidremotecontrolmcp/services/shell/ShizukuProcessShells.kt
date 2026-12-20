@@ -22,15 +22,32 @@ private const val COULD_NOT_START = "Shizuku could not start the command"
 private val GO_LINE = byteArrayOf('\n'.code.toByte())
 
 /**
+ * The watchdog, a shell of its own with the script's pid as `$1` and the wrapper's stdin as its stdin. Once that stdin
+ * reaches end of file (a stop, the end of the wrapper, the app dying or the Shizuku server dying) it kills the
+ * script, when the pid still has the start time it had, so it cannot have been reused, then the script's process
+ * group. Field 22 of `/proc/<pid>/stat`, the start time, is the 20th after the name in parentheses.
+ */
+private val WATCHDOG =
+    listOf(
+        "me=\$1",
+        "start=",
+        "if read -r s </proc/\$me/stat; then s=\${s##*) }; set -- \$s; start=\${20}; fi",
+        "while read -r line; do :; done",
+        "if [ -n \"\$start\" ] && read -r s </proc/\$me/stat; then",
+        "s=\${s##*) }; set -- \$s; [ \"\${20}\" = \"\$start\" ] && kill -9 \$me",
+        "fi",
+        "kill -9 -\$me",
+    ).joinToString("\n")
+
+/**
  * What the Shizuku server runs through [shellPath], with the launch script as `$1`. It waits for the app's go line, so
  * nothing runs before the app holds all three pipes. The rest runs in a subshell, a process of its own that Shizuku
- * killing the wrapper when the app dies does not reach: it learns its own pid, starts a watchdog, then becomes the
- * launch script, in the foreground, so the script keeps the signal handling it would have anywhere else (a background
- * job of a shell without job control ignores SIGINT and SIGQUIT), with stderr merged into stdout and stdin from
- * `/dev/null`. Once its stdin reaches end of file (a stop, the end of the wrapper, the app dying or the Shizuku server
- * dying), the watchdog kills the script, only while it is still its parent so the pid cannot have been reused, then
- * the script's process group. The wrapper exits with the script's exit code, and its own stderr carries nothing else,
- * so the end of it is the end of the wrapper.
+ * killing the wrapper when the app dies does not reach: it learns its own pid, starts [WATCHDOG] through a shell that
+ * exits at once, so the watchdog is no child of the script and has none of its text in its command line, then becomes
+ * the launch script, in the foreground, so the script keeps the signal handling it would have anywhere else (a
+ * background job of a shell without job control ignores SIGINT and SIGQUIT), with stderr merged into stdout and stdin
+ * from `/dev/null`. The wrapper exits with the script's exit code, and its own stderr carries nothing else, so the end
+ * of it is the end of the wrapper.
  */
 internal fun shizukuProcessWrapper(shellPath: String): String =
     listOf(
@@ -38,13 +55,7 @@ internal fun shizukuProcessWrapper(shellPath: String): String =
         "exec 3<&0 </dev/null",
         "(",
         "me=\$(exec $shellPath -c 'echo \$PPID') && [ -n \"\$me\" ] || exit 124",
-        "(",
-        "exec >/dev/null 2>&1",
-        "while read -r line <&3; do :; done",
-        "read -r f1 f2 f3 ppid rest </proc/self/stat",
-        "[ \"\$ppid\" = \"\$me\" ] && kill -9 \$me",
-        "kill -9 -\$me",
-        ") &",
+        "($shellPath -c '$WATCHDOG' watchdog \"\$me\" <&3 >/dev/null 2>&1 &)",
         "exec 3<&-",
         "exec $shellPath -c \"\$1\" sh 2>&1",
         ")",
