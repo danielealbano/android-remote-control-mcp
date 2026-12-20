@@ -65,6 +65,7 @@ fun PermissionsSettingsScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
+    onRequestSmsPermission: (String) -> Unit,
     onRequestCalendarPermission: () -> Unit,
     onRequestAppListPermission: () -> Unit,
     modifier: Modifier = Modifier,
@@ -81,6 +82,7 @@ fun PermissionsSettingsScreen(
     val isLocationPermissionGranted by viewModel.isLocationPermissionGranted.collectAsStateWithLifecycle()
     val isContactsPermissionGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val isCallsPermissionGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
+    val sms by viewModel.smsPermissions.collectAsStateWithLifecycle()
     val isCalendarPermissionGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
 
     // Refresh permissions on ON_RESUME
@@ -237,6 +239,8 @@ fun PermissionsSettingsScreen(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            SmsPermissionRows(sms, onRequestSmsPermission)
 
             // READ_CALENDAR and WRITE_CALENDAR, requested together in one dialog
             PermissionRow(

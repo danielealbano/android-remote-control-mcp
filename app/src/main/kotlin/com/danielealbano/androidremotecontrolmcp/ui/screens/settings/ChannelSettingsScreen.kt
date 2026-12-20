@@ -74,6 +74,7 @@ fun ChannelSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val config by viewModel.eventChannelConfig.collectAsStateWithLifecycle()
+    val canReceiveSms by viewModel.canReceiveSms.collectAsStateWithLifecycle()
     val isCallsPermissionGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val isCallingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
     val endpointUrlInput by viewModel.endpointUrlInput.collectAsStateWithLifecycle()
@@ -273,6 +274,24 @@ fun ChannelSettingsScreen(
                             onClickLabel = stringResource(R.string.a11y_action_open),
                             onClick = onNavigateToCallsMonitor,
                         ),
+                )
+            }
+            item {
+                val label = stringResource(R.string.channel_sms_events)
+                ListItem(
+                    headlineContent = { Text(label) },
+                    supportingContent = {
+                        val hint = if (canReceiveSms) R.string.channel_sms_warning else R.string.channel_sms_grant
+                        Text(stringResource(hint))
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.smsEnabled,
+                            enabled = canReceiveSms || config.smsEnabled,
+                            onCheckedChange = viewModel::updateSmsChannelEnabled,
+                            modifier = Modifier.semantics { contentDescription = label },
+                        )
+                    },
                 )
             }
             geofenceEventSourceItem(navController)

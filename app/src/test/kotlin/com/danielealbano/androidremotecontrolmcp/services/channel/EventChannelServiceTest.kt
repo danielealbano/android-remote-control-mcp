@@ -243,10 +243,12 @@ class EventChannelServiceTest {
                     }
 
                 service.onStartCommand(start, 0, 1)
+                service.onStartCommand(start, 0, 2)
                 assertTrue(service.notificationLanguages.isRegistered)
 
                 dispatcher.scheduler.advanceUntilIdle()
                 assertFalse(service.notificationLanguages.isRegistered)
+                coVerify(exactly = 1) { service.settingsRepository.getEventChannelConfig() }
             } finally {
                 Dispatchers.resetMain()
             }

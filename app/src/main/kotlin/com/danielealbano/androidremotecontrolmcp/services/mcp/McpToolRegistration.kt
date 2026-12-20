@@ -24,6 +24,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNotificationT
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerScreenIntrospectionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSmsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
@@ -51,6 +52,7 @@ class McpToolRegistration
         private val shell: ShellToolDeps,
         private val contacts: ContactsToolDeps,
         private val calls: CallsToolDeps,
+        private val sms: SmsToolDeps,
         private val calendar: CalendarToolDeps,
         private val toolUsageRecorder: ToolUsageRecorder,
         @ApplicationContext private val context: Context,
@@ -113,6 +115,7 @@ class McpToolRegistration
             )
             registerContactTools(registrar, contacts, privacy, toolNamePrefix, perms)
             registerCallTools(registrar, calls, privacy, toolNamePrefix, perms)
+            registerSmsTools(registrar, sms, privacy, toolNamePrefix, perms)
             registerCalendarTools(registrar, calendar, privacy, toolNamePrefix, perms)
         }
 

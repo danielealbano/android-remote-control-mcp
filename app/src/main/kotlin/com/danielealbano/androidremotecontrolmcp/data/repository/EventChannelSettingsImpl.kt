@@ -183,6 +183,11 @@ class EventChannelSettingsImpl
             )
         }
 
+        override suspend fun updateSmsChannelEnabled(enabled: Boolean) {
+            val (old, new) = updateConfig { it.copy(smsEnabled = enabled) }
+            logToggle("channel_sms", old.smsEnabled, new.smsEnabled, R.string.channel_sms_events)
+        }
+
         override suspend fun updateCallsChannelEnabled(enabled: Boolean) {
             val (old, new) = updateConfig { it.copy(calls = it.calls.copy(enabled = enabled)) }
             logToggle("channel_calls", old.calls.enabled, new.calls.enabled, R.string.log_subject_call_events)

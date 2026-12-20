@@ -41,6 +41,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.Runs
 import io.mockk.clearMocks
@@ -94,6 +95,8 @@ class MainViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        mockkObject(SmsPermissions.Companion)
+        every { SmsPermissions.status(any()) } returns SmsPermissions()
 
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
@@ -154,6 +157,7 @@ class MainViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkObject(SmsPermissions.Companion)
         unmockkStatic(Log::class)
     }
 

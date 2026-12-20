@@ -51,6 +51,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
@@ -253,6 +254,7 @@ class McpServerService : Service() {
             // Share the same permission checks as MainViewModel so server registration and the settings UI agree.
             // Do NOT use cameraProvider.isCameraPermissionGranted()/
             // isMicrophonePermissionGranted() or notificationProvider.isReady() here.
+            val sms = SmsPermissions.status(this@McpServerService)
             val grantedOptionalPermissions =
                 OptionalToolPermissions.grantedPermissions(
                     camera = PermissionUtils.isCameraPermissionGranted(this@McpServerService),
@@ -265,6 +267,8 @@ class McpServerService : Service() {
                         ),
                     contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                     calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
+                    smsRead = sms.read,
+                    smsSend = sms.send,
                     calendar = CalendarPermissions.isCalendarPermissionGranted(this@McpServerService),
                     appList = AppListPermissions.status(this@McpServerService).allowsListing,
                 )

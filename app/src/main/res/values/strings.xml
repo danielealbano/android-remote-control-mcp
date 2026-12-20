@@ -1364,7 +1364,7 @@
     <string name="about_update_found_spoken">Version %1$s is available</string>
 
     <!-- Settings tab: subtitle of the Event Channel entry -->
-    <string name="event_channel_subtitle">Notification, Wi-Fi and call event forwarding</string>
+    <string name="event_channel_subtitle">Notification, Wi-Fi, call and SMS event forwarding</string>
 
     <!-- Settings, Privacy Mode: hides personal data on screen from the AI provider, with an on-device detection model -->
     <!-- Settings tab: title of the Privacy Mode entry, and the title of that page -->
@@ -2050,4 +2050,21 @@
     <string name="channel_error_unreachable">Unreachable</string>
     <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint's health check answered with an error; %1$s is the HTTP status code -->
     <string name="channel_error_health_check">Health check failed: HTTP %1$s</string>
+
+    <string name="permission_sms_read">Read SMS</string>
+    <string name="permission_sms_read_rationale">Let enabled SMS tools read messages and sender numbers, including verification codes.</string>
+    <string name="permission_sms_send">Send SMS</string>
+    <string name="permission_sms_send_rationale">Allow the send SMS tool to send messages from this phone. Carrier fees may apply.</string>
+    <string name="permission_sms_receive">Receive SMS</string>
+    <string name="permission_sms_receive_rationale">Allow the event channel to receive incoming text messages when SMS events are on.</string>
+    <string name="channel_sms_events">Incoming SMS</string>
+    <string name="channel_sms_warning">Forwards the sender and full message, which may contain verification codes. Use a trusted endpoint.</string>
+    <string name="channel_sms_grant">Grant Receive SMS in Settings → Permissions.</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">List SMS messages</string>
+    <string name="mcp_tool_read_sms">Read SMS message</string>
+    <string name="mcp_tool_send_sms">Send SMS message</string>
+    <string name="tool_call_action_list_sms">Listing SMS messages</string>
+    <string name="tool_call_action_read_sms">Reading an SMS message</string>
+    <string name="tool_call_action_send_sms">Sending an SMS message</string>
 </resources>

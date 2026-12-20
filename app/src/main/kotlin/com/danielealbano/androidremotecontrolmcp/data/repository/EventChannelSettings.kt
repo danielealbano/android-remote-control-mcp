@@ -69,6 +69,8 @@ interface EventChannelSettings {
     /** Updates the WiFi notify on disconnected toggle. */
     suspend fun updateWifiNotifyOnDisconnected(enabled: Boolean)
 
+    suspend fun updateSmsChannelEnabled(enabled: Boolean)
+
     /** Updates the Calls channel enabled toggle. */
     suspend fun updateCallsChannelEnabled(enabled: Boolean)
 

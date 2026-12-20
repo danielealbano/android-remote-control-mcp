@@ -17,6 +17,7 @@ import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -68,6 +69,9 @@ class ChannelViewModel
         private val _authTokenInput = MutableStateFlow("")
         val authTokenInput: StateFlow<String> = _authTokenInput.asStateFlow()
 
+        private val _canReceiveSms = MutableStateFlow(false)
+        val canReceiveSms: StateFlow<Boolean> = _canReceiveSms.asStateFlow()
+
         private val _isCallsPermissionGranted = MutableStateFlow(false)
         val isCallsPermissionGranted: StateFlow<Boolean> = _isCallsPermissionGranted.asStateFlow()
         private val _isCallingSupported = MutableStateFlow(false)
@@ -85,6 +89,7 @@ class ChannelViewModel
 
         /** Re-reads the Calls permission and the calling feature: the user may have granted Calls meanwhile. */
         fun refreshCallsPermission() {
+            _canReceiveSms.value = SmsPermissions.status(appContext).receive
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(appContext)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(appContext)
         }
@@ -201,6 +206,12 @@ class ChannelViewModel
         fun updateWifiNotifyOnDisconnected(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateWifiNotifyOnDisconnected(enabled)
+            }
+        }
+
+        fun updateSmsChannelEnabled(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateSmsChannelEnabled(enabled)
             }
         }
 

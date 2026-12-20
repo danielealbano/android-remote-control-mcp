@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
                     onRequestLocationPermission = ::requestLocationPermission,
                     onRequestContactsPermission = { requestPermissionGroup(PermissionUtils.CONTACTS_PERMISSIONS) },
                     onRequestCallsPermission = { requestPermissionGroup(CallsPermissions.CALLS_PERMISSIONS) },
+                    onRequestSmsPermission = { requestPermissionGroup(listOf(it)) },
                     onRequestCalendarPermission = { requestPermissionGroup(CalendarPermissions.CALENDAR_PERMISSIONS) },
                     onRequestAppListPermission = ::requestAppListPermission,
                 )

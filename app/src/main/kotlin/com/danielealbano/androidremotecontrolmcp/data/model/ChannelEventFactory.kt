@@ -57,6 +57,25 @@ object ChannelEventFactory {
                 },
         )
 
+    fun sms(
+        number: String?,
+        body: String,
+        subscriptionId: Int?,
+        simSlot: Int?,
+    ): ChannelEvent =
+        ChannelEvent(
+            type = "sms",
+            timestamp = nowIso8601(),
+            data =
+                buildJsonObject {
+                    put("eventType", "received")
+                    put("number", number)
+                    put("body", body)
+                    put("subscriptionId", subscriptionId)
+                    put("simSlot", simSlot)
+                },
+        )
+
     fun wifi(
         ssid: String,
         eventType: String,

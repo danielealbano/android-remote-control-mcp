@@ -72,6 +72,7 @@ fun McpToolsSettingsScreen(
     val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
+    val sms by viewModel.smsPermissions.collectAsStateWithLifecycle()
     val calendarGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
     val appListStatus by viewModel.appListPermissionStatus.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
@@ -96,6 +97,7 @@ fun McpToolsSettingsScreen(
             notificationListenerGranted,
             contactsGranted,
             callsGranted,
+            sms,
             calendarGranted,
             appListStatus,
         ) {
@@ -106,6 +108,8 @@ fun McpToolsSettingsScreen(
                 notificationListener = notificationListenerGranted,
                 contacts = contactsGranted,
                 calls = callsGranted,
+                smsRead = sms.read,
+                smsSend = sms.send,
                 calendar = calendarGranted,
                 appList = appListStatus?.allowsListing == true,
             )

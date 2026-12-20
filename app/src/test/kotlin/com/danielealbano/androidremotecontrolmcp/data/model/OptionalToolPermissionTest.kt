@@ -72,10 +72,10 @@ class OptionalToolPermissionTest {
         val missing = OptionalToolPermissions.toolsMissingPermission(emptySet())
         assertEquals(
             cameraTools + setOf("get_location") + notificationTools + contactTools + callTools +
-                calendarTools + "list_apps",
+                calendarTools + "list_apps" + setOf("list_sms", "read_sms", "send_sms"),
             missing,
         )
-        assertEquals(42, missing.size)
+        assertEquals(45, missing.size)
     }
 
     @Test
@@ -212,6 +212,8 @@ class OptionalToolPermissionTest {
         calls: Boolean = false,
         calendar: Boolean = false,
         appList: Boolean = false,
+        smsRead: Boolean = false,
+        smsSend: Boolean = false,
     ): Set<OptionalToolPermission> =
         grantedPermissions(
             camera = camera,
@@ -222,6 +224,8 @@ class OptionalToolPermissionTest {
             calls = calls,
             calendar = calendar,
             appList = appList,
+            smsRead = smsRead,
+            smsSend = smsSend,
         )
 
     @Test
@@ -243,6 +247,8 @@ class OptionalToolPermissionTest {
                 calls = true,
                 calendar = true,
                 appList = true,
+                smsRead = true,
+                smsSend = true,
             ),
         )
         assertTrue(granted().isEmpty())
