@@ -23,4 +23,10 @@ interface ShellSettings {
     ): Result<Int>
 
     suspend fun syncShizukuProvider()
+
+    /** The version code of the Shizuku app with which Shizuku did not start the shell helper, or null. */
+    suspend fun getShizukuHelperFailedVersion(): Long?
+
+    /** Stores, or with null clears, the version code of the Shizuku app with which the shell helper did not start. */
+    suspend fun setShizukuHelperFailedVersion(versionCode: Long?)
 }

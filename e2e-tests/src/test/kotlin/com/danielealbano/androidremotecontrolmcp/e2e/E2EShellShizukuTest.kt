@@ -36,6 +36,7 @@ class E2EShellShizukuTest {
     @AfterAll
     fun tearDown() {
         ShizukuE2E.stopKillingHelper()
+        ShizukuE2E.forgetHelperFailure()
         ShizukuE2E.uninstall()
         ShizukuE2E.revoke()
         TestSuE2E.remove()
@@ -311,10 +312,9 @@ class E2EShellShizukuTest {
             ShellE2E.awaitElevatedReady()
             ShizukuE2E.awaitHelperGone()
             ShizukuE2E.killHelperAtStart()
-            val parentIsWrapper = "tr '\\0' ' ' </proc/\$PPID/cmdline | grep -c 'read -r g[o]'"
             val ignored =
                 "i=\$(sed -n 's/^SigIgn:[[:space:]]*//p' /proc/self/status); echo \$(( 16#\${i#????????} & 6 ))"
-            val command = "id -u; echo err >&2; cat; $parentIsWrapper; $ignored; exit 3"
+            val command = "id -u; echo err >&2; cat; $PARENT_IS_WRAPPER; $ignored; exit 3"
 
             val result = ShellE2E.call("shell_exec", ShellE2E.run(command, elevated = true))
 
@@ -368,7 +368,7 @@ class E2EShellShizukuTest {
 
     @Test
     @Order(20)
-    fun `the app dying stops the commands run through Shizuku's process API`() =
+    fun `the app dying stops the commands run through Shizuku's process API, whose use outlives the app`() =
         runBlocking {
             startElevated("sleep 614 & sleep 615")
             awaitRunning("sleep 614", "sleep 615")
@@ -377,8 +377,15 @@ class E2EShellShizukuTest {
 
             assertTrue(noProcessWithin("sleep 614", LONG_WAIT_MS), "sleep 614 is still running")
             assertTrue(noProcessWithin("sleep 615", LONG_WAIT_MS), "sleep 615 is still running")
+            ShizukuE2E.stopKillingHelper()
             ShellE2E.restartServer()
             ShellE2E.awaitElevatedReady()
+            val result = ShellE2E.call("shell_exec", ShellE2E.run(PARENT_IS_WRAPPER, elevated = true))
+            assertEquals(
+                "1\n",
+                result.text("output"),
+                "the failure stored with this Shizuku version must skip the helper",
+            )
         }
 
     @Test
@@ -403,7 +410,8 @@ class E2EShellShizukuTest {
         const val POLL_MS = 500L
         const val CONNECT_WAIT_MS = 5_000L
         const val BACK_TO_BACK = 5
-        const val NO_HELPER_WAIT_MS = 15_000L
+        const val NO_HELPER_WAIT_MS = 5_000L
+        const val PARENT_IS_WRAPPER = "tr '\\0' ' ' </proc/\$PPID/cmdline | grep -c 'read -r g[o]'"
         const val EXIT_CODE = 3
     }
 }

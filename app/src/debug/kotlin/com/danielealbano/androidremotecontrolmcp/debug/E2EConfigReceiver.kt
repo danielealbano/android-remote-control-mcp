@@ -165,6 +165,10 @@ class E2EConfigReceiver : BroadcastReceiver() {
             applyDownloadSettings(intent)
             applyTunnelSettings(intent)
             ShellAdbConfigApplier(settingsRepository).apply(intent)
+            if (intent.getBooleanExtra(EXTRA_FORGET_SHIZUKU_HELPER_FAILURE, false)) {
+                settingsRepository.setShizukuHelperFailedVersion(null)
+                Log.i(TAG, "Stored Shizuku helper failure cleared")
+            }
             val storageLocationId = intent.getStringExtra(EXTRA_STORAGE_LOCATION_ID)
             if (!storageLocationId.isNullOrEmpty()) {
                 if (storageLocationProvider.isLocationAuthorized(storageLocationId)) {
@@ -391,6 +395,7 @@ class E2EConfigReceiver : BroadcastReceiver() {
         private const val EXTRA_TUNNEL_PROVIDER = "tunnel_provider"
         private const val EXTRA_ARC_TUNNEL_BASE_ADDRESS = "arc_tunnel_base_address"
         private const val EXTRA_ARC_TUNNEL_CT_CHECK_ENABLED = "arc_tunnel_ct_check_enabled"
+        private const val EXTRA_FORGET_SHIZUKU_HELPER_FAILURE = "forget_shizuku_helper_failure"
         private const val EXTRA_ARC_TUNNEL_EDGE_OVERRIDE = "arc_tunnel_edge_override"
         private const val EXTRA_ARC_TUNNEL_TRUSTED_CA_PEM_B64 = "arc_tunnel_trusted_ca_pem_b64"
         private const val EXTRA_BEARER_TOKEN = "bearer_token"

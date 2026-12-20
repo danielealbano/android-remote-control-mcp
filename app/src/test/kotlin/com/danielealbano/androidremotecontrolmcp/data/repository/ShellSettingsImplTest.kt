@@ -107,6 +107,22 @@ class ShellSettingsImplTest {
         }
 
     @Test
+    fun `the Shizuku helper failure version is stored, cleared and never logged`() =
+        testScope.runTest {
+            assertEquals(null, settings.getShizukuHelperFailedVersion())
+
+            settings.setShizukuHelperFailedVersion(SHIZUKU_VERSION)
+
+            assertEquals(SHIZUKU_VERSION, settings.getShizukuHelperFailedVersion())
+
+            settings.setShizukuHelperFailedVersion(null)
+            advanceUntilIdle()
+
+            assertEquals(null, settings.getShizukuHelperFailedVersion())
+            assertTrue(log.entries.isEmpty(), "internal state must not reach the server log")
+        }
+
+    @Test
     fun `elevation toggle persists and switches the provider`() =
         testScope.runTest {
             settings.updateShellElevationEnabled(true)
@@ -275,6 +291,7 @@ class ShellSettingsImplTest {
         }
 
     private companion object {
+        const val SHIZUKU_VERSION = 1086L
         val BACKGROUND_DEFAULT = ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES
         val BACKGROUND_MAX = ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES
         val MINIMUMS =

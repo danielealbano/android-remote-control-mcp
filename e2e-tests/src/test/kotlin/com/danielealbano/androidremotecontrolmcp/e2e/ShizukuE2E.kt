@@ -87,6 +87,9 @@ object ShizukuE2E {
         check(isKillingHelper()) { "The helper killer did not start within ${WAIT_MS}ms" }
     }
 
+    /** Makes the app forget the stored failure of the helper, so later classes start from the helper again. */
+    fun forgetHelperFailure() = ShellE2E.configure("--ez", "forget_shizuku_helper_failure", "true")
+
     fun stopKillingHelper() {
         runCatching { StorageE2E.shell("kill \$(cat $HELPER_KILLER_PID_FILE); rm -f $HELPER_KILLER_PID_FILE") }
     }

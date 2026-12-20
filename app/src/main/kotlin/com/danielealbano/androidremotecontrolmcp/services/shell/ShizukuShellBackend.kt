@@ -9,6 +9,7 @@ import android.os.RemoteException
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.data.repository.ShellSettings
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "MCP:ShizukuShellBackend"
 private const val PROCESS_SUFFIX = "shell"
 private const val SERVICE_TAG = "shell"
-private val BIND_TIMEOUT = 30.seconds
+private val BIND_TIMEOUT = 10.seconds
 private const val STOPPED_WHILE_STARTING = "The shell helper was stopped while it was starting"
 private const val SERVER_STOPPED = "The server stopped"
 
@@ -80,7 +81,7 @@ internal class ShellExitCallback(
 
 /**
  * Runs elevated commands in the shell helper Shizuku starts; when Shizuku does not start the helper within
- * [bindTimeout], through [processShells] instead, until the Shizuku server or the app restarts.
+ * [bindTimeout], through [processShells] instead, and so the next ones for as long as [failures] remembers it.
  */
 @Singleton
 class ShizukuShellBackend internal constructor(
@@ -89,17 +90,20 @@ class ShizukuShellBackend internal constructor(
     private val openOutput: (ParcelFileDescriptor) -> InputStream,
     private val bindTimeout: Duration,
     private val processShells: ShizukuProcessShells,
+    private val failures: ShizukuHelperFailures,
 ) : ShellBackend {
     @Inject
     constructor(
         @ApplicationContext context: Context,
         api: ShizukuApi,
+        shellSettings: ShellSettings,
     ) : this(
         context.packageName,
         api,
         ::openInputPipe,
         BIND_TIMEOUT,
         ShizukuProcessShells(api, ::openInputPipe, ::openOutputPipe),
+        ShizukuHelperFailures(shellSettings, api::binder) { readShizukuAppVersion(context) },
     )
 
     override val kind = ShellBackendKind.SHIZUKU
@@ -112,18 +116,15 @@ class ShizukuShellBackend internal constructor(
     @Volatile
     private var binding: ShellServiceBinding? = null
 
-    /** The Shizuku server binder on which the helper did not start; read and written under [lock]. */
-    private var helperFailedFor: IBinder? = null
-
     override suspend fun spawn(
         processId: Int,
         script: String,
     ): SpawnedShell =
         lock.withLock {
-            val server = api.binder()
-            val helperFailedBefore = server != null && server === helperFailedFor
+            val before = failures.current()
+            val helperFailedBefore = failures.knownToFail(before)
             val service = if (helperFailedBefore) null else bound()
-            if (service == null) return@withLock spawnWithoutHelper(processId, script, helperFailedBefore, server)
+            if (service == null) return@withLock spawnWithoutHelper(processId, script, helperFailedBefore, before)
             val exit = CompletableDeferred<ShellExit>()
             exits[processId] = exit
             check(binding?.service === service) { "The shell helper was stopped" }
@@ -167,25 +168,24 @@ class ShizukuShellBackend internal constructor(
         return service
     }
 
-    /**
-     * Runs [script] without the helper. When the helper has just timed out ([helperFailedBefore] false), the Shizuku
-     * server binder of the start of the spawn, [server], is remembered if it is still the current one.
-     */
+    /** Runs [script] without the helper; when the helper has just timed out, [failures] remembers it since [before]. */
     private suspend fun spawnWithoutHelper(
         processId: Int,
         script: String,
         helperFailedBefore: Boolean,
-        server: IBinder?,
+        before: ShizukuIdentity,
     ): SpawnedShell {
         if (!helperFailedBefore) {
-            val remembered = server != null && server === api.binder()
-            if (remembered) helperFailedFor = server
-            val which = if (remembered) "this and the next elevated commands" else "this command"
-            val until = if (remembered) " until Shizuku or the app restarts" else ""
+            val which =
+                when (failures.remember(before)) {
+                    HelperFailureMemory.NONE -> "this command"
+                    HelperFailureMemory.THIS_RUN -> "elevated commands, until Shizuku or the app restarts,"
+                    HelperFailureMemory.SHIZUKU_VERSION -> "elevated commands, until the Shizuku app changes,"
+                }
             Log.w(
                 TAG,
                 "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds; running " +
-                    "$which through Shizuku's process API$until",
+                    "$which through Shizuku's process API",
             )
         }
         return withContext(Dispatchers.IO) { processShells.spawn(processId, script) }

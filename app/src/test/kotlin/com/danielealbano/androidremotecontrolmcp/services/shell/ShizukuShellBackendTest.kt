@@ -6,6 +6,7 @@ import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.data.repository.ShellSettings
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -66,6 +67,9 @@ class ShizukuShellBackendTest {
     private val api = mockk<ShizukuApi>(relaxed = true)
     private val shizukuServer = mockk<IBinder>()
     private val processShells = mockk<ShizukuProcessShells>(relaxed = true)
+    private val shellSettings = mockk<ShellSettings>()
+    private var storedFailure: Long? = null
+    private var shizukuAppVersion: Long? = null
     private val processShell = SpawnedShell(ByteArrayInputStream(ByteArray(0)), CompletableDeferred()) { _ -> }
     private val descriptor = mockk<ParcelFileDescriptor>()
     private val args = CopyOnWriteArrayList<Shizuku.UserServiceArgs>()
@@ -76,7 +80,14 @@ class ShizukuShellBackendTest {
     private val helpers = List(MAX_BINDINGS) { Helper() }
 
     private fun backend(bindTimeout: Duration = 200.milliseconds): ShizukuShellBackend =
-        ShizukuShellBackend("com.example", api, { ByteArrayInputStream(ByteArray(0)) }, bindTimeout, processShells)
+        ShizukuShellBackend(
+            "com.example",
+            api,
+            { ByteArrayInputStream(ByteArray(0)) },
+            bindTimeout,
+            processShells,
+            ShizukuHelperFailures(shellSettings, api::binder) { shizukuAppVersion },
+        )
 
     private fun connect(index: Int) {
         connections[index].onServiceConnected(null, helpers[index].binder)
@@ -91,6 +102,8 @@ class ShizukuShellBackendTest {
         coEvery { api.bindUserService(any(), any()) } answers { recordBind(firstArg(), secondArg()) }
         every { api.binder() } returns shizukuServer
         every { processShells.spawn(any(), any()) } returns processShell
+        coEvery { shellSettings.getShizukuHelperFailedVersion() } answers { storedFailure }
+        coEvery { shellSettings.setShizukuHelperFailedVersion(any()) } answers { storedFailure = firstArg() }
     }
 
     private fun recordBind(
@@ -136,12 +149,12 @@ class ShizukuShellBackendTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `the app's backend waits 30 seconds for the helper before Shizuku's process API`() =
+    fun `the app's backend waits 10 seconds for the helper before Shizuku's process API`() =
         runTest {
             autoConnect = false
             every { api.newProcess(any()) } throws RemoteException()
             val context = mockk<Context> { every { packageName } returns "com.example" }
-            val backend = ShizukuShellBackend(context, api)
+            val backend = ShizukuShellBackend(context, api, mockk(relaxed = true))
 
             val error = runCatching { backend.spawn(1, "a") }.exceptionOrNull()
 
@@ -208,6 +221,34 @@ class ShizukuShellBackendTest {
 
             assertEquals(2, connections.size)
             verify(exactly = 0) { processShells.spawn(2, any()) }
+        }
+
+    @Test
+    fun `with a readable Shizuku version the failure outlives the app and the helper is skipped at once`() =
+        runBlocking {
+            autoConnect = false
+            shizukuAppVersion = SHIZUKU_VERSION
+            backend().spawn(1, "a")
+
+            val shell = backend().spawn(2, "b")
+
+            assertEquals(SHIZUKU_VERSION, storedFailure)
+            coVerify(exactly = 1) { api.bindUserService(any(), any()) }
+            verify(exactly = 1) { processShells.spawn(2, "b") }
+            assertSame(processShell, shell)
+        }
+
+    @Test
+    fun `an updated Shizuku app tries the helper again`() =
+        runBlocking {
+            storedFailure = SHIZUKU_VERSION
+            shizukuAppVersion = SHIZUKU_VERSION + 1
+
+            backend().spawn(1, "a")
+
+            assertEquals(1, connections.size)
+            verify(exactly = 0) { processShells.spawn(any(), any()) }
+            assertEquals(null, storedFailure)
         }
 
     @Test
@@ -453,10 +494,11 @@ class ShizukuShellBackendTest {
         }
 
     private companion object {
-        const val BIND_TIMEOUT_MS = 30_000L
+        const val BIND_TIMEOUT_MS = 10_000L
         const val WAIT_MS = 5_000L
         const val POLL_MS = 5L
         const val NANOS_PER_MS = 1_000_000L
         const val MAX_BINDINGS = 4
+        const val SHIZUKU_VERSION = 1086L
     }
 }
