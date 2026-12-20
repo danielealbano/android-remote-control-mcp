@@ -50,3 +50,4 @@ Dismiss,Ignorar,button that hides a card or an alert
 Retry,Repetir,button that tries an action again
 Revoke,Revogar,button that removes an AI client's access
 Recents,Recentes,Android's screen of the recently used apps and the button that opens it
+SMS,SMS,carrier text message or the service used to send it

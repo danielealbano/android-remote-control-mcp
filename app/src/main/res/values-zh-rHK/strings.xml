@@ -66,6 +66,7 @@
     <string name="notification_arc_tunnel_ct_body">%1$s 的憑證已簽發給其他金鑰——輕按即可查看</string>
     <string name="update_banner_text">有可用的更新：v%1$s——輕按即可查看</string>
     <string name="about_update_found">版本 %1$s 已推出——輕按即可查看發佈內容</string>
+    <string name="event_channel_subtitle">通知、Wi-Fi、通話和短訊事件轉送</string>
     <string name="privacy_detection_rates_caption">各類別中成功偵測到的個人資料項目比例，是以本項目的成效基準測試，針對 8 種語言的擬真介面樣式內容測得。實際結果會因內容和語言而異。</string>
     <string name="privacy_category_emails">電郵地址</string>
     <string name="privacy_category_national_ids">身份證號和證件</string>
@@ -99,5 +100,16 @@
     <string name="log_shell_refusal_cancelled">MCP 伺服器正在停止，因此已取消批准。</string>
     <string name="log_shell_refusal_denied">用戶已拒絕這個提權指令。</string>
     <string name="log_shizuku_needs_restart">由於提權功能是在應用程式啟動後才開啟，應用程式重新啟動前 Shizuku 無法連線（請在應用程式的 Shell 設定中輕按「重新啟動應用程式」）</string>
-    <string name="permission_sms_send_rationale">允許短訊傳送工具透過這部手機傳送訊息。流動網絡供應商可能會收費。</string>
+    <string name="permission_sms">短訊</string>
+    <string name="permission_sms_rationale">列出、讀取和傳送短訊,並將收到的短訊轉送至事件通道。短訊可能包含驗證碼,且傳送短訊可能產生費用。</string>
+    <string name="channel_sms_events">短訊事件</string>
+    <string name="channel_sms_needs_permission">需要短訊權限</string>
+    <string name="log_subject_sms_events">短訊事件</string>
+    <string name="mcp_tools_category_sms">短訊</string>
+    <string name="mcp_tool_list_sms">列出短訊</string>
+    <string name="mcp_tool_peek_sms">預覽短訊</string>
+    <string name="mcp_tool_send_sms">傳送短訊</string>
+    <string name="tool_call_action_list_sms">正在列出短訊</string>
+    <string name="tool_call_action_peek_sms">正在讀取短訊</string>
+    <string name="tool_call_action_send_sms">正在傳送短訊</string>
 </resources>

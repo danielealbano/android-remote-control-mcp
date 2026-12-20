@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">Reencaminhamento de eventos de notificações, SMS, Wi-Fi, chamadas e geovedações</string>
+    <string name="event_channel_subtitle">Reencaminhamento de eventos de notificações, Wi-Fi, chamadas, SMS e geovedações</string>
     <string name="permission_location_rationale">Ler a posição GPS e acionar geovedações.</string>
     <string name="permission_background_location">Localização em segundo plano</string>
     <string name="permission_background_location_open_settings">Abrir Definições</string>

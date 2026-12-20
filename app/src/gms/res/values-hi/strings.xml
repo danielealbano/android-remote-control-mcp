@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">नोटिफ़िकेशन, SMS, Wi-Fi, कॉल और जियोफ़ेंस इवेंट फ़ॉरवर्ड करना</string>
+    <string name="event_channel_subtitle">नोटिफ़िकेशन, Wi-Fi, कॉल, SMS और जियोफ़ेंस इवेंट फ़ॉरवर्ड करना</string>
     <string name="permission_location_rationale">GPS से जगह की जानकारी पढ़ने और जियोफ़ेंस ट्रिगर करने के लिए।</string>
     <string name="permission_background_location">बैकग्राउंड में जगह की जानकारी</string>
     <string name="permission_background_location_open_settings">सेटिंग खोलें</string>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="event_channel_subtitle">轉送通知、Wi-Fi、通話、短訊和地理圍欄事件</string>
     <string name="permission_background_location">背景位置</string>
     <string name="geofence_radius_meters">%1$d 米</string>
 </resources>

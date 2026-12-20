@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">Pemajuan peristiwa pemberitahuan, SMS, Wi-Fi, panggilan dan geopagar</string>
+    <string name="event_channel_subtitle">Pemajuan peristiwa pemberitahuan, Wi-Fi, panggilan, SMS dan geopagar</string>
     <string name="permission_location_rationale">Membaca kedudukan GPS dan mencetuskan geopagar.</string>
     <string name="permission_background_location">Lokasi Latar Belakang</string>
     <string name="permission_background_location_open_settings">Buka Tetapan</string>

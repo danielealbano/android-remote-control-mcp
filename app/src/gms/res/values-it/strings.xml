@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">Inoltro di eventi di notifiche, SMS, Wi-Fi, chiamate e geofence</string>
+    <string name="event_channel_subtitle">Inoltro di eventi di notifiche, Wi-Fi, chiamate, SMS e geofence</string>
     <string name="permission_location_rationale">Leggere la posizione GPS e attivare i geofence.</string>
     <string name="permission_background_location">Posizione in background</string>
     <string name="permission_background_location_open_settings">Apri Impostazioni</string>

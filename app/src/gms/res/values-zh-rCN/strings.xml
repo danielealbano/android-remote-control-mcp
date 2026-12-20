@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">转发通知、短信、Wi-Fi、通话和地理围栏事件</string>
+    <string name="event_channel_subtitle">转发通知、Wi-Fi、通话、短信和地理围栏事件</string>
     <string name="permission_location_rationale">读取 GPS 位置并触发地理围栏。</string>
     <string name="permission_background_location">后台位置信息</string>
     <string name="permission_background_location_open_settings">打开设置</string>
