@@ -499,7 +499,19 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 ### 19. SMS Tools (3 tools)
 
-[SMS tools](../tools/sms.md) use the SMS provider for listing and reading and SmsManager for sending. Each capability checks its own permission. Incoming events are configured separately and need RECEIVE_SMS.
+[SMS tools](../tools/sms.md) work with carrier SMS. List and peek results carry the untrusted content warning.
+
+| Tool | Description | Parameters |
+|---|---|---|
+| `list_sms` | Page through metadata, newest first | `number`, `mailbox`, `unread_only`, `from`, `to`, `limit`, `offset`, `include_contact` (all optional) |
+| `peek_sms` | Get one body without changing the read state | `id` (positive integer), optional `include_contact` |
+| `send_sms` | Wait for Android's per-part results | `number`, `body`, `confirm`, `idempotency_key`, optional `account_id`, `wait_seconds`, `delivery_report` |
+
+**Permission**. The SMS group requests `READ_SMS`, `SEND_SMS` and `RECEIVE_SMS` together. The tools and incoming events require all three. Sending requires `FEATURE_TELEPHONY_MESSAGING`. Calls gates the SIM selector. Contacts enables contact lookup.
+
+**Model**. `SmsProviderImpl` uses `SmsPlatform` for provider queries and telephony. A number filter uses Android phone-number comparison before pagination. Only peek loads the body. Explicit account IDs must match `CallsManager.listAccounts()`. The idempotency store covers the submission and `SmsSendTracker` aggregates callbacks for up to 60 seconds. Delivery is read separately from `Telephony.Sms.STATUS`. Incoming events combine the parts before processing the body. The tools and events share `CallPartyResolver` with calls.
+
+**Errors**. `InvalidParams` covers bad arguments, unknown accounts and unresolved placeholders in Privacy Mode. `PermissionDenied` covers missing grants. `ActionFailed` covers missing rows, unavailable providers and refusal to submit. `PrivacyModeUnavailable` fails reads and drops events. A negative sent callback returns `failed` with the Android reason. Missing confirmation returns `pending` with a hint to check the mailboxes.
 
 ---
 
@@ -706,7 +718,7 @@ HomeScreen contains a TopAppBar, then a scrollable layout with: ServerStatusCard
 ### Integration Tests
 
 - **Framework**: Ktor `testApplication`, JUnit 5, MockK
-- **Scope**: Full HTTP stack (authentication, JSON-RPC protocol, tool dispatch) via in-process Ktor test server; all 18 tool categories, error code propagation
+- **Scope**: Full HTTP stack (authentication, JSON-RPC protocol, tool dispatch) via in-process Ktor test server; all 19 tool categories including SMS, error code propagation
 - **Mocking**: Mock Android services (`ActionExecutor`, `AccessibilityServiceProvider`, `ScreenCaptureProvider`, `AccessibilityTreeParser`, `ElementFinder`, `TypeInputController`, `StorageLocationProvider`, `FileOperationProvider`, `AppManager`, `CameraProvider`, `LocationProvider`, `ContactsManager`, `CallsManager`, `CalendarManager`) via interfaces; real SDK `Server` behind the production stateless endpoint (`installMcpStatelessTransport`) and `BearerTokenAuth`
 - **Infrastructure**: `McpIntegrationTestHelper` configures `testApplication` with same routing as production `McpServer`; uses SDK `Client` + `StreamableHttpClientTransport` for type-safe MCP communication
 - **Real engine**: `ToolCallCancellationNettyIntegrationTest` serves the endpoint on a real Netty engine, as the in-process test engine has no connection to close, and checks that a client closing its HTTP/1.1 connection or resetting its HTTP/2 (h2c) stream cancels the running tool call and leaves no session behind. `StatelessSessionCleanupIntegrationTest` also runs on it, with bearer authentication on, and checks that every POST reaching the transport leaves no SDK session behind, whether the transport refuses it (each of its refusals, with its status) or answers it, that 150 refused POSTs do not stop a later tool call, that 32 tool calls running at once are all answered and cleaned up, and that requests refused by authentication or as GET or DELETE never open a session
