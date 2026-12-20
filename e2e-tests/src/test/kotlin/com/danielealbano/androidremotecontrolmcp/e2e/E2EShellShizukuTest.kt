@@ -8,6 +8,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -34,6 +35,7 @@ class E2EShellShizukuTest {
 
     @AfterAll
     fun tearDown() {
+        ShizukuE2E.stopKillingHelper()
         ShizukuE2E.uninstall()
         ShizukuE2E.revoke()
         TestSuE2E.remove()
@@ -85,6 +87,15 @@ class E2EShellShizukuTest {
     }
 
     private suspend fun elevatedId(): JsonObject = ShellE2E.call("shell_exec", ShellE2E.run("id -u", elevated = true))
+
+    private fun awaitRunning(vararg args: String) {
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (System.currentTimeMillis() < deadline && !args.all(::running)) Thread.sleep(POLL_MS)
+        args.forEach { assertTrue(running(it), "$it is not running") }
+    }
+
+    private suspend fun startElevated(command: String): Int =
+        ShellE2E.call("shell_start", ShellE2E.run(command, elevated = true)).number("process_id")
 
     @Test
     @Order(1)
@@ -292,11 +303,107 @@ class E2EShellShizukuTest {
             assertEquals(0, elevatedId().number("uid"))
         }
 
+    @Test
+    @Order(16)
+    fun `a helper that dies before it connects falls back to Shizuku's process API`() =
+        runBlocking {
+            ShizukuE2E.startAsShell()
+            ShellE2E.awaitElevatedReady()
+            ShizukuE2E.awaitHelperGone()
+            ShizukuE2E.killHelperAtStart()
+            val parentIsWrapper = "tr '\\0' ' ' </proc/\$PPID/cmdline | grep -c 'read -r g[o]'"
+            val ignored =
+                "i=\$(sed -n 's/^SigIgn:[[:space:]]*//p' /proc/self/status); echo \$(( 16#\${i#????????} & 6 ))"
+            val command = "id -u; echo err >&2; cat; $parentIsWrapper; $ignored; exit 3"
+
+            val result = ShellE2E.call("shell_exec", ShellE2E.run(command, elevated = true))
+
+            assertEquals("shizuku", result.text("backend"))
+            assertEquals(2000, result.number("uid"))
+            assertEquals(EXIT_CODE, result.getValue("exit_code").jsonPrimitive.intOrNull)
+            assertEquals(
+                "2000\nerr\n1\n0\n",
+                result.text("output"),
+                "the parent must be the process API wrapper, and SIGINT and SIGQUIT must not be ignored",
+            )
+        }
+
+    @Test
+    @Order(17)
+    fun `the same Shizuku server then runs elevated commands without waiting for the helper`() =
+        runBlocking {
+            val started = System.currentTimeMillis()
+
+            val result = elevatedId()
+            val elapsedMs = System.currentTimeMillis() - started
+
+            assertEquals("2000", result.text("output").trim())
+            assertTrue(elapsedMs < NO_HELPER_WAIT_MS, "took $elapsedMs ms")
+            assertFalse(ShizukuE2E.isHelperRunning())
+        }
+
+    @Test
+    @Order(18)
+    fun `stopping a command run through Shizuku's process API kills its whole process group`() =
+        runBlocking {
+            val id = startElevated("sleep 611 & sleep 612")
+            awaitRunning("sleep 611", "sleep 612")
+
+            val killed = ShellE2E.call("shell_kill", mapOf("process_id" to id))
+
+            assertEquals("killed", killed.text("state"))
+            assertTrue(noProcessWithin("sleep 611", LONG_WAIT_MS), "sleep 611 is still running")
+            assertTrue(noProcessWithin("sleep 612", LONG_WAIT_MS), "sleep 612 is still running")
+        }
+
+    @Test
+    @Order(19)
+    fun `leftovers of a command run through Shizuku's process API are killed at its exit`() =
+        runBlocking {
+            val result = ShellE2E.call("shell_exec", ShellE2E.run("sleep 613 & echo done", elevated = true))
+
+            assertEquals("done\n", result.text("output"))
+            assertTrue(noProcessWithin("sleep 613", LONG_WAIT_MS), "sleep 613 is still running")
+        }
+
+    @Test
+    @Order(20)
+    fun `the app dying stops the commands run through Shizuku's process API`() =
+        runBlocking {
+            startElevated("sleep 614 & sleep 615")
+            awaitRunning("sleep 614", "sleep 615")
+
+            forceStopApp()
+
+            assertTrue(noProcessWithin("sleep 614", LONG_WAIT_MS), "sleep 614 is still running")
+            assertTrue(noProcessWithin("sleep 615", LONG_WAIT_MS), "sleep 615 is still running")
+            ShellE2E.restartServer()
+            ShellE2E.awaitElevatedReady()
+        }
+
+    @Test
+    @Order(21)
+    fun `Shizuku stopping ends the commands run through Shizuku's process API`() =
+        runBlocking {
+            val id = startElevated("sleep 616")
+            awaitRunning("sleep 616")
+
+            ShizukuE2E.killServer()
+            val end = ShellE2E.awaitEnd(id)
+
+            assertEquals("failed", end.text("state"), end.toString())
+            assertEquals("Shizuku stopped", end.text("failure"), end.toString())
+            assertTrue(noProcessWithin("sleep 616", LONG_WAIT_MS), "sleep 616 is still running")
+            ShizukuE2E.stopKillingHelper()
+        }
+
     private companion object {
         const val WAIT_MS = 15_000L
         const val LONG_WAIT_MS = 15_000L
         const val POLL_MS = 500L
         const val CONNECT_WAIT_MS = 5_000L
         const val BACK_TO_BACK = 5
+        const val NO_HELPER_WAIT_MS = 15_000L
+        const val EXIT_CODE = 3
     }
 }
