@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">அறிவிப்பு, Wi-Fi, அழைப்பு மற்றும் ஜியோஃபென்ஸ் நிகழ்வுகளை அனுப்புதல்</string>
+    <string name="event_channel_subtitle">அறிவிப்பு, SMS, Wi-Fi, அழைப்பு மற்றும் ஜியோஃபென்ஸ் நிகழ்வுகளை அனுப்புதல்</string>
     <string name="permission_location_rationale">GPS இருப்பிடத்தை அறியவும் ஜியோஃபென்ஸ்களைத் தூண்டவும்.</string>
     <string name="permission_background_location">பின்னணி இருப்பிடம்</string>
     <string name="permission_background_location_open_settings">அமைப்புகளைத் திற</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">通知、Wi-Fi、通話、ジオフェンスのイベント転送</string>
+    <string name="event_channel_subtitle">通知、SMS、Wi-Fi、通話、ジオフェンスのイベント転送</string>
     <string name="permission_location_rationale">GPS の位置情報を読み取り、ジオフェンスをトリガーします。</string>
     <string name="permission_background_location">バックグラウンドの位置情報</string>
     <string name="permission_background_location_open_settings">設定を開く</string>

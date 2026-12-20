@@ -666,7 +666,7 @@
     <string name="about_update_dev_build">Проверка обновлений отключена для сборок для разработки</string>
     <string name="about_update_found">Доступна версия %1$s — нажмите, чтобы посмотреть релиз</string>
     <string name="about_update_found_spoken">Доступна версия %1$s</string>
-    <string name="event_channel_subtitle">Пересылка событий уведомлений, Wi-Fi и звонков</string>
+    <string name="event_channel_subtitle">Пересылка событий уведомлений, SMS, Wi-Fi и звонков</string>
     <string name="settings_privacy_title">Приватность</string>
     <string name="settings_privacy_subtitle">Скрытие личных данных от провайдеров ИИ</string>
     <string name="privacy_enable_label">Включить приватность</string>
@@ -1027,4 +1027,20 @@
     <string name="channel_error_unknown">Неизвестная ошибка</string>
     <string name="channel_error_unreachable">Недоступен</string>
     <string name="channel_error_health_check">Проверка работоспособности не пройдена: HTTP %1$s</string>
+    <string name="permission_sms_read">Чтение SMS</string>
+    <string name="permission_sms_read_rationale">Разрешить включённым инструментам SMS читать сообщения и номера отправителей. Сообщения могут содержать коды подтверждения.</string>
+    <string name="permission_sms_send">Отправка SMS</string>
+    <string name="permission_sms_send_rationale">Разрешить инструменту отправки SMS отправлять сообщения с этого телефона. Оператор может взимать плату.</string>
+    <string name="permission_sms_receive">Получение SMS</string>
+    <string name="permission_sms_receive_rationale">Разрешить каналу событий получать входящие сообщения, когда включены события SMS.</string>
+    <string name="channel_sms_events">Входящие SMS</string>
+    <string name="channel_sms_warning">Пересылаются данные отправителя и весь текст, включая возможные коды подтверждения. Выберите доверенный адрес.</string>
+    <string name="channel_sms_grant">Разрешите получение SMS в разделе «Настройки → Разрешения».</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Показать список SMS</string>
+    <string name="mcp_tool_read_sms">Прочитать SMS</string>
+    <string name="mcp_tool_send_sms">Отправить SMS</string>
+    <string name="tool_call_action_list_sms">Получение списка SMS</string>
+    <string name="tool_call_action_read_sms">Чтение SMS</string>
+    <string name="tool_call_action_send_sms">Отправка SMS</string>
 </resources>

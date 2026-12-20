@@ -658,7 +658,7 @@
     <string name="about_update_dev_build">डेव्हलपमेंट बिल्डसाठी अपडेट तपासणी बंद आहे</string>
     <string name="about_update_found">आवृत्ती %1$s उपलब्ध आहे — रिलीझ पाहण्यासाठी टॅप करा</string>
     <string name="about_update_found_spoken">आवृत्ती %1$s उपलब्ध आहे</string>
-    <string name="event_channel_subtitle">सूचना, Wi-Fi आणि कॉल इव्हेंट फॉरवर्ड करणे</string>
+    <string name="event_channel_subtitle">सूचना, SMS, Wi-Fi आणि कॉल इव्हेंट फॉरवर्ड करणे</string>
     <string name="settings_privacy_title">गोपनीयता मोड</string>
     <string name="settings_privacy_subtitle">AI पुरवठादारांपासून वैयक्तिक डेटा लपवा</string>
     <string name="privacy_enable_label">गोपनीयता मोड सुरू करा</string>
@@ -1003,4 +1003,20 @@
     <string name="channel_error_unknown">अज्ञात एरर</string>
     <string name="channel_error_unreachable">पोहोचता येत नाही</string>
     <string name="channel_error_health_check">हेल्थ तपासणी अयशस्वी: HTTP %1$s</string>
+    <string name="permission_sms_read">SMS वाचा</string>
+    <string name="permission_sms_read_rationale">सुरू असलेल्या SMS टूलना मेसेज आणि पाठवणाऱ्याचा क्रमांक वाचू द्या. मेसेजमध्ये पडताळणी कोड असू शकतात.</string>
+    <string name="permission_sms_send">SMS पाठवा</string>
+    <string name="permission_sms_send_rationale">SMS पाठवण्याच्या टूलला या फोनवरून मेसेज पाठवू द्या. मोबाइल कंपनी शुल्क आकारू शकते.</string>
+    <string name="permission_sms_receive">SMS मिळवा</string>
+    <string name="permission_sms_receive_rationale">SMS इव्हेंट सुरू असताना इव्हेंट चॅनेलला येणारे मेसेज मिळवू द्या.</string>
+    <string name="channel_sms_events">येणारे SMS</string>
+    <string name="channel_sms_warning">पाठवणाऱ्याची माहिती आणि संपूर्ण मेसेज फॉरवर्ड केला जातो. त्यात पडताळणी कोड असू शकतात. विश्वसनीय एंडपॉइंट वापरा.</string>
+    <string name="channel_sms_grant">सेटिंग्ज → परवानग्या मध्ये SMS मिळवण्याची परवानगी द्या.</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS यादी दाखवा</string>
+    <string name="mcp_tool_read_sms">SMS वाचा</string>
+    <string name="mcp_tool_send_sms">SMS पाठवा</string>
+    <string name="tool_call_action_list_sms">SMS यादी मिळवत आहे</string>
+    <string name="tool_call_action_read_sms">SMS वाचत आहे</string>
+    <string name="tool_call_action_send_sms">SMS पाठवत आहे</string>
 </resources>

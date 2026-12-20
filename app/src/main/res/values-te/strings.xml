@@ -658,7 +658,7 @@
     <string name="about_update_dev_build">డెవలప్‌మెంట్ బిల్డ్‌ల కోసం అప్‌డేట్ చెక్‌లు నిలిపివేయబడ్డాయి</string>
     <string name="about_update_found">వెర్షన్ %1$s అందుబాటులో ఉంది — రిలీజ్‌ను చూడటానికి ట్యాప్ చేయండి</string>
     <string name="about_update_found_spoken">వెర్షన్ %1$s అందుబాటులో ఉంది</string>
-    <string name="event_channel_subtitle">నోటిఫికేషన్, Wi-Fi, కాల్ ఈవెంట్ ఫార్వర్డింగ్</string>
+    <string name="event_channel_subtitle">నోటిఫికేషన్, SMS, Wi-Fi, కాల్ ఈవెంట్ ఫార్వర్డింగ్</string>
     <string name="settings_privacy_title">గోప్యతా మోడ్</string>
     <string name="settings_privacy_subtitle">AI ప్రొవైడర్‌ల నుండి వ్యక్తిగత డేటాను దాచండి</string>
     <string name="privacy_enable_label">గోప్యతా మోడ్‌ను ఎనేబుల్ చేయి</string>
@@ -1003,4 +1003,20 @@
     <string name="channel_error_unknown">తెలియని ఎర్రర్</string>
     <string name="channel_error_unreachable">చేరుకోలేకపోయింది</string>
     <string name="channel_error_health_check">హెల్త్ చెక్ విఫలమైంది: HTTP %1$s</string>
+    <string name="permission_sms_read">SMS చదవడం</string>
+    <string name="permission_sms_read_rationale">ప్రారంభించిన SMS టూల్స్‌కు మెసేజ్‌లు, పంపినవారి నంబర్ చదవడానికి అనుమతి ఇవ్వండి. మెసేజ్‌లలో ధ్రువీకరణ కోడ్‌లు ఉండవచ్చు.</string>
+    <string name="permission_sms_send">SMS పంపడం</string>
+    <string name="permission_sms_send_rationale">ఈ ఫోన్ నుండి మెసేజ్‌లను పంపడానికి SMS టూల్‌ను అనుమతించండి. మొబైల్ ఆపరేటర్ ఛార్జీలు వర్తించవచ్చు.</string>
+    <string name="permission_sms_receive">SMS స్వీకరించడం</string>
+    <string name="permission_sms_receive_rationale">SMS ఈవెంట్‌లు ఆన్‌లో ఉన్నప్పుడు కొత్త మెసేజ్‌లను స్వీకరించడానికి ఈవెంట్ ఛానల్‌ను అనుమతించండి.</string>
+    <string name="channel_sms_events">వచ్చే SMS</string>
+    <string name="channel_sms_warning">పంపినవారి వివరాలు, పూర్తి మెసేజ్ ఫార్వర్డ్ అవుతాయి. అందులో ధ్రువీకరణ కోడ్‌లు ఉండవచ్చు. విశ్వసనీయ ఎండ్‌పాయింట్‌ను ఉపయోగించండి.</string>
+    <string name="channel_sms_grant">సెట్టింగ్‌లు → అనుమతులలో SMS స్వీకరించడానికి అనుమతి ఇవ్వండి.</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS జాబితా చూపండి</string>
+    <string name="mcp_tool_read_sms">SMS చదవండి</string>
+    <string name="mcp_tool_send_sms">SMS పంపండి</string>
+    <string name="tool_call_action_list_sms">SMS జాబితాను పొందుతోంది</string>
+    <string name="tool_call_action_read_sms">SMS చదువుతోంది</string>
+    <string name="tool_call_action_send_sms">SMS పంపుతోంది</string>
 </resources>

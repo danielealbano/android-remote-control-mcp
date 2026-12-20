@@ -654,7 +654,7 @@
     <string name="about_update_dev_build">開発ビルドではアップデートの確認は無効です</string>
     <string name="about_update_found">バージョン %1$s が利用可能です。タップしてリリースを表示します</string>
     <string name="about_update_found_spoken">バージョン %1$s が利用可能です</string>
-    <string name="event_channel_subtitle">通知、Wi-Fi、通話のイベント転送</string>
+    <string name="event_channel_subtitle">通知、SMS、Wi-Fi、通話のイベント転送</string>
     <string name="settings_privacy_title">プライバシー モード</string>
     <string name="settings_privacy_subtitle">AI プロバイダに個人データを見せないようにします</string>
     <string name="privacy_enable_label">プライバシー モードを有効化</string>
@@ -991,4 +991,20 @@
     <string name="channel_error_unknown">不明なエラー</string>
     <string name="channel_error_unreachable">接続できません</string>
     <string name="channel_error_health_check">ヘルスチェックに失敗しました: HTTP %1$s</string>
+    <string name="permission_sms_read">SMS の読み取り</string>
+    <string name="permission_sms_read_rationale">有効な SMS ツールにメッセージと送信者番号の読み取りを許可します。認証コードが含まれる場合があります。</string>
+    <string name="permission_sms_send">SMS の送信</string>
+    <string name="permission_sms_send_rationale">SMS 送信ツールにこの端末からの送信を許可します。通信料が発生する場合があります。</string>
+    <string name="permission_sms_receive">SMS の受信</string>
+    <string name="permission_sms_receive_rationale">SMS イベントが有効なときにイベントチャンネルが受信 SMS を取得できるようにします。</string>
+    <string name="channel_sms_events">受信 SMS</string>
+    <string name="channel_sms_warning">送信者とメッセージ全文を転送します。認証コードが含まれる場合があるため、信頼できる送信先を指定してください。</string>
+    <string name="channel_sms_grant">設定 → 権限で SMS の受信を許可してください。</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS の一覧を取得</string>
+    <string name="mcp_tool_read_sms">SMS を読む</string>
+    <string name="mcp_tool_send_sms">SMS を送信</string>
+    <string name="tool_call_action_list_sms">SMS の一覧を取得中</string>
+    <string name="tool_call_action_read_sms">SMS を読み取り中</string>
+    <string name="tool_call_action_send_sms">SMS を送信中</string>
 </resources>

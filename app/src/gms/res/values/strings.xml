@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Settings tab: subtitle of the Event Channel entry -->
-    <string name="event_channel_subtitle">Notification, Wi-Fi, call and geofence event forwarding</string>
+    <string name="event_channel_subtitle">Notification, Wi-Fi, call, SMS and geofence event forwarding</string>
     <!-- Settings, Permissions: why the app needs the location permission -->
     <string name="permission_location_rationale">Read GPS position and trigger geofences.</string>
     <!-- Settings, Permissions: the background location permission, used only by geofence events -->

@@ -662,7 +662,7 @@
     <string name="about_update_dev_build">A procura de atualizações está desativada nas versões de desenvolvimento</string>
     <string name="about_update_found">A versão %1$s está disponível — toque para ver o lançamento</string>
     <string name="about_update_found_spoken">A versão %1$s está disponível</string>
-    <string name="event_channel_subtitle">Reencaminhamento de eventos de notificações, Wi-Fi e chamadas</string>
+    <string name="event_channel_subtitle">Reencaminhamento de eventos de notificações, SMS, Wi-Fi e chamadas</string>
     <string name="settings_privacy_title">Modo de privacidade</string>
     <string name="settings_privacy_subtitle">Ocultar dados pessoais dos fornecedores de IA</string>
     <string name="privacy_enable_label">Ativar Modo de privacidade</string>
@@ -1015,4 +1015,20 @@
     <string name="channel_error_unknown">Erro desconhecido</string>
     <string name="channel_error_unreachable">Inacessível</string>
     <string name="channel_error_health_check">Falha na verificação de estado: HTTP %1$s</string>
+    <string name="permission_sms_read">Ler SMS</string>
+    <string name="permission_sms_read_rationale">Permite que as ferramentas de SMS ativas leiam mensagens e números dos remetentes, incluindo códigos de verificação.</string>
+    <string name="permission_sms_send">Enviar SMS</string>
+    <string name="permission_sms_send_rationale">Permite que a ferramenta de envio de SMS envie mensagens a partir deste telemóvel. O operador pode cobrar taxas.</string>
+    <string name="permission_sms_receive">Receber SMS</string>
+    <string name="permission_sms_receive_rationale">Permite que o canal de eventos receba mensagens quando os eventos de SMS estão ativos.</string>
+    <string name="channel_sms_events">SMS recebidos</string>
+    <string name="channel_sms_warning">Reencaminha o remetente e a mensagem completa, que pode conter códigos de verificação. Utilize um destino de confiança.</string>
+    <string name="channel_sms_grant">Autorize a receção de SMS em Definições → Permissões.</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Listar SMS</string>
+    <string name="mcp_tool_read_sms">Ler SMS</string>
+    <string name="mcp_tool_send_sms">Enviar SMS</string>
+    <string name="tool_call_action_list_sms">A listar SMS</string>
+    <string name="tool_call_action_read_sms">A ler um SMS</string>
+    <string name="tool_call_action_send_sms">A enviar um SMS</string>
 </resources>

@@ -662,7 +662,7 @@
     <string name="about_update_dev_build">La verifica degli aggiornamenti è disattivata per le build di sviluppo</string>
     <string name="about_update_found">La versione %1$s è disponibile: tocca per vedere la release</string>
     <string name="about_update_found_spoken">La versione %1$s è disponibile</string>
-    <string name="event_channel_subtitle">Inoltro di eventi di notifiche, Wi-Fi e chiamate</string>
+    <string name="event_channel_subtitle">Inoltro di eventi di notifiche, SMS, Wi-Fi e chiamate</string>
     <string name="settings_privacy_title">Modalità privacy</string>
     <string name="settings_privacy_subtitle">Nascondi i dati personali ai provider di AI</string>
     <string name="privacy_enable_label">Attiva Modalità privacy</string>
@@ -1015,4 +1015,20 @@
     <string name="channel_error_unknown">Errore sconosciuto</string>
     <string name="channel_error_unreachable">Irraggiungibile</string>
     <string name="channel_error_health_check">Controllo di integrità non riuscito: HTTP %1$s</string>
+    <string name="permission_sms_read">Leggi SMS</string>
+    <string name="permission_sms_read_rationale">Consente agli strumenti SMS attivi di leggere messaggi e numeri dei mittenti, inclusi eventuali codici di verifica.</string>
+    <string name="permission_sms_send">Invia SMS</string>
+    <string name="permission_sms_send_rationale">Consente allo strumento di invio SMS di inviare messaggi da questo telefono. Il gestore può applicare costi.</string>
+    <string name="permission_sms_receive">Ricevi SMS</string>
+    <string name="permission_sms_receive_rationale">Consente al canale eventi di ricevere i messaggi in arrivo quando gli eventi SMS sono attivi.</string>
+    <string name="channel_sms_events">SMS in arrivo</string>
+    <string name="channel_sms_warning">Inoltra il mittente e il messaggio completo, che può contenere codici di verifica. Usa una destinazione attendibile.</string>
+    <string name="channel_sms_grant">Autorizza la ricezione degli SMS in Impostazioni → Autorizzazioni.</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Elenca SMS</string>
+    <string name="mcp_tool_read_sms">Leggi SMS</string>
+    <string name="mcp_tool_send_sms">Invia SMS</string>
+    <string name="tool_call_action_list_sms">Recupero elenco SMS</string>
+    <string name="tool_call_action_read_sms">Lettura di un SMS</string>
+    <string name="tool_call_action_send_sms">Invio di un SMS</string>
 </resources>

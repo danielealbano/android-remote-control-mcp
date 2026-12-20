@@ -654,7 +654,7 @@
     <string name="about_update_dev_build">开发版本已停用更新检查</string>
     <string name="about_update_found">版本 %1$s 现已发布——点按即可查看该版本</string>
     <string name="about_update_found_spoken">版本 %1$s 现已发布</string>
-    <string name="event_channel_subtitle">转发通知、Wi-Fi 和通话事件</string>
+    <string name="event_channel_subtitle">转发通知、短信、Wi-Fi 和通话事件</string>
     <string name="settings_privacy_title">隐私模式</string>
     <string name="settings_privacy_subtitle">向 AI 提供商隐藏个人数据</string>
     <string name="privacy_enable_label">启用隐私模式</string>
@@ -991,4 +991,20 @@
     <string name="channel_error_unknown">未知错误</string>
     <string name="channel_error_unreachable">无法连接</string>
     <string name="channel_error_health_check">健康检查失败：HTTP %1$s</string>
+    <string name="permission_sms_read">读取短信</string>
+    <string name="permission_sms_read_rationale">允许已启用的短信工具读取消息和发件人号码。消息可能包含验证码。</string>
+    <string name="permission_sms_send">发送短信</string>
+    <string name="permission_sms_send_rationale">允许短信发送工具通过此手机发送消息。运营商可能会收费。</string>
+    <string name="permission_sms_receive">接收短信</string>
+    <string name="permission_sms_receive_rationale">开启短信事件后，允许事件通道接收新短信。</string>
+    <string name="channel_sms_events">收到的短信</string>
+    <string name="channel_sms_warning">转发发件人和短信全文，其中可能包含验证码。请使用可信的接收端点。</string>
+    <string name="channel_sms_grant">请在设置 → 权限中允许接收短信。</string>
+    <string name="mcp_tools_category_sms">短信</string>
+    <string name="mcp_tool_list_sms">列出短信</string>
+    <string name="mcp_tool_read_sms">读取短信</string>
+    <string name="mcp_tool_send_sms">发送短信</string>
+    <string name="tool_call_action_list_sms">正在获取短信列表</string>
+    <string name="tool_call_action_read_sms">正在读取短信</string>
+    <string name="tool_call_action_send_sms">正在发送短信</string>
 </resources>
