@@ -195,7 +195,7 @@ graph TB
 - `InFlightToolCalls` (the running tool calls a `notifications/cancelled` can cancel): `synchronized`
 - `IdempotencyStore` (the keyed contacts and calendar writes and `place_call`): `synchronized` map, waiter counts and state changes; each entry's state (pending, started, cancelled) changes only by compare-and-set, under that lock
 - `ShellProcessTable`, `ShellProcess` and `ShellOutputBuffer`: `synchronized`
-- `ShizukuShellBackend`: `Mutex` around bind, spawn and release, and around the Shizuku server binder the helper failed on; connection callbacks act only for the current binding
+- `ShizukuShellBackend`: `Mutex` around bind, spawn and release, and around `ShizukuHelperFailures`, which remembers that the helper did not start; connection callbacks act only for the current binding
 - `ShizukuProcessShells`: `ConcurrentHashMap` of running commands; each stops once (`AtomicBoolean`)
 - `ElevationApprovalCoordinatorImpl`: `ConcurrentHashMap` of pending answers plus a `StateFlow` of pending requests
 - Accessibility node access: Must be on main thread (Android requirement)
@@ -289,7 +289,7 @@ sequenceDiagram
     T-->>C: JSON result after the untrusted-content warning
     M->>B: release the backend
     Note over M,B: the Shizuku helper is unbound when no elevated Shizuku process remains
-    Note over M,B: a helper not started within 30 seconds switches Shizuku to its process API until Shizuku or the app restarts
+    Note over M,B: a helper not started within 10 seconds switches Shizuku to its process API until the Shizuku app changes, or until Shizuku or the app restarts when its version cannot be read
 ```
 
 ---
