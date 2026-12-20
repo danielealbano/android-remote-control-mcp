@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,6 +32,11 @@ private const val PROCESS_SUFFIX = "shell"
 private const val SERVICE_TAG = "shell"
 private val BIND_TIMEOUT = 30.seconds
 private const val STOPPED_WHILE_STARTING = "The shell helper was stopped while it was starting"
+private const val SERVER_STOPPED = "The server stopped"
+
+private fun openInputPipe(pipe: ParcelFileDescriptor): InputStream = ParcelFileDescriptor.AutoCloseInputStream(pipe)
+
+private fun openOutputPipe(pipe: ParcelFileDescriptor): OutputStream = ParcelFileDescriptor.AutoCloseOutputStream(pipe)
 
 internal class ShellServiceBinding(
     val args: Shizuku.UserServiceArgs,
@@ -72,18 +78,29 @@ internal class ShellExitCallback(
     }
 }
 
+/**
+ * Runs elevated commands in the shell helper Shizuku starts; when Shizuku does not start the helper within
+ * [bindTimeout], through [processShells] instead, until the Shizuku server or the app restarts.
+ */
 @Singleton
 class ShizukuShellBackend internal constructor(
     private val packageName: String,
     private val api: ShizukuApi,
     private val openOutput: (ParcelFileDescriptor) -> InputStream,
     private val bindTimeout: Duration,
+    private val processShells: ShizukuProcessShells,
 ) : ShellBackend {
     @Inject
     constructor(
         @ApplicationContext context: Context,
         api: ShizukuApi,
-    ) : this(context.packageName, api, { ParcelFileDescriptor.AutoCloseInputStream(it) }, BIND_TIMEOUT)
+    ) : this(
+        context.packageName,
+        api,
+        ::openInputPipe,
+        BIND_TIMEOUT,
+        ShizukuProcessShells(api, ::openInputPipe, ::openOutputPipe),
+    )
 
     override val kind = ShellBackendKind.SHIZUKU
 
@@ -95,12 +112,18 @@ class ShizukuShellBackend internal constructor(
     @Volatile
     private var binding: ShellServiceBinding? = null
 
+    /** The Shizuku server binder on which the helper did not start; read and written under [lock]. */
+    private var helperFailedFor: IBinder? = null
+
     override suspend fun spawn(
         processId: Int,
         script: String,
     ): SpawnedShell =
         lock.withLock {
-            val service = bound()
+            val server = api.binder()
+            val helperFailedBefore = server != null && server === helperFailedFor
+            val service = if (helperFailedBefore) null else bound()
+            if (service == null) return@withLock spawnWithoutHelper(processId, script, helperFailedBefore, server)
             val exit = CompletableDeferred<ShellExit>()
             exits[processId] = exit
             check(binding?.service === service) { "The shell helper was stopped" }
@@ -109,6 +132,7 @@ class ShizukuShellBackend internal constructor(
         }
 
     override suspend fun release(processId: Int) {
+        processShells.release(processId)
         lock.withLock {
             exits.remove(processId)
             if (exits.isEmpty()) binding?.let(::drop)
@@ -117,10 +141,12 @@ class ShizukuShellBackend internal constructor(
 
     override fun releaseAll() {
         binding?.let(::drop)
-        failPending("The server stopped", uiText(R.string.log_shell_exit_server_stopped))
+        failPending(SERVER_STOPPED, uiText(R.string.log_shell_exit_server_stopped))
+        processShells.releaseAll(ShellExit(null, SERVER_STOPPED, uiText(R.string.log_shell_exit_server_stopped)))
     }
 
-    private suspend fun bound(): IShellService {
+    /** The helper's service, or null when Shizuku did not start the helper within [bindTimeout]. */
+    private suspend fun bound(): IShellService? {
         binding?.service?.takeIf { it.asBinder().pingBinder() }?.let { return it }
         binding?.let { stale ->
             onLost(stale)
@@ -136,15 +162,33 @@ class ShizukuShellBackend internal constructor(
         val stopped = binding !== fresh
         if (service == null || stopped) {
             drop(fresh)
-            val reason =
-                if (stopped) {
-                    STOPPED_WHILE_STARTING
-                } else {
-                    "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds"
-                }
-            throw IllegalStateException(reason)
+            if (stopped) throw IllegalStateException(STOPPED_WHILE_STARTING)
         }
         return service
+    }
+
+    /**
+     * Runs [script] without the helper. When the helper has just timed out ([helperFailedBefore] false), the Shizuku
+     * server binder of the start of the spawn, [server], is remembered if it is still the current one.
+     */
+    private suspend fun spawnWithoutHelper(
+        processId: Int,
+        script: String,
+        helperFailedBefore: Boolean,
+        server: IBinder?,
+    ): SpawnedShell {
+        if (!helperFailedBefore) {
+            val remembered = server != null && server === api.binder()
+            if (remembered) helperFailedFor = server
+            val which = if (remembered) "this and the next elevated commands" else "this command"
+            val until = if (remembered) " until Shizuku or the app restarts" else ""
+            Log.w(
+                TAG,
+                "Shizuku did not start the shell helper within ${bindTimeout.inWholeSeconds} seconds; running " +
+                    "$which through Shizuku's process API$until",
+            )
+        }
+        return withContext(Dispatchers.IO) { processShells.spawn(processId, script) }
     }
 
     private fun newArgs(): Shizuku.UserServiceArgs {

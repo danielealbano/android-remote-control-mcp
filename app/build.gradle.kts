@@ -433,6 +433,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.shizuku.api)
+    implementation(libs.shizuku.aidl)
     implementation(libs.shizuku.provider)
     implementation(libs.process.phoenix)
 

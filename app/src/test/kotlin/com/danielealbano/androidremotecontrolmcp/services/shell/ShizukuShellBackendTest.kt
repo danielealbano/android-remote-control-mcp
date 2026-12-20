@@ -16,6 +16,7 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -62,6 +64,9 @@ class ShizukuShellBackendTest {
     }
 
     private val api = mockk<ShizukuApi>(relaxed = true)
+    private val shizukuServer = mockk<IBinder>()
+    private val processShells = mockk<ShizukuProcessShells>(relaxed = true)
+    private val processShell = SpawnedShell(ByteArrayInputStream(ByteArray(0)), CompletableDeferred()) { _ -> }
     private val descriptor = mockk<ParcelFileDescriptor>()
     private val args = CopyOnWriteArrayList<Shizuku.UserServiceArgs>()
     private val connections = CopyOnWriteArrayList<ServiceConnection>()
@@ -71,7 +76,7 @@ class ShizukuShellBackendTest {
     private val helpers = List(MAX_BINDINGS) { Helper() }
 
     private fun backend(bindTimeout: Duration = 200.milliseconds): ShizukuShellBackend =
-        ShizukuShellBackend("com.example", api, { ByteArrayInputStream(ByteArray(0)) }, bindTimeout)
+        ShizukuShellBackend("com.example", api, { ByteArrayInputStream(ByteArray(0)) }, bindTimeout, processShells)
 
     private fun connect(index: Int) {
         connections[index].onServiceConnected(null, helpers[index].binder)
@@ -84,6 +89,8 @@ class ShizukuShellBackendTest {
             helpers.first { it.binder === firstArg<IBinder>() }.service
         }
         coEvery { api.bindUserService(any(), any()) } answers { recordBind(firstArg(), secondArg()) }
+        every { api.binder() } returns shizukuServer
+        every { processShells.spawn(any(), any()) } returns processShell
     }
 
     private fun recordBind(
@@ -112,31 +119,111 @@ class ShizukuShellBackendTest {
         }
 
     @Test
-    fun `bind timeout fails the spawn and unbinds`() =
+    fun `a bind timeout unbinds and runs the command through Shizuku's process API`() =
         runBlocking {
             autoConnect = false
             val backend = backend()
             val started = System.nanoTime()
 
-            assertThrows<IllegalStateException> { runBlocking { backend.spawn(1, "a") } }
+            val shell = backend.spawn(1, "a")
             val elapsedMs = (System.nanoTime() - started) / NANOS_PER_MS
 
             assertTrue(elapsedMs in 150..WAIT_MS, "took $elapsedMs ms")
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
+            verify(exactly = 1) { processShells.spawn(1, "a") }
+            assertSame(processShell, shell)
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `the app's backend waits 30 seconds for the helper`() =
+    fun `the app's backend waits 30 seconds for the helper before Shizuku's process API`() =
         runTest {
             autoConnect = false
+            every { api.newProcess(any()) } throws RemoteException()
             val context = mockk<Context> { every { packageName } returns "com.example" }
             val backend = ShizukuShellBackend(context, api)
 
             val error = runCatching { backend.spawn(1, "a") }.exceptionOrNull()
 
             assertEquals(BIND_TIMEOUT_MS, currentTime)
-            assertEquals("Shizuku did not start the shell helper within 30 seconds", error?.message)
+            verify(exactly = 1) { api.newProcess(any()) }
+            assertEquals("Shizuku could not start the command: RemoteException", error?.message)
+        }
+
+    @Test
+    fun `after a bind timeout the same Shizuku server runs commands without the helper`() =
+        runBlocking {
+            autoConnect = false
+            val backend = backend()
+            backend.spawn(1, "a")
+
+            val shell = backend.spawn(2, "b")
+
+            coVerify(exactly = 1) { api.bindUserService(any(), any()) }
+            verify(exactly = 1) { processShells.spawn(2, "b") }
+            assertSame(processShell, shell)
+        }
+
+    @Test
+    fun `a restarted Shizuku server gets the helper again`() =
+        runBlocking {
+            autoConnect = false
+            val backend = backend()
+            backend.spawn(1, "a")
+            every { api.binder() } returns mockk<IBinder>()
+            autoConnect = true
+
+            backend.spawn(2, "b")
+
+            assertEquals(2, connections.size)
+            verify(exactly = 0) { processShells.spawn(2, any()) }
+        }
+
+    @Test
+    fun `a bind timeout with Shizuku gone is not remembered`() =
+        runBlocking {
+            autoConnect = false
+            every { api.binder() } returns null
+            val backend = backend()
+            backend.spawn(1, "a")
+            autoConnect = true
+
+            backend.spawn(2, "b")
+
+            assertEquals(2, connections.size)
+            verify(exactly = 0) { processShells.spawn(2, any()) }
+        }
+
+    @Test
+    fun `a Shizuku restart during the wait is not remembered as a failed server`() =
+        runBlocking {
+            autoConnect = false
+            val restarted = mockk<IBinder>()
+            every { api.binder() } returnsMany listOf(shizukuServer, restarted)
+            val backend = backend()
+            backend.spawn(1, "a")
+            autoConnect = true
+
+            backend.spawn(2, "b")
+
+            assertEquals(2, connections.size)
+            verify(exactly = 0) { processShells.spawn(2, any()) }
+        }
+
+    @Test
+    fun `release and releaseAll reach the processes run without the helper`() =
+        runBlocking {
+            val backend = backend()
+
+            backend.release(3)
+            backend.releaseAll()
+
+            verify(exactly = 1) { processShells.release(3) }
+            verify(exactly = 1) {
+                processShells.releaseAll(
+                    ShellExit(null, "The server stopped", uiText(R.string.log_shell_exit_server_stopped)),
+                )
+            }
         }
 
     @Test
@@ -155,6 +242,7 @@ class ShizukuShellBackendTest {
             assertTrue(error?.message.orEmpty().contains("stopped while it was starting"), error?.message)
             verify(exactly = 1) { api.unbindUserService(args[0], connections[0]) }
             assertEquals(2, connections.size)
+            verify(exactly = 0) { processShells.spawn(any(), any()) }
         }
 
     @Test
@@ -181,6 +269,7 @@ class ShizukuShellBackendTest {
 
             val error = assertThrows<IllegalStateException> { runBlocking { backend.spawn(1, "a") } }
             assertTrue(error.message.orEmpty().contains("could not start the shell helper"), error.message)
+            verify(exactly = 0) { processShells.spawn(any(), any()) }
 
             coEvery { api.bindUserService(any(), any()) } answers { recordBind(firstArg(), secondArg()) }
             backend.spawn(2, "b")
