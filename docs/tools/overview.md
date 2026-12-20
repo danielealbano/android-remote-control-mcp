@@ -1,6 +1,6 @@
 # Tool reference
 
-The server exposes 95 tools in 18 categories, and every one of them is a standard MCP tool, so a client lists them with `tools/list` and calls them with `tools/call` on the `/mcp` endpoint, passing the arguments described in the page of its category.
+The server exposes 98 tools in 19 categories, and every one of them is a standard MCP tool, so a client lists them with `tools/list` and calls them with `tools/call` on the `/mcp` endpoint, passing the arguments described in the page of its category.
 
 | Category | Tools |
 |---|---|
@@ -21,6 +21,7 @@ The server exposes 95 tools in 18 categories, and every one of them is a standar
 | [Shell](shell.md) | `android_shell_exec`, `android_shell_start`, `android_shell_output`, `android_shell_kill`, `android_shell_list` |
 | [Contacts](contacts.md) | `android_list_contact_accounts`, `android_search_contacts`, `android_get_contact`, `android_create_contact`, `android_update_contact`, `android_delete_contact`, `android_list_contact_groups`, `android_create_contact_group`, `android_rename_contact_group`, `android_delete_contact_group` |
 | [Calls](calls.md) | `android_list_phone_accounts`, `android_get_sim_phone_numbers`, `android_get_call_state`, `android_place_call`, `android_answer_call`, `android_reject_call`, `android_end_call`, `android_search_call_log` |
+| [SMS](sms.md) | `android_list_sms`, `android_read_sms`, `android_send_sms` |
 | [Calendar](calendar.md) | `android_list_calendars`, `android_create_calendar`, `android_update_calendar`, `android_delete_calendar`, `android_search_calendar_events`, `android_get_calendar_event`, `android_create_calendar_event`, `android_update_calendar_event`, `android_delete_calendar_event`, `android_respond_to_calendar_event` |
 
 Every tool is on by default except `android_wake_screen`, and any tool can be turned on or off, and some of their parameters too, in Settings, MCP Tools, while a tool that is turned off disappears from `tools/list`, which also saves the tokens its definition would cost the model on every turn.

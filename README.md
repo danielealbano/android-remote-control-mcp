@@ -44,7 +44,7 @@ If Android Remote Control MCP is useful to you, a ⭐ on the repo helps others f
 2. [Set up the phone](https://arc.danielealbano.me/getting-started/setup/) by turning on the accessibility service of the app and the free tunnel, granting the optional permissions you need and tapping Start on the Server tab.
 3. Connect an agent, either [an online one](https://arc.danielealbano.me/getting-started/connect-online-agents/) such as Claude.ai, ChatGPT, Gemini or Kimi, by adding the phone and approving the login on it, or [one on your computer](https://arc.danielealbano.me/getting-started/connect-desktop-and-coding-agents/) such as Claude Code, with the address and the token.
 
-The [documentation](https://arc.danielealbano.me) covers the guides, the configuration, the security model and the reference of all 95 tools, and its sources are in [docs/](docs/README.md), where GitHub shows the same pages.
+The [documentation](https://arc.danielealbano.me) covers the guides, the configuration, the security model and the reference of all 98 tools, and its sources are in [docs/](docs/README.md), where GitHub shows the same pages.
 
 ## What it can do
 
@@ -58,6 +58,7 @@ The table groups the tools by what they let a model do on the phone, and every t
 | [Notifications](https://arc.danielealbano.me/tools/notifications/) | Read the notifications, open, dismiss and snooze them, press their buttons and reply to messages |
 | [Contacts](https://arc.danielealbano.me/tools/contacts/) | Search, create, change and delete contacts and their groups |
 | [Calls](https://arc.danielealbano.me/tools/calls/) | Place, answer, reject and end SIM calls, and search the call log |
+| [SMS](https://arc.danielealbano.me/tools/sms/) | List, read and send SMS messages |
 | [Calendar](https://arc.danielealbano.me/tools/calendar/) | Search, create, change and delete events, repeating ones included, answer invitations and create calendars on the phone |
 | [Location](https://arc.danielealbano.me/tools/location/) | Tell where the phone is, with the street address when Android can look it up |
 | [Shell](https://arc.danielealbano.me/tools/shell/) | Run shell commands, in the foreground or in the background, and elevated ones through Shizuku or `su` when you allow them |
@@ -66,7 +67,7 @@ The table groups the tools by what they let a model do on the phone, and every t
 
 | Feature | This project | [mobile-mcp] | [Android-MCP] | [android-mcp-server] | [adb-mcp] | [droidrun-mcp] |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
-| MCP tools | 95 | 21 | 11 | 5 | 10 | 11 |
+| MCP tools | 98 | 21 | 11 | 5 | 10 | 11 |
 | Runs on the phone (no ADB) | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
 | Action latency | 10-100 ms | 1-4 s | 1-4 s | 1-4 s | 1-4 s | 1-4 s |
 | Works over the internet | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |

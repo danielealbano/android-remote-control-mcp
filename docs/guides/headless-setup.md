@@ -37,6 +37,11 @@ adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
 adb shell pm grant <app-id> android.permission.READ_CALL_LOG
 adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
 
+# Optional SMS tools and incoming events, grant only the ones you use
+adb shell pm grant <app-id> android.permission.READ_SMS
+adb shell pm grant <app-id> android.permission.SEND_SMS
+adb shell pm grant <app-id> android.permission.RECEIVE_SMS
+
 # Calendar (the calendar tools need both)
 adb shell pm grant <app-id> android.permission.READ_CALENDAR
 adb shell pm grant <app-id> android.permission.WRITE_CALENDAR

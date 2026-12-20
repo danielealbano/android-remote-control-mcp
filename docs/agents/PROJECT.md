@@ -238,7 +238,7 @@ Tool errors are returned as `CallToolResult(isError = true)` with an error messa
 
 ## MCP Tools Specification
 
-The MCP server exposes 95 tools across 18 categories, 94 of them by default (`android_wake_screen` is off until the user turns it on). For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
+The MCP server exposes 98 tools across 19 categories, 97 of them by default (`android_wake_screen` is off until the user turns it on). For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
 
 > **Tool Naming Convention**: All tool names are prefixed with `android_` by default (e.g., `android_tap`, `android_find_nodes`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`). See [the tool reference](../tools/overview.md) for details.
 
@@ -494,6 +494,12 @@ The MCP server exposes 95 tools across 18 categories, 94 of them by default (`an
 **Model**: `CalendarManager` works through a `CalendarPlatform` seam over the calendar provider, and each write is one batch, written as the AOSP Calendar app writes it, so the account's sync adapter uploads it; only a local calendar's own row uses the sync-adapter URI. Local calendars are writable, others from contributor access; only local calendars can be renamed, recolored or deleted. A repeating event takes a `scope`: `this` writes a changed occurrence (synced calendars, once the series is synced) or excludes the occurrence and adds a single event (local calendars); `this_and_following` ends the series and starts a new one; `all` changes the series in place, moving every occurrence by the same wall-clock shift. Series writes assert the times and rules read, so a concurrent change fails instead of being lost. Only on a local calendar does a split, or an `all` change of the time or the rule, handle the exceptions and excluded dates it leaves behind. On a synced calendar they are left to the account, excluded dates are written back as read and the new series of a split gets none, as an excluded date written by the app can make the Google sync drop the series' rule. On Google, the occurrences deleted or changed before a series is moved or split then come back as plain occurrences: the changes are lost. The query reaches the provider only as a search URI segment, and selections hold only fixed fragments and integer literals. Writes take `confirm` (deletes) or `idempotency_key` (`create_calendar`, `create_calendar_event`, `update_calendar_event` and `respond_to_calendar_event`). With Privacy Mode on, titles, descriptions and locations go through detection, attendee names are Names, and e-mail addresses, the organizer and calendar and account names follow the account-name rule; event times, rules and colors are returned unchanged, and search finds the same events. With Privacy Mode off, nothing is processed. See [the calendar tool reference](../tools/calendar.md).
 
 **Errors**: `McpToolException.InvalidParams` for invalid parameters (named by path, never with a value), read-only calendars, a refused `confirm` or key, an `occurrence_id` that is not an occurrence and too large changes; `McpToolException.PermissionDenied` without the permissions; `McpToolException.ActionFailed` for unknown ids, a series not synced yet, no attendee row for the owner and provider failures, including an unknown outcome, which tells the agent to check and retry with a new key.
+
+---
+
+### 19. SMS Tools (3 tools)
+
+[SMS tools](../tools/sms.md) use the SMS provider for listing and reading and SmsManager for sending. Each capability checks its own permission. Incoming events are configured separately and need RECEIVE_SMS.
 
 ---
 
@@ -1014,7 +1020,7 @@ All common development tasks are accessible via `make <target>`. Run `make help`
 
 - **[TOOLS.md](TOOLS.md)** — Git branching conventions, commit format, PR creation, GitHub CLI commands, and local CI testing with `act`
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Detailed application architecture: component interactions, service lifecycle diagrams, threading model, inter-service communication patterns
-- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 95 tools
+- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 98 tools
 
 ---
 
