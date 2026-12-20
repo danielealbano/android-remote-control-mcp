@@ -18,7 +18,7 @@ Commands can read and write `/storage/emulated/0/Android/data/<application id>/c
 
 ## Elevation
 
-A command asks for elevation with `elevated: true` and a `justification`, for that one command, and it runs through Shizuku when Shizuku 13 or later is running and has granted access to the app, otherwise through `su`, which the app looks for in `PATH`, `/system/bin`, `/system/xbin`, `/sbin`, `/su/bin` and `/debug_ramdisk`, and otherwise the call fails and says why. The Shizuku helper process runs only while elevated Shizuku commands run, and since Shizuku connects only to an app process started while elevation was on, turning elevation on is followed by a tap on Restart app in Settings, Shell, which restarts the app and any server that was running.
+A command asks for elevation with `elevated: true` and a `justification`, for that one command, and it runs through Shizuku when Shizuku 13 or later is running and has granted access to the app, otherwise through `su`, which the app looks for in `PATH`, `/system/bin`, `/system/xbin`, `/sbin`, `/su/bin` and `/debug_ramdisk`, and otherwise the call fails and says why. The Shizuku helper process runs only while elevated Shizuku commands run. When Shizuku does not start the helper within 30 seconds, as on many phones with a MediaTek chip, the command runs through Shizuku's own process API instead, as the same user, and so do the next elevated commands until Shizuku or the app restarts. Since Shizuku connects only to an app process started while elevation was on, turning elevation on is followed by a tap on Restart app in Settings, Shell, which restarts the app and any server that was running.
 
 These rules decide, in this order, what happens to every command the shell tools receive, elevated or not, before anything runs on the phone.
 
@@ -109,7 +109,7 @@ Lists the running processes and the kept finished ones, oldest first, as `{"proc
 |---|---|
 | Invalid params | A parameter is missing, has the wrong type or is out of range, `workdir` is not absolute, `justification` is missing for an elevated command, the command is too long once quoted, or `process_id` is unknown because the process never existed, the server restarted or the process left the finished list |
 | Permission denied | The command matches the blocklist, elevation is off, the app cannot show the approval notification, you denied the command or did not answer in time, the server is stopping, or no elevated backend is usable, where the message says why Shizuku cannot be used, such as when it is not installed, not running, older than version 13, without access granted, or waiting for the app to restart, and adds that `su` was not found |
-| Action failed | The running limit is reached, the server is not running, or the command could not start through its backend, as when Shizuku does not start its helper within 30 seconds |
+| Action failed | The running limit is reached, the server is not running, or the command could not start through its backend, as when Shizuku stops while it starts the command |
 
 ## Security
 
@@ -117,4 +117,4 @@ Normal commands run as the app, so they can read and change everything the app c
 
 A client that has the notification tools, the accessibility tools or `android_send_intent` can approve its own elevation request, through the notification tools or by sending the approval broadcast with `android_send_intent`, both of which work with the phone locked, or with a tap through the accessibility tools, so the approval is a check for you and not a boundary against such a client. A process that leaves the process group of its command, with `setsid` for example, is not stopped when the command exits, by `android_shell_kill`, by a timeout or when the server stops, it does not appear in `android_shell_list`, and after an elevated command it keeps the elevated user.
 
-When the app process dies, through a crash, a force stop or the system, while elevated commands run through `su`, a root manager that starts the root shell from its own daemon, as Magisk does, can keep those commands running with no timeout and unknown to the next server start, while commands run through Shizuku stop because Shizuku stops the helper, and normal commands stop with the app.
+When the app process dies, through a crash, a force stop or the system, while elevated commands run through `su`, a root manager that starts the root shell from its own daemon, as Magisk does, can keep those commands running with no timeout and unknown to the next server start, while commands run through Shizuku stop, because Shizuku stops the helper or, for commands run through its process API, because their process group is killed once the app is gone, and normal commands stop with the app.
