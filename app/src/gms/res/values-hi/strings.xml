@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">नोटिफ़िकेशन, Wi-Fi, कॉल और जियोफ़ेंस इवेंट फ़ॉरवर्ड करना</string>
+    <string name="permission_location_rationale">GPS से जगह की जानकारी पढ़ने और जियोफ़ेंस ट्रिगर करने के लिए।</string>
+    <string name="permission_background_location">बैकग्राउंड में जगह की जानकारी</string>
+    <string name="permission_background_location_open_settings">सेटिंग खोलें</string>
+    <string name="permission_background_location_open_settings_spoken">अनुमति नहीं दी गई है, सेटिंग खोलें</string>
+    <string name="permission_background_location_rationale">ऐप्लिकेशन के बैकग्राउंड में होने पर जियोफ़ेंस इवेंट भेजने के लिए।</string>
+    <string name="geofence_events">जियोफ़ेंस इवेंट</string>
+    <string name="geofence_add_zone">ज़ोन जोड़ें</string>
+    <string name="geofence_delete_zone">%1$s मिटाएं</string>
+    <string name="geofence_edit_action">बदलाव करें</string>
+    <string name="geofence_my_location">मेरी जगह</string>
+    <string name="geofence_search">खोजें</string>
+    <string name="geofence_list_title">जियोफ़ेंस ज़ोन</string>
+    <string name="geofence_list_empty">कोई जियोफ़ेंस ज़ोन कॉन्फ़िगर नहीं है</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">ज़ोन मिटाएं?</string>
+    <string name="geofence_delete_dialog_message">\"%1$s\" को मिटाएं?</string>
+    <string name="geofence_delete_dialog_confirm">मिटाएं</string>
+    <string name="geofence_delete_dialog_cancel">रद्द करें</string>
+    <string name="geofence_edit_zone_title">ज़ोन में बदलाव करें</string>
+    <string name="geofence_add_zone_title">ज़ोन जोड़ें</string>
+    <string name="geofence_save">सेव करें</string>
+    <string name="geofence_zone_name_placeholder">ज़ोन का नाम</string>
+    <string name="geofence_notifications_label">नोटिफ़िकेशन</string>
+    <string name="geofence_notify_enter">प्रवेश</string>
+    <string name="geofence_notify_exit">निकास</string>
+    <string name="geofence_radius">दायरा: %1$s</string>
+    <string name="geofence_search_placeholder">पता खोजें</string>
+    <string name="geofence_radius_miles">%1$.1f मील</string>
+    <string name="geofence_radius_feet">%1$d फ़ीट</string>
+    <string name="geofence_radius_kilometers">%1$.1f कि॰मी॰</string>
+    <string name="geofence_radius_meters">%1$d मी॰</string>
+</resources>

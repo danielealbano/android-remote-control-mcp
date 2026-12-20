@@ -5,9 +5,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,8 +39,8 @@ class AccessViewModel
         private val _publicUrlOverrideInput = MutableStateFlow("")
         val publicUrlOverrideInput: StateFlow<String> = _publicUrlOverrideInput.asStateFlow()
 
-        private val _publicUrlOverrideError = MutableStateFlow<String?>(null)
-        val publicUrlOverrideError: StateFlow<String?> = _publicUrlOverrideError.asStateFlow()
+        private val _publicUrlOverrideError = MutableStateFlow<UiText?>(null)
+        val publicUrlOverrideError: StateFlow<UiText?> = _publicUrlOverrideError.asStateFlow()
 
         private val _showDisableAuthDialog = MutableStateFlow(false)
         val showDisableAuthDialog: StateFlow<Boolean> = _showDisableAuthDialog.asStateFlow()
@@ -90,7 +93,7 @@ class AccessViewModel
             _publicUrlOverrideInput.value = url
             val result = settingsRepository.validatePublicUrlOverride(url)
             if (result.isFailure) {
-                _publicUrlOverrideError.value = result.exceptionOrNull()?.message
+                _publicUrlOverrideError.value = result.exceptionOrNull()?.toSettingErrorText()
                 return
             }
             _publicUrlOverrideError.value = null
@@ -99,6 +102,7 @@ class AccessViewModel
 
         fun copyBearerToken(context: Context) {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Bearer token", serverConfig.value.bearerToken))
+            val label = context.getString(R.string.access_bearer_token_clip_label)
+            clipboard.setPrimaryClip(ClipData.newPlainText(label, serverConfig.value.bearerToken))
         }
     }

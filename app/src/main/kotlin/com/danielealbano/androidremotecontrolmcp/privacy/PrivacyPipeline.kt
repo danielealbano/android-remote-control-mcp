@@ -17,6 +17,14 @@ interface PrivacyPipeline {
     /** Same contract as [processText] for many items with a single model batch (packing amortization). */
     suspend fun processTexts(items: List<TextItem>): List<String>
 
-    /** Redacts node text/contentDescription across all windows and returns the flagged node bounds. */
+    /** Redacts node text/contentDescription/action labels across all windows and returns the flagged node bounds. */
     suspend fun processTree(result: MultiWindowResult): ProcessedTree
+
+    /**
+     * Replaces each whole `(value, category)` value whose category is known without detection (a contact's phone
+     * number, e-mail address, name...) by its placeholder or redaction token, in order. A value comes back unchanged
+     * when Privacy Mode is disabled, its category is disabled, or it is blank. Never needs the model, never throws
+     * [com.danielealbano.androidremotecontrolmcp.mcp.McpToolException.PrivacyModeUnavailable].
+     */
+    suspend fun processFields(items: List<Pair<String, PiiCategory>>): List<String>
 }

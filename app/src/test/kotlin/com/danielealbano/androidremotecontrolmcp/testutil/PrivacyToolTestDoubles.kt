@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.testutil
 
+import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.privacy.ProcessedTree
@@ -21,6 +22,13 @@ object PrivacyToolTestDoubles {
         coEvery { gate.texts(any()) } answers {
             firstArg<List<Pair<String?, String>>>().map { it.first }
         }
+        coEvery { gate.fields(any()) } answers {
+            firstArg<List<Pair<String?, PiiCategory>>>().map { it.first }
+        }
+        coEvery { gate.nodeTexts(any(), any()) } answers {
+            secondArg<List<Pair<String?, String>>>().map { it.first }
+        }
+        coEvery { gate.nodeText(any(), any(), any(), any()) } answers { secondArg<String?>() }
         coEvery { gate.tree(any()) } answers { ProcessedTree(firstArg<MultiWindowResult>(), emptyList()) }
         return gate
     }

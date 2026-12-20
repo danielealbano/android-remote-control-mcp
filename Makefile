@@ -14,7 +14,8 @@ ANDROID_HOME ?= $(HOME)/Android/Sdk
 GRADLE := ./gradlew
 ADB := adb
 APP_ID := com.danielealbano.androidremotecontrolmcp
-APP_ID_DEBUG := $(APP_ID).debug
+# The gms debug build that `make install` installs (the foss debug build is $(APP_ID).foss.debug).
+APP_ID_DEBUG := $(APP_ID).gms.debug
 EMULATOR_NAME := mcp_test_emulator
 EMULATOR_DEVICE := pixel_6
 EMULATOR_API := 34
@@ -193,7 +194,7 @@ uninstall: ## Uninstall app from connected device/emulator
 	$(ADB) uninstall $(APP_ID) 2>/dev/null || true
 	$(ADB) uninstall $(APP_ID_DEBUG) 2>/dev/null || true
 
-grant-permissions: ## Grant permissions via adb (accessibility + notification listener + notifications + camera + microphone + location + media)
+grant-permissions: ## Grant permissions via adb (accessibility + notification listener + notifications + camera + microphone + location + media + contacts + calls + calendar)
 	@echo "=== Granting permissions via adb ==="
 	@echo ""
 	@echo "1. Enabling Accessibility Service..."
@@ -240,6 +241,24 @@ grant-permissions: ## Grant permissions via adb (accessibility + notification li
 	@echo ""
 	@echo "11. Granting READ_MEDIA_AUDIO permission..."
 	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_MEDIA_AUDIO
+	@echo "   Done."
+	@echo ""
+	@echo "12. Granting READ_CONTACTS and WRITE_CONTACTS permissions..."
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_CONTACTS
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.WRITE_CONTACTS
+	@echo "   Done."
+	@echo ""
+	@echo "13. Granting the calls permissions (READ_PHONE_STATE, CALL_PHONE, ANSWER_PHONE_CALLS, READ_CALL_LOG, READ_PHONE_NUMBERS)..."
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_PHONE_STATE
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.CALL_PHONE
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.ANSWER_PHONE_CALLS
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_CALL_LOG
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_PHONE_NUMBERS
+	@echo "   Done."
+	@echo ""
+	@echo "14. Granting READ_CALENDAR and WRITE_CALENDAR permissions..."
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_CALENDAR
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.WRITE_CALENDAR
 	@echo "   Done."
 	@echo ""
 
@@ -343,6 +362,11 @@ NDK_BIN := $(NDK_ROOT)/toolchains/llvm/prebuilt/$(shell uname -s | tr A-Z a-z)-$
 
 CLOUDFLARED_SRC_DIR := vendor/cloudflared
 CLOUDFLARED_JNILIBS_DIR := app/src/main/jniLibs
+# Version stamp, as upstream builds it (without it the binary reports "DEV"). The build time is the date of
+# the release's RELEASE_NOTES commit, not the clock, so the same submodule commit always gets the same version stamp.
+CLOUDFLARED_VERSION = $(shell git -C $(CLOUDFLARED_SRC_DIR) describe --tags --always --match "[0-9][0-9][0-9][0-9].*.*")
+CLOUDFLARED_BUILD_TIME = $(shell TZ=UTC git -C $(CLOUDFLARED_SRC_DIR) log -1 --format=%ad --date=format-local:'%Y-%m-%d-%H:%M UTC' -- RELEASE_NOTES)
+CLOUDFLARED_LDFLAGS = -s -w -X 'main.Version=$(CLOUDFLARED_VERSION)' -X 'main.BuildTime=$(CLOUDFLARED_BUILD_TIME)' -extldflags=-Wl,-z,max-page-size=16384
 
 compile-cloudflared: ## Cross-compile cloudflared for Android (requires Go + Android NDK)
 	@if [ ! -f "$(CLOUDFLARED_SRC_DIR)/cmd/cloudflared/main.go" ]; then \
@@ -364,7 +388,7 @@ compile-cloudflared: ## Cross-compile cloudflared for Android (requires Go + And
 	cd $(CLOUDFLARED_SRC_DIR) && \
 		CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
 		CC=$(NDK_BIN)/aarch64-linux-android21-clang \
-		go build -a -installsuffix cgo -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
+		go build -a -installsuffix cgo -ldflags="$(CLOUDFLARED_LDFLAGS)" \
 		-o $(CURDIR)/$(CLOUDFLARED_JNILIBS_DIR)/arm64-v8a/libcloudflared.so \
 		./cmd/cloudflared
 	@echo ""
@@ -373,7 +397,7 @@ compile-cloudflared: ## Cross-compile cloudflared for Android (requires Go + And
 	cd $(CLOUDFLARED_SRC_DIR) && \
 		CGO_ENABLED=1 GOOS=android GOARCH=amd64 \
 		CC=$(NDK_BIN)/x86_64-linux-android21-clang \
-		go build -a -installsuffix cgo -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
+		go build -a -installsuffix cgo -ldflags="$(CLOUDFLARED_LDFLAGS)" \
 		-o $(CURDIR)/$(CLOUDFLARED_JNILIBS_DIR)/x86_64/libcloudflared.so \
 		./cmd/cloudflared
 	@echo ""

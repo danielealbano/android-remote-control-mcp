@@ -11,8 +11,8 @@ You are a senior Staff Engineer specializing in Android implementation plan revi
 
 You MUST ALWAYS read ALL of these documents before ANY work:
 - **`CLAUDE.md`** — absolute rules, plan structure, anti-verbosity, test format, quality gates, Definition of Done
-- **`docs/PROJECT.md`** — tech stack, dependencies, architecture, conventions, implementation guidelines
-- **`docs/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
+- **`docs/agents/PROJECT.md`** — tech stack, dependencies, architecture, conventions, implementation guidelines
+- **`docs/agents/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
 
 These documents are the SOLE source of truth. Your checklists below define **what to verify** — derive project-specific expectations from the docs.
 
@@ -138,7 +138,7 @@ You MUST verify ALL of the following for EVERY action's planned code:
 
 ## Review Process
 
-1. Read `CLAUDE.md`, `docs/PROJECT.md`, `docs/ARCHITECTURE.md`.
+1. Read `CLAUDE.md`, `docs/agents/PROJECT.md`, `docs/agents/ARCHITECTURE.md`.
 2. Read the plan document in full.
 3. Verify structure, ordering, anti-verbosity, and quality gates positioning across ALL user stories, tasks, and actions.
 4. For each action: verify code/diff is present, then analyze for architecture compliance, QA completeness, performance safety, and security.

@@ -1,26 +1,47 @@
 package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import app.cash.turbine.test
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
+import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.CERTIFICATE_HOSTNAME_EMPTY
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.CERTIFICATE_HOSTNAME_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DEVICE_SLUG_INVALID
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DEVICE_SLUG_TOO_LONG
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.PORT_OUT_OF_RANGE
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
+import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinator
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.PendingApproval
+import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
+import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.power.BatteryOptimizationManager
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.Runs
 import io.mockk.clearMocks
 import io.mockk.coEvery
@@ -28,8 +49,10 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkConstructor
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
@@ -45,6 +68,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -59,9 +83,12 @@ class MainViewModelTest {
     private lateinit var storageLocationProvider: StorageLocationProvider
     private lateinit var batteryOptimizationManager: BatteryOptimizationManager
     private lateinit var approvalCoordinator: OAuthApprovalCoordinator
+    private lateinit var listenerRules: McpListenerRules
     private lateinit var configFlow: MutableStateFlow<ServerConfig>
     private lateinit var tunnelStatusFlow: MutableStateFlow<TunnelStatus>
     private lateinit var pendingApprovalsFlow: MutableStateFlow<List<PendingApproval>>
+    private lateinit var registerCardDismissedFlow: MutableStateFlow<Boolean>
+    private lateinit var starPromptDueFlow: MutableStateFlow<Boolean>
     private lateinit var viewModel: MainViewModel
 
     @BeforeEach
@@ -93,6 +120,10 @@ class MainViewModelTest {
 
         settingsRepository = mockk(relaxed = true)
         every { settingsRepository.serverConfig } returns configFlow
+        registerCardDismissedFlow = MutableStateFlow(false)
+        every { settingsRepository.registerCardDismissed } returns registerCardDismissedFlow
+        starPromptDueFlow = MutableStateFlow(false)
+        every { settingsRepository.starPromptDue } returns starPromptDueFlow
         every { settingsRepository.validateScreenAwakeTimeout(any()) } answers {
             val seconds = firstArg<Int>()
             if (ServerConfig.isValidScreenAwakeTimeout(seconds)) {
@@ -113,6 +144,9 @@ class MainViewModelTest {
         approvalCoordinator = mockk(relaxed = true)
         every { approvalCoordinator.observePending() } returns pendingApprovalsFlow
 
+        listenerRules = mockk()
+        every { listenerRules.check(any()) } returns ListenerSettingsCheck()
+
         viewModel =
             MainViewModel(
                 settingsRepository,
@@ -121,6 +155,7 @@ class MainViewModelTest {
                 batteryOptimizationManager,
                 testDispatcher,
                 approvalCoordinator,
+                listenerRules,
             )
     }
 
@@ -164,6 +199,49 @@ class MainViewModelTest {
             matchCode = "42",
             expiresAtMs = 0L,
         )
+
+    @Test
+    fun `registerCardDismissed starts hidden, then follows the saved value`() =
+        runTest {
+            viewModel.registerCardDismissed.test {
+                assertTrue(awaitItem())
+                assertFalse(awaitItem())
+                registerCardDismissedFlow.value = true
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `dismissRegisterCard saves the dismissal`() =
+        runTest {
+            viewModel.dismissRegisterCard()
+            advanceUntilIdle()
+
+            coVerify { settingsRepository.updateRegisterCardDismissed(true) }
+        }
+
+    @Test
+    fun `starCardDue starts hidden, then follows the saved value`() =
+        runTest {
+            viewModel.starCardDue.test {
+                assertFalse(awaitItem())
+                starPromptDueFlow.value = true
+                assertTrue(awaitItem())
+                starPromptDueFlow.value = false
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `answerStarCard records the answer`() =
+        runTest {
+            viewModel.answerStarCard()
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { settingsRepository.answerStarPrompt() }
+        }
 
     @Test
     fun `pendingApprovalCount is zero when no pending approvals`() =
@@ -217,6 +295,114 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `a retry that fails again shows the error, never a Starting the service did not publish`() =
+        runTest {
+            val failed = ServerStatus.Error("Cannot listen on 0.0.0.0:8080: Address already in use")
+            val serviceStatus = MutableStateFlow<ServerStatus>(failed)
+            mockkObject(McpServerService.Companion)
+            every { McpServerService.serverStatus } returns serviceStatus
+            try {
+                viewModel =
+                    MainViewModel(
+                        settingsRepository,
+                        tunnelManager,
+                        storageLocationProvider,
+                        batteryOptimizationManager,
+                        testDispatcher,
+                        approvalCoordinator,
+                        listenerRules,
+                    )
+                advanceUntilIdle()
+
+                viewModel.startServer(mockk<Context>(relaxed = true))
+                // The retry fails again before the status is collected: Starting and the same Error back to back
+                serviceStatus.value = ServerStatus.Starting
+                serviceStatus.value = failed
+                advanceUntilIdle()
+
+                assertEquals(failed, viewModel.serverStatus.value)
+            } finally {
+                unmockkObject(McpServerService.Companion)
+            }
+        }
+
+    @Test
+    fun `serverConfig collection sets the specific address and tunnel port inputs`() =
+        runTest {
+            configFlow.value = configFlow.value.copy(specificBindAddress = "192.168.1.20", tunnelLocalPort = 49200)
+            advanceUntilIdle()
+
+            assertEquals("192.168.1.20", viewModel.specificBindAddressInput.value)
+            assertEquals("49200", viewModel.tunnelLocalPortInput.value)
+        }
+
+    @Test
+    fun `updateSpecificBindAddress saves the address as typed`() =
+        runTest {
+            viewModel.updateSpecificBindAddress(" 192.168.")
+            advanceUntilIdle()
+
+            assertEquals(" 192.168.", viewModel.specificBindAddressInput.value)
+            coVerify { settingsRepository.updateSpecificBindAddress(" 192.168.") }
+        }
+
+    @Test
+    fun `updateTunnelLocalPort saves a valid port`() =
+        runTest {
+            every { settingsRepository.validatePort(49200) } returns Result.success(49200)
+
+            viewModel.updateTunnelLocalPort("49200")
+            advanceUntilIdle()
+
+            assertNull(viewModel.tunnelLocalPortError.value)
+            coVerify { settingsRepository.updateTunnelLocalPort(49200) }
+        }
+
+    @Test
+    fun `updateTunnelLocalPort reports an invalid port and saves nothing`() =
+        runTest {
+            every { settingsRepository.validatePort(70000) } returns
+                invalidSetting(PORT_OUT_OF_RANGE, "Port must be between 1 and 65535", 1, 65535)
+
+            viewModel.updateTunnelLocalPort("70000")
+            assertEquals(
+                UiText(R.string.port_error_out_of_range, listOf(1, 65535)),
+                viewModel.tunnelLocalPortError.value,
+            )
+            viewModel.updateTunnelLocalPort("")
+            assertEquals(UiText(R.string.port_error_required), viewModel.tunnelLocalPortError.value)
+            viewModel.updateTunnelLocalPort("49x")
+            assertEquals(UiText(R.string.port_error_not_a_number), viewModel.tunnelLocalPortError.value)
+            advanceUntilIdle()
+
+            assertEquals("49x", viewModel.tunnelLocalPortInput.value)
+            coVerify(exactly = 0) { settingsRepository.updateTunnelLocalPort(any()) }
+        }
+
+    @Test
+    fun `the listener check follows the config and is refreshed on demand`() =
+        runTest {
+            val notOnDevice =
+                SettingProblem(
+                    SettingProblem.Reason.BIND_ADDRESS_NOT_ON_DEVICE,
+                    "10.0.0.9 is not an address of this device",
+                    listOf("10.0.0.9"),
+                )
+            val blocked = ListenerSettingsCheck(specificAddressError = notOnDevice)
+            every { listenerRules.check(match { it.specificBindAddress == "10.0.0.9" }) } returns blocked
+
+            configFlow.value = configFlow.value.copy(specificBindAddress = "10.0.0.9")
+            advanceUntilIdle()
+            assertEquals(blocked, viewModel.listenerCheck.value)
+
+            // The device got the address meanwhile
+            every { listenerRules.check(any()) } returns ListenerSettingsCheck()
+            viewModel.refreshListenerCheck()
+            advanceUntilIdle()
+            assertEquals(ListenerSettingsCheck(), viewModel.listenerCheck.value)
+        }
+
+    @Test
     fun `updatePort with valid port clears error and saves`() =
         runTest {
             advanceUntilIdle()
@@ -238,7 +424,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("0", viewModel.portInput.value)
-            assertEquals("Port must be between 1 and 65535", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_out_of_range, listOf(1, 65535)), viewModel.portError.value)
             coVerify(exactly = 0) { settingsRepository.updatePort(0) }
         }
 
@@ -251,7 +437,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("65536", viewModel.portInput.value)
-            assertEquals("Port must be between 1 and 65535", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_out_of_range, listOf(1, 65535)), viewModel.portError.value)
             coVerify(exactly = 0) { settingsRepository.updatePort(65536) }
         }
 
@@ -264,7 +450,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("abc", viewModel.portInput.value)
-            assertEquals("Port must be a number", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_not_a_number), viewModel.portError.value)
         }
 
     @Test
@@ -276,7 +462,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("", viewModel.portInput.value)
-            assertEquals("Port is required", viewModel.portError.value)
+            assertEquals(UiText(R.string.port_error_required), viewModel.portError.value)
         }
 
     @Test
@@ -388,12 +574,12 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateCertificateHostname("") } returns
-                Result.failure(IllegalArgumentException("Certificate hostname must not be empty"))
+                invalidSetting(CERTIFICATE_HOSTNAME_EMPTY, "Certificate hostname must not be empty")
             viewModel.updateCertificateHostname("")
             advanceUntilIdle()
 
             assertEquals("", viewModel.hostnameInput.value)
-            assertEquals("Certificate hostname must not be empty", viewModel.hostnameError.value)
+            assertEquals(UiText(R.string.certificate_hostname_error_empty), viewModel.hostnameError.value)
             coVerify(exactly = 0) { settingsRepository.updateCertificateHostname("") }
         }
 
@@ -403,21 +589,12 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateCertificateHostname("-invalid") } returns
-                Result.failure(
-                    IllegalArgumentException(
-                        "Certificate hostname contains invalid characters. " +
-                            "Use only letters, digits, hyphens, and dots.",
-                    ),
-                )
+                invalidSetting(CERTIFICATE_HOSTNAME_INVALID, "Certificate hostname contains invalid characters.")
             viewModel.updateCertificateHostname("-invalid")
             advanceUntilIdle()
 
             assertEquals("-invalid", viewModel.hostnameInput.value)
-            assertEquals(
-                "Certificate hostname contains invalid characters. " +
-                    "Use only letters, digits, hyphens, and dots.",
-                viewModel.hostnameError.value,
-            )
+            assertEquals(UiText(R.string.certificate_hostname_error_invalid), viewModel.hostnameError.value)
             coVerify(exactly = 0) { settingsRepository.updateCertificateHostname("-invalid") }
         }
 
@@ -517,6 +694,7 @@ class MainViewModelTest {
                     batteryOptimizationManager,
                     testDispatcher,
                     approvalCoordinator,
+                    listenerRules,
                 )
             advanceUntilIdle()
 
@@ -571,6 +749,7 @@ class MainViewModelTest {
                     batteryOptimizationManager,
                     testDispatcher,
                     approvalCoordinator,
+                    listenerRules,
                 )
             advanceUntilIdle()
 
@@ -631,7 +810,7 @@ class MainViewModelTest {
                 storageLocationProvider.addLocation(mockUri, "desc")
             } throws RuntimeException("Test error")
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -640,7 +819,7 @@ class MainViewModelTest {
             viewModel.addLocation(mockUri, "desc")
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Test error") })
+            assertTrue(UiText(R.string.storage_error_add, listOf("Test error")) in errors)
             job.cancel()
         }
 
@@ -667,7 +846,7 @@ class MainViewModelTest {
                 storageLocationProvider.removeLocation("loc1")
             } throws RuntimeException("Remove error")
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -676,7 +855,7 @@ class MainViewModelTest {
             viewModel.removeLocation("loc1")
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Remove error") })
+            assertTrue(UiText(R.string.storage_error_remove, listOf("Remove error")) in errors)
             job.cancel()
         }
 
@@ -707,7 +886,7 @@ class MainViewModelTest {
                 storageLocationProvider.updateLocationDescription("loc1", "desc")
             } throws RuntimeException("Update error")
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -716,7 +895,7 @@ class MainViewModelTest {
             viewModel.updateLocationDescription("loc1", "desc")
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Update error") })
+            assertTrue(UiText(R.string.storage_error_update_description, listOf("Update error")) in errors)
             job.cancel()
         }
 
@@ -800,7 +979,7 @@ class MainViewModelTest {
             } throws RuntimeException("test error")
             coEvery { storageLocationProvider.getAllLocations() } returns locations
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -809,7 +988,7 @@ class MainViewModelTest {
             viewModel.updateLocationAllowWrite("loc1", true)
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Failed to update write permission") })
+            assertTrue(UiText(R.string.storage_error_update_write, listOf("test error")) in errors)
             coVerify(exactly = 1) { storageLocationProvider.getAllLocations() }
             job.cancel()
         }
@@ -878,7 +1057,7 @@ class MainViewModelTest {
             } throws RuntimeException("test error")
             coEvery { storageLocationProvider.getAllLocations() } returns locations
 
-            val errors = mutableListOf<String>()
+            val errors = mutableListOf<UiText>()
             val job =
                 launch {
                     viewModel.storageError.collect { errors.add(it) }
@@ -887,7 +1066,7 @@ class MainViewModelTest {
             viewModel.updateLocationAllowDelete("loc1", true)
             advanceUntilIdle()
 
-            assertTrue(errors.any { it.contains("Failed to update delete permission") })
+            assertTrue(UiText(R.string.storage_error_update_delete, listOf("test error")) in errors)
             coVerify(exactly = 1) { storageLocationProvider.getAllLocations() }
             job.cancel()
         }
@@ -977,13 +1156,16 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateFileSizeLimit(0) } returns
-                Result.failure(IllegalArgumentException("File size limit must be between 1 and 500 MB"))
+                invalidSetting(FILE_SIZE_LIMIT_OUT_OF_RANGE, "File size limit must be between 1 and 500 MB", 1, 500)
 
             viewModel.updateFileSizeLimit("0")
             advanceUntilIdle()
 
             assertEquals("0", viewModel.fileSizeLimitInput.value)
-            assertEquals("File size limit must be between 1 and 500 MB", viewModel.fileSizeLimitError.value)
+            assertEquals(
+                UiText(R.string.storage_file_size_limit_error, listOf(1, 500)),
+                viewModel.fileSizeLimitError.value,
+            )
             coVerify(exactly = 0) { settingsRepository.updateFileSizeLimit(any()) }
         }
 
@@ -996,7 +1178,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("", viewModel.fileSizeLimitInput.value)
-            assertEquals("File size limit is required", viewModel.fileSizeLimitError.value)
+            assertEquals(UiText(R.string.storage_file_size_limit_required), viewModel.fileSizeLimitError.value)
         }
 
     @Test
@@ -1008,7 +1190,7 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("abc", viewModel.fileSizeLimitInput.value)
-            assertEquals("Must be a number", viewModel.fileSizeLimitError.value)
+            assertEquals(UiText(R.string.storage_error_not_a_number), viewModel.fileSizeLimitError.value)
         }
 
     @Test
@@ -1032,14 +1214,19 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateDownloadTimeout(5) } returns
-                Result.failure(IllegalArgumentException("Download timeout must be between 10 and 300 seconds"))
+                invalidSetting(
+                    DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
+                    "Download timeout must be between 10 and 300 seconds",
+                    10,
+                    300,
+                )
 
             viewModel.updateDownloadTimeout("5")
             advanceUntilIdle()
 
             assertEquals("5", viewModel.downloadTimeoutInput.value)
             assertEquals(
-                "Download timeout must be between 10 and 300 seconds",
+                UiText(R.string.storage_download_timeout_error, listOf(10, 300)),
                 viewModel.downloadTimeoutError.value,
             )
             coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
@@ -1054,7 +1241,46 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             assertEquals("", viewModel.downloadTimeoutInput.value)
-            assertEquals("Download timeout is required", viewModel.downloadTimeoutError.value)
+            assertEquals(UiText(R.string.storage_download_timeout_required), viewModel.downloadTimeoutError.value)
+        }
+
+    @Test
+    fun `tool-call indicator reflects off-step ADB value without rewriting it`() =
+        runTest {
+            advanceUntilIdle()
+            assertEquals(15, viewModel.serverConfig.value.toolCallIndicatorWaitSeconds)
+
+            configFlow.value = configFlow.value.copy(toolCallIndicatorWaitSeconds = 32)
+            advanceUntilIdle()
+
+            assertEquals(32, viewModel.serverConfig.value.toolCallIndicatorWaitSeconds)
+            coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
+        }
+
+    @Test
+    fun `tool-call indicator persists explicitly selected slider values`() =
+        runTest {
+            advanceUntilIdle()
+            for (seconds in listOf(0, 25, 60)) {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(seconds) } returns
+                    Result.success(seconds)
+                viewModel.updateToolCallIndicatorWaitSeconds(seconds)
+                advanceUntilIdle()
+                coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(seconds) }
+            }
+        }
+
+    @Test
+    fun `tool-call indicator does not persist out-of-range values`() =
+        runTest {
+            advanceUntilIdle()
+            every { settingsRepository.validateToolCallIndicatorWaitSeconds(61) } returns
+                invalidSetting(TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE, "Out of range", 0, 60)
+
+            viewModel.updateToolCallIndicatorWaitSeconds(61)
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
         }
 
     // ─── Device Slug Tests ──────────────────────────────────────────────
@@ -1089,20 +1315,13 @@ class MainViewModelTest {
     fun `updateDeviceSlug with invalid slug sets error and does not save`() =
         runTest {
             every { settingsRepository.validateDeviceSlug("work-phone") } returns
-                Result.failure(
-                    IllegalArgumentException(
-                        "Device slug can only contain letters, digits, and underscores",
-                    ),
-                )
+                invalidSetting(DEVICE_SLUG_INVALID, "Device slug can only contain letters, digits, and underscores")
 
             viewModel.updateDeviceSlug("work-phone")
             advanceUntilIdle()
 
             assertEquals("work-phone", viewModel.deviceSlugInput.value)
-            assertEquals(
-                "Device slug can only contain letters, digits, and underscores",
-                viewModel.deviceSlugError.value,
-            )
+            assertEquals(UiText(R.string.device_slug_error_invalid), viewModel.deviceSlugError.value)
             coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
         }
 
@@ -1111,13 +1330,29 @@ class MainViewModelTest {
         runTest {
             val longSlug = "a".repeat(21)
             every { settingsRepository.validateDeviceSlug(longSlug) } returns
-                Result.failure(IllegalArgumentException("Device slug must be at most 20 characters"))
+                invalidSetting(DEVICE_SLUG_TOO_LONG, "Device slug must be at most 20 characters", 20)
 
             viewModel.updateDeviceSlug(longSlug)
             advanceUntilIdle()
 
             assertEquals(longSlug, viewModel.deviceSlugInput.value)
-            assertEquals("Device slug must be at most 20 characters", viewModel.deviceSlugError.value)
+            assertEquals(UiText(R.string.device_slug_error_too_long, listOf(20)), viewModel.deviceSlugError.value)
+            coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
+        }
+
+    @Test
+    fun `updateDeviceSlug shows the English message of a failure without a setting problem`() =
+        runTest {
+            every { settingsRepository.validateDeviceSlug("x") } returns
+                Result.failure(IllegalArgumentException("Something else"))
+
+            viewModel.updateDeviceSlug("x")
+            advanceUntilIdle()
+
+            assertEquals(
+                UiText(R.string.text_as_received, listOf("Something else")),
+                viewModel.deviceSlugError.value,
+            )
             coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
         }
 
@@ -1134,6 +1369,7 @@ class MainViewModelTest {
                     batteryOptimizationManager,
                     testDispatcher,
                     approvalCoordinator,
+                    listenerRules,
                 )
             advanceUntilIdle()
 
@@ -1149,12 +1385,19 @@ class MainViewModelTest {
 
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallingSupported(context) } returns false
             try {
                 every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
                 every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
                 every { PermissionUtils.isCameraPermissionGranted(context) } returns false
                 every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
                 every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns true
                 every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns true
                 coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
                 mockkStatic(androidx.core.content.ContextCompat::class)
@@ -1167,9 +1410,12 @@ class MainViewModelTest {
                 advanceUntilIdle()
 
                 assertEquals(true, viewModel.isNotificationListenerEnabled.value)
+                assertEquals(true, viewModel.isContactsPermissionGranted.value)
             } finally {
                 unmockkStatic(androidx.core.content.ContextCompat::class)
                 unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1180,12 +1426,19 @@ class MainViewModelTest {
 
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallingSupported(context) } returns false
             try {
                 every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
                 every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
                 every { PermissionUtils.isCameraPermissionGranted(context) } returns false
                 every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
                 every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
                 every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
                 coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
                 mockkStatic(androidx.core.content.ContextCompat::class)
@@ -1201,6 +1454,132 @@ class MainViewModelTest {
             } finally {
                 unmockkStatic(androidx.core.content.ContextCompat::class)
                 unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
+            }
+        }
+
+    @Test
+    fun `calls flows`() =
+        runTest {
+            advanceUntilIdle()
+
+            val context = mockk<Context>()
+            mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            try {
+                every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
+                every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
+                every { PermissionUtils.isCameraPermissionGranted(context) } returns false
+                every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
+                every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
+                every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
+                every { CallsPermissions.isCallsPermissionGranted(context) } returns true
+                every { CallsPermissions.isCallingSupported(context) } returns true
+                coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
+
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(true, viewModel.isCallsPermissionGranted.value)
+                assertEquals(true, viewModel.isCallingSupported.value)
+
+                every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+                every { CallsPermissions.isCallingSupported(context) } returns false
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(false, viewModel.isCallsPermissionGranted.value)
+                assertEquals(false, viewModel.isCallingSupported.value)
+            } finally {
+                unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
+            }
+        }
+
+    @Test
+    fun `calls refresh`() =
+        runTest {
+            advanceUntilIdle()
+
+            val context = mockk<Context>()
+            val channelStatus = MutableStateFlow<ChannelConnectionStatus>(ChannelConnectionStatus.Idle)
+            mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            mockkObject(EventChannelService.Companion)
+            mockkConstructor(Intent::class)
+            try {
+                every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
+                every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
+                every { PermissionUtils.isCameraPermissionGranted(context) } returns false
+                every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
+                every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
+                every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
+                every { CallsPermissions.isCallsPermissionGranted(context) } returns true
+                every { CallsPermissions.isCallingSupported(context) } returns true
+                every { EventChannelService.serviceStatus } returns channelStatus
+                every { context.startService(any()) } returns null
+                every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
+                coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
+
+                viewModel.refreshPermissionStatus(context)
+                verify(exactly = 0) { context.startService(any()) }
+
+                channelStatus.value = ChannelConnectionStatus.Active
+                viewModel.refreshPermissionStatus(context)
+                verify(exactly = 1) { context.startService(any()) }
+                verify { anyConstructed<Intent>().setAction(EventChannelService.ACTION_REFRESH_SOURCES) }
+            } finally {
+                unmockkConstructor(Intent::class)
+                unmockkObject(EventChannelService.Companion)
+                unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
+            }
+        }
+
+    @Test
+    fun `calendar flow`() =
+        runTest {
+            advanceUntilIdle()
+
+            val context = mockk<Context>()
+            mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            try {
+                every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
+                every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
+                every { PermissionUtils.isCameraPermissionGranted(context) } returns false
+                every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
+                every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
+                every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
+                every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+                every { CallsPermissions.isCallingSupported(context) } returns false
+                every { CalendarPermissions.isCalendarPermissionGranted(context) } returns true
+                coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
+
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(true, viewModel.isCalendarPermissionGranted.value)
+
+                every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(false, viewModel.isCalendarPermissionGranted.value)
+            } finally {
+                unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1213,12 +1592,19 @@ class MainViewModelTest {
 
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallingSupported(context) } returns false
             try {
                 every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
                 every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
                 every { PermissionUtils.isCameraPermissionGranted(context) } returns false
                 every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
                 every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
                 every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
                 coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
                 every { batteryOptimizationManager.isIgnoringBatteryOptimizations() } returns false
@@ -1229,6 +1615,8 @@ class MainViewModelTest {
                 assertEquals(false, viewModel.isBatteryOptimizationIgnored.value)
             } finally {
                 unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 
@@ -1239,12 +1627,19 @@ class MainViewModelTest {
 
             val context = mockk<Context>()
             mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallingSupported(context) } returns false
             try {
                 every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
                 every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
                 every { PermissionUtils.isCameraPermissionGranted(context) } returns false
                 every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
                 every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
                 every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
                 coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
 
@@ -1259,6 +1654,8 @@ class MainViewModelTest {
                 assertEquals(true, viewModel.isBatteryOptimizationIgnored.value)
             } finally {
                 unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
             }
         }
 

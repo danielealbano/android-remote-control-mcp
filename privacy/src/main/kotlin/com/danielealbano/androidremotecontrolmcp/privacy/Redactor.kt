@@ -24,18 +24,28 @@ class Redactor
             var result = text
             for (detection in detections.sortedByDescending { it.start }) {
                 val original = text.substring(detection.start, detection.end)
-                val replacement =
-                    when (config.redactionMode) {
-                        RedactionMode.PSEUDONYMIZE -> {
-                            pseudonymStore.placeholderFor(original, detection.category, config.placeholderFormat)
-                        }
-
-                        RedactionMode.REDACT -> {
-                            "[REDACTED:${detection.category.placeholderToken}]"
-                        }
-                    }
+                val replacement = replacement(original, detection.category, config)
                 result = result.substring(0, detection.start) + replacement + result.substring(detection.end)
             }
             return result
         }
+
+        /**
+         * What replaces the whole [value] of [category], as [apply] renders a detection: a stable placeholder from the
+         * [PseudonymStore] (PSEUDONYMIZE), or `[REDACTED:<TOKEN>]` (REDACT).
+         */
+        fun replacement(
+            value: String,
+            category: PiiCategory,
+            config: PrivacyModeConfig,
+        ): String =
+            when (config.redactionMode) {
+                RedactionMode.PSEUDONYMIZE -> {
+                    pseudonymStore.placeholderFor(value, category, config.placeholderFormat)
+                }
+
+                RedactionMode.REDACT -> {
+                    "[REDACTED:${category.placeholderToken}]"
+                }
+            }
     }

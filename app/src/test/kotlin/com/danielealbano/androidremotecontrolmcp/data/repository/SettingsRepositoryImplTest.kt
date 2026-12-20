@@ -13,21 +13,30 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
+import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -52,6 +61,7 @@ class SettingsRepositoryImplTest {
 
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var repository: SettingsRepositoryImpl
+    private lateinit var serverLogRepository: RecordingServerLogRepository
 
     private var testFileCounter = 0
 
@@ -71,9 +81,10 @@ class SettingsRepositoryImplTest {
                 scope = testScope.backgroundScope,
                 produceFile = { File(tempDir, "test_settings_$testFileCounter.preferences_pb") },
             )
+        serverLogRepository = RecordingServerLogRepository()
         val changeLogger =
             SettingsChangeLogger(
-                RecordingServerLogRepository(),
+                serverLogRepository,
                 testDispatcher,
                 SettingsChangeLogger.COALESCE_WINDOW_MS,
             )
@@ -84,6 +95,9 @@ class SettingsRepositoryImplTest {
                 EventChannelSettingsImpl(dataStore, changeLogger),
                 ArcTunnelSettingsImpl(dataStore, changeLogger),
                 DownloadSettingsImpl(dataStore, changeLogger),
+                ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
+                ContactsSettingsImpl(dataStore),
+                StarPromptSettingsImpl(dataStore),
             )
     }
 
@@ -152,6 +166,7 @@ class SettingsRepositoryImplTest {
                 assertEquals("", config.ngrokAuthtoken)
                 assertEquals("", config.ngrokDomain)
                 assertEquals("", config.deviceSlug)
+                assertTrue(config.arcTunnelStatusCheckEnabled)
             }
 
         @Test
@@ -219,6 +234,18 @@ class SettingsRepositoryImplTest {
 
                 assertEquals(firstRead.bearerToken, secondRead.bearerToken)
             }
+
+        @Test
+        fun `serverConfig exposes the shell config`() =
+            testScope.runTest {
+                repository.updateShellAutoAllowElevation(true)
+                repository.updateShellLimit(ShellLimit.OUTPUT_PER_CALL_KIB, 8).getOrThrow()
+
+                val shellConfig = repository.getServerConfig().shellConfig
+
+                assertTrue(shellConfig.autoAllowElevation)
+                assertEquals(8, shellConfig.limit(ShellLimit.OUTPUT_PER_CALL_KIB))
+            }
     }
 
     @Nested
@@ -254,6 +281,179 @@ class SettingsRepositoryImplTest {
                 val config = repository.getServerConfig()
 
                 assertEquals(BindingAddress.LOCALHOST, config.bindingAddress)
+            }
+
+        @Test
+        fun `SPECIFIC binds to the specific address, saved as typed`() =
+            testScope.runTest {
+                repository.updateSpecificBindAddress(" 192.168.1.20")
+                repository.updateBindingAddress(BindingAddress.SPECIFIC)
+                val config = repository.getServerConfig()
+
+                assertEquals(BindingAddress.SPECIFIC, config.bindingAddress)
+                assertEquals(" 192.168.1.20", config.specificBindAddress)
+                assertEquals("192.168.1.20", config.bindHost)
+            }
+    }
+
+    @Nested
+    @DisplayName("tunnel local port")
+    inner class TunnelLocalPort {
+        private val tunnelLocalPortKey = intPreferencesKey("tunnel_local_port")
+
+        @Test
+        fun `a fresh install gets a random port of the dynamic range, chosen once`() =
+            testScope.runTest {
+                val port = repository.getServerConfig().tunnelLocalPort
+
+                assertTrue(
+                    port in ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MIN..ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MAX,
+                    "port $port",
+                )
+                repository.ensureAuthModelMigrated()
+                assertEquals(port, repository.getServerConfig().tunnelLocalPort)
+                assertEquals(port, dataStore.data.first()[tunnelLocalPortKey])
+            }
+
+        @Test
+        fun `an existing install keeps forwarding to the server port`() =
+            testScope.runTest {
+                dataStore.edit { it[booleanPreferencesKey("bearer_token_initialized")] = true }
+
+                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `an existing install with its own server port forwards to it`() =
+            testScope.runTest {
+                dataStore.edit { it[intPreferencesKey("port")] = 9090 }
+
+                assertEquals(9090, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `an install with tunnel settings counts as existing`() =
+            testScope.runTest {
+                dataStore.edit { it[stringPreferencesKey("cloudflare_tunnel_token")] = "token" }
+
+                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `an existing install whose HTTPS kept its Cloudflare or ngrok tunnel off gets a random port`() =
+            testScope.runTest {
+                val cases =
+                    listOf(
+                        TunnelProviderType.CLOUDFLARE to null,
+                        TunnelProviderType.NGROK to BindingAddress.NETWORK,
+                    )
+                for ((provider, binding) in cases) {
+                    dataStore.edit {
+                        it.clear()
+                        it[booleanPreferencesKey("bearer_token_initialized")] = true
+                        it[booleanPreferencesKey("https_enabled")] = true
+                        it[booleanPreferencesKey("tunnel_enabled")] = true
+                        it[stringPreferencesKey("tunnel_provider")] = provider.name
+                        binding?.let { address -> it[stringPreferencesKey("binding_address")] = address.name }
+                    }
+
+                    val port = repository.getServerConfig().tunnelLocalPort
+
+                    assertTrue(
+                        port in ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MIN..ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MAX,
+                        "$provider: port $port",
+                    )
+                }
+            }
+
+        @Test
+        fun `an existing install keeps the server port when HTTPS did not keep a Cloudflare or ngrok tunnel off`() =
+            testScope.runTest {
+                val cases =
+                    listOf(
+                        // HTTPS off, tunnel disabled, the free E2E tunnel: the tunnel ran, or none runs on the port
+                        mapOf("https_enabled" to false, "tunnel_enabled" to true) to TunnelProviderType.CLOUDFLARE,
+                        mapOf("https_enabled" to true, "tunnel_enabled" to false) to TunnelProviderType.NGROK,
+                        mapOf("https_enabled" to true, "tunnel_enabled" to true) to TunnelProviderType.ARC_TUNNEL,
+                    )
+                for ((flags, provider) in cases) {
+                    dataStore.edit {
+                        it.clear()
+                        it[booleanPreferencesKey("bearer_token_initialized")] = true
+                        flags.forEach { (key, value) -> it[booleanPreferencesKey(key)] = value }
+                        it[stringPreferencesKey("tunnel_provider")] = provider.name
+                    }
+
+                    val port = repository.getServerConfig().tunnelLocalPort
+
+                    assertEquals(ServerConfig.DEFAULT_PORT, port, "$flags $provider")
+                }
+            }
+
+        @Test
+        fun `an install from before the provider choice counts with its migrated provider, Cloudflare`() =
+            testScope.runTest {
+                // No tunnel_provider saved yet: it becomes Cloudflare, before the tunnel port is chosen
+                dataStore.edit {
+                    it[booleanPreferencesKey("bearer_token_initialized")] = true
+                    it[booleanPreferencesKey("https_enabled")] = true
+                    it[booleanPreferencesKey("tunnel_enabled")] = true
+                }
+
+                val config = repository.getServerConfig()
+
+                assertEquals(TunnelProviderType.CLOUDFLARE, config.tunnelProvider)
+                assertTrue(
+                    config.tunnelLocalPort in
+                        ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MIN..ServerConfig.TUNNEL_LOCAL_PORT_RANDOM_MAX,
+                    "port ${config.tunnelLocalPort}",
+                )
+            }
+
+        @Test
+        fun `a specific IP binding never counts as one HTTPS kept a tunnel off on`() =
+            testScope.runTest {
+                dataStore.edit {
+                    it[booleanPreferencesKey("bearer_token_initialized")] = true
+                    it[booleanPreferencesKey("https_enabled")] = true
+                    it[booleanPreferencesKey("tunnel_enabled")] = true
+                    it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.CLOUDFLARE.name
+                    it[stringPreferencesKey("binding_address")] = BindingAddress.SPECIFIC.name
+                }
+
+                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `an install with a saved tunnel provider counts as existing`() =
+            testScope.runTest {
+                dataStore.edit { it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.NGROK.name }
+
+                assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `a saved tunnel local port is kept`() =
+            testScope.runTest {
+                dataStore.edit { it[tunnelLocalPortKey] = 50000 }
+
+                assertEquals(50000, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `updates the tunnel local port`() =
+            testScope.runTest {
+                repository.updateTunnelLocalPort(49200)
+
+                assertEquals(49200, repository.getServerConfig().tunnelLocalPort)
+            }
+
+        @Test
+        fun `until it is chosen the flow shows the server port`() =
+            testScope.runTest {
+                dataStore.edit { it[intPreferencesKey("port")] = 9090 }
+
+                assertEquals(9090, repository.serverConfig.first().tunnelLocalPort)
             }
     }
 
@@ -399,6 +599,55 @@ class SettingsRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("tool-call indicator wait")
+    inner class ToolCallIndicatorWait {
+        @Test
+        fun `defaults to fifteen seconds and persists both boundaries`() =
+            testScope.runTest {
+                assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+
+                repository.updateToolCallIndicatorWaitSeconds(0)
+                assertEquals(0, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+
+                repository.updateToolCallIndicatorWaitSeconds(60)
+                assertEquals(60, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+            }
+
+        @Test
+        fun `coalesces wait changes into one settings log entry with old and new seconds`() =
+            testScope.runTest {
+                repository.updateToolCallIndicatorWaitSeconds(30)
+                repository.updateToolCallIndicatorWaitSeconds(17)
+
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)
+                runCurrent()
+
+                val log = serverLogRepository.ofType(ServerLogEntry.Type.SETTINGS).single()
+                assertEquals("Banner wait changed: 15 → 17 s", log.message)
+                assertEquals(17, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+            }
+
+        @Test
+        fun `invalid waits have a typed range problem and do not change storage`() =
+            testScope.runTest {
+                for (seconds in listOf(-1, 61)) {
+                    val problem = repository.validateToolCallIndicatorWaitSeconds(seconds).exceptionOrNull()
+                    assertEquals(
+                        SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE,
+                        (problem as InvalidSettingException).problem.reason,
+                    )
+                    assertEquals(listOf(0, 60), problem.problem.args)
+                    val update = runCatching { repository.updateToolCallIndicatorWaitSeconds(seconds) }
+                    assertTrue(update.exceptionOrNull() is InvalidSettingException)
+                }
+                assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)
+                runCurrent()
+                assertTrue(serverLogRepository.ofType(ServerLogEntry.Type.SETTINGS).isEmpty())
+            }
+    }
+
+    @Nested
     @DisplayName("updateHttpsEnabled")
     inner class UpdateHttpsEnabled {
         @Test
@@ -516,6 +765,83 @@ class SettingsRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("validation problems")
+    inner class ValidationProblems {
+        private fun problemOf(result: Result<*>): SettingProblem {
+            val failure = result.exceptionOrNull() as InvalidSettingException
+            return failure.problem
+        }
+
+        @Test
+        fun `each refused value carries its reason, the values its translated text shows and the English message`() {
+            val expected =
+                listOf(
+                    repository.validatePort(0) to
+                        SettingProblem(
+                            SettingProblem.Reason.PORT_OUT_OF_RANGE,
+                            "Port must be between 1 and 65535",
+                            listOf(1, 65535),
+                        ),
+                    repository.validateCertificateHostname(" ") to
+                        SettingProblem(
+                            SettingProblem.Reason.CERTIFICATE_HOSTNAME_EMPTY,
+                            "Certificate hostname must not be empty",
+                        ),
+                    repository.validateCertificateHostname("my host") to
+                        SettingProblem(
+                            SettingProblem.Reason.CERTIFICATE_HOSTNAME_INVALID,
+                            "Certificate hostname contains invalid characters. " +
+                                "Use only letters, digits, hyphens, and dots.",
+                        ),
+                    repository.validateFileSizeLimit(0) to
+                        SettingProblem(
+                            SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE,
+                            "File size limit must be between ${ServerConfig.MIN_FILE_SIZE_LIMIT_MB} and " +
+                                "${ServerConfig.MAX_FILE_SIZE_LIMIT_MB} MB",
+                            listOf(ServerConfig.MIN_FILE_SIZE_LIMIT_MB, ServerConfig.MAX_FILE_SIZE_LIMIT_MB),
+                        ),
+                    repository.validateDownloadTimeout(0) to
+                        SettingProblem(
+                            SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
+                            "Download timeout must be between ${ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS} and " +
+                                "${ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS} seconds",
+                            listOf(
+                                ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS,
+                                ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS,
+                            ),
+                        ),
+                    repository.validateDeviceSlug("a".repeat(ServerConfig.MAX_DEVICE_SLUG_LENGTH + 1)) to
+                        SettingProblem(
+                            SettingProblem.Reason.DEVICE_SLUG_TOO_LONG,
+                            "Device slug must be at most ${ServerConfig.MAX_DEVICE_SLUG_LENGTH} characters",
+                            listOf(ServerConfig.MAX_DEVICE_SLUG_LENGTH),
+                        ),
+                    repository.validateDeviceSlug("work-phone") to
+                        SettingProblem(
+                            SettingProblem.Reason.DEVICE_SLUG_INVALID,
+                            "Device slug can only contain letters, digits, and underscores",
+                        ),
+                    repository.validatePublicUrlOverride("ftp://host.example") to
+                        SettingProblem(SettingProblem.Reason.URL_NOT_HTTP, "URL must use http or https protocol"),
+                )
+            expected.forEach { (result, problem) ->
+                assertEquals(problem, problemOf(result))
+                // The screens show the same English as adb and the server
+                assertEquals(problem.message, EnglishStrings.format(problem.toUiText()), problem.reason.name)
+            }
+        }
+
+        @Test
+        fun `an address that does not parse names the parser's reason`() {
+            val problem = problemOf(repository.validatePublicUrlOverride("not a url"))
+
+            assertEquals(SettingProblem.Reason.URL_INVALID, problem.reason)
+            assertEquals("Invalid URL format: ${problem.args.single()}", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
+        }
+    }
+
+    @Nested
     @DisplayName("serverConfig Flow")
     inner class ServerConfigFlow {
         @Test
@@ -608,6 +934,40 @@ class SettingsRepositoryImplTest {
 
                 assertFalse(config.tunnelEnabled)
             }
+
+        @Test
+        fun `turning a tunnel on brings back a dismissed Register with card`() =
+            testScope.runTest {
+                repository.updateRegisterCardDismissed(true)
+
+                repository.updateTunnelEnabled(true)
+
+                assertFalse(repository.registerCardDismissed.first())
+            }
+
+        @Test
+        fun `a tunnel already on, or turned off, leaves the Register with card dismissed`() =
+            testScope.runTest {
+                repository.updateTunnelEnabled(true)
+                repository.updateRegisterCardDismissed(true)
+
+                repository.updateTunnelEnabled(true)
+                assertTrue(repository.registerCardDismissed.first())
+                repository.updateTunnelEnabled(false)
+                assertTrue(repository.registerCardDismissed.first())
+            }
+    }
+
+    @Nested
+    @DisplayName("Register with card")
+    inner class RegisterCard {
+        @Test
+        fun `dismissal persists and defaults to false`() =
+            testScope.runTest {
+                assertFalse(repository.registerCardDismissed.first())
+                repository.updateRegisterCardDismissed(true)
+                assertTrue(repository.registerCardDismissed.first())
+            }
     }
 
     @Nested
@@ -665,6 +1025,7 @@ class SettingsRepositoryImplTest {
                 dataStore.edit {
                     it[stringPreferencesKey("arc_tunnel_base_address")] = "tunnel.example.org"
                     it[booleanPreferencesKey("arc_tunnel_ct_check_enabled")] = false
+                    it[booleanPreferencesKey("arc_tunnel_status_check_enabled")] = false
                     it[stringPreferencesKey("arc_tunnel_edge_override")] = "10.0.0.1:18443"
                     it[stringPreferencesKey("arc_tunnel_trusted_ca_pem")] = "pem"
                 }
@@ -673,6 +1034,7 @@ class SettingsRepositoryImplTest {
 
                 assertEquals("tunnel.example.org", config.arcTunnelBaseAddress)
                 assertFalse(config.arcTunnelCtCheckEnabled)
+                assertFalse(config.arcTunnelStatusCheckEnabled)
                 assertEquals("10.0.0.1:18443", config.arcTunnelEdgeOverride)
                 assertEquals("pem", config.arcTunnelTrustedCaPem)
             }
@@ -1556,6 +1918,43 @@ class SettingsRepositoryImplTest {
                 repository.updateToolEnabled("tap", true)
                 result = repository.getServerConfig()
                 assertFalse(result.toolPermissionsConfig.disabledTools.contains("tap"))
+            }
+
+        @Test
+        fun `updateToolEnabled turns an off-by-default tool on then off`() =
+            runTest {
+                assertFalse(repository.getServerConfig().toolPermissionsConfig.isToolEnabled("wake_screen"))
+
+                repository.updateToolEnabled("wake_screen", true)
+                assertTrue(repository.getServerConfig().toolPermissionsConfig.isToolEnabled("wake_screen"))
+
+                repository.updateToolEnabled("wake_screen", false)
+                assertFalse(repository.getServerConfig().toolPermissionsConfig.isToolEnabled("wake_screen"))
+            }
+
+        @Test
+        fun `permissions stored before an off-by-default tool existed have it disabled until it is turned on`() =
+            runTest {
+                dataStore.edit { prefs ->
+                    prefs[stringPreferencesKey("tool_permissions")] =
+                        "{\"disabledTools\":[\"tap\"],\"disabledParams\":{}}"
+                }
+                val stored = repository.getServerConfig().toolPermissionsConfig
+                assertEquals(setOf("tap", "wake_screen"), stored.disabledTools)
+
+                repository.updateToolEnabled("wake_screen", true)
+
+                val turnedOn = repository.getServerConfig().toolPermissionsConfig
+                assertEquals(setOf("tap"), turnedOn.disabledTools)
+            }
+
+        @Test
+        fun `updateToolPermissionsConfig replaces the disabled tools, off-by-default ones included`() =
+            runTest {
+                repository.updateToolPermissionsConfig(ToolPermissionsConfig(disabledTools = setOf("tap")))
+
+                val config = repository.getServerConfig().toolPermissionsConfig
+                assertEquals(setOf("tap"), config.disabledTools)
             }
 
         @Test

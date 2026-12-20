@@ -1,52 +1,73 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
+@DisplayName("AccessibilityToolCallIndicator")
 class AccessibilityToolCallIndicatorTest {
+    private val indicator = AccessibilityToolCallIndicator(waitSeconds = WAIT_SECONDS)
+
     @BeforeEach
     fun setUp() {
         mockkObject(McpAccessibilityService.Companion)
-        every { McpAccessibilityService.showToolCallIndicator(any()) } returns Unit
-        every { McpAccessibilityService.hideToolCallIndicator() } returns Unit
+        every { McpAccessibilityService.setToolCallIndicatorEnabled(any(), any()) } just Runs
+        every { McpAccessibilityService.showToolCallIndicator(any()) } just Runs
+        every { McpAccessibilityService.finishToolCallIndicator() } just Runs
     }
 
     @AfterEach
-    fun tearDown() = unmockkObject(McpAccessibilityService.Companion)
-
-    @Test
-    fun `visual indicator shows while enabled and hides on completion`() {
-        val indicator = AccessibilityToolCallIndicator { it() }
-        indicator.onToolCallStarted("read")
-        verify(exactly = 1) { McpAccessibilityService.showToolCallIndicator("read") }
-        indicator.onToolCallFinished("read")
-        verify(exactly = 1) { McpAccessibilityService.hideToolCallIndicator() }
+    fun tearDown() {
+        unmockkObject(McpAccessibilityService.Companion)
     }
 
     @Test
-    fun `close rejects a queued start before it can show an overlay`() {
-        val pending = mutableListOf<() -> Unit>()
-        val indicator = AccessibilityToolCallIndicator { pending += it }
-        indicator.onToolCallStarted("queued")
-        indicator.close()
-        pending.forEach { it() }
-        verify(exactly = 0) { McpAccessibilityService.showToolCallIndicator(any()) }
-        verify(exactly = 1) { McpAccessibilityService.hideToolCallIndicator() }
-    }
-
-    @Test
-    fun `disabled indicator never shows and closing rejects late starts`() {
-        val indicator = AccessibilityToolCallIndicator { it() }
-        indicator.setEnabled(false)
-        indicator.onToolCallStarted("read")
+    fun `turning it on tells the accessibility service`() {
         indicator.setEnabled(true)
-        indicator.close()
-        indicator.onToolCallStarted("late")
+
+        verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(true, WAIT_SECONDS) }
+    }
+
+    @Test
+    fun `turning it off tells the accessibility service`() {
+        indicator.setEnabled(false)
+
+        verify(exactly = 1) { McpAccessibilityService.setToolCallIndicatorEnabled(false, WAIT_SECONDS) }
+    }
+
+    @Test
+    fun `a call shows the indicator while it is on`() {
+        indicator.setEnabled(true)
+
+        indicator.onToolCallStarted("tap")
+
+        verify(exactly = 1) { McpAccessibilityService.showToolCallIndicator("tap") }
+    }
+
+    @Test
+    fun `a call shows nothing while it is off`() {
+        indicator.setEnabled(false)
+
+        indicator.onToolCallStarted("tap")
+
         verify(exactly = 0) { McpAccessibilityService.showToolCallIndicator(any()) }
+    }
+
+    @Test
+    fun `the end of a call tells the indicator that it finished`() {
+        indicator.onToolCallFinished("tap")
+
+        verify(exactly = 1) { McpAccessibilityService.finishToolCallIndicator() }
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 15
     }
 }

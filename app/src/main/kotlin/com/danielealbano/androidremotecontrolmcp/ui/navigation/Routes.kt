@@ -29,6 +29,8 @@ sealed class SettingsRoute(
 
     data object McpTools : SettingsRoute("settings/mcp_tools")
 
+    data object Shell : SettingsRoute("settings/shell")
+
     data object Permissions : SettingsRoute("settings/permissions")
 
     data object Storage : SettingsRoute("settings/storage")
@@ -38,6 +40,8 @@ sealed class SettingsRoute(
     data object NotificationFilter : SettingsRoute("settings/channel/notification_filter")
 
     data object WifiMonitor : SettingsRoute("settings/channel/wifi_monitor")
+
+    data object CallsMonitor : SettingsRoute("settings/channel/calls_monitor")
 }
 
 sealed class ServerRoute(

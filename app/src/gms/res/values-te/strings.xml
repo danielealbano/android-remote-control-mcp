@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">నోటిఫికేషన్, Wi-Fi, కాల్, జియోఫెన్స్ ఈవెంట్‌ల ఫార్వర్డింగ్</string>
+    <string name="permission_location_rationale">GPS స్థానాన్ని చదవడానికి, జియోఫెన్స్‌లను ట్రిగ్గర్ చేయడానికి.</string>
+    <string name="permission_background_location">బ్యాక్‌గ్రౌండ్ లొకేషన్</string>
+    <string name="permission_background_location_open_settings">సెట్టింగ్‌లు తెరువు</string>
+    <string name="permission_background_location_open_settings_spoken">మంజూరు చేయలేదు, సెట్టింగ్‌లను తెరవండి</string>
+    <string name="permission_background_location_rationale">యాప్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నప్పుడు జియోఫెన్స్ ఈవెంట్‌లను పంపడానికి.</string>
+    <string name="geofence_events">జియోఫెన్స్ ఈవెంట్‌లు</string>
+    <string name="geofence_add_zone">జోన్ జోడించు</string>
+    <string name="geofence_delete_zone">%1$sను తొలగించు</string>
+    <string name="geofence_edit_action">ఎడిట్ చేయండి</string>
+    <string name="geofence_my_location">నా లొకేషన్</string>
+    <string name="geofence_search">వెతుకు</string>
+    <string name="geofence_list_title">జియోఫెన్స్ జోన్‌లు</string>
+    <string name="geofence_list_empty">జియోఫెన్స్ జోన్‌లు ఏవీ కాన్ఫిగర్ చేయలేదు</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">జోన్‌ను తొలగించాలా?</string>
+    <string name="geofence_delete_dialog_message">\"%1$s\"ను తొలగించాలా?</string>
+    <string name="geofence_delete_dialog_confirm">తొలగించు</string>
+    <string name="geofence_delete_dialog_cancel">రద్దు చేయి</string>
+    <string name="geofence_edit_zone_title">జోన్ ఎడిట్</string>
+    <string name="geofence_add_zone_title">కొత్త జోన్</string>
+    <string name="geofence_save">సేవ్ చేయి</string>
+    <string name="geofence_zone_name_placeholder">జోన్ పేరు</string>
+    <string name="geofence_notifications_label">నోటిఫికేషన్‌లు</string>
+    <string name="geofence_notify_enter">ప్రవేశం</string>
+    <string name="geofence_notify_exit">నిష్క్రమణ</string>
+    <string name="geofence_radius">వ్యాసార్థం: %1$s</string>
+    <string name="geofence_search_placeholder">చిరునామాను వెతకండి</string>
+    <string name="geofence_radius_miles">%1$.1f మై</string>
+    <string name="geofence_radius_feet">%1$d అ</string>
+    <string name="geofence_radius_kilometers">%1$.1f కి.మీ</string>
+    <string name="geofence_radius_meters">%1$d మీ</string>
+</resources>

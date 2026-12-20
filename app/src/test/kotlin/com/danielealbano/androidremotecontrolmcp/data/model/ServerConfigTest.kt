@@ -89,6 +89,7 @@ class ServerConfigTest {
             val config = ServerConfig()
             assertEquals("arc-tunnel.io", config.arcTunnelBaseAddress)
             assertTrue(config.arcTunnelCtCheckEnabled)
+            assertTrue(config.arcTunnelStatusCheckEnabled)
             assertEquals("", config.arcTunnelEdgeOverride)
             assertEquals("", config.arcTunnelTrustedCaPem)
         }
@@ -112,10 +113,10 @@ class ServerConfigTest {
         }
 
         @Test
-        fun `default toolPermissionsConfig has empty sets`() {
+        fun `default toolPermissionsConfig disables only the off-by-default tools`() {
             val config = ServerConfig()
             assertEquals(ToolPermissionsConfig(), config.toolPermissionsConfig)
-            assertTrue(config.toolPermissionsConfig.disabledTools.isEmpty())
+            assertEquals(ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS, config.toolPermissionsConfig.disabledTools)
             assertTrue(config.toolPermissionsConfig.disabledParams.isEmpty())
         }
     }
@@ -212,6 +213,21 @@ class ServerConfigTest {
         @Test
         fun `fromAddress returns LOCALHOST for unknown address`() {
             assertEquals(BindingAddress.LOCALHOST, BindingAddress.fromAddress("192.168.1.1"))
+        }
+
+        @Test
+        fun `fromAddress never returns SPECIFIC, which has no fixed address`() {
+            assertEquals(BindingAddress.LOCALHOST, BindingAddress.fromAddress(""))
+        }
+
+        @Test
+        fun `bindHost is the fixed address, or the trimmed specific one`() {
+            assertEquals("127.0.0.1", ServerConfig(specificBindAddress = "10.0.0.1").bindHost)
+            assertEquals("0.0.0.0", ServerConfig(bindingAddress = BindingAddress.NETWORK).bindHost)
+            assertEquals(
+                "192.168.1.20",
+                ServerConfig(bindingAddress = BindingAddress.SPECIFIC, specificBindAddress = " 192.168.1.20 ").bindHost,
+            )
         }
     }
 

@@ -35,7 +35,7 @@ class McpProtocolIntegrationTest {
         }
 
     @Test
-    fun `listTools returns all 58 registered tools`() =
+    fun `listTools returns all 94 registered tools`() =
         runTest {
             McpIntegrationTestHelper.withTestApplication { client, _ ->
                 val result = client.listTools()
@@ -135,7 +135,7 @@ class McpProtocolIntegrationTest {
         }
 
     companion object {
-        private const val EXPECTED_TOOL_COUNT = 58
+        private const val EXPECTED_TOOL_COUNT = 94
 
         private val EXPECTED_TOOL_NAMES =
             setOf(
@@ -152,17 +152,20 @@ class McpProtocolIntegrationTest {
                 "android_find_nodes",
                 "android_click_node",
                 "android_long_click_node",
+                "android_perform_node_action",
                 "android_tap_node",
                 "android_scroll_to_node",
                 "android_scroll_node",
                 // Screen introspection
                 "android_get_screen_state",
+                "android_get_node_screenshots",
                 // System actions
                 "android_press_back",
                 "android_press_home",
                 "android_press_recents",
                 "android_open_notifications",
                 "android_open_quick_settings",
+                "android_lock_screen",
                 "android_dismiss_keyboard",
                 // Text input
                 "android_type_append_text",
@@ -211,6 +214,40 @@ class McpProtocolIntegrationTest {
                 // Sharing tools
                 "android_get_shared_content",
                 "android_share_file_via_web",
+                "android_shell_exec",
+                "android_shell_start",
+                "android_shell_output",
+                "android_shell_kill",
+                "android_shell_list",
+                // Contacts tools
+                "android_list_contact_accounts",
+                "android_search_contacts",
+                "android_get_contact",
+                "android_create_contact",
+                "android_update_contact",
+                "android_delete_contact",
+                "android_list_contact_groups",
+                "android_create_contact_group",
+                "android_rename_contact_group",
+                "android_delete_contact_group",
+                "android_list_phone_accounts",
+                "android_get_sim_phone_numbers",
+                "android_get_call_state",
+                "android_place_call",
+                "android_answer_call",
+                "android_reject_call",
+                "android_end_call",
+                "android_search_call_log",
+                "android_list_calendars",
+                "android_create_calendar",
+                "android_update_calendar",
+                "android_delete_calendar",
+                "android_search_calendar_events",
+                "android_get_calendar_event",
+                "android_create_calendar_event",
+                "android_update_calendar_event",
+                "android_delete_calendar_event",
+                "android_respond_to_calendar_event",
             )
     }
 }

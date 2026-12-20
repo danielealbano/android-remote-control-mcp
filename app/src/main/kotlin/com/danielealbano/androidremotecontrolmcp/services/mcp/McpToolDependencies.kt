@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
@@ -16,12 +17,17 @@ import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
+import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotEncoder
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotRedactor
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInbox
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellCommandAuthorizer
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellProcessManager
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellScratchDirectory
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import javax.inject.Inject
@@ -39,7 +45,7 @@ class AccessibilityToolDeps
     )
 
 /** What the screen introspection tools capture and format with. */
-class ScreenToolDeps
+data class ScreenToolDeps
     @Inject
     constructor(
         val screenCaptureProvider: ScreenCaptureProvider,
@@ -48,6 +54,7 @@ class ScreenToolDeps
         val screenshotEncoder: ScreenshotEncoder,
         val screenStateSnapshotCache: ScreenStateSnapshotCache,
         val webViewNodeMerger: WebViewNodeMerger,
+        val nodeImageCropper: NodeImageCropper,
     )
 
 /** Privacy Mode as the tools apply it to what they return and accept. */
@@ -59,7 +66,7 @@ class PrivacyToolDeps
         val screenshotRedactor: ScreenshotRedactor,
     )
 
-/** The device capabilities behind the file, app, camera, intent and location tools. */
+/** The device capabilities behind the file, app, camera, intent, location and wake screen tools. */
 class DeviceToolDeps
     @Inject
     constructor(
@@ -69,6 +76,7 @@ class DeviceToolDeps
         val cameraProvider: CameraProvider,
         val intentDispatcher: IntentDispatcher,
         val locationProvider: LocationProvider,
+        val screenWaker: ScreenWaker,
     )
 
 /** What reaches the device from outside (notifications, shared content) and the links the tools hand out. */
@@ -78,4 +86,13 @@ class InboxToolDeps
         val notificationProvider: NotificationProvider,
         val sharedContentInbox: SharedContentInbox,
         val ephemeralFileLinkService: EphemeralFileLinkService,
+    )
+
+class ShellToolDeps
+    @Inject
+    constructor(
+        val processManager: ShellProcessManager,
+        val authorizer: ShellCommandAuthorizer,
+        val settingsRepository: SettingsRepository,
+        val scratchDirectory: ShellScratchDirectory,
     )

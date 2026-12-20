@@ -10,9 +10,11 @@ import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
@@ -113,7 +115,13 @@ class AdbConfigHandlerTest {
 
         context = mockk(relaxed = true)
         arcTunnelEnrollment = mockk(relaxed = true)
-        handler = AdbConfigHandler(settingsRepository, storageLocationProvider, serverLog, arcTunnelEnrollment)
+        handler = newHandler()
+    }
+
+    private fun newHandler(): AdbConfigHandler {
+        val isIpLiteral: (String) -> Boolean = { it in IP_LITERALS }
+        val locations = storageLocationProvider
+        return AdbConfigHandler(settingsRepository, locations, serverLog, arcTunnelEnrollment, isIpLiteral)
     }
 
     private fun mockScreenAwakeValidation() {
@@ -188,6 +196,21 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("shell extras are applied")
+        fun shellExtrasApplied() =
+            runTest {
+                coEvery { settingsRepository.updateShellLimit(any(), any()) } returns Result.success(1)
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(ShellAdbConfigApplier.EXTRA_AUTO_ALLOW_ELEVATION, true)
+                        int(ShellLimit.MAX_RUNNING_PROCESSES.key, 4)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateShellAutoAllowElevation(true) }
+                coVerify { settingsRepository.updateShellLimit(ShellLimit.MAX_RUNNING_PROCESSES, 4) }
+            }
+
+        @Test
         @DisplayName("configure broadcast records ADB marker")
         fun configureRecordsMarker() =
             runTest {
@@ -247,6 +270,62 @@ class AdbConfigHandlerTest {
                     }
                 handler.handle(context, intent)
                 coVerify { settingsRepository.updateBindingAddress(BindingAddress.LOCALHOST) }
+            }
+
+        @Test
+        @DisplayName("binding_address with another IP literal selects SPECIFIC with that address")
+        fun bindingAddressSpecific() =
+            runTest {
+                for (literal in IP_LITERALS) {
+                    val intent =
+                        createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                            string(AdbConfigHandler.EXTRA_BINDING_ADDRESS, " $literal ")
+                        }
+                    handler.handle(context, intent)
+                    coVerifyOrder {
+                        settingsRepository.updateSpecificBindAddress(literal)
+                        settingsRepository.updateBindingAddress(BindingAddress.SPECIFIC)
+                    }
+                }
+            }
+
+        @Test
+        @DisplayName("binding_address with a zone index selects SPECIFIC as given, for the start to refuse")
+        fun bindingAddressSpecificWithZoneIndex() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        string(AdbConfigHandler.EXTRA_BINDING_ADDRESS, "2001:db8::20%wlan0")
+                    }
+                handler.handle(context, intent)
+                coVerifyOrder {
+                    settingsRepository.updateSpecificBindAddress("2001:db8::20%wlan0")
+                    settingsRepository.updateBindingAddress(BindingAddress.SPECIFIC)
+                }
+            }
+
+        @Test
+        @DisplayName("valid tunnel_local_port is applied")
+        fun validTunnelLocalPortApplied() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_TUNNEL_LOCAL_PORT, 49200)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateTunnelLocalPort(49200) }
+            }
+
+        @Test
+        @DisplayName("invalid tunnel_local_port is rejected")
+        fun invalidTunnelLocalPortRejected() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_TUNNEL_LOCAL_PORT, 70000)
+                    }
+                handler.handle(context, intent)
+                coVerify(exactly = 0) { settingsRepository.updateTunnelLocalPort(any()) }
             }
 
         @Test
@@ -530,6 +609,18 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("arc_tunnel_status_check_enabled is applied")
+        fun arcTunnelStatusCheckApplied() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(AdbConfigHandler.EXTRA_ARC_TUNNEL_STATUS_CHECK_ENABLED, false)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateArcTunnelStatusCheckEnabled(false) }
+            }
+
+        @Test
         @DisplayName("arc_tunnel_ct_check_enabled is applied")
         fun arcTunnelCtCheckApplied() =
             runTest {
@@ -732,6 +823,56 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("tool indicator can be disabled and its wait can be zero")
+        fun configuresToolCallIndicator() =
+            runTest {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(0) } returns Result.success(0)
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_ENABLED, false)
+                        int(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, 0)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify { settingsRepository.updateToolCallIndicatorEnabled(false) }
+                coVerify { settingsRepository.updateToolCallIndicatorWaitSeconds(0) }
+            }
+
+        @Test
+        @DisplayName("ADB preserves a wait value between slider stops")
+        fun keepsExactIndicatorWait() =
+            runTest {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(17) } returns Result.success(17)
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, 17)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify(exactly = 1) { settingsRepository.updateToolCallIndicatorWaitSeconds(17) }
+            }
+
+        @Test
+        @DisplayName("an invalid tool indicator wait is ignored and logged")
+        fun rejectsInvalidIndicatorWait() =
+            runTest {
+                every { settingsRepository.validateToolCallIndicatorWaitSeconds(61) } returns
+                    Result.failure(IllegalArgumentException("Wait out of range"))
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, 61)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorEnabled(any()) }
+                verify { Log.w(any(), "Ignoring invalid tool_call_indicator_wait_seconds 61: Wait out of range") }
+            }
+
+        @Test
         @DisplayName("valid download_timeout_seconds is applied")
         fun validDownloadTimeout() =
             runTest {
@@ -870,6 +1011,8 @@ class AdbConfigHandlerTest {
                 coVerify(exactly = 0) { settingsRepository.updateAllowUnverifiedHttpsCerts(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateBlockLocalNetworkDownloads(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorEnabled(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateScreenAwakeTimeout(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateToolPermissionsConfig(any()) }
@@ -906,6 +1049,7 @@ class AdbConfigHandlerTest {
                 coVerify {
                     settingsRepository.updateToolPermissionsConfig(
                         ToolPermissionsConfig(
+                            disabledTools = emptySet(),
                             disabledParams = mapOf("get_screen_state" to setOf("include_screenshot")),
                         ),
                     )
@@ -934,15 +1078,16 @@ class AdbConfigHandlerTest {
             }
 
         @Test
-        @DisplayName("unrecognized binding_address is rejected")
+        @DisplayName("a binding_address that is not an IP literal is rejected")
         fun unrecognizedBindingAddressRejected() =
             runTest {
                 val intent =
                     createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_BINDING_ADDRESS, "192.168.1.100")
+                        string(AdbConfigHandler.EXTRA_BINDING_ADDRESS, "phone.local")
                     }
                 handler.handle(context, intent)
                 coVerify(exactly = 0) { settingsRepository.updateBindingAddress(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateSpecificBindAddress(any()) }
             }
 
         @Test
@@ -1256,7 +1401,14 @@ class AdbConfigHandlerTest {
                 mockkObject(McpServerService.Companion)
                 try {
                     every { McpServerService.serverStatus } returns
-                        MutableStateFlow(ServerStatus.Running(port = 8080, bindingAddress = "127.0.0.1"))
+                        MutableStateFlow(
+                            ServerStatus.Running(
+                                port = 8080,
+                                bindingAddress = "127.0.0.1",
+                                oauthEnabled = true,
+                                publicUrlOverride = "",
+                            ),
+                        )
                     val intent =
                         createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
                             boolean(AdbConfigHandler.EXTRA_ARC_TUNNEL_ENROLL, true)
@@ -1298,5 +1450,9 @@ class AdbConfigHandlerTest {
         ) {
             booleanExtras[key] = value
         }
+    }
+
+    private companion object {
+        val IP_LITERALS = setOf("192.168.1.100", "2001:db8::20")
     }
 }

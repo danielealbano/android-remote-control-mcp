@@ -36,6 +36,9 @@ import javax.inject.Inject
  *
  * All configuration logic is delegated to [AdbConfigHandler] for testability.
  *
+ * `binding_address` takes `127.0.0.1` (Localhost), `0.0.0.0` (All networks) or any other IP address literal of the
+ * device (Specific IP). `tunnel_local_port` is the loopback port Cloudflare and ngrok forward to.
+ *
  * **Usage** (from adb):
  * ```
  * # Configure settings (all extras are optional — only provided ones are updated)
@@ -47,6 +50,8 @@ import javax.inject.Inject
  *   --ei port 8080 \
  *   --ez auto_start_on_boot true \
  *   --ez hide_from_recents false \
+ *   --ez tool_call_indicator_enabled true \
+ *   --ei tool_call_indicator_wait_seconds 15 \
  *   --ez https_enabled false \
  *   --es certificate_source "AUTO_GENERATED" \
  *   --es certificate_hostname "android-mcp.local" \
@@ -54,8 +59,10 @@ import javax.inject.Inject
  *   --es tunnel_provider "android-remote-control-mcp-tunneld" \
  *   --es ngrok_authtoken "your-ngrok-token" \
  *   --es ngrok_domain "your-domain.ngrok-free.app" \
+ *   --ei tunnel_local_port 61200 \
  *   --es arc_tunnel_base_address "arc-tunnel.io" \
  *   --ez arc_tunnel_ct_check_enabled true \
+ *   --ez arc_tunnel_status_check_enabled true \
  *   --ez arc_tunnel_enroll true \
  *   --ei file_size_limit_mb 50 \
  *   --ez allow_http_downloads false \
@@ -76,8 +83,9 @@ import javax.inject.Inject
  * ```
  *
  * Where `<app-id>` is:
- * - Debug: `com.danielealbano.androidremotecontrolmcp.debug`
- * - Release: `com.danielealbano.androidremotecontrolmcp`
+ * - Debug, gms flavor: `com.danielealbano.androidremotecontrolmcp.gms.debug`
+ * - Debug, foss flavor: `com.danielealbano.androidremotecontrolmcp.foss.debug`
+ * - Release (both flavors): `com.danielealbano.androidremotecontrolmcp`
  */
 @AndroidEntryPoint
 class AdbConfigReceiver : BroadcastReceiver() {

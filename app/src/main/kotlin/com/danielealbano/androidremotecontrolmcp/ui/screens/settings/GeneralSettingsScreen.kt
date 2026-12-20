@@ -3,31 +3,32 @@
 package com.danielealbano.androidremotecontrolmcp.ui.screens.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -44,7 +46,11 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +63,8 @@ fun GeneralSettingsScreen(
     val serverStatus by viewModel.serverStatus.collectAsStateWithLifecycle()
     val portInput by viewModel.portInput.collectAsStateWithLifecycle()
     val portError by viewModel.portError.collectAsStateWithLifecycle()
+    val specificBindAddressInput by viewModel.specificBindAddressInput.collectAsStateWithLifecycle()
+    val listenerCheck by viewModel.listenerCheck.collectAsStateWithLifecycle()
     val deviceSlugInput by viewModel.deviceSlugInput.collectAsStateWithLifecycle()
     val deviceSlugError by viewModel.deviceSlugError.collectAsStateWithLifecycle()
     val screenAwakeTimeoutInput by viewModel.screenAwakeTimeoutInput.collectAsStateWithLifecycle()
@@ -66,23 +74,24 @@ fun GeneralSettingsScreen(
         serverStatus !is ServerStatus.Running &&
             serverStatus !is ServerStatus.Starting
 
-    var showNetworkWarningDialog by remember { mutableStateOf(false) }
+    // All networks and a specific IP expose the server beyond the device: both ask for the same confirmation
+    var pendingExposedBinding by remember { mutableStateOf<BindingAddress?>(null) }
 
-    if (showNetworkWarningDialog) {
+    pendingExposedBinding?.let { pending ->
         AlertDialog(
-            onDismissRequest = { showNetworkWarningDialog = false },
+            onDismissRequest = { pendingExposedBinding = null },
             title = { Text(stringResource(R.string.network_warning_title)) },
             text = { Text(stringResource(R.string.network_warning_message)) },
             confirmButton = {
                 TextButton(onClick = {
-                    showNetworkWarningDialog = false
-                    viewModel.updateBindingAddress(BindingAddress.NETWORK)
+                    pendingExposedBinding = null
+                    viewModel.updateBindingAddress(pending)
                 }) {
                     Text(stringResource(R.string.network_warning_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showNetworkWarningDialog = false }) {
+                TextButton(onClick = { pendingExposedBinding = null }) {
                     Text(stringResource(R.string.network_warning_cancel))
                 }
             },
@@ -91,12 +100,8 @@ fun GeneralSettingsScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.settings_general_title)) },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                }
-            },
+            title = { TopBarTitle(stringResource(R.string.settings_general_title)) },
+            navigationIcon = { TopBarBackButton(onClick = onBack) },
             windowInsets = WindowInsets(0),
         )
         Column(
@@ -113,15 +118,17 @@ fun GeneralSettingsScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             val options = BindingAddress.entries
+            // Equal heights: some labels wrap on a phone, the others would be shorter
             SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             ) {
                 options.forEachIndexed { index, address ->
                     SegmentedButton(
+                        modifier = Modifier.fillMaxHeight(),
                         selected = address == serverConfig.bindingAddress,
                         onClick = {
-                            if (address == BindingAddress.NETWORK) {
-                                showNetworkWarningDialog = true
+                            if (bindingNeedsExposureWarning(address)) {
+                                pendingExposedBinding = address
                             } else {
                                 viewModel.updateBindingAddress(address)
                             }
@@ -138,10 +145,26 @@ fun GeneralSettingsScreen(
                                 when (address) {
                                     BindingAddress.LOCALHOST -> stringResource(R.string.config_binding_localhost)
                                     BindingAddress.NETWORK -> stringResource(R.string.config_binding_network)
+                                    BindingAddress.SPECIFIC -> stringResource(R.string.config_binding_specific)
                                 },
                         )
                     }
                 }
+            }
+
+            if (serverConfig.bindingAddress == BindingAddress.SPECIFIC) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = specificBindAddressInput,
+                    onValueChange = viewModel::updateSpecificBindAddress,
+                    label = { Text(stringResource(R.string.config_specific_ip_label)) },
+                    isError = listenerCheck.specificAddressError != null,
+                    supportingText = listenerCheck.specificAddressError?.let { { Text(it.toUiText().resolve()) } },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    singleLine = true,
+                    enabled = isEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -152,7 +175,7 @@ fun GeneralSettingsScreen(
                 onValueChange = viewModel::updatePort,
                 label = { Text(stringResource(R.string.config_port_label)) },
                 isError = portError != null,
-                supportingText = portError?.let { { Text(it) } },
+                supportingText = portError?.let { { Text(it.resolve()) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 enabled = isEnabled,
@@ -168,7 +191,7 @@ fun GeneralSettingsScreen(
                 label = { Text(stringResource(R.string.config_device_slug_label)) },
                 placeholder = { Text(stringResource(R.string.config_device_slug_hint)) },
                 isError = deviceSlugError != null,
-                supportingText = deviceSlugError?.let { { Text(it) } },
+                supportingText = deviceSlugError?.let { { Text(it.resolve()) } },
                 singleLine = true,
                 enabled = isEnabled,
                 modifier = Modifier.fillMaxWidth(),
@@ -178,7 +201,13 @@ fun GeneralSettingsScreen(
 
             // Tool-call Indicator Toggle
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier.fillMaxWidth().toggleable(
+                        value = serverConfig.toolCallIndicatorEnabled,
+                        enabled = isEnabled,
+                        role = Role.Switch,
+                        onValueChange = viewModel::updateToolCallIndicatorEnabled,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -194,10 +223,19 @@ fun GeneralSettingsScreen(
                 }
                 Switch(
                     checked = serverConfig.toolCallIndicatorEnabled,
-                    onCheckedChange = viewModel::updateToolCallIndicatorEnabled,
+                    onCheckedChange = null,
                     enabled = isEnabled,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ToolCallIndicatorWaitSlider(
+                waitSeconds = serverConfig.toolCallIndicatorWaitSeconds,
+                onWaitChanged = viewModel::updateToolCallIndicatorWaitSeconds,
+                enabled = isEnabled && serverConfig.toolCallIndicatorEnabled,
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -226,7 +264,13 @@ fun GeneralSettingsScreen(
 
             // Auto-Start Toggle
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier.fillMaxWidth().toggleable(
+                        value = serverConfig.autoStartOnBoot,
+                        enabled = isEnabled,
+                        role = Role.Switch,
+                        onValueChange = viewModel::updateAutoStartOnBoot,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -236,8 +280,9 @@ fun GeneralSettingsScreen(
                 )
                 Switch(
                     checked = serverConfig.autoStartOnBoot,
-                    onCheckedChange = viewModel::updateAutoStartOnBoot,
+                    onCheckedChange = null,
                     enabled = isEnabled,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
 
@@ -245,7 +290,13 @@ fun GeneralSettingsScreen(
 
             // Hide from Recents Toggle
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier.fillMaxWidth().toggleable(
+                        value = serverConfig.hideFromRecents,
+                        enabled = isEnabled,
+                        role = Role.Switch,
+                        onValueChange = viewModel::updateHideFromRecents,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -261,10 +312,64 @@ fun GeneralSettingsScreen(
                 }
                 Switch(
                     checked = serverConfig.hideFromRecents,
-                    onCheckedChange = viewModel::updateHideFromRecents,
+                    onCheckedChange = null,
                     enabled = isEnabled,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
                 )
             }
         }
     }
 }
+
+private const val TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS = 5
+private const val TOOL_CALL_INDICATOR_SLIDER_STEPS =
+    (ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS - ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS) /
+        TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS - 1
+
+@Composable
+private fun ToolCallIndicatorWaitSlider(
+    waitSeconds: Int,
+    onWaitChanged: (Int) -> Unit,
+    enabled: Boolean,
+) {
+    // ADB accepts every integer in range. Display its exact value without changing the saved setting.
+    var pending by remember(waitSeconds) { mutableStateOf<Int?>(null) }
+    val visibleSeconds = pending ?: waitSeconds
+    val minSeconds = ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS.toFloat()
+    val maxSeconds = ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS.toFloat()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.config_tool_call_indicator_wait_label),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(R.string.config_tool_call_indicator_wait_value, visibleSeconds),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+    Slider(
+        value = visibleSeconds.toFloat(),
+        onValueChange = {
+            val step = TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS
+            pending = (it / step).roundToInt() * step
+        },
+        onValueChangeFinished = {
+            val selected = pending
+            pending = null
+            if (enabled && selected != null && selected != waitSeconds) onWaitChanged(selected)
+        },
+        enabled = enabled,
+        valueRange = minSeconds..maxSeconds,
+        steps = TOOL_CALL_INDICATOR_SLIDER_STEPS,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        text = stringResource(R.string.config_tool_call_indicator_wait_description),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Whether choosing [address] asks for the exposure warning first: it exposes the server beyond the device. */
+internal fun bindingNeedsExposureWarning(address: BindingAddress): Boolean = address != BindingAddress.LOCALHOST

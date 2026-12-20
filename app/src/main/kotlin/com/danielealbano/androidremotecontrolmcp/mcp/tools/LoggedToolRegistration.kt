@@ -1,9 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.McpCaller
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.shared.currentRequestHandlerExtra
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
@@ -19,11 +21,15 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val NANOS_PER_MILLI = 1_000_000L
-private const val FAILED_MARKER = "failed"
-private const val CANCELLED_MARKER = "cancelled"
+private val FAILED_MARKER = uiText(R.string.log_tool_call_failed)
+private val CANCELLED_MARKER = uiText(R.string.log_tool_call_cancelled)
 
 // The states of a call in cancellableToolHandler: its tool runs, ended without a client cancellation (returned,
 // failed, or its request was cancelled), or was cancelled by the client
@@ -99,12 +105,15 @@ internal fun cancellableToolHandler(
  * coroutine is no longer active in the finally block), or the client cancelled the call (the
  * answer is [CANCELLED_BY_CLIENT_RESULT]). Parameters and free-form error text are NEVER logged
  * (tool errors can echo device-derived data such as URLs). try/finally keeps the wrapper fully
- * transparent — NO exception is caught (and no linting suppression is needed).
+ * transparent — NO exception is caught (and no linting suppression is needed). [toolUsageRecorder]
+ * is told of each call logged with no marker, after the log entry; its failures, like the
+ * indicator's, never change the call.
  */
 internal fun loggedToolHandler(
     serverLog: ServerLogRepository,
     toolName: String,
     toolCallIndicator: ToolCallIndicator = ToolCallIndicator.NONE,
+    toolUsageRecorder: ToolUsageRecorder = ToolUsageRecorder.NONE,
     handler: suspend (CallToolRequest) -> CallToolResult,
 ): suspend (CallToolRequest) -> CallToolResult =
     { request ->
@@ -118,25 +127,66 @@ internal fun loggedToolHandler(
         } finally {
             runCatching { toolCallIndicator.onToolCallFinished(toolName) }
             val result = completed
+            val marker =
+                when {
+                    !currentCoroutineContext().isActive || result === CANCELLED_BY_CLIENT_RESULT -> CANCELLED_MARKER
+                    result == null || result.isError == true -> FAILED_MARKER
+                    else -> null
+                }
             serverLog.log(
                 type = ServerLogEntry.Type.TOOL_CALL,
-                message =
-                    when {
-                        !currentCoroutineContext().isActive || result === CANCELLED_BY_CLIENT_RESULT -> CANCELLED_MARKER
-                        result == null || result.isError == true -> FAILED_MARKER
-                        else -> ""
-                    },
+                message = marker,
                 toolName = toolName,
                 durationMs = (System.nanoTime() - startNs) / NANOS_PER_MILLI,
             )
+            if (marker == null) runCatching { toolUsageRecorder.onToolCallSucceeded() }
         }
     }
+
+// A display identity, not an MCP tool id or a log field. Keep it static and never show argument values.
+internal const val SCREEN_STATE_SCREENSHOT_INDICATOR = "@screen_state_screenshot"
+
+internal fun ToolCallIndicator.forToolCall(
+    toolName: String,
+    inputProperties: JsonObject?,
+    request: CallToolRequest,
+): ToolCallIndicator {
+    val canCapture = toolName == "get_screen_state" && inputProperties?.containsKey("include_screenshot") == true
+    val canOpenApp = toolName == OpenAppHandler.TOOL_NAME && inputProperties?.containsKey("package_id") == true
+    val arguments = if (canCapture || canOpenApp) request.arguments else null
+    // Parsed as GetScreenStateHandler parses it, so a "true" string, which takes a screenshot, shows one too
+    val screenshot =
+        canCapture && (arguments?.get("include_screenshot") as? JsonPrimitive)?.booleanOrNull == true &&
+            isFreshScreenStateCursor(arguments["cursor"])
+    val appPackageId =
+        if (canOpenApp) {
+            (arguments?.get("package_id") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        } else {
+            null
+        }
+
+    if (!screenshot && appPackageId == null) return this
+
+    val delegate = this
+    val appTarget = appPackageId?.let(::ToolCallAppTarget)
+    val action = if (screenshot) SCREEN_STATE_SCREENSHOT_INDICATOR else toolName
+    return object : ToolCallIndicator by delegate {
+        override fun onToolCallStarted(toolName: String) {
+            delegate.onToolCallStarted(action, appTarget)
+        }
+
+        override fun onToolCallFinished(toolName: String) {
+            delegate.onToolCallFinished(action, appTarget)
+        }
+    }
+}
 
 /**
  * Registers tools on [server], wrapping every handler with per-call TOOL_CALL logging and inside it cancellation
  * through [inFlightToolCalls], which MUST be the instance the MCP transport cancels from: the log entry is decided
  * from the call's answer, so a cancelled call is logged as cancelled, however it was cancelled.
  * [currentRequestId] reads the JSON-RPC id of the request being handled (see [cancellableToolHandler]).
+ * [toolUsageRecorder] is told of every successful call (see [loggedToolHandler]).
  * A class method is used instead of a `Server` extension so the registration signature stays
  * within detekt's default `LongParameterList` function cap (5): `addTool` below has exactly 5
  * value parameters, and swapping `server` → `registrar` keeps every `registerXxxTools` function
@@ -147,6 +197,7 @@ class LoggedToolRegistrar internal constructor(
     private val serverLog: ServerLogRepository,
     private val toolCallIndicator: ToolCallIndicator,
     private val inFlightToolCalls: InFlightToolCalls,
+    private val toolUsageRecorder: ToolUsageRecorder,
     private val currentRequestId: suspend () -> RequestId?,
 ) {
     constructor(
@@ -154,7 +205,15 @@ class LoggedToolRegistrar internal constructor(
         serverLog: ServerLogRepository,
         toolCallIndicator: ToolCallIndicator = ToolCallIndicator.NONE,
         inFlightToolCalls: InFlightToolCalls,
-    ) : this(server, serverLog, toolCallIndicator, inFlightToolCalls, { currentRequestHandlerExtra()?.requestId })
+        toolUsageRecorder: ToolUsageRecorder = ToolUsageRecorder.NONE,
+    ) : this(
+        server,
+        serverLog,
+        toolCallIndicator,
+        inFlightToolCalls,
+        toolUsageRecorder,
+        { currentRequestHandlerExtra()?.requestId },
+    )
 
     /**
      * [Server.addTool] with per-call TOOL_CALL logging, cancellable by `notifications/cancelled` (see
@@ -172,7 +231,8 @@ class LoggedToolRegistrar internal constructor(
             // The caller is bound to this request's session, whether the session runs the call inline or launches it
             val caller = inFlightToolCalls.callerOf(sessionId)
             // Logging outermost: withContext refuses to start in a cancelled request, which is still logged then
-            loggedToolHandler(serverLog, toolName, toolCallIndicator) { call ->
+            val indicator = toolCallIndicator.forToolCall(toolName, inputSchema.properties, request)
+            loggedToolHandler(serverLog, toolName, indicator, toolUsageRecorder) { call ->
                 if (caller == null) cancellable(call) else withContext(caller) { cancellable(call) }
             }(request)
         }

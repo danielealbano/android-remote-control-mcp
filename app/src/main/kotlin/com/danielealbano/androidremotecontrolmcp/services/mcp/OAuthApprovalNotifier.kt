@@ -42,8 +42,9 @@ object OAuthApprovalNotifier {
             NotificationCompat
                 .Builder(context, McpApplication.OAUTH_APPROVAL_CHANNEL_ID)
                 .setContentTitle(context.getString(R.string.notification_oauth_approval_title))
-                .setContentText(context.getString(R.string.notification_oauth_approval_body, count))
-                .setSmallIcon(R.drawable.ic_notification)
+                .setContentText(
+                    context.resources.getQuantityString(R.plurals.notification_oauth_approval_body, count, count),
+                ).setSmallIcon(R.drawable.ic_notification)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setAutoCancel(true)

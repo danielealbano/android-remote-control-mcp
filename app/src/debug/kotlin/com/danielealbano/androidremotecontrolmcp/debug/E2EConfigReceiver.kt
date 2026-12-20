@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.InetAddresses
 import android.util.Base64
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
@@ -12,6 +13,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
 import com.danielealbano.androidremotecontrolmcp.services.mcp.isServerActive
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
@@ -50,22 +52,25 @@ import javax.inject.Inject
  * # Configure settings
  * adb shell am broadcast \
  *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_CONFIGURE \
- *   -n com.danielealbano.androidremotecontrolmcp.debug/.E2EConfigReceiver \
+ *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver \
  *   --es bearer_token "test-token-uuid" \
  *   --es binding_address "0.0.0.0" \
  *   --ei port 8080 \
+ *   --ei tunnel_local_port 61200 \
  *   --ez auto_start_on_boot true \
  *   --ez hide_from_recents false
+ *
+ * (`binding_address`: `127.0.0.1`, `0.0.0.0`, or another IP address literal of the device for Specific IP)
  *
  * # Start the MCP server (runs inside app process, avoids exported=false restriction)
  * adb shell am broadcast \
  *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_START_SERVER \
- *   -n com.danielealbano.androidremotecontrolmcp.debug/.E2EConfigReceiver
+ *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver
  *
  * # Stop the MCP server
  * adb shell am broadcast \
  *   -a com.danielealbano.androidremotecontrolmcp.debug.E2E_STOP_SERVER \
- *   -n com.danielealbano.androidremotecontrolmcp.debug/.E2EConfigReceiver
+ *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.debug.E2EConfigReceiver
  *
  * # Free E2E tunnel: configure (override + trusted CA are debug-only; "-" clears a string extra),
  * # enroll, and query the status (Base64 JSON in the broadcast result data)
@@ -75,7 +80,14 @@ import javax.inject.Inject
  *   --es arc_tunnel_edge_override 10.88.0.1:18443 --es arc_tunnel_trusted_ca_pem_b64 <base64 of the PEM>
  * adb shell am broadcast -a ....E2E_ARC_TUNNEL_ENROLL -n ...
  * adb shell am broadcast -a ....E2E_ARC_TUNNEL_QUERY -n ...
+ *
+ * # Free E2E tunnel: the chain handling on this device, over the saved chain (Base64 JSON in the result data)
+ * adb shell am broadcast -a ....E2E_ARC_TUNNEL_CHAIN_PROBE -n ...
  * ```
+ *
+ * Where `<app-id>` is `com.danielealbano.androidremotecontrolmcp.gms.debug` (gms flavor) or
+ * `com.danielealbano.androidremotecontrolmcp.foss.debug` (foss flavor): this receiver exists only in debug builds.
+ * The actions keep the receiver's source package (`com.danielealbano.androidremotecontrolmcp.debug`).
  */
 @AndroidEntryPoint
 class E2EConfigReceiver : BroadcastReceiver() {
@@ -108,6 +120,7 @@ class E2EConfigReceiver : BroadcastReceiver() {
                 ACTION_E2E_STOP_SERVER -> handleStopServer(context)
                 ACTION_E2E_ARC_TUNNEL_ENROLL -> handleArcTunnelEnroll()
                 ACTION_E2E_ARC_TUNNEL_QUERY -> handleArcTunnelQuery()
+                ACTION_E2E_ARC_TUNNEL_CHAIN_PROBE -> handleArcTunnelChainProbe()
                 else -> Log.w(TAG, "Ignoring unexpected action: ${intent.action}")
             }
         } catch (e: Exception) {
@@ -133,16 +146,7 @@ class E2EConfigReceiver : BroadcastReceiver() {
                 settingsRepository.updateBearerToken(bearerToken)
                 Log.i(TAG, "Bearer token updated (length=${bearerToken.length})")
             }
-            if (!bindingAddress.isNullOrEmpty()) {
-                val address =
-                    if (bindingAddress == "0.0.0.0") {
-                        BindingAddress.NETWORK
-                    } else {
-                        BindingAddress.LOCALHOST
-                    }
-                settingsRepository.updateBindingAddress(address)
-                Log.i(TAG, "Binding address updated to $address")
-            }
+            if (!bindingAddress.isNullOrEmpty()) applyBindingAddress(bindingAddress.trim())
             if (port in ServerConfig.MIN_PORT..ServerConfig.MAX_PORT) {
                 settingsRepository.updatePort(port)
                 Log.i(TAG, "Port updated to $port")
@@ -165,6 +169,7 @@ class E2EConfigReceiver : BroadcastReceiver() {
             }
             applyDownloadSettings(intent)
             applyTunnelSettings(intent)
+            ShellAdbConfigApplier(settingsRepository).apply(intent)
             val storageLocationId = intent.getStringExtra(EXTRA_STORAGE_LOCATION_ID)
             if (!storageLocationId.isNullOrEmpty()) {
                 if (storageLocationProvider.isLocationAuthorized(storageLocationId)) {
@@ -183,6 +188,27 @@ class E2EConfigReceiver : BroadcastReceiver() {
                 }
             }
             Log.i(TAG, "E2E configuration applied successfully")
+        }
+    }
+
+    private suspend fun applyBindingAddress(value: String) {
+        when {
+            value == BindingAddress.NETWORK.address || value == BindingAddress.LOCALHOST.address -> {
+                val address = BindingAddress.fromAddress(value)
+                settingsRepository.updateBindingAddress(address)
+                Log.i(TAG, "Binding address updated to $address")
+            }
+
+            // Without its zone index, which the start refuses with a clear error
+            InetAddresses.isNumericAddress(value.substringBefore('%')) -> {
+                settingsRepository.updateSpecificBindAddress(value)
+                settingsRepository.updateBindingAddress(BindingAddress.SPECIFIC)
+                Log.i(TAG, "Binding address updated to the specific IP $value")
+            }
+
+            else -> {
+                Log.w(TAG, "Ignoring unrecognized binding_address '$value'")
+            }
         }
     }
 
@@ -220,6 +246,11 @@ class E2EConfigReceiver : BroadcastReceiver() {
     }
 
     private suspend fun applyTunnelSettings(intent: Intent) {
+        val tunnelLocalPort = intent.getIntExtra(EXTRA_TUNNEL_LOCAL_PORT, -1)
+        if (tunnelLocalPort in ServerConfig.MIN_PORT..ServerConfig.MAX_PORT) {
+            settingsRepository.updateTunnelLocalPort(tunnelLocalPort)
+            Log.i(TAG, "Tunnel local port updated to $tunnelLocalPort")
+        }
         if (intent.hasExtra(EXTRA_TUNNEL_ENABLED)) {
             val enabled = intent.getBooleanExtra(EXTRA_TUNNEL_ENABLED, false)
             settingsRepository.updateTunnelEnabled(enabled)
@@ -304,31 +335,46 @@ class E2EConfigReceiver : BroadcastReceiver() {
         }
     }
 
-    /** Answers in the broadcast result data (`am broadcast` prints `data="…"`); [goAsync] keeps the result open. */
     private fun handleArcTunnelQuery() {
+        answerInResultData {
+            val config = settingsRepository.getServerConfig()
+            val env = ArcTunnelEnv.from(config)
+            val tunnel = tunnelManager.tunnelStatus.value
+            val status =
+                E2EArcTunnelStatus(
+                    enrolled = arcTunnelEnrollment.savedUrl(env) != null,
+                    url = arcTunnelEnrollment.savedUrl(env),
+                    enrollment = enrollmentLabel(arcTunnelEnrollment.state.value),
+                    tunnel = tunnelLabel(tunnel),
+                    tunnelUrl = (tunnel as? TunnelStatus.Connected)?.endpoints?.firstOrNull()?.url,
+                    server = serverLabel(McpServerService.serverStatus.value),
+                    baseAddress = config.arcTunnelBaseAddress,
+                    edgeOverride = config.arcTunnelEdgeOverride,
+                    ctCheckEnabled = config.arcTunnelCtCheckEnabled,
+                    tunnelEnabled = config.tunnelEnabled,
+                    tunnelProvider = config.tunnelProvider.adbValue,
+                    bearerTokenEnabled = config.bearerTokenEnabled,
+                )
+            Json.encodeToString(E2EArcTunnelStatus.serializer(), status)
+        }
+    }
+
+    private fun handleArcTunnelChainProbe() {
+        answerInResultData {
+            val env = ArcTunnelEnv.from(settingsRepository.getServerConfig())
+            val saved = arcTunnelEnrollment.store(env).load()
+            val savedChain = saved?.publicChain.orEmpty()
+            val probe = E2EArcTunnelChainProbe.of(savedChain, arcTunnelEnrollment.net(env))
+            Json.encodeToString(E2EArcTunnelChainProbe.serializer(), probe)
+        }
+    }
+
+    /** Answers in the broadcast result data (`am broadcast` prints `data="…"`); [goAsync] keeps the result open. */
+    private fun answerInResultData(json: suspend () -> String) {
         val pending = goAsync()
         scope.launch {
             try {
-                val config = settingsRepository.getServerConfig()
-                val env = ArcTunnelEnv.from(config)
-                val tunnel = tunnelManager.tunnelStatus.value
-                val status =
-                    E2EArcTunnelStatus(
-                        enrolled = arcTunnelEnrollment.savedUrl(env) != null,
-                        url = arcTunnelEnrollment.savedUrl(env),
-                        enrollment = enrollmentLabel(arcTunnelEnrollment.state.value),
-                        tunnel = tunnelLabel(tunnel),
-                        tunnelUrl = (tunnel as? TunnelStatus.Connected)?.endpoints?.firstOrNull()?.url,
-                        server = serverLabel(McpServerService.serverStatus.value),
-                        baseAddress = config.arcTunnelBaseAddress,
-                        edgeOverride = config.arcTunnelEdgeOverride,
-                        ctCheckEnabled = config.arcTunnelCtCheckEnabled,
-                        tunnelEnabled = config.tunnelEnabled,
-                        tunnelProvider = config.tunnelProvider.adbValue,
-                        bearerTokenEnabled = config.bearerTokenEnabled,
-                    )
-                val json = Json.encodeToString(E2EArcTunnelStatus.serializer(), status)
-                pending.setResultData(Base64.encodeToString(json.toByteArray(), Base64.NO_WRAP))
+                pending.setResultData(Base64.encodeToString(json().toByteArray(), Base64.NO_WRAP))
             } finally {
                 pending.finish()
             }
@@ -342,8 +388,11 @@ class E2EConfigReceiver : BroadcastReceiver() {
         const val ACTION_E2E_STOP_SERVER = "com.danielealbano.androidremotecontrolmcp.debug.E2E_STOP_SERVER"
         const val ACTION_E2E_ARC_TUNNEL_ENROLL = "com.danielealbano.androidremotecontrolmcp.debug.E2E_ARC_TUNNEL_ENROLL"
         const val ACTION_E2E_ARC_TUNNEL_QUERY = "com.danielealbano.androidremotecontrolmcp.debug.E2E_ARC_TUNNEL_QUERY"
+        const val ACTION_E2E_ARC_TUNNEL_CHAIN_PROBE =
+            "com.danielealbano.androidremotecontrolmcp.debug.E2E_ARC_TUNNEL_CHAIN_PROBE"
         private const val CLEAR = "-"
         private const val EXTRA_TUNNEL_ENABLED = "tunnel_enabled"
+        private const val EXTRA_TUNNEL_LOCAL_PORT = "tunnel_local_port"
         private const val EXTRA_TUNNEL_PROVIDER = "tunnel_provider"
         private const val EXTRA_ARC_TUNNEL_BASE_ADDRESS = "arc_tunnel_base_address"
         private const val EXTRA_ARC_TUNNEL_CT_CHECK_ENABLED = "arc_tunnel_ct_check_enabled"

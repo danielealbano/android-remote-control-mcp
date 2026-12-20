@@ -13,14 +13,14 @@ If you have ANY question you MUST ask, if you have ANY doubt you MUST ask, if so
 ## MANDATORY: Read These First
 
 You MUST ALWAYS read these documents before ANY work:
-- **`docs/PROJECT.md`** — tech stack, dependencies, configuration, architecture, conventions, implementation guidelines. This is the source of truth for all technical decisions.
-- **`docs/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
+- **`docs/agents/PROJECT.md`** — tech stack, dependencies, configuration, architecture, conventions, implementation guidelines. This is the source of truth for all technical decisions.
+- **`docs/agents/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
 
 **Development Workflow Tools**:
-- **`docs/TOOLS.md`** — git, GitHub CLI (`gh`), and local CI (`act`) commands and conventions. You MUST follow the branching, commit, and PR conventions defined there.
+- **`docs/agents/TOOLS.md`** — git, GitHub CLI (`gh`), and local CI (`act`) commands and conventions. You MUST follow the branching, commit, and PR conventions defined there.
 
 **Additional Documentation**:
-- **`docs/MCP_TOOLS.md`** — MCP tools specification and usage documentation
+- **`docs/tools/`** — MCP tools specification and usage documentation, one page per category (`docs/tools/overview.md` lists them)
 
 ---
 
@@ -37,7 +37,8 @@ You MUST ALWAYS read these documents before ANY work:
 - You do not create documentation unless explicitly requested.
 - All operations that may be retried, replayed, or executed concurrently (MCP tool calls, accessibility actions, service lifecycle) MUST be implemented with idempotent patterns.
 - All external dependencies and packages must use up-to-date versions compatible with Android 14 (API 34) unless an in-use package requires an older release. Before adding something, ALWAYS check if it is the latest version.
-- **CRITICAL — NO AI ATTRIBUTION**: Commits, PRs, code comments, and any artifact in this repository MUST NEVER contain references to Claude Code, Claude, Anthropic, or any AI tooling. This includes `Co-Authored-By` trailers, `Generated with` footers, or any similar attribution. You are the sole author. This is NON-NEGOTIABLE.
+- **CRITICAL — NO AI ATTRIBUTION**: Commits, PRs, code comments, and any artifact in this repository MUST NEVER contain references to Claude Code, Claude, Anthropic, or any AI tooling. This includes `Co-Authored-By` trailers, `Generated with` footers, or any similar attribution. You are the sole author. This is NON-NEGOTIABLE. The only exception, by the user's decision: the translation scripts in `scripts/translations/` call the `claude` CLI.
+- **CRITICAL — SIGNED COMMITS**: Every commit MUST be signed. `main` accepts only signed commits, so a single unsigned commit blocks the merge of the PR. How to sign and check: `docs/agents/TOOLS.md`, "Commit Signing".
 
 When implementing changes:
 - You MUST provide COMPLETE, WORKING code, you MUST NOT LEAVE TODOs, PLACEHOLDERS, STUBS, around in the code.
@@ -74,7 +75,7 @@ When asked to make a plan:
 -- YYYYMMDDhhmmss is determined via the date command
 
 ### Plan audience and style — ABSOLUTE RULE
-- Plans are written FOR AN LLM AGENT TO EXECUTE, NOT for human consumption. The implementing LLM reads `docs/PROJECT.md` and `docs/ARCHITECTURE.md` — the plan MUST NOT repeat information already in those documents.
+- Plans are written FOR AN LLM AGENT TO EXECUTE, NOT for human consumption. The implementing LLM reads `docs/agents/PROJECT.md` and `docs/agents/ARCHITECTURE.md` — the plan MUST NOT repeat information already in those documents.
 - Plans MUST be concise, precise, and machine-actionable. Every word must earn its place.
 - Anti-verbosity rules — NON-NEGOTIABLE:
   - NO "As a [role], I want [X] so that [Y]" narratives.
@@ -204,6 +205,7 @@ This project uses specialized subagents (defined in `.claude/agents/`) to enforc
 - No TODOs, no commented-out dead code, no "temporary hacks".
 - Changes are small, readable, and aligned with existing Kotlin/Android patterns.
 - MCP protocol compliance verified (if MCP tools are modified).
+- The user documentation in `docs/` matches the change (see "User documentation stays in sync with the code").
 
 ### Fix broken tests — ABSOLUTE RULE
 - You MUST fix ANY broken test, even if unrelated to your changes. Finish your current change first, then fix the broken test immediately.
@@ -377,6 +379,12 @@ This project uses **DataStore** (not Room database) for persisting settings. The
 - When adding a new MCP tool, you MUST classify it as device-content or action-only and use the appropriate result helper. If uncertain, use the untrusted variant.
 - **Limitation**: Image content (screenshots, camera photos) cannot carry an inline text warning. The `untrustedImageResult` and `untrustedTextAndImageResult` helpers add the warning as a `TextContent` item before the `ImageContent`, which is the best available mitigation.
 
+### Privacy Mode off means no privacy handling — ABSOLUTE RULE
+- When the user has NOT enabled Privacy Mode, tools and event listeners MUST NOT do any privacy handling: no redaction, no placeholder refusal, no omitted fields, no dropped events, no fail-closed errors, no detection work. The user decided.
+- Every privacy behavior MUST be gated on `PrivacyModeConfig.enabled`.
+- Resolving placeholders the agent already holds (`PlaceholderSubstitutor.substitute` on tool arguments) is NOT privacy handling: it stays active with Privacy Mode off, so a placeholder received before the user turned Privacy Mode off still becomes its value.
+- "Privacy Mode unavailable" (enabled, but the on-device model is not ready) is a different case and MUST always be named as such.
+
 ### Privacy detection effectiveness table — ABSOLUTE RULE
 - The Privacy Mode settings screen publishes measured per-category detection rates
   (`MEASURED_DETECTION_RATES` in `app/src/main/kotlin/.../ui/screens/settings/PrivacySettingsScreen.kt`).
@@ -385,10 +393,26 @@ This project uses **DataStore** (not Room database) for persisting settings. The
   `WindowPacker`, `OrtPiiModelRunner`, or the pinned model assets (`PrivacyModelAssets`) — you MUST re-run the
   effectiveness benchmark (`make privacy-benchmark`) and update `MEASURED_DETECTION_RATES` with the new
   corpus B (`ui-synthetic`) FULL-layer per-category recall values from the generated `report.md`.
-- If effectiveness numbers are also published in the README, they MUST be refreshed in the same change.
+- The same numbers are published in `docs/guides/privacy-mode.md` (the chart's category labels and bar values), and in the READMEs (`README.md` and `README.zh-CN.md`) if they ever show them again: they MUST be refreshed in the same change.
 - You MUST NEVER leave stale published numbers after a detection-logic change. There are ZERO exceptions.
 
+### User documentation stays in sync with the code — ABSOLUTE RULE
+- The user documentation in `docs/` is published at https://arc.danielealbano.me; `docs/agents/` and `docs/plans/` are not.
+- Any change to an MCP tool (added, removed or renamed; its parameters, defaults, ranges, results, errors, permissions or behavior) MUST update its page in `docs/tools/` in the same change.
+- When tools or categories are added or removed, you MUST update in the same change: the table and the "exposes N tools in M categories" sentence of `docs/tools/overview.md`, the tool count in `README.md` AND in `README.zh-CN.md` (the documentation sentence and the comparison table of each), and every tool count in `docs/agents/PROJECT.md`, in digits or in words (the totals in "MCP Tools Specification" and "Related Documentation", the "all N tool categories" mention, the "(N tools)" or "(1 tool)" heading and the table of each category, and the counts in the test descriptions, such as the calling tools `E2ECallsTest` expects hidden on a device without telephony), and the list of tool categories under "What to integration test" in this file.
+- Any change to what a user sees or does (settings and their defaults, permissions, setup, tunnels, OAuth, Privacy Mode, shell elevation, security behavior) MUST update the matching page in `docs/getting-started/` or `docs/guides/` in the same change.
+- **The README exists in two languages: `README.md` (English) and `README.zh-CN.md` (Simplified Chinese), linked to each other by the language line at the top of both.** ANY change to `README.md` (text, links, images, tables, badges, tool counts) MUST be made to `README.zh-CN.md` in the SAME change, translated into Simplified Chinese with `translations/glossary/zh-CN.csv`, with the app's zh-CN labels (`values-zh-rCN/strings.xml`) for every screen, tab or button it names. The two files MUST keep the same links, images and table rows. NEVER copy English text into `README.zh-CN.md`, and NEVER merge a change that updates only one of the two.
+- A new page MUST be listed in `docs/README.md` (the site build fails otherwise), and the site MUST build without warnings: sync and build it from the `gh-pages` branch (`npm ci`, `npx playwright install --only-shell chromium`, which renders the Mermaid diagrams, `npm run sync -- <path-to-docs>`, `npm run build`, and `npm run test:site`, which checks the built site in the browser).
+- You MUST NEVER leave the documentation describing behavior the code no longer has. There are ZERO exceptions.
+
 ---
+
+### Translations — ABSOLUTE RULE
+- The app is translated into 18 languages, plus Canadian French and Hong Kong Chinese, which only override the strings whose words differ. How: `docs/agents/PROJECT.md`, "Translations (UI)".
+- Translated: everything the user sees or hears in the app, server log included. NEVER translated: everything sent to the AI agent (tool names, descriptions, results, errors), adb replies, logcat, brand names and technical terms (`translatable="false"`).
+- A new or changed user-visible string MUST, in the same change: have a translator note right above it, be translated into every language with `scripts/translations/translate.py` using the glossary (`translations/glossary/<code>.csv`), and go through `scripts/translations/regional.py`. A changed meaning MUST be translated again: no test catches a stale translation. NEVER copy the English into a translation.
+- A recurring term of the app MUST be in every glossary file, and every string MUST use the glossary's translation of it.
+- The README is translated too: `README.zh-CN.md` is the Simplified Chinese copy of `README.md`, and every README change MUST update both in the same change (see "User documentation stays in sync with the code"). A change to a term of `translations/glossary/zh-CN.csv` MUST be applied to `README.zh-CN.md` too. The docs in `docs/` are English only.
 
 ## 8) Frontend Rules (Jetpack Compose + Material Design 3)
 
@@ -501,7 +525,7 @@ fun `findByText returns matching nodes`() {
 
 **What to integration test**:
 - Full HTTP stack: authentication (bearer token), Streamable HTTP transport, SDK protocol handling, tool dispatch,
-- All 7 tool categories (touch, element, gesture, screen, system, text, utility),
+- All 18 tool categories (screen introspection, touch actions, node actions, text input, system actions, gestures, utility, files, app management, camera, intents, notifications, location, sharing, shell, contacts, calls, calendar),
 - Error handling (tool exceptions returned as `CallToolResult(isError=true)`).
 
 **Mocking strategy**:
@@ -546,8 +570,8 @@ fun `tap with valid coordinates calls actionExecutor and returns success`() = ru
 - E2E tests are slow (container startup, emulator boot); run selectively.
 
 ### Environment variables for tests
-- Some integration tests (e.g., `NgrokTunnelIntegrationTest`) require environment variables.
-- Environment variables are stored in `.env` (gitignored). See `.env.example` for required variables.
+- Some tests (e.g., `NgrokTunnelIntegrationTest`) need environment variables to run and are skipped when they are not set or empty.
+- Environment variables are stored in `.env` (gitignored). See `.env.example` for the variables.
 - **When running tests via Makefile** (`make test-unit`, `make test-integration`, `make test`): `.env` is sourced automatically if it exists.
 - **When running tests manually** via `./gradlew`: source `.env` first: `set -a && source .env && set +a && ./gradlew :app:test`
 - To run a single integration test: `set -a && source .env && set +a && ./gradlew :app:testDebugUnitTest --tests "com.danielealbano.androidremotecontrolmcp.integration.NgrokTunnelIntegrationTest"`
@@ -616,7 +640,7 @@ Local development requires Android SDK, emulator/device, and standard Android de
 
 ### APK building
 - **Debug APK**: Build with `make build` or `./gradlew assembleDebug`.
-  - Application ID: `com.danielealbano.androidremotecontrolmcp.debug`.
+  - Application ID: `com.danielealbano.androidremotecontrolmcp.gms.debug` (gms flavor) or `com.danielealbano.androidremotecontrolmcp.foss.debug` (foss flavor).
   - Debuggable: true.
   - Minify: false.
   - Signed with debug keystore.

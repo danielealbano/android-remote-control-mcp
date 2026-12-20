@@ -91,7 +91,7 @@ class NgrokTunnelProvider
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
                     Log.e(TAG, "Failed to start ngrok tunnel", e)
-                    _status.value = TunnelStatus.Error("Failed to start ngrok: ${e.message}")
+                    _status.value = TunnelStatus.Error("Failed to start ngrok: ${e.message ?: e.javaClass.simpleName}")
                     cleanup()
                 }
             }

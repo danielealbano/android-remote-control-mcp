@@ -17,8 +17,17 @@ If your change adds or removes a dependency that ships in the app (a Gradle depe
 2. Create a feature branch: `git checkout -b feat/your-feature`
 3. Make your changes following the project conventions
 4. Ensure all checks pass: `make lint && make test-unit && make build`
-5. Commit with descriptive messages (e.g., `feat: add new MCP tool for ...`)
-6. Open a pull request
+5. Set up git to sign your commits, since `main` accepts only signed commits (if you need help, see [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)). It's possible to have git sign every commit of this repository automatically, by running in your clone:
+
+   ```bash
+   git config user.signingkey <key>   # your GPG key ID, or the path of your SSH public key
+   git config gpg.format ssh          # only when you sign with an SSH key
+   git config commit.gpgsign true
+   ```
+
+   Without `--global`, these settings apply to this repository only.
+6. Commit with descriptive messages, each one signed (e.g., `git commit -S -m "feat: add new MCP tool for ..."`, or a plain `git commit` with automatic signing on)
+7. Open a pull request
 
 ## Development Conventions
 
@@ -28,7 +37,7 @@ If your change adds or removes a dependency that ships in the app (a Gradle depe
 - **Linting**: ktlint + detekt
 - **DI**: Hilt (Dagger-based)
 
-See [docs/PROJECT.md](docs/PROJECT.md) for the complete project conventions.
+See [docs/agents/PROJECT.md](docs/agents/PROJECT.md) for the complete project conventions.
 
 ---
 
@@ -98,7 +107,7 @@ make clean
 make test-unit
 ```
 
-Runs JUnit 5 unit tests with MockK for mocking. Tests cover accessibility tree parsing, node finding, screenshot encoding, settings repository, network utilities, and all 58 MCP tool handlers.
+Runs JUnit 5 unit tests with MockK for mocking. Tests cover accessibility tree parsing, node finding, screenshot encoding, settings repository, network utilities, and all 95 MCP tool handlers.
 
 ### Integration Tests
 
@@ -106,9 +115,9 @@ Runs JUnit 5 unit tests with MockK for mocking. Tests cover accessibility tree p
 make test-integration
 ```
 
-Runs JVM-based integration tests using Ktor `testApplication` (no device or emulator required). Tests the full HTTP stack: authentication, JSON-RPC protocol, tool dispatch for all 12 tool categories, and error handling.
+Runs JVM-based integration tests using Ktor `testApplication` (no device or emulator required). Tests the full HTTP stack: authentication, JSON-RPC protocol, tool dispatch for all 18 tool categories, and error handling.
 
-> **Note**: Some integration tests (e.g., `NgrokTunnelIntegrationTest`) require environment variables. Copy `.env.example` to `.env` and fill in the required values. The Makefile sources `.env` automatically.
+> **Note**: `NgrokTunnelIntegrationTest` needs `NGROK_AUTHTOKEN` and is skipped when it is not set or empty. To run it, copy `.env.example` to `.env` and set the token. The Makefile sources `.env` automatically.
 
 ### E2E Tests
 
@@ -168,7 +177,7 @@ graph TB
         subgraph McpServerService["McpServerService (Foreground Service)"]
             McpServer["McpServer (Ktor)"]
             McpServer -->|"Streamable HTTP /mcp"| SDK["SDK Server (MCP Kotlin SDK)"]
-            SDK -->|"58 MCP Tools"| Tools["Tool Handlers"]
+            SDK -->|"95 MCP Tools"| Tools["Tool Handlers"]
             TunnelMgr["TunnelManager (optional)"]
             TunnelMgr -->|"Cloudflare / ngrok"| PublicURL["Public HTTPS URL"]
         end
@@ -215,4 +224,4 @@ graph TB
     end
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed architecture documentation.
+See [docs/agents/ARCHITECTURE.md](docs/agents/ARCHITECTURE.md) for detailed architecture documentation.

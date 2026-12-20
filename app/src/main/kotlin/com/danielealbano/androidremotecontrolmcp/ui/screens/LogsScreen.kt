@@ -2,6 +2,7 @@
 
 package com.danielealbano.androidremotecontrolmcp.ui.screens
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,12 +44,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogIndexEntry
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.LogsViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
-private const val LOGS_TIME_FORMAT_PATTERN = "MMM d, HH:mm:ss"
+// The fields of a log entry's time, in the order and with the separators of the user's language
+private const val LOGS_TIME_FORMAT_SKELETON = "MMMdHHmmss"
 
 /** Chip display order as agreed with the user — NOT enum declaration order. */
 private val CHIP_DISPLAY_ORDER =
@@ -60,6 +63,7 @@ private val CHIP_DISPLAY_ORDER =
         ServerLogEntry.Type.AUTH,
         ServerLogEntry.Type.CHANNEL,
         ServerLogEntry.Type.SETTINGS,
+        ServerLogEntry.Type.SHELL,
     )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,13 +78,9 @@ fun LogsScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.server_logs_title)) },
+            title = { TopBarTitle(stringResource(R.string.server_logs_title)) },
             windowInsets = WindowInsets(0),
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                }
-            },
+            navigationIcon = { TopBarBackButton(onClick = onBack) },
             actions = {
                 IconButton(onClick = { showClearDialog = true }) {
                     Icon(
@@ -117,13 +117,18 @@ fun LogsScreen(
                 )
             }
         } else {
+            val locale = LocalConfiguration.current.locales[0]
+            val timeFormat =
+                remember(locale) {
+                    SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, LOGS_TIME_FORMAT_SKELETON), locale)
+                }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(count = filteredIndex.size, key = { filteredIndex[it].cacheKey }) { i ->
                     val ref = filteredIndex[i]
                     val entry by produceState<ServerLogEntry?>(initialValue = null, ref) {
                         value = viewModel.entryAt(ref)
                     }
-                    LogEntryRow(ref = ref, entry = entry)
+                    LogEntryRow(ref = ref, entry = entry, timeFormat = timeFormat)
                     HorizontalDivider()
                 }
             }
@@ -158,8 +163,8 @@ fun LogsScreen(
 private fun LogEntryRow(
     ref: ServerLogIndexEntry,
     entry: ServerLogEntry?,
+    timeFormat: SimpleDateFormat,
 ) {
-    val timeFormat = remember { SimpleDateFormat(LOGS_TIME_FORMAT_PATTERN, Locale.getDefault()) }
     Column(
         modifier =
             Modifier
@@ -181,7 +186,7 @@ private fun LogEntryRow(
             )
             if (ref.type == ServerLogEntry.Type.TOOL_CALL) {
                 Text(
-                    text = "${ref.durationMs ?: 0}ms",
+                    text = stringResource(R.string.server_logs_duration_ms, ref.durationMs ?: 0),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -226,5 +231,6 @@ private fun typeLabel(type: ServerLogEntry.Type): String =
             ServerLogEntry.Type.CHANNEL -> R.string.server_logs_type_channel
             ServerLogEntry.Type.SETTINGS -> R.string.server_logs_type_settings
             ServerLogEntry.Type.PRIVACY -> R.string.server_logs_type_privacy
+            ServerLogEntry.Type.SHELL -> R.string.server_logs_type_shell
         },
     )

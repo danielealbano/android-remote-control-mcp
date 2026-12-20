@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallAppTarget
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
 import kotlinx.coroutines.CoroutineScope
 
@@ -7,13 +8,19 @@ import kotlinx.coroutines.CoroutineScope
 internal class McpToolCallIndicators(
     scope: CoroutineScope,
     timeoutSeconds: Int,
+    bannerWaitSeconds: Int,
 ) : ToolCallIndicator {
-    private val visual = AccessibilityToolCallIndicator()
+    private val visual = AccessibilityToolCallIndicator(bannerWaitSeconds)
     private val awake = ScreenAwakeToolCallIndicator(scope, timeoutSeconds)
 
-    override fun onToolCallStarted(toolName: String) {
+    override fun onToolCallStarted(toolName: String) = onToolCallStarted(toolName, null)
+
+    override fun onToolCallStarted(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) {
         awake.onToolCallStarted(toolName)
-        visual.onToolCallStarted(toolName)
+        visual.onToolCallStarted(toolName, appTarget)
     }
 
     override fun onToolCallFinished(toolName: String) {
@@ -23,10 +30,10 @@ internal class McpToolCallIndicators(
 
     override fun setEnabled(enabled: Boolean) = visual.setEnabled(enabled)
 
-    override fun onActiveToolChanged(toolName: String) = visual.onActiveToolChanged(toolName)
+    override fun onActiveToolChanged(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) = visual.onActiveToolChanged(toolName, appTarget)
 
-    fun close() {
-        awake.close()
-        visual.close()
-    }
+    fun close() = awake.close()
 }

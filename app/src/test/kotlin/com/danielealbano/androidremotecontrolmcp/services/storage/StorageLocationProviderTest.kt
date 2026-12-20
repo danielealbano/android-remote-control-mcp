@@ -10,7 +10,10 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinAccessLevel
+import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinLocationName
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
+import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinReadAccess
+import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinStorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageBackend
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import io.mockk.Runs
@@ -1329,6 +1332,10 @@ class StorageLocationProviderTest {
                 val pictures = result.find { it.id == "builtin:pictures" }
                 assertNotNull(pictures)
                 assertEquals("Pictures - Only owned files", pictures!!.name)
+                assertEquals(
+                    BuiltinLocationName(BuiltinStorageLocation.PICTURES, BuiltinReadAccess.OWNED_ONLY),
+                    pictures.builtinName,
+                )
             }
 
         @Test
@@ -1350,6 +1357,10 @@ class StorageLocationProviderTest {
                 val pictures = result.find { it.id == "builtin:pictures" }
                 assertNotNull(pictures)
                 assertEquals("Pictures - All files", pictures!!.name)
+                assertEquals(
+                    BuiltinLocationName(BuiltinStorageLocation.PICTURES, BuiltinReadAccess.ALL_FILES),
+                    pictures.builtinName,
+                )
             }
 
         @Test
@@ -1368,6 +1379,15 @@ class StorageLocationProviderTest {
                 val pictures = result.find { it.id == "builtin:pictures" }
                 assertNotNull(pictures)
                 assertEquals("Pictures - All images, owned videos", pictures!!.name)
+                assertEquals(
+                    BuiltinLocationName(
+                        BuiltinStorageLocation.PICTURES,
+                        BuiltinReadAccess.MIXED,
+                        allKinds = listOf("images"),
+                        ownedKinds = listOf("videos"),
+                    ),
+                    pictures.builtinName,
+                )
             }
 
         @Test
@@ -1469,6 +1489,7 @@ class StorageLocationProviderTest {
                 val pictures = result.find { it.id == "builtin:pictures" }
                 assertNotNull(pictures)
                 assertEquals("Pictures - Selected files only", pictures!!.name)
+                assertEquals(BuiltinReadAccess.SELECTED_ONLY, pictures.builtinName?.readAccess)
             }
 
         @Test
@@ -1689,6 +1710,7 @@ class StorageLocationProviderTest {
                 val saf = result.last()
                 assertEquals("com.test.provider/primary:Documents", saf.id)
                 assertNull(saf.accessLevel)
+                assertNull(saf.builtinName)
 
                 unmockkStatic(Uri::class)
             }

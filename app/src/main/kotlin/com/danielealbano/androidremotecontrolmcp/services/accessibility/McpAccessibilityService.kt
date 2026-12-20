@@ -22,6 +22,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -50,8 +51,6 @@ class McpAccessibilityService : AccessibilityService() {
     private var nodeCache: AccessibilityNodeCache? = null
 
     private var cacheInvalidationDebouncer: CacheInvalidationDebouncer? = null
-
-    private var toolCallIndicatorView: View? = null
 
     private var screenAwakeOverlay: ScreenAwakeOverlay? = null
 
@@ -82,6 +81,15 @@ class McpAccessibilityService : AccessibilityService() {
         val awakeOverlay = ScreenAwakeOverlay(this)
         screenAwakeOverlay = awakeOverlay
         screenAwakeConnection.connect(awakeOverlay)
+
+        toolCallIndicator.onConnected(
+            ToolCallIndicatorWindow(
+                getSystemService(Context.WINDOW_SERVICE) as WindowManager,
+                ::createToolCallIndicatorView,
+                ::createToolCallIndicatorLayoutParams,
+            ),
+            getString(R.string.tool_call_indicator_waiting),
+        ) { toolName, packageId -> toolCallIndicatorText(toolName, resources, packageId, packageManager) }
 
         Log.i(TAG, "Accessibility service connected")
     }
@@ -147,10 +155,12 @@ class McpAccessibilityService : AccessibilityService() {
         currentPackageName = null
         currentActivityName = null
         inputMethodInstance = null
-        removeToolCallIndicator()
         screenAwakeOverlay?.let(screenAwakeConnection::disconnect)
         screenAwakeOverlay = null
-        if (instance === this) instance = null
+        if (instance === this) {
+            toolCallIndicator.onDisconnected()
+            instance = null
+        }
 
         super.onDestroy()
     }
@@ -256,26 +266,6 @@ class McpAccessibilityService : AccessibilityService() {
         val method = McpInputMethod(this)
         inputMethodInstance = method
         return method
-    }
-
-    private fun showToolCallIndicatorInternal(toolName: String) {
-        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val textView = (toolCallIndicatorView as? TextView) ?: createToolCallIndicatorView()
-        textView.text = "MCP controlling · ${formatToolName(toolName)}"
-        if (toolCallIndicatorView == null) {
-            runCatching {
-                windowManager.addView(textView, createToolCallIndicatorLayoutParams())
-                toolCallIndicatorView = textView
-            }.onFailure { Log.w(TAG, "Could not show MCP tool-call indicator", it) }
-        }
-    }
-
-    private fun removeToolCallIndicator() {
-        val view = toolCallIndicatorView ?: return
-        toolCallIndicatorView = null
-        val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        runCatching { windowManager.removeView(view) }
-            .onFailure { Log.w(TAG, "Could not remove MCP tool-call indicator", it) }
     }
 
     private fun createToolCallIndicatorView(): TextView {
@@ -450,29 +440,49 @@ class McpAccessibilityService : AccessibilityService() {
 
         fun setScreenAwake(awake: Boolean) = screenAwakeConnection.setRequested(awake)
 
-        fun showToolCallIndicator(toolName: String) {
-            val service = instance ?: return
-            dispatchAccessibilityAction {
-                if (instance === service) {
-                    runCatching { service.showToolCallIndicatorInternal(toolName) }
-                        .onFailure { Log.w(TAG, "Could not show MCP tool-call indicator", it) }
-                }
-            }
-        }
+        /**
+         * Posted only while a service is connected: with none there is no window, and the next connect reads the
+         * state. It holds because [onServiceConnected] sets [instance] before [ToolCallIndicatorController.onConnected]
+         * and [onDestroy] calls [ToolCallIndicatorController.onDisconnected] before clearing it.
+         */
+        private val toolCallIndicator =
+            ToolCallIndicatorController(
+                post = { block -> postWhileConnected(instance, { Handler(Looper.getMainLooper()).post(it) }, block) },
+                scheduleHide = { delay, block ->
+                    val handler = Handler(Looper.getMainLooper())
+                    val task = Runnable(block)
+                    val cancel: () -> Unit = { handler.removeCallbacks(task) }
+                    handler.postDelayed(task, delay)
+                    cancel
+                },
+            )
 
-        fun hideToolCallIndicator() {
-            val service = instance ?: return
-            dispatchAccessibilityAction {
-                if (instance === service) {
-                    runCatching { service.removeToolCallIndicator() }
-                        .onFailure { Log.w(TAG, "Could not hide MCP tool-call indicator", it) }
-                }
-            }
-        }
+        /** Turns the tool-call indicator on or off for the running MCP server ([ToolCallIndicatorController]). */
+        fun setToolCallIndicatorEnabled(
+            enabled: Boolean,
+            waitSeconds: Int,
+        ) = toolCallIndicator.setEnabled(enabled, waitSeconds)
+
+        fun showToolCallIndicator(
+            toolName: String,
+            appPackageId: String? = null,
+        ) = toolCallIndicator.show(toolName, appPackageId)
+
+        fun finishToolCallIndicator() = toolCallIndicator.finish()
     }
 }
 
-internal fun formatToolName(toolName: String): String = toolName.replace('_', ' ').replaceFirstChar { it.uppercase() }
+/**
+ * Posts [block] with [post] while [service] is connected (not null), else drops it. Top-level so it can be
+ * unit-tested without instantiating the service.
+ */
+internal fun postWhileConnected(
+    service: Any?,
+    post: (() -> Unit) -> Unit,
+    block: () -> Unit,
+) {
+    if (service != null) post(block)
+}
 
 /**
  * Returns true if [eventType] is a structural window change after which cached node bounds may be

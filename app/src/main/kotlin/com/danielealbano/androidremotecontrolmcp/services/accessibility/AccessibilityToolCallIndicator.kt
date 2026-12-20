@@ -2,39 +2,42 @@ package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
 import android.os.Handler
 import android.os.Looper
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallAppTarget
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
 
 /** Displays a touch-through accessibility overlay while an MCP tool is executing. */
 class AccessibilityToolCallIndicator(
-    private val dispatch: (() -> Unit) -> Unit = ::dispatchAccessibilityAction,
+    private val waitSeconds: Int,
 ) : ToolCallIndicator {
+    @Volatile
     private var enabled = true
 
-    @Volatile
-    private var closed = false
+    override fun onToolCallStarted(toolName: String) = onToolCallStarted(toolName, null)
 
-    override fun onToolCallStarted(toolName: String) {
-        dispatch { if (!closed && enabled) McpAccessibilityService.showToolCallIndicator(toolName) }
-    }
-
-    override fun onToolCallFinished(toolName: String) {
-        dispatch { if (!closed) McpAccessibilityService.hideToolCallIndicator() }
-    }
-
-    override fun setEnabled(enabled: Boolean) {
-        dispatch {
-            this.enabled = enabled
-            if (!enabled) McpAccessibilityService.hideToolCallIndicator()
+    override fun onToolCallStarted(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) {
+        if (enabled) {
+            if (appTarget == null) {
+                McpAccessibilityService.showToolCallIndicator(toolName)
+            } else {
+                McpAccessibilityService.showToolCallIndicator(toolName, appTarget.packageId)
+            }
         }
     }
 
-    fun close() {
-        closed = true
-        dispatch { McpAccessibilityService.hideToolCallIndicator() }
+    override fun onToolCallFinished(toolName: String) {
+        if (enabled) McpAccessibilityService.finishToolCallIndicator()
+    }
+
+    override fun setEnabled(enabled: Boolean) {
+        this.enabled = enabled
+        McpAccessibilityService.setToolCallIndicatorEnabled(enabled, waitSeconds)
     }
 }
 
-/** Serializes accessibility operations and avoids a second queued hop from Main. */
+/** Serializes awake-overlay operations on the main looper. */
 internal fun dispatchAccessibilityAction(action: () -> Unit) {
     if (Looper.myLooper() == Looper.getMainLooper()) {
         action()

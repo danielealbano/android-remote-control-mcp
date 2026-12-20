@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, WLAN-, Anruf- und Geofence-Ereignissen</string>
+    <string name="permission_location_rationale">GPS-Position auslesen und Geofences auslösen.</string>
+    <string name="permission_background_location">Standort im Hintergrund</string>
+    <string name="permission_background_location_open_settings">Einstellungen öffnen</string>
+    <string name="permission_background_location_open_settings_spoken">Nicht erlaubt, Einstellungen öffnen</string>
+    <string name="permission_background_location_rationale">Geofence-Ereignisse senden, während die App im Hintergrund ist.</string>
+    <string name="geofence_events">Geofence-Ereignisse</string>
+    <string name="geofence_add_zone">Zone hinzufügen</string>
+    <string name="geofence_delete_zone">%1$s löschen</string>
+    <string name="geofence_edit_action">bearbeiten</string>
+    <string name="geofence_my_location">Mein Standort</string>
+    <string name="geofence_search">Suchen</string>
+    <string name="geofence_list_title">Geofence-Zonen</string>
+    <string name="geofence_list_empty">Keine Geofence-Zonen eingerichtet</string>
+    <string name="geofence_zone_summary">%1$.4f; %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f; %2$.6f</string>
+    <string name="geofence_delete_dialog_title">Zone löschen?</string>
+    <string name="geofence_delete_dialog_message">„%1$s“ löschen?</string>
+    <string name="geofence_delete_dialog_confirm">Löschen</string>
+    <string name="geofence_delete_dialog_cancel">Abbrechen</string>
+    <string name="geofence_edit_zone_title">Zone bearbeiten</string>
+    <string name="geofence_add_zone_title">Zone hinzufügen</string>
+    <string name="geofence_save">Speichern</string>
+    <string name="geofence_zone_name_placeholder">Name der Zone</string>
+    <string name="geofence_notifications_label">Benachrichtigungen</string>
+    <string name="geofence_notify_enter">Betreten</string>
+    <string name="geofence_notify_exit">Verlassen</string>
+    <string name="geofence_radius">Radius: %1$s</string>
+    <string name="geofence_search_placeholder">Adresse suchen</string>
+    <string name="geofence_radius_miles">%1$.1f mi</string>
+    <string name="geofence_radius_feet">%1$d ft</string>
+    <string name="geofence_radius_kilometers">%1$.1f km</string>
+    <string name="geofence_radius_meters">%1$d m</string>
+</resources>

@@ -1,16 +1,26 @@
 package com.danielealbano.androidremotecontrolmcp.ui.components
 
+import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType.ARC_TUNNEL
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType.CLOUDFLARE
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewalState
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+
+// The English formats of the connection string lines, as strings.xml has them
+private val ENGLISH_FORMATS =
+    ConnectionStringFormats(
+        url = EnglishStrings.text("connection_text_url"),
+        tunnel = EnglishStrings.text("connection_text_tunnel"),
+        bearerToken = EnglishStrings.text("connection_text_bearer_token"),
+    )
 
 /**
  * Unit tests verifying ConnectionInfoCard URL/connection-string logic and the
@@ -24,7 +34,13 @@ class ConnectionInfoCardTest {
         port: Int,
     ): String = "$scheme://$displayAddress:$port/mcp"
 
-    private val running = ServerStatus.Running(port = 8080, bindingAddress = "127.0.0.1")
+    private val running =
+        ServerStatus.Running(
+            port = 8080,
+            bindingAddress = "127.0.0.1",
+            oauthEnabled = true,
+            publicUrlOverride = "",
+        )
 
     private fun ep(
         url: String,
@@ -55,6 +71,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep(tunnelUrl)),
                 bearerToken = "test-token",
+                formats = ENGLISH_FORMATS,
             )
         assertTrue(
             connectionString.contains("Tunnel: $tunnelUrl/mcp"),
@@ -70,6 +87,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = realToken,
+                formats = ENGLISH_FORMATS,
             )
         assertTrue(
             connectionString.contains("Bearer Token: $realToken"),
@@ -88,6 +106,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = "test-token-123",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals(
             "URL: http://127.0.0.1:8080/mcp\nBearer Token: test-token-123",
@@ -102,6 +121,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep("https://example.trycloudflare.com")),
                 bearerToken = "test-token-123",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals(
             "URL: http://127.0.0.1:8080/mcp\n" +
@@ -118,6 +138,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep("https://a.example.com"), ep("https://b.example.com", valid = false)),
                 bearerToken = "test-token-123",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals(
             "URL: http://127.0.0.1:8080/mcp\n" +
@@ -136,6 +157,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep(url)),
                 bearerToken = "test-token",
+                formats = ENGLISH_FORMATS,
             )
         assertTrue(withTunnel.contains("\nTunnel: $url/mcp"))
         val withoutTunnel =
@@ -143,6 +165,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = "test-token",
+                formats = ENGLISH_FORMATS,
             )
         assertFalse(withoutTunnel.contains("Tunnel:"))
     }
@@ -154,6 +177,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "http://127.0.0.1:8080/mcp",
                 tunnelEndpoints = emptyList(),
                 bearerToken = "",
+                formats = ENGLISH_FORMATS,
             )
         assertEquals("URL: http://127.0.0.1:8080/mcp", connectionString)
         assertFalse(connectionString.contains("Bearer Token"))
@@ -321,6 +345,7 @@ class ConnectionInfoCardTest {
                 serverUrl = "https://127.0.0.1:8080/mcp",
                 tunnelEndpoints = listOf(ep(url)),
                 bearerToken = "",
+                formats = ENGLISH_FORMATS,
             )
 
         assertEquals(TunnelRowContent.Connected(listOf(ep(url))), result)
@@ -340,8 +365,51 @@ class ConnectionInfoCardTest {
     }
 
     @Test
+    fun `tunnelRowContent shows a received certificate being installed`() {
+        assertEquals(
+            TunnelRowContent.Installing,
+            tunnelRowContent(true, running, TunnelStatus.Connecting, ArcTunnelRenewalState.Installing),
+        )
+    }
+
+    @Test
     fun `tunnelRowContent hides the start renewal while the server is stopped`() {
         val renewing = ArcTunnelRenewalState.Renewing
         assertNull(tunnelRowContent(true, ServerStatus.Stopped, TunnelStatus.Connecting, renewing))
+    }
+
+    @Test
+    fun `the display address follows the binding address`() {
+        assertEquals("127.0.0.1", connectionDisplayAddress(BindingAddress.LOCALHOST, "127.0.0.1", "192.168.1.20"))
+        assertEquals("192.168.1.20", connectionDisplayAddress(BindingAddress.NETWORK, "0.0.0.0", "192.168.1.20"))
+        assertEquals("10.0.0.9", connectionDisplayAddress(BindingAddress.SPECIFIC, "10.0.0.9", "192.168.1.20"))
+    }
+
+    @Test
+    fun `no address for a refused Specific IP or a device without one`() {
+        assertNull(connectionDisplayAddress(BindingAddress.SPECIFIC, "", "192.168.1.20", true))
+        assertNull(connectionDisplayAddress(BindingAddress.SPECIFIC, "phone.local", null, true))
+        assertNull(connectionDisplayAddress(BindingAddress.NETWORK, "0.0.0.0", null))
+        // Localhost needs no device address, and only a Specific IP is ever refused
+        assertEquals("127.0.0.1", connectionDisplayAddress(BindingAddress.LOCALHOST, "127.0.0.1", null))
+        assertEquals("192.168.1.20", connectionDisplayAddress(BindingAddress.NETWORK, "0.0.0.0", "192.168.1.20", true))
+    }
+
+    @Test
+    fun `buildConnectionString leaves the URL line out without a URL`() {
+        val endpoint = TunnelEndpoint("https://t.example.com", valid = true)
+
+        assertEquals(
+            "Tunnel: https://t.example.com/mcp\nBearer Token: tok",
+            buildConnectionString(null, listOf(endpoint), "tok", ENGLISH_FORMATS),
+        )
+        assertEquals("Bearer Token: tok", buildConnectionString(null, emptyList(), "tok", ENGLISH_FORMATS))
+        assertEquals("", buildConnectionString(null, emptyList(), "", ENGLISH_FORMATS))
+    }
+
+    @Test
+    fun `the server URL brackets an IPv6 address`() {
+        assertEquals("http://192.168.1.20:8080/mcp", connectionServerUrl("192.168.1.20", 8080, httpsEnabled = false))
+        assertEquals("https://[2001:db8::20]:8443/mcp", connectionServerUrl("2001:db8::20", 8443, httpsEnabled = true))
     }
 }

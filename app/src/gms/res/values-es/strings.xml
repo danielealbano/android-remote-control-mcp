@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">Reenvío de eventos de notificaciones, Wi-Fi, llamadas y geovallas</string>
+    <string name="permission_location_rationale">Leer la posición GPS y activar geovallas.</string>
+    <string name="permission_background_location">Ubicación en segundo plano</string>
+    <string name="permission_background_location_open_settings">Abrir Ajustes</string>
+    <string name="permission_background_location_open_settings_spoken">No concedido, abrir ajustes</string>
+    <string name="permission_background_location_rationale">Enviar eventos de geovallas mientras la aplicación está en segundo plano.</string>
+    <string name="geofence_events">Eventos de geovallas</string>
+    <string name="geofence_add_zone">Añadir zona</string>
+    <string name="geofence_delete_zone">Eliminar %1$s</string>
+    <string name="geofence_edit_action">editar</string>
+    <string name="geofence_my_location">Mi ubicación</string>
+    <string name="geofence_search">Buscar</string>
+    <string name="geofence_list_title">Zonas de geovalla</string>
+    <string name="geofence_list_empty">No hay zonas de geovalla configuradas</string>
+    <string name="geofence_zone_summary">%1$.4f; %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f; %2$.6f</string>
+    <string name="geofence_delete_dialog_title">¿Eliminar zona?</string>
+    <string name="geofence_delete_dialog_message">¿Eliminar \"%1$s\"?</string>
+    <string name="geofence_delete_dialog_confirm">Eliminar</string>
+    <string name="geofence_delete_dialog_cancel">Cancelar</string>
+    <string name="geofence_edit_zone_title">Editar zona</string>
+    <string name="geofence_add_zone_title">Añadir zona</string>
+    <string name="geofence_save">Guardar</string>
+    <string name="geofence_zone_name_placeholder">Nombre de la zona</string>
+    <string name="geofence_notifications_label">Notificaciones</string>
+    <string name="geofence_notify_enter">Entrada</string>
+    <string name="geofence_notify_exit">Salida</string>
+    <string name="geofence_radius">Radio: %1$s</string>
+    <string name="geofence_search_placeholder">Buscar dirección</string>
+    <string name="geofence_radius_miles">%1$.1f mi</string>
+    <string name="geofence_radius_feet">%1$d ft</string>
+    <string name="geofence_radius_kilometers">%1$.1f km</string>
+    <string name="geofence_radius_meters">%1$d m</string>
+</resources>

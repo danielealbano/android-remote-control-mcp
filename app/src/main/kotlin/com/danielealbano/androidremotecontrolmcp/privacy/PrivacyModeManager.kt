@@ -1,13 +1,16 @@
 package com.danielealbano.androidremotecontrolmcp.privacy
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.privacy.model.DownloadState
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelDownloader
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelStore
+import com.danielealbano.androidremotecontrolmcp.privacy.model.downloadFailureText
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerSegment
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.OrtPiiModelRunner
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -75,11 +78,31 @@ class PrivacyModeManager
                 val config = currentConfig()
                 val status =
                     when {
-                        !config.enabled -> PrivacyModeStatus.Disabled
-                        !config.modelRequired() -> PrivacyModeStatus.ReadyDeterministicOnly
-                        !store.isReady() -> PrivacyModeStatus.Unavailable("detection model not downloaded")
-                        runner.warmUp().isSuccess -> PrivacyModeStatus.Ready
-                        else -> PrivacyModeStatus.Unavailable("detection model failed to load")
+                        !config.enabled -> {
+                            PrivacyModeStatus.Disabled
+                        }
+
+                        !config.modelRequired() -> {
+                            PrivacyModeStatus.ReadyDeterministicOnly
+                        }
+
+                        !store.isReady() -> {
+                            PrivacyModeStatus.Unavailable(
+                                "detection model not downloaded",
+                                uiText(R.string.privacy_reason_model_not_downloaded),
+                            )
+                        }
+
+                        runner.warmUp().isSuccess -> {
+                            PrivacyModeStatus.Ready
+                        }
+
+                        else -> {
+                            PrivacyModeStatus.Unavailable(
+                                "detection model failed to load",
+                                uiText(R.string.privacy_reason_model_failed_to_load),
+                            )
+                        }
                     }
                 mutableStatus.value = status
                 status
@@ -101,9 +124,11 @@ class PrivacyModeManager
                         if (config.modelRequired() && !store.isReady()) {
                             val download = downloader.download()
                             if (download.isFailure) {
+                                val error = download.exceptionOrNull()
                                 val failed =
                                     PrivacyModeStatus.Unavailable(
-                                        download.exceptionOrNull()?.message ?: "model download failed",
+                                        error?.message ?: "model download failed",
+                                        downloadFailureText(error),
                                     )
                                 mutableStatus.value = failed
                                 return@withContext Result.success(failed)

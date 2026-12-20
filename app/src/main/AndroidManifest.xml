@@ -19,7 +19,13 @@
 
     <!-- App Management -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Only recognized as runtime permissions on Android builds that define them. -->
+    <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
+    <uses-permission android:name="com.samsung.android.permission.GET_APP_LIST" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
+    <!-- Intents: the clock app's set alarm and set timer intents (AlarmClock.ACTION_SET_ALARM, ACTION_SET_TIMER) -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!-- Camera -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -28,6 +34,21 @@
     <!-- Location (background-location is geofence-only → declared in the gms flavor manifest) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Contacts tools -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+
+    <!-- Calls tools -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+
+    <!-- Calendar tools -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- WiFi (Event Channel) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -46,6 +67,17 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- CALL_PHONE implies telephony as required: calling stays optional -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!-- Lets the "Register with" card look up the default browser even without QUERY_ALL_PACKAGES. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <application
         android:name=".McpApplication"
@@ -160,7 +192,11 @@
         <service
             android:name=".services.channel.EventChannelService"
             android:exported="false"
-            android:foregroundServiceType="location" />
+            android:foregroundServiceType="location|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Event channel pushing device events to the MCP client" />
+        </service>
 
         <!-- ADB Service Trampoline (headless start/stop via adb shell am start) -->
         <!-- Gated on DUMP (adb-shell-only) for the same reason as AdbConfigReceiver above. -->
@@ -172,10 +208,36 @@
             android:excludeFromRecents="true"
             android:noHistory="true" />
 
+        <!-- Wake Screen (invisible, turns the screen on for the wake_screen MCP tool) -->
+        <activity
+            android:name=".services.power.WakeScreenActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
+
         <activity
             android:name=".ui.ApprovalActivity"
             android:exported="false"
             android:label="@string/approval_title" />
+
+        <activity
+            android:name=".ui.ElevationApprovalActivity"
+            android:exported="false"
+            android:label="@string/elevation_approval_title" />
+
+        <receiver
+            android:name=".services.shell.approval.ElevationApprovalReceiver"
+            android:exported="false" />
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="false"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <!-- Remove WorkManager's default on-startup initializer: McpApplication implements
              Configuration.Provider for on-demand initialization with the Hilt worker factory. -->

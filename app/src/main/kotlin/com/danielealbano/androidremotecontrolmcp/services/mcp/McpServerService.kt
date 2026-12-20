@@ -1,30 +1,38 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.geo.GeoIpResolver
 import com.danielealbano.androidremotecontrolmcp.mcp.CertificateManager
 import com.danielealbano.androidremotecontrolmcp.mcp.HttpsMaterial
+import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
+import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.McpServer
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.AuthorizationCodeStore
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.JwtTokenService
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinator
+import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthHttpFetcher
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeManager
@@ -33,14 +41,21 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PseudonymStore
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpToolCallIndicators
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateObserver
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateSnapshotCache
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellLifecycle
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.tunnelAllowedWithHttps
 import com.danielealbano.androidremotecontrolmcp.ui.MainActivity
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -86,6 +101,8 @@ class McpServerService : Service() {
 
     @Inject lateinit var inFlightToolCalls: InFlightToolCalls
 
+    @Inject lateinit var listenerRules: McpListenerRules
+
     @Inject lateinit var screenStateSnapshotCache: ScreenStateSnapshotCache
 
     @Inject lateinit var ephemeralFileLinkService: EphemeralFileLinkService
@@ -100,6 +117,8 @@ class McpServerService : Service() {
 
     @Inject lateinit var geoIpResolver: GeoIpResolver
 
+    @Inject lateinit var oauthHttpFetcher: OAuthHttpFetcher
+
     @Inject lateinit var serverLogRepository: ServerLogRepository
 
     @Inject lateinit var privacyModeManager: PrivacyModeManager
@@ -107,6 +126,10 @@ class McpServerService : Service() {
     @Inject lateinit var pseudonymStore: PseudonymStore
 
     @Inject lateinit var nerCache: NerCache
+
+    @Inject lateinit var shellLifecycle: ShellLifecycle
+
+    @Inject lateinit var idempotencyStore: IdempotencyStore
 
     /** Config of the currently running server; used to build capability-link base URLs. */
     @Volatile
@@ -121,7 +144,7 @@ class McpServerService : Service() {
     private var tunnelObserverJob: Job? = null
     private var approvalObserverJob: Job? = null
     private var toolCallIndicators: McpToolCallIndicators? = null
-    private val screenStateObserver by lazy { McpAccessibilityService.observeScreenState(this) }
+    private var screenStateObserver: ScreenStateObserver? = null
 
     /**
      * Tracks whether the LAST [onStartCommand] action was an explicit stop. Lets [onDestroy] re-commit
@@ -132,9 +155,16 @@ class McpServerService : Service() {
     @Volatile
     private var lastIntentWasStop = false
 
+    /** Posts the ongoing notification again in a new language, while started: Android keeps the old one. */
+    @VisibleForTesting
+    internal val notificationLanguages =
+        LanguageChangeCallback { context ->
+            context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification())
+        }
+
     override fun onCreate() {
         super.onCreate()
-        screenStateObserver.start()
+        screenStateObserver = McpAccessibilityService.observeScreenState(this).also { it.start() }
         instance = this
         Log.i(TAG, "McpServerService created")
     }
@@ -149,6 +179,8 @@ class McpServerService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 lastIntentWasStop = true
+                // Stopping: a language change must not post the ongoing notification again
+                notificationLanguages.unregister(this)
                 persistServerRunning(settingsRepository, false)
                 stopSelf()
                 return START_NOT_STICKY
@@ -156,6 +188,7 @@ class McpServerService : Service() {
 
             ACTION_START, null -> {
                 lastIntentWasStop = false
+                notificationLanguages.register(this)
                 persistServerRunning(settingsRepository, true)
                 if (!serverActive.compareAndSet(false, true)) {
                     Log.w(TAG, "Server already starting or running, ignoring duplicate start request")
@@ -182,11 +215,15 @@ class McpServerService : Service() {
             // the auth model (prevents the cleared-token-user open-server regression).
             val config = settingsRepository.getServerConfig()
             activeConfig = config
+            // Listener settings the UI refuses to start with fail every other start (ADB, boot) the same way
+            listenerRules.check(config).startProblem?.let { throw InvalidSettingException(it) }
+            shellLifecycle.onServerStart()
+            idempotencyStore.onServerStart()
             val toolNamePrefix = McpToolUtils.buildToolNamePrefix(config.deviceSlug)
             Log.i(
                 TAG,
                 "Starting MCP server with config: port=${config.port}, " +
-                    "binding=${config.bindingAddress.address}, toolNamePrefix=$toolNamePrefix",
+                    "binding=${NetworkUtils.urlHost(config.bindHost)}, toolNamePrefix=$toolNamePrefix",
             )
 
             // Only get/create SSL keystore when HTTPS is enabled
@@ -219,10 +256,9 @@ class McpServerService : Service() {
                                 ),
                         ),
                 )
-            // ALL four signals MUST come from PermissionUtils — the SAME source the UI uses
-            // (MainViewModel.refreshPermissionStatus) — so the server-start gate and the settings grey-out
-            // never diverge. Do NOT use cameraProvider.isCameraPermissionGranted()/isMicrophonePermissionGranted()
-            // or notificationProvider.isReady() here.
+            // Share the same permission checks as MainViewModel so server registration and the settings UI agree.
+            // Do NOT use cameraProvider.isCameraPermissionGranted()/
+            // isMicrophonePermissionGranted() or notificationProvider.isReady() here.
             val grantedOptionalPermissions =
                 OptionalToolPermissions.grantedPermissions(
                     camera = PermissionUtils.isCameraPermissionGranted(this@McpServerService),
@@ -233,19 +269,33 @@ class McpServerService : Service() {
                             this@McpServerService,
                             McpNotificationListenerService::class.java,
                         ),
+                    contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
+                    calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
+                    calendar = CalendarPermissions.isCalendarPermissionGranted(this@McpServerService),
+                    appList = AppListPermissions.status(this@McpServerService).allowsListing,
                 )
             val effectivePerms =
-                OptionalToolPermissions.effectivePermissions(config.toolPermissionsConfig, grantedOptionalPermissions)
-            val indicators = McpToolCallIndicators(coroutineScope, config.screenAwakeTimeoutSeconds)
+                OptionalToolPermissions.effectivePermissions(
+                    config.toolPermissionsConfig,
+                    grantedOptionalPermissions,
+                    callingSupported = CallsPermissions.isCallingSupported(this@McpServerService),
+                )
+            // A start the teardown stopped waiting for must not turn the indicator on after its release
+            currentCoroutineContext().ensureActive()
+            val indicators =
+                McpToolCallIndicators(
+                    coroutineScope,
+                    config.screenAwakeTimeoutSeconds,
+                    config.toolCallIndicatorWaitSeconds,
+                )
             toolCallIndicators = indicators
             toolRegistration.registerAll(
                 sdkServer,
                 toolNamePrefix,
                 effectivePerms,
-                config.fileSizeLimitMb,
-                config.toolCallIndicatorEnabled,
-                indicators,
-                currentBaseUrl,
+                config,
+                indicators = indicators,
+                currentBaseUrl = currentBaseUrl,
             )
 
             // Create and start the Ktor server
@@ -262,9 +312,11 @@ class McpServerService : Service() {
                             authorizationCodeStore = authorizationCodeStore,
                             approvalCoordinator = approvalCoordinator,
                             geoIpResolver = geoIpResolver,
+                            httpFetcher = oauthHttpFetcher,
                         ),
                     serverLog = serverLogRepository,
                     inFlightToolCalls = inFlightToolCalls,
+                    localhostTunnelPort = listenerRules.tunnelListenerPort(config),
                 )
             mcpServer?.start()
 
@@ -281,26 +333,16 @@ class McpServerService : Service() {
                 }
             }
 
-            updateStatus(
-                ServerStatus.Running(
-                    port = config.port,
-                    bindingAddress = config.bindingAddress.address,
-                ),
-            )
+            updateStatus(runningStatus(config))
 
-            // Start tunnel if remote access is enabled. Cloudflare/ngrok target an http://localhost origin,
-            // so they MUST NOT run while the server serves HTTPS; the free E2E tunnel has its own TLS listener.
-            if (!tunnelAllowedWithHttps(config)) {
-                Log.i(TAG, "Remote access tunnel disabled while HTTPS is enabled")
-                tunnelManager.stop()
-            } else {
-                @Suppress("TooGenericExceptionCaught")
-                try {
-                    tunnelManager.start(config.port, requireNotNull(mcpServer))
-                } catch (e: Exception) {
-                    currentCoroutineContext().ensureActive()
-                    Log.w(TAG, "Failed to start tunnel (server continues without tunnel)", e)
-                }
+            // Start tunnel if remote access is enabled. Cloudflare/ngrok forward to http://localhost:<tunnel local
+            // port>, served by the main listener or by the server's own plain HTTP loopback listener; the free E2E
+            // tunnel has its own TLS listener.
+            try {
+                tunnelManager.start(config, requireNotNull(mcpServer))
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Failed to start tunnel (server continues without tunnel)", e)
             }
 
             // Observe tunnel status for logging
@@ -347,7 +389,7 @@ class McpServerService : Service() {
                     }
                 }
 
-            Log.i(TAG, "MCP server started successfully on ${config.bindingAddress.address}:${config.port}")
+            Log.i(TAG, "MCP server started successfully on ${NetworkUtils.urlHost(config.bindHost)}:${config.port}")
         } catch (e: Exception) {
             // A start cancelled by a teardown is not a start failure.
             currentCoroutineContext().ensureActive()
@@ -355,28 +397,24 @@ class McpServerService : Service() {
             toolCallIndicators?.close()
             toolCallIndicators = null
             Log.e(TAG, "Failed to start MCP server", e)
-            updateStatus(ServerStatus.Error(e.message ?: "Unknown error starting server"))
+            // No server runs, so the indicator's window must not stay attached. Before the start slot is freed: a
+            // new start replaces the registration's indicator, and a later release would turn its window off
+            toolRegistration.releaseToolCallIndicator()
+            // Free for a new start before the Error is published: the UI may start again as soon as it sees it
             serverActive.set(false)
+            updateStatus(startFailureStatus(e))
         }
     }
 
     /**
      * Externally-reachable base URL for capability links: the tunnel URL when a tunnel is connected,
-     * otherwise the device LAN URL (`scheme://<device-ip>:<port>`).
+     * otherwise the URL of the main listener's address when bound to a specific IP, or else the device LAN URL
+     * (`scheme://<device-ip>:<port>`).
      */
     private val currentBaseUrl: () -> String = {
         val tunnel = tunnelManager.tunnelStatus.value
         val tunnelUrl = (tunnel as? TunnelStatus.Connected)?.endpoints?.firstOrNull { it.valid }?.url
-        if (tunnelUrl != null) {
-            tunnelUrl
-        } else {
-            val cfg = activeConfig
-            val scheme = if (cfg?.httpsEnabled == true) "https" else "http"
-            val host =
-                NetworkUtils.getDeviceIpAddress(applicationContext) ?: cfg?.bindingAddress?.address ?: "127.0.0.1"
-            val port = cfg?.port ?: ServerConfig.DEFAULT_PORT
-            "$scheme://$host:$port"
-        }
+        tunnelUrl ?: fallbackBaseUrl(activeConfig, NetworkUtils.getDeviceIpAddress(applicationContext))
     }
 
     override fun onDestroy() {
@@ -387,8 +425,12 @@ class McpServerService : Service() {
         }
         toolCallIndicators?.close()
         toolCallIndicators = null
-        screenStateObserver.close()
+        screenStateObserver?.close()
+        screenStateObserver = null
         screenStateSnapshotCache.clear()
+        // The indicator's window stays attached while the server runs (see ToolCallIndicatorWindow): turn it off.
+        // The removal is posted to the main thread, so it runs after this teardown, once the server has stopped
+        toolRegistration.releaseToolCallIndicator()
         // Release the Privacy Mode model and clear session-scoped pseudonym/NER caches (never persisted).
         privacyModeManager.shutdown()
         pseudonymStore.clear()
@@ -411,11 +453,14 @@ class McpServerService : Service() {
         approvalObserverJob?.cancel()
         approvalObserverJob = null
         OAuthApprovalNotifier.cancel(this)
+        shellLifecycle.onServerStopping()
+        idempotencyStore.onServerStopping()
 
         // Stop tunnel first (with ANR-safe timeout).
         // Worst-case blocking time: START_JOIN_TIMEOUT_MS (5s) + the stop flag write (2s) + TUNNEL_STOP_TIMEOUT_MS
         // (3s) + McpServer.stop: SDK close (SHUTDOWN_TIMEOUT_MS, 5s) + SHUTDOWN_GRACE_PERIOD_MS (1s) +
-        // SHUTDOWN_TIMEOUT_MS (5s) + the tunnel listener stop (0.6s) = ~22s total. This is well within the Android
+        // SHUTDOWN_TIMEOUT_MS (5s) + the Cloudflare/ngrok loopback listener or the free E2E tunnel's listener stop
+        // (0.6s, never both) = ~22s total. This is well within the Android
         // service onDestroy ANR threshold (~200s), so blocking the main thread here is acceptable.
         stopTunnel()
 
@@ -431,6 +476,7 @@ class McpServerService : Service() {
         }
         mcpServer = null
         serverActive.set(false)
+        shellLifecycle.onServerStop()
 
         // Cancel coroutine scope
         coroutineScope.cancel()
@@ -439,6 +485,7 @@ class McpServerService : Service() {
         instance = null
 
         updateStatus(ServerStatus.Stopped)
+        notificationLanguages.unregister(this)
         Log.i(TAG, "McpServerService destroyed")
 
         super.onDestroy()
@@ -520,15 +567,69 @@ private fun buildHttpsMaterial(
         null
     }
 
-/** Human-readable server-log message for a [ServerStatus] transition. */
-internal fun serverStatusLogMessage(status: ServerStatus): String =
+/**
+ * The base URL of capability links without a connected tunnel: the main listener's address when it binds to a
+ * specific IP, otherwise the device's LAN address ([deviceIp]) or, without one, the binding address.
+ */
+internal fun fallbackBaseUrl(
+    config: ServerConfig?,
+    deviceIp: String?,
+): String {
+    val scheme = if (config?.httpsEnabled == true) "https" else "http"
+    val host =
+        if (config != null && config.bindingAddress == BindingAddress.SPECIFIC) {
+            config.bindHost
+        } else {
+            deviceIp ?: config?.bindingAddress?.address ?: "127.0.0.1"
+        }
+    val port = config?.port ?: ServerConfig.DEFAULT_PORT
+    return "$scheme://${NetworkUtils.urlHost(host)}:$port"
+}
+
+/**
+ * The status of a server started with [config]: where it listens, and the settings that apply only on a restart (HTTPS,
+ * OAuth, the public URL override), so the UI can tell when the saved ones differ.
+ */
+internal fun runningStatus(config: ServerConfig): ServerStatus.Running =
+    ServerStatus.Running(
+        port = config.port,
+        bindingAddress = config.bindHost,
+        httpsEnabled = config.httpsEnabled,
+        oauthEnabled = config.oauthEnabled,
+        publicUrlOverride = config.publicUrlOverride,
+    )
+
+/** Server-log message for a [ServerStatus] transition. */
+internal fun serverStatusLogMessage(status: ServerStatus): UiText =
     when (status) {
-        ServerStatus.Starting -> "Server starting"
-        is ServerStatus.Running -> "Server started on ${status.bindingAddress}:${status.port}"
-        ServerStatus.Stopping -> "Server stopping"
-        ServerStatus.Stopped -> "Server stopped"
-        is ServerStatus.Error -> "Server error: ${status.message}"
+        ServerStatus.Starting -> {
+            uiText(R.string.log_server_starting)
+        }
+
+        is ServerStatus.Running -> {
+            uiText(R.string.log_server_started, NetworkUtils.urlHost(status.bindingAddress), "${status.port}")
+        }
+
+        ServerStatus.Stopping -> {
+            uiText(R.string.log_server_stopping)
+        }
+
+        ServerStatus.Stopped -> {
+            uiText(R.string.log_server_stopped)
+        }
+
+        is ServerStatus.Error -> {
+            uiText(R.string.log_server_error, status.text)
+        }
     }
+
+/**
+ * The status of a failed start: the problem of a setting in the user's language, an error from elsewhere as received,
+ * and the app's own words when the error says nothing.
+ */
+internal fun startFailureStatus(error: Exception): ServerStatus.Error =
+    error.message?.let { ServerStatus.Error(it, error.toSettingErrorText()) }
+        ?: ServerStatus.Error("Unknown error starting server", uiText(R.string.server_error_unknown_start))
 
 /** True while the server is starting or running (enrollment and rotation are refused then). */
 internal fun isServerActive(status: ServerStatus): Boolean =
@@ -538,30 +639,19 @@ internal fun isServerActive(status: ServerStatus): Boolean =
     }
 
 /** Server-log message for a Privacy Mode self-check result at server start. */
-internal fun privacyStatusLogMessage(status: PrivacyModeStatus): String =
+internal fun privacyStatusLogMessage(status: PrivacyModeStatus): UiText =
     when (status) {
-        is PrivacyModeStatus.Ready -> {
-            "Privacy mode ready (model)"
-        }
-
-        is PrivacyModeStatus.ReadyDeterministicOnly -> {
-            "Privacy mode ready (deterministic only)"
-        }
-
-        is PrivacyModeStatus.Unavailable -> {
-            "Privacy mode UNAVAILABLE: ${status.reason} — data-returning tools are blocked"
-        }
-
-        is PrivacyModeStatus.Disabled -> {
-            "Privacy mode disabled"
-        }
+        is PrivacyModeStatus.Ready -> uiText(R.string.log_privacy_ready_model)
+        is PrivacyModeStatus.ReadyDeterministicOnly -> uiText(R.string.log_privacy_ready_deterministic)
+        is PrivacyModeStatus.Unavailable -> uiText(R.string.log_privacy_unavailable, status.text)
+        is PrivacyModeStatus.Disabled -> uiText(R.string.log_privacy_disabled)
     }
 
 /** Server-log message for a tunnel status transition; null when not logged by the observer. */
-internal fun tunnelStatusLogMessage(status: TunnelStatus): String? =
+internal fun tunnelStatusLogMessage(status: TunnelStatus): UiText? =
     when (status) {
-        TunnelStatus.Connecting -> "Tunnel connecting…"
-        is TunnelStatus.Connected -> "Tunnel connected: ${status.endpoints.joinToString { it.url }}"
-        is TunnelStatus.Error -> "Tunnel error: ${status.message}"
+        TunnelStatus.Connecting -> uiText(R.string.log_tunnel_connecting)
+        is TunnelStatus.Connected -> uiText(R.string.log_tunnel_connected, status.endpoints.joinToString { it.url })
+        is TunnelStatus.Error -> uiText(R.string.log_tunnel_error, status.message)
         TunnelStatus.Disconnected -> null // Logged by TunnelManager.stop()
     }

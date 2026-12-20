@@ -10,23 +10,32 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfi
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.OAuthClientRepositoryImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.logAuthFailure
+import com.danielealbano.androidremotecontrolmcp.mcp.ClientIpSource
+import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.effectiveBaseUrl
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpBasePlugins
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpStatelessTransport
+import com.danielealbano.androidremotecontrolmcp.mcp.markClientIpSource
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.AuthorizationCodeStoreImpl
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.JwtTokenService
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.JwtTokenServiceImpl
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthAccessValidator
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinator
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinatorImpl
+import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthHttpFetcher
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthRouteDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.installOAuthRoutes
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCallTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGestureTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerIntentTools
@@ -35,6 +44,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNodeActionToo
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNotificationTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerScreenIntrospectionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
@@ -63,6 +73,7 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityTreeParser
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CachedNode
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementFinder
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenInfo
@@ -71,10 +82,20 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenSt
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInputController
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppManager
+import com.danielealbano.androidremotecontrolmcp.services.calendar.CalendarManager
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
+import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManager
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
+import com.danielealbano.androidremotecontrolmcp.services.mcp.CalendarToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.CallsToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
+import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotEncoder
@@ -84,6 +105,7 @@ import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentI
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
+import com.danielealbano.androidremotecontrolmcp.testutil.readNodesOf
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
@@ -99,6 +121,7 @@ import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.McpJson
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -113,6 +136,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object McpIntegrationTestHelper {
     const val TEST_BEARER_TOKEN = "test-integration-token"
     const val TEST_BASE_URL = "http://localhost:8080"
+
+    /**
+     * Puts input focus on the node [nodeId] as the type tools see it: the FOCUS_INPUT search from [rootNode] (returned
+     * by [setupMultiWindowMock], whose Unit functions such as recycle() are no-ops) finds an editable node, and it is
+     * the node of [nodeId] in the tree reads ([MockDependencies.readNodes]).
+     *
+     * @return The focused node mock.
+     */
+    fun focusInputOn(
+        deps: MockDependencies,
+        rootNode: AccessibilityNodeInfo,
+        nodeId: String,
+    ): AccessibilityNodeInfo {
+        val focusedNode = mockk<AccessibilityNodeInfo>(relaxed = true)
+        every { focusedNode.isEditable } returns true
+        every { rootNode.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) } returns focusedNode
+        deps.readNodes[nodeId] = CachedNode(focusedNode, depth = 1, index = 0, parentId = "node_root")
+        return focusedNode
+    }
 
     /**
      * Configures multi-window mocking on the given [MockDependencies].
@@ -136,7 +178,8 @@ object McpIntegrationTestHelper {
         activityName: String = ".MainActivity",
         windowId: Int = 0,
     ): AccessibilityNodeInfo {
-        val mockRootNode = mockk<AccessibilityNodeInfo>()
+        // Unit functions (recycle) are no-ops; every value-returning call is still stubbed explicitly below.
+        val mockRootNode = mockk<AccessibilityNodeInfo>(relaxUnitFun = true)
         val mockWindowInfo = mockk<AccessibilityWindowInfo>(relaxed = true)
 
         every { deps.accessibilityServiceProvider.isReady() } returns true
@@ -164,7 +207,10 @@ object McpIntegrationTestHelper {
         every { deps.accessibilityServiceProvider.getCurrentPackageName() } returns packageName
         every { deps.accessibilityServiceProvider.getCurrentActivityName() } returns activityName
         every { deps.accessibilityServiceProvider.getScreenInfo() } returns screenInfo
-        every { deps.treeParser.parseTree(mockRootNode, "root_w$windowId", any()) } returns tree
+        every { deps.treeParser.parseTree(mockRootNode, "root_w$windowId", any()) } answers {
+            thirdArg<MutableMap<String, CachedNode>>().putAll(readNodesOf(tree, deps.readNodes))
+            tree
+        }
         return mockRootNode
     }
 
@@ -182,6 +228,7 @@ object McpIntegrationTestHelper {
         // reads the LATEST value each call
         coEvery { manager.currentConfig() } answers { configFlow.value }
         every { manager.status } returns statusFlow
+        val redactor = Redactor(pseudonymStore)
         val pipeline =
             PrivacyPipelineImpl(
                 manager = manager,
@@ -197,8 +244,9 @@ object McpIntegrationTestHelper {
                         ),
                         NerEngine(piiModelInference, NerCache()),
                         ContextExtractor(),
-                        Redactor(pseudonymStore),
+                        redactor,
                     ),
+                redactor = redactor,
             )
         return MockDependencies(
             actionExecutor = mockk(relaxed = true),
@@ -212,6 +260,7 @@ object McpIntegrationTestHelper {
             typeInputController = mockk(relaxed = true),
             screenshotAnnotator = mockk(relaxed = true),
             screenshotEncoder = mockk(relaxed = true),
+            nodeImageCropper = mockk(relaxed = true),
             cameraProvider = mockk(relaxed = true),
             nodeCache = mockk(relaxed = true),
             screenStateSnapshotCache = ScreenStateSnapshotCacheImpl(),
@@ -225,7 +274,7 @@ object McpIntegrationTestHelper {
             privacyModeManager = manager,
             piiModelInference = piiModelInference,
             pseudonymStore = pseudonymStore,
-            privacyToolGate = PrivacyToolGate(pipeline),
+            privacyToolGate = PrivacyToolGate(pipeline, ContextExtractor()),
             placeholderSubstitutor = PlaceholderSubstitutor(pseudonymStore),
             serverLog = RecordingServerLogRepository(),
         )
@@ -268,6 +317,8 @@ object McpIntegrationTestHelper {
             WebViewNodeMerger(),
             deps.privacyToolGate,
             ScreenshotRedactor(),
+            deps.actionExecutor,
+            deps.nodeImageCropper,
             toolNamePrefix,
             perms,
         )
@@ -275,6 +326,7 @@ object McpIntegrationTestHelper {
             registrar,
             deps.actionExecutor,
             deps.accessibilityServiceProvider,
+            deps.screenWaker,
             toolNamePrefix,
             perms,
         )
@@ -299,6 +351,7 @@ object McpIntegrationTestHelper {
             deps.nodeCache,
             deps.privacyToolGate,
             deps.placeholderSubstitutor,
+            WebViewNodeMerger(),
             toolNamePrefix,
             perms,
         )
@@ -335,7 +388,14 @@ object McpIntegrationTestHelper {
         perms: ToolPermissionsConfig,
     ) {
         registerFileTools(registrar, deps.storageLocationProvider, deps.fileOperationProvider, toolNamePrefix, perms)
-        registerAppManagementTools(registrar, deps.appManager, deps.privacyToolGate, toolNamePrefix, perms)
+        registerAppManagementTools(
+            registrar,
+            deps.appManager,
+            deps.privacyToolGate,
+            toolNamePrefix,
+            perms,
+            deps.isAppListAllowed,
+        )
         registerCameraTools(registrar, deps.cameraProvider, deps.fileOperationProvider, toolNamePrefix, perms)
         registerIntentTools(registrar, deps.intentDispatcher, toolNamePrefix, perms)
         registerNotificationTools(
@@ -358,7 +418,38 @@ object McpIntegrationTestHelper {
             toolNamePrefix,
             perms,
         )
+        registerShellTools(registrar, deps.shellToolContext, toolNamePrefix, perms)
+        registerContactTools(
+            registrar,
+            ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
+            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            toolNamePrefix,
+            perms,
+        )
+        registerCallTools(
+            registrar,
+            callsToolDeps(deps),
+            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            toolNamePrefix,
+            perms,
+        )
+        registerCalendarTools(
+            registrar,
+            CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
+            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            toolNamePrefix,
+            perms,
+        )
     }
+
+    /** The calls tools' deps over [deps]: a real [CallPartyResolver] over the mocked contacts and privacy wiring. */
+    fun callsToolDeps(deps: MockDependencies): CallsToolDeps =
+        CallsToolDeps(
+            deps.callsManager,
+            deps.idempotencyStore,
+            deps.privacyModeManager,
+            CallPartyResolver(deps.contactsManager, deps.privacyModeManager, deps.privacyToolGate),
+        )
 
     /**
      * Mocks [android.util.Log] static methods to prevent crashes in JVM unit tests.
@@ -433,7 +524,7 @@ object McpIntegrationTestHelper {
                 // Uses the production base-plugin wiring (ContentNegotiation → CORS → auth).
                 installMcpBasePlugins {
                     expectedToken = TEST_BEARER_TOKEN
-                    onAuthFailure = { deps.serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+                    onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
                 installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
             }
@@ -491,7 +582,7 @@ object McpIntegrationTestHelper {
                     this.bearerTokenEnabled = bearerTokenEnabled
                     expectedToken = if (bearerTokenEnabled) TEST_BEARER_TOKEN else ""
                     this.oauthEnabled = oauthEnabled
-                    onAuthFailure = { deps.serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+                    onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
                 installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
             }
@@ -523,6 +614,8 @@ object McpIntegrationTestHelper {
         bearerTokenEnabled: Boolean = false,
         bearerToken: String = "",
         publicUrlOverride: String = "",
+        clientIpSource: ClientIpSource? = null,
+        httpFetcher: OAuthHttpFetcher = FakeOAuthHttpFetcher(),
         testBlock: suspend io.ktor.server.testing.ApplicationTestBuilder.(OAuthTestContext) -> Unit,
     ) {
         val sdkServer = createSdkServer(deps)
@@ -545,6 +638,7 @@ object McpIntegrationTestHelper {
 
         testApplication {
             application {
+                clientIpSource?.let { markClientIpSource(it) }
                 // Full production wiring WITH CORS in front of the real OAuth routes, so the
                 // OAuth-flow tests verify OAuth and CORS coexist end-to-end.
                 installMcpBasePlugins {
@@ -555,7 +649,7 @@ object McpIntegrationTestHelper {
                     validateOAuthToken = { token, resource -> accessValidator.validate(token, resource) }
                     excludedPaths = setOf("/health", "/register", "/token", "/authorize", "/authorize/status")
                     excludedPathPrefixes = setOf(EphemeralFileLinkService.PATH_PREFIX, "/.well-known/")
-                    onAuthFailure = { deps.serverLog.log(ServerLogEntry.Type.AUTH, "Authentication failed from $it") }
+                    onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
                 routing {
                     installOAuthRoutes(
@@ -567,6 +661,7 @@ object McpIntegrationTestHelper {
                                     authorizationCodeStore = codeStore,
                                     approvalCoordinator = approvalCoordinator,
                                     geoIpResolver = { null },
+                                    httpFetcher = httpFetcher,
                                 ),
                             publicUrlOverride = publicUrlOverride,
                             serverLog = deps.serverLog,
@@ -604,15 +699,18 @@ data class MockDependencies(
     val storageLocationProvider: StorageLocationProvider,
     val fileOperationProvider: FileOperationProvider,
     val appManager: AppManager,
+    val isAppListAllowed: () -> Boolean = { true },
     val typeInputController: TypeInputController,
     val screenshotAnnotator: ScreenshotAnnotator,
     val screenshotEncoder: ScreenshotEncoder,
+    val nodeImageCropper: NodeImageCropper,
     val cameraProvider: CameraProvider,
     val nodeCache: AccessibilityNodeCache,
     val screenStateSnapshotCache: ScreenStateSnapshotCache,
     val intentDispatcher: IntentDispatcher,
     val notificationProvider: NotificationProvider,
     val locationProvider: LocationProvider,
+    val screenWaker: ScreenWaker = mockk(relaxed = true),
     val sharedContentInbox: SharedContentInbox,
     val ephemeralFileLinkService: EphemeralFileLinkService,
     val privacyStatusFlow: MutableStateFlow<PrivacyModeStatus>,
@@ -622,7 +720,20 @@ data class MockDependencies(
     val pseudonymStore: PseudonymStore,
     val privacyToolGate: PrivacyToolGate,
     val placeholderSubstitutor: PlaceholderSubstitutor,
+    /**
+     * The node references, by id, that every tree read set up by [McpIntegrationTestHelper.setupMultiWindowMock]
+     * returns with its tree (those of the nodes in it); [McpIntegrationTestHelper.focusInputOn] adds the focused
+     * field's.
+     */
+    val readNodes: MutableMap<String, CachedNode> = mutableMapOf(),
     val serverLog: RecordingServerLogRepository = RecordingServerLogRepository(),
     /** The running tool calls, shared by the tool registration and the transport as in production. */
     val inFlightToolCalls: InFlightToolCalls = InFlightToolCalls(),
+    val shellToolContext: ShellToolContext =
+        ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
+    val contactsManager: ContactsManager = mockk(),
+    val callsManager: CallsManager = mockk(),
+    val calendarManager: CalendarManager = mockk(),
+    /** A real store, as the contacts tools' keyed writes and place_call run through it in production. */
+    val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),
 )

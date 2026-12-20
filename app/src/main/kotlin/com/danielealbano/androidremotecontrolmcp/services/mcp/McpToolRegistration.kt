@@ -1,13 +1,20 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
+import android.content.Context
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReferenceCountedToolCallIndicator
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCallTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGestureTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerIntentTools
@@ -16,10 +23,14 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNodeActionToo
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNotificationTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerScreenIntrospectionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerUtilityTools
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityToolCallIndicator
+import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import javax.inject.Inject
 
@@ -37,30 +48,47 @@ class McpToolRegistration
         private val privacy: PrivacyToolDeps,
         private val device: DeviceToolDeps,
         private val inbox: InboxToolDeps,
+        private val shell: ShellToolDeps,
+        private val contacts: ContactsToolDeps,
+        private val calls: CallsToolDeps,
+        private val calendar: CalendarToolDeps,
+        private val toolUsageRecorder: ToolUsageRecorder,
+        @ApplicationContext private val context: Context,
     ) {
+        /** The indicator of the last [registerAll] (the start's thread), turned off by [releaseToolCallIndicator]. */
+        @Volatile
+        private var toolCallIndicator: ToolCallIndicator = ToolCallIndicator.NONE
+
+        /** Turns the tool-call indicator off when the server stops or fails to start: its window must not stay. */
+        fun releaseToolCallIndicator() = toolCallIndicator.setEnabled(false)
+
         /** Registers every MCP tool on [server]; [currentBaseUrl] is the URL the sharing tools hand out. */
         fun registerAll(
             server: Server,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
-            fileSizeLimitMb: Int,
-            toolCallIndicatorEnabled: Boolean,
-            indicators: ToolCallIndicator,
+            config: ServerConfig,
+            indicators: ToolCallIndicator = AccessibilityToolCallIndicator(config.toolCallIndicatorWaitSeconds),
             currentBaseUrl: () -> String,
         ) {
-            val toolCallIndicator = ReferenceCountedToolCallIndicator(indicators)
-            toolCallIndicator.setEnabled(toolCallIndicatorEnabled)
+            val toolCallIndicator =
+                ReferenceCountedToolCallIndicator(indicators)
+            toolCallIndicator.setEnabled(config.toolCallIndicatorEnabled)
+            this.toolCallIndicator = toolCallIndicator
             val registrar =
                 LoggedToolRegistrar(
                     server,
                     serverLogRepository,
                     toolCallIndicator,
                     inFlightToolCalls,
+                    toolUsageRecorder,
                 )
             registerAccessibilityToolBundle(registrar, toolNamePrefix, perms)
             val d = device
             registerFileTools(registrar, d.storageLocationProvider, d.fileOperationProvider, toolNamePrefix, perms)
-            registerAppManagementTools(registrar, d.appManager, privacy.privacyToolGate, toolNamePrefix, perms)
+            registerAppManagementTools(registrar, d.appManager, privacy.privacyToolGate, toolNamePrefix, perms) {
+                AppListPermissions.status(context).allowsListing
+            }
             registerCameraTools(registrar, d.cameraProvider, d.fileOperationProvider, toolNamePrefix, perms)
             registerIntentTools(registrar, d.intentDispatcher, toolNamePrefix, perms)
             registerNotificationTools(
@@ -72,7 +100,21 @@ class McpToolRegistration
                 perms,
             )
             registerLocationTools(registrar, d.locationProvider, privacy.privacyToolGate, toolNamePrefix, perms)
-            registerSharingBundle(registrar, toolNamePrefix, perms, fileSizeLimitMb, currentBaseUrl)
+            registerSharingBundle(registrar, toolNamePrefix, perms, config.fileSizeLimitMb, currentBaseUrl)
+            registerShellTools(
+                registrar,
+                ShellToolContext(
+                    shell.processManager,
+                    shell.authorizer,
+                    shell.settingsRepository,
+                    shell.scratchDirectory.path()?.absolutePath,
+                ),
+                toolNamePrefix,
+                perms,
+            )
+            registerContactTools(registrar, contacts, privacy, toolNamePrefix, perms)
+            registerCallTools(registrar, calls, privacy, toolNamePrefix, perms)
+            registerCalendarTools(registrar, calendar, privacy, toolNamePrefix, perms)
         }
 
         private fun registerAccessibilityToolBundle(
@@ -86,6 +128,7 @@ class McpToolRegistration
                 registrar,
                 a.actionExecutor,
                 a.accessibilityServiceProvider,
+                device.screenWaker,
                 toolNamePrefix,
                 perms,
             )
@@ -100,6 +143,7 @@ class McpToolRegistration
                 a.nodeCache,
                 privacy.privacyToolGate,
                 privacy.placeholderSubstitutor,
+                screen.webViewNodeMerger,
                 toolNamePrefix,
                 perms,
             )
@@ -147,6 +191,8 @@ class McpToolRegistration
                 screen.webViewNodeMerger,
                 privacy.privacyToolGate,
                 privacy.screenshotRedactor,
+                accessibility.actionExecutor,
+                screen.nodeImageCropper,
                 toolNamePrefix,
                 perms,
             )

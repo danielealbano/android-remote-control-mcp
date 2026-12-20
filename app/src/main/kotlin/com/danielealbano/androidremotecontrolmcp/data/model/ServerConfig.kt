@@ -9,9 +9,14 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *
  * @property port The server port (1-65535).
  * @property bindingAddress The network binding address.
+ * @property specificBindAddress The IP address literal the server binds to when [bindingAddress] is
+ *   [BindingAddress.SPECIFIC], saved as typed (validated before the server starts).
+ * @property tunnelLocalPort The loopback port Cloudflare and ngrok forward to (`http://localhost:<port>`): the main
+ *   listener's when it already serves plain HTTP there, otherwise a plain HTTP listener of its own on 127.0.0.1.
  * @property bearerToken The bearer token for MCP request authentication.
  * @property autoStartOnBoot Whether to start the MCP server on device boot.
  * @property toolCallIndicatorEnabled Whether to show an on-device overlay during MCP tool calls.
+ * @property toolCallIndicatorWaitSeconds Seconds to keep the waiting indicator after the last tool call.
  * @property screenAwakeTimeoutSeconds Idle grace after MCP calls; zero disables keeping the screen awake.
  * @property httpsEnabled Whether HTTPS is enabled (disabled by default).
  * @property certificateSource The source of the HTTPS certificate.
@@ -25,6 +30,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property arcTunnelBaseAddress Base address of the free E2E tunnel service (`enroll.`, `connect.` and the
  *   tunnel domain `d.` are derived from it).
  * @property arcTunnelCtCheckEnabled Whether the Certificate Transparency check of the tunnel certificate runs.
+ * @property arcTunnelStatusCheckEnabled Whether the status page of the public tunnel service is checked.
  * @property arcTunnelEdgeOverride Debug/E2E only: `host:port` the tunnel client dials instead of DNS (empty = none).
  * @property arcTunnelTrustedCaPem Debug/E2E only: PEM CA bundle trusted for the tunnel service (empty = system CAs).
  * @property fileSizeLimitMb File size limit for file operations (in MB).
@@ -48,9 +54,12 @@ package com.danielealbano.androidremotecontrolmcp.data.model
 data class ServerConfig(
     val port: Int = DEFAULT_PORT,
     val bindingAddress: BindingAddress = BindingAddress.LOCALHOST,
+    val specificBindAddress: String = "",
+    val tunnelLocalPort: Int = DEFAULT_PORT,
     val bearerToken: String = "",
     val autoStartOnBoot: Boolean = false,
     val toolCallIndicatorEnabled: Boolean = true,
+    val toolCallIndicatorWaitSeconds: Int = DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
     val screenAwakeTimeoutSeconds: Int = DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
     val httpsEnabled: Boolean = false,
     val certificateSource: CertificateSource = CertificateSource.AUTO_GENERATED,
@@ -64,6 +73,7 @@ data class ServerConfig(
     val cloudflareTunnelExtraArgs: String = "",
     val arcTunnelBaseAddress: String = DEFAULT_ARC_TUNNEL_BASE_ADDRESS,
     val arcTunnelCtCheckEnabled: Boolean = true,
+    val arcTunnelStatusCheckEnabled: Boolean = true,
     val arcTunnelEdgeOverride: String = "",
     val arcTunnelTrustedCaPem: String = "",
     val fileSizeLimitMb: Int = DEFAULT_FILE_SIZE_LIMIT_MB,
@@ -78,7 +88,12 @@ data class ServerConfig(
     val toolPermissionsConfig: ToolPermissionsConfig = ToolPermissionsConfig(),
     val privacyModeConfig: PrivacyModeConfig = PrivacyModeConfig(),
     val hideFromRecents: Boolean = false,
+    val shellConfig: ShellConfig = ShellConfig(),
 ) {
+    /** The address the main listener binds to. */
+    val bindHost: String
+        get() = if (bindingAddress == BindingAddress.SPECIFIC) specificBindAddress.trim() else bindingAddress.address
+
     companion object {
         /** Default server port. */
         const val DEFAULT_PORT = 8080
@@ -92,6 +107,16 @@ data class ServerConfig(
         /** Maximum valid port number. */
         const val MAX_PORT = 65535
 
+        /**
+         * Lowest port of the random tunnel local port of a fresh install, or of one whose HTTPS kept its Cloudflare or
+         * ngrok tunnel off: the dynamic port range above the Linux ephemeral ports (32768-60999), which an outgoing
+         * connection could be holding.
+         */
+        const val TUNNEL_LOCAL_PORT_RANDOM_MIN = 61000
+
+        /** Highest port of the random tunnel local port (see [TUNNEL_LOCAL_PORT_RANDOM_MIN]). */
+        const val TUNNEL_LOCAL_PORT_RANDOM_MAX = 65535
+
         /** Default hostname for auto-generated certificates. */
         const val DEFAULT_CERTIFICATE_HOSTNAME = "android-mcp.local"
 
@@ -103,6 +128,15 @@ data class ServerConfig(
 
         /** Maximum file size limit in megabytes. */
         const val MAX_FILE_SIZE_LIMIT_MB = 500
+
+        /** Default time to keep the tool-call indicator visible between calls, in seconds. */
+        const val DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS = 15
+
+        /** Minimum tool-call wait time; hides the indicator immediately. */
+        const val MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS = 0
+
+        /** Maximum tool-call wait time, in seconds. */
+        const val MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS = 60
 
         /** Default download timeout in seconds. */
         const val DEFAULT_DOWNLOAD_TIMEOUT_SECONDS = 60

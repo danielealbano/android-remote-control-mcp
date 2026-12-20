@@ -1,6 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
+import androidx.annotation.StringRes
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -29,10 +32,13 @@ interface ServerLogRepository {
     /** Bumped after every persisted write and after [clear]; collect to refresh views. */
     val revision: StateFlow<Long>
 
-    /** Enqueues an entry. Never blocks; message and toolName are sanitized before persisting. */
+    /**
+     * Enqueues an entry. Never blocks. [message] is written in the app's language of this moment (an entry keeps the
+     * language it was written in), none being an empty message; message and toolName are sanitized before persisting.
+     */
     fun log(
         type: ServerLogEntry.Type,
-        message: String,
+        message: UiText?,
         toolName: String? = null,
         durationMs: Long? = null,
     )
@@ -49,3 +55,19 @@ interface ServerLogRepository {
     /** Deletes all persisted entries. */
     suspend fun clear()
 }
+
+/** Logs a failed authentication from [clientIp], or from an unknown address when it is null. */
+fun ServerLogRepository.logAuthFailure(clientIp: String?) {
+    if (clientIp == null) {
+        log(ServerLogEntry.Type.AUTH, R.string.log_auth_failed_unknown_address)
+    } else {
+        log(ServerLogEntry.Type.AUTH, R.string.log_auth_failed, clientIp)
+    }
+}
+
+/** Enqueues an entry whose message is the string resource [messageRes] formatted with [args]. */
+fun ServerLogRepository.log(
+    type: ServerLogEntry.Type,
+    @StringRes messageRes: Int,
+    vararg args: Any,
+) = log(type, UiText(messageRes, args.toList()))

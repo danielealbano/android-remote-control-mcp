@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">Pemajuan peristiwa pemberitahuan, Wi-Fi, panggilan dan geopagar</string>
+    <string name="permission_location_rationale">Membaca kedudukan GPS dan mencetuskan geopagar.</string>
+    <string name="permission_background_location">Lokasi Latar Belakang</string>
+    <string name="permission_background_location_open_settings">Buka Tetapan</string>
+    <string name="permission_background_location_open_settings_spoken">Tidak diberikan, buka tetapan</string>
+    <string name="permission_background_location_rationale">Menghantar peristiwa geopagar semasa apl berada di latar belakang.</string>
+    <string name="geofence_events">Peristiwa Geopagar</string>
+    <string name="geofence_add_zone">Tambah Zon</string>
+    <string name="geofence_delete_zone">Padamkan %1$s</string>
+    <string name="geofence_edit_action">edit</string>
+    <string name="geofence_my_location">Lokasi saya</string>
+    <string name="geofence_search">Cari</string>
+    <string name="geofence_list_title">Zon Geopagar</string>
+    <string name="geofence_list_empty">Tiada zon geopagar dikonfigurasikan</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">Padamkan zon?</string>
+    <string name="geofence_delete_dialog_message">Padamkan “%1$s”?</string>
+    <string name="geofence_delete_dialog_confirm">Padam</string>
+    <string name="geofence_delete_dialog_cancel">Batal</string>
+    <string name="geofence_edit_zone_title">Edit Zon</string>
+    <string name="geofence_add_zone_title">Tambah Zon</string>
+    <string name="geofence_save">Simpan</string>
+    <string name="geofence_zone_name_placeholder">Nama zon</string>
+    <string name="geofence_notifications_label">Pemberitahuan</string>
+    <string name="geofence_notify_enter">Masuk</string>
+    <string name="geofence_notify_exit">Keluar</string>
+    <string name="geofence_radius">Jejari: %1$s</string>
+    <string name="geofence_search_placeholder">Cari alamat</string>
+    <string name="geofence_radius_miles">%1$.1f bt</string>
+    <string name="geofence_radius_feet">%1$d kaki</string>
+    <string name="geofence_radius_kilometers">%1$.1f km</string>
+    <string name="geofence_radius_meters">%1$d m</string>
+</resources>

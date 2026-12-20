@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.auth
 
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.mcp.canonicalResource
+import com.danielealbano.androidremotecontrolmcp.mcp.clientIp
 import com.danielealbano.androidremotecontrolmcp.mcp.deriveBaseUrl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
@@ -43,7 +44,8 @@ data class AuthErrorResponse(
  * @property excludedPaths Paths that skip authentication via EXACT match (e.g., "/health").
  * @property excludedPathPrefixes Paths whose (normalized) request path STARTS WITH any of these prefixes
  *   skip authentication. Use only for routes where the secret is in the path itself.
- * @property onAuthFailure Invoked with the remote-address info on every 401 (fail-closed branch only).
+ * @property onAuthFailure Invoked with the client's address, or null when it is not known, on every 401
+ *   (fail-closed branch only).
  */
 class McpAuthConfig {
     var bearerTokenEnabled: Boolean = true
@@ -53,7 +55,7 @@ class McpAuthConfig {
     var baseUrlOf: (ApplicationCall) -> String = { deriveBaseUrl(it) }
     var excludedPaths: Set<String> = emptySet()
     var excludedPathPrefixes: Set<String> = emptySet()
-    var onAuthFailure: ((remoteInfo: String) -> Unit)? = null
+    var onAuthFailure: ((clientIp: String?) -> Unit)? = null
 }
 
 /**
@@ -136,11 +138,9 @@ val McpAuthPlugin =
             }
 
             // Fail closed.
-            val remoteAddr = call.request.local.remoteAddress
-            val forwardedFor = call.request.headers["X-Forwarded-For"]
-            val addrInfo = if (forwardedFor != null) "$remoteAddr (forwarded-for: $forwardedFor)" else remoteAddr
-            Log.w(TAG, "Authentication failed from $addrInfo")
-            onAuthFailure?.invoke(addrInfo)
+            val clientIp = call.clientIp()
+            Log.w(TAG, "Authentication failed from ${clientIp ?: "unknown"}")
+            onAuthFailure?.invoke(clientIp)
             if (oauthEnabled) {
                 call.response.header(
                     "WWW-Authenticate",

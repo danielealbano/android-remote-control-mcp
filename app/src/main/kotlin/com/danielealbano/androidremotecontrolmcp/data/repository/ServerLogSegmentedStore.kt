@@ -176,7 +176,9 @@ class ServerLogSegmentedStore(
     companion object {
         const val MAX_ENTRIES_PER_SEGMENT = 1000
         const val MAX_SEGMENTS = 20
-        const val MAX_ENTRY_DATA_BYTES = 500
+
+        // Room for a translated sentence in a 3-byte script plus its values, such as a shell justification and command
+        const val MAX_ENTRY_DATA_BYTES = 1500
         const val MAX_TOOL_NAME_BYTES = 100
         const val CORRUPTED_ENTRY_MESSAGE = "(corrupted log entry)"
     }

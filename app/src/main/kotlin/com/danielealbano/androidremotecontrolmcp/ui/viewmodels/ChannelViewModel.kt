@@ -11,10 +11,13 @@ import com.danielealbano.androidremotecontrolmcp.data.model.AppInfo
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
+import com.danielealbano.androidremotecontrolmcp.data.model.toSettingErrorText
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -39,6 +43,15 @@ class ChannelViewModel
             settingsRepository.eventChannelConfig
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), EventChannelConfig())
 
+        /**
+         * Whether the Event Channel is enabled, or null until the saved configuration is read: unlike
+         * [eventChannelConfig], whose first value is a default, it tells the first real state apart.
+         */
+        val channelEnabled: StateFlow<Boolean?> =
+            settingsRepository.eventChannelConfig
+                .map { it.enabled }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
         val channelConnectionStatus: StateFlow<ChannelConnectionStatus> =
             EventChannelService.serviceStatus
 
@@ -50,10 +63,15 @@ class ChannelViewModel
 
         private val _endpointUrlInput = MutableStateFlow("")
         val endpointUrlInput: StateFlow<String> = _endpointUrlInput.asStateFlow()
-        private val _endpointUrlError = MutableStateFlow<String?>(null)
-        val endpointUrlError: StateFlow<String?> = _endpointUrlError.asStateFlow()
+        private val _endpointUrlError = MutableStateFlow<UiText?>(null)
+        val endpointUrlError: StateFlow<UiText?> = _endpointUrlError.asStateFlow()
         private val _authTokenInput = MutableStateFlow("")
         val authTokenInput: StateFlow<String> = _authTokenInput.asStateFlow()
+
+        private val _isCallsPermissionGranted = MutableStateFlow(false)
+        val isCallsPermissionGranted: StateFlow<Boolean> = _isCallsPermissionGranted.asStateFlow()
+        private val _isCallingSupported = MutableStateFlow(false)
+        val isCallingSupported: StateFlow<Boolean> = _isCallingSupported.asStateFlow()
 
         init {
             viewModelScope.launch {
@@ -62,6 +80,13 @@ class ChannelViewModel
                     _authTokenInput.value = config.authToken
                 }
             }
+            refreshCallsPermission()
+        }
+
+        /** Re-reads the Calls permission and the calling feature: the user may have granted Calls meanwhile. */
+        fun refreshCallsPermission() {
+            _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(appContext)
+            _isCallingSupported.value = CallsPermissions.isCallingSupported(appContext)
         }
 
         fun updateChannelEnabled(enabled: Boolean) {
@@ -93,7 +118,7 @@ class ChannelViewModel
                     settingsRepository.updateEventChannelEndpointUrl(url)
                 }
             } else {
-                _endpointUrlError.value = result.exceptionOrNull()?.message
+                _endpointUrlError.value = result.exceptionOrNull()?.toSettingErrorText()
             }
         }
 
@@ -179,6 +204,37 @@ class ChannelViewModel
             }
         }
 
+        // Calls settings
+        fun updateCallsChannelEnabled(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsChannelEnabled(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnRinging(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnRinging(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnStarted(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnStarted(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnEnded(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnEnded(enabled)
+            }
+        }
+
+        fun updateCallsNotifyOnMissed(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCallsNotifyOnMissed(enabled)
+            }
+        }
+
         fun loadInstalledApps() {
             // Show cached list immediately (preloaded at app start)
             _installedApps.value = toAppInfoList(appIconCache.getLaunchableApps())
@@ -206,6 +262,7 @@ class ChannelViewModel
             val intent =
                 Intent(appContext, EventChannelService::class.java).apply {
                     action = EventChannelService.ACTION_START
+                    putExtra(EventChannelService.EXTRA_FROM_UI, true)
                 }
             appContext.startForegroundService(intent)
         }

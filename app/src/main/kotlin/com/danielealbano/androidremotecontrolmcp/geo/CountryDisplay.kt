@@ -19,14 +19,18 @@ object CountryDisplay {
         return String(Character.toChars(first)) + String(Character.toChars(second))
     }
 
-    fun name(code: String?): String? {
+    /** The name of the country of [code] in the language of [locale]. */
+    fun name(
+        code: String?,
+        locale: Locale,
+    ): String? {
         val c = normalize(code) ?: return null
         val name =
             Locale
                 .Builder()
                 .setRegion(c)
                 .build()
-                .getDisplayCountry(Locale.getDefault())
+                .getDisplayCountry(locale)
         // getDisplayCountry echoes the code back when it is not a known region.
         return name.takeIf { it.isNotEmpty() && !it.equals(c, ignoreCase = true) }
     }

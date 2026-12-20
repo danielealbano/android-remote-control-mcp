@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_channel_subtitle">அறிவிப்பு, Wi-Fi, அழைப்பு மற்றும் ஜியோஃபென்ஸ் நிகழ்வுகளை அனுப்புதல்</string>
+    <string name="permission_location_rationale">GPS இருப்பிடத்தை அறியவும் ஜியோஃபென்ஸ்களைத் தூண்டவும்.</string>
+    <string name="permission_background_location">பின்னணி இருப்பிடம்</string>
+    <string name="permission_background_location_open_settings">அமைப்புகளைத் திற</string>
+    <string name="permission_background_location_open_settings_spoken">அனுமதி வழங்கப்படவில்லை, அமைப்புகளைத் திற</string>
+    <string name="permission_background_location_rationale">ஆப்ஸ் பின்னணியில் இருக்கும்போது ஜியோஃபென்ஸ் நிகழ்வுகளை அனுப்பும்.</string>
+    <string name="geofence_events">ஜியோஃபென்ஸ் நிகழ்வுகள்</string>
+    <string name="geofence_add_zone">மண்டலம் சேர்</string>
+    <string name="geofence_delete_zone">%1$s ஐ நீக்கு</string>
+    <string name="geofence_edit_action">திருத்து</string>
+    <string name="geofence_my_location">எனது இருப்பிடம்</string>
+    <string name="geofence_search">தேடு</string>
+    <string name="geofence_list_title">ஜியோஃபென்ஸ் மண்டலங்கள்</string>
+    <string name="geofence_list_empty">ஜியோஃபென்ஸ் மண்டலங்கள் எதுவும் அமைக்கப்படவில்லை</string>
+    <string name="geofence_zone_summary">%1$.4f, %2$.4f — %3$s</string>
+    <string name="geofence_marker_coordinates">%1$.6f, %2$.6f</string>
+    <string name="geofence_delete_dialog_title">மண்டலத்தை நீக்கவா?</string>
+    <string name="geofence_delete_dialog_message">\"%1$s\" ஐ நீக்கவா?</string>
+    <string name="geofence_delete_dialog_confirm">நீக்கு</string>
+    <string name="geofence_delete_dialog_cancel">ரத்துசெய்</string>
+    <string name="geofence_edit_zone_title">திருத்து</string>
+    <string name="geofence_add_zone_title">மண்டலம் சேர்</string>
+    <string name="geofence_save">சேமி</string>
+    <string name="geofence_zone_name_placeholder">மண்டலத்தின் பெயர்</string>
+    <string name="geofence_notifications_label">அறிவிப்புகள்</string>
+    <string name="geofence_notify_enter">நுழைவு</string>
+    <string name="geofence_notify_exit">வெளியேற்றம்</string>
+    <string name="geofence_radius">ஆரம்: %1$s</string>
+    <string name="geofence_search_placeholder">முகவரியைத் தேடு</string>
+    <string name="geofence_radius_miles">%1$.1f மை</string>
+    <string name="geofence_radius_feet">%1$d அடி</string>
+    <string name="geofence_radius_kilometers">%1$.1f கி.மீ</string>
+    <string name="geofence_radius_meters">%1$d மீ</string>
+</resources>

@@ -1,10 +1,13 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
+import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +23,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.IllegalFormatException
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,20 +33,29 @@ import javax.inject.Singleton
  * writer coroutine (writes are strictly ordered; callers never block). The full index is held in
  * an in-memory cache — loaded once from the store's memory-mapped read, appended incrementally
  * per write, pruned on rotation, reset on [clear] — so readers never rescan the segment files.
- * Messages and tool names pass through [Logger.sanitize] as a backstop (it masks UUID-format
- * tokens only); non-UUID secrets never reach [log] because the emitters exclude them by
- * construction (settings render lambdas never output secret values).
+ * Messages are written in the app's language when logged. Messages and tool names pass through
+ * [Logger.sanitize] as a backstop (it masks UUID-format tokens only); non-UUID secrets never reach
+ * [log] because the emitters exclude them by construction (settings render lambdas never output
+ * secret values).
  */
 @Singleton
 class ServerLogRepositoryImpl internal constructor(
     private val store: ServerLogSegmentedStore,
     private val ioDispatcher: CoroutineDispatcher,
+    private val resolve: (UiText) -> String,
+    private val resolveInEnglish: (UiText) -> String,
 ) : ServerLogRepository {
+    // The application's resources follow the app's language, also when it changes while the app runs
     @Inject
     constructor(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ) : this(ServerLogSegmentedStore(File(context.filesDir, LOG_DIRECTORY_NAME)), ioDispatcher)
+    ) : this(
+        ServerLogSegmentedStore(File(context.filesDir, LOG_DIRECTORY_NAME)),
+        ioDispatcher,
+        { it.resolve(context.resources) },
+        { it.resolve(englishResources(context)) },
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val queue = Channel<ServerLogEntry>(Channel.UNLIMITED)
@@ -75,7 +89,7 @@ class ServerLogRepositoryImpl internal constructor(
 
     override fun log(
         type: ServerLogEntry.Type,
-        message: String,
+        message: UiText?,
         toolName: String?,
         durationMs: Long?,
     ) {
@@ -83,12 +97,50 @@ class ServerLogRepositoryImpl internal constructor(
             ServerLogEntry(
                 timestamp = System.currentTimeMillis(),
                 type = type,
-                message = Logger.sanitize(message),
+                message = Logger.sanitize(message?.let(::textOf).orEmpty()),
                 toolName = toolName?.let(Logger::sanitize),
                 durationMs = durationMs,
             ),
         )
     }
+
+    /**
+     * [text] in the app's language; a translation that does not fit its values (it must never stop the caller: a
+     * tool call, a refusal, a settings change) falls back to English, and English to the values alone.
+     */
+    private fun textOf(text: UiText): String =
+        try {
+            resolve(text)
+        } catch (e: IllegalFormatException) {
+            inEnglish(text, e)
+        } catch (e: Resources.NotFoundException) {
+            inEnglish(text, e)
+        }
+
+    private fun inEnglish(
+        text: UiText,
+        failure: Exception,
+    ): String {
+        Log.e(TAG, "Server log text ${text.resId} cannot be written in the app's language", failure)
+        return inEnglishOrValues(text)
+    }
+
+    /** The values of [text] for a text that cannot be written, a nested text in English when it can be. */
+    private fun valuesOf(text: UiText): String =
+        text.args.joinToString(", ") { value ->
+            if (value is UiText) inEnglishOrValues(value) else value.toString()
+        }
+
+    private fun inEnglishOrValues(text: UiText): String =
+        try {
+            resolveInEnglish(text)
+        } catch (e: IllegalFormatException) {
+            Log.e(TAG, "Server log text ${text.resId} cannot be written in English", e)
+            valuesOf(text)
+        } catch (e: Resources.NotFoundException) {
+            Log.e(TAG, "Server log text ${text.resId} cannot be written in English", e)
+            valuesOf(text)
+        }
 
     override suspend fun readIndex(): List<ServerLogIndexEntry> =
         withContext(ioDispatcher) { cacheMutex.withLock { ensureCacheLocked().toList() } }
@@ -118,5 +170,10 @@ class ServerLogRepositoryImpl internal constructor(
     companion object {
         const val LOG_DIRECTORY_NAME = "server_logs"
         private const val TAG = "MCP:ServerLogRepo"
+
+        private fun englishResources(context: Context): Resources {
+            val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
+            return context.createConfigurationContext(english).resources
+        }
     }
 }

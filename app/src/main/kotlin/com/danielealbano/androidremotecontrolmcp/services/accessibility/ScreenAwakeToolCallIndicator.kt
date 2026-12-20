@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallAppTarget
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -28,7 +29,10 @@ internal class ScreenAwakeToolCallIndicator(
         mainScope.launch { if (!closed) safely { controller.finished() } }
     }
 
-    override fun onActiveToolChanged(toolName: String) = Unit
+    override fun onActiveToolChanged(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) = Unit
 
     @OptIn(DelicateCoroutinesApi::class)
     fun close() {

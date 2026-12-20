@@ -4,8 +4,16 @@
 // geofence intent on a plain instance whose collaborators are set directly.
 package com.danielealbano.androidremotecontrolmcp.services.channel
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.Service
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
+import com.danielealbano.androidremotecontrolmcp.data.model.CallsChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelConnectionStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationChannelConfig
@@ -13,9 +21,28 @@ import com.danielealbano.androidremotecontrolmcp.data.model.WifiChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.WifiEventListener
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.mockkObject
+import io.mockk.spyk
+import io.mockk.unmockkConstructor
+import io.mockk.unmockkObject
 import io.mockk.verify
+import io.mockk.verifyOrder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -167,6 +194,103 @@ class EventChannelServiceTest {
     @Nested
     @DisplayName("start command dispatch")
     inner class StartCommandDispatch {
+        private fun languageService(): EventChannelService =
+            EventChannelService().apply {
+                settingsRepository = mockk<SettingsRepository>(relaxed = true)
+                eventDispatcher = mockk<EventDispatcher>(relaxed = true)
+                geofenceController = mockk<GeofenceChannelController>(relaxed = true)
+                serverLogRepository = mockk<ServerLogRepository>(relaxed = true)
+                privacyToolGate = mockk<PrivacyToolGate>(relaxed = true)
+            }
+
+        private fun configurationIn(languageTags: String): Configuration {
+            val locales = mockk<LocaleList> { every { toLanguageTags() } returns languageTags }
+            return mockk { every { getLocales() } returns locales }
+        }
+
+        private fun contextIn(languageTags: String): Context =
+            mockk<Context>(relaxed = true) { every { resources.configuration } returns configurationIn(languageTags) }
+
+        @Test
+        fun `stopping the channel stops posting its notification again on a language change`() {
+            val service = languageService()
+            service.notificationLanguages.register(contextIn("it-IT"))
+            assertTrue(service.notificationLanguages.isRegistered)
+
+            service.onStartCommand(mockk<Intent> { every { action } returns EventChannelService.ACTION_STOP }, 0, 1)
+
+            assertFalse(service.notificationLanguages.isRegistered)
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `a start follows the languages, and a start without an endpoint stops following them`() {
+            val dispatcher = StandardTestDispatcher()
+            Dispatchers.setMain(dispatcher)
+            try {
+                val service = spyk(languageService())
+                // Started without an endpoint
+                coEvery { service.settingsRepository.getEventChannelConfig() } returns
+                    EventChannelConfig(enabled = true)
+                val configuration = configurationIn("en-US")
+                val resources = mockk<Resources> { every { this@mockk.configuration } returns configuration }
+                every { service.resources } returns resources
+                every { service["buildForegroundNotification"]() } returns mockk<Notification>()
+                val start =
+                    mockk<Intent> {
+                        every { action } returns EventChannelService.ACTION_START
+                        every { getBooleanExtra(EventChannelService.EXTRA_FROM_UI, false) } returns true
+                    }
+
+                service.onStartCommand(start, 0, 1)
+                assertTrue(service.notificationLanguages.isRegistered)
+
+                dispatcher.scheduler.advanceUntilIdle()
+                assertFalse(service.notificationLanguages.isRegistered)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+        @Test
+        fun `a language change while running posts the ongoing notification again`() {
+            val notification = mockk<Notification>()
+            mockkConstructor(Notification.Builder::class)
+            try {
+                every { anyConstructed<Notification.Builder>().setContentTitle(any()) } answers {
+                    self as Notification.Builder
+                }
+                every { anyConstructed<Notification.Builder>().setSmallIcon(any<Int>()) } answers {
+                    self as Notification.Builder
+                }
+                every { anyConstructed<Notification.Builder>().setOngoing(any()) } answers {
+                    self as Notification.Builder
+                }
+                every { anyConstructed<Notification.Builder>().build() } returns notification
+                val notificationManager = mockk<NotificationManager>(relaxed = true)
+                val context = contextIn("en-US")
+                every { context.getSystemService(NotificationManager::class.java) } returns notificationManager
+                val service = languageService()
+                service.notificationLanguages.register(context)
+
+                service.notificationLanguages.onConfigurationChanged(configurationIn("it-IT"))
+
+                verify(exactly = 1) { notificationManager.notify(any(), notification) }
+            } finally {
+                unmockkConstructor(Notification.Builder::class)
+            }
+        }
+
+        @Test
+        fun `the teardown stops following the languages`() {
+            val service = languageService()
+            service.notificationLanguages.register(contextIn("it-IT"))
+
+            service.onDestroy()
+
+            assertFalse(service.notificationLanguages.isRegistered)
+        }
+
         @Test
         fun `onStartCommand forwards a geofence intent to the geofence controller`() {
             val geofenceController = mockk<GeofenceChannelController>(relaxed = true)
@@ -184,6 +308,116 @@ class EventChannelServiceTest {
 
             verify { geofenceController.handleGeofenceIntent(intent) }
             assertEquals(Service.START_STICKY, result)
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `ACTION_REFRESH_SOURCES starts the calls listener only once the listeners started`() {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            mockkObject(CallsPermissions)
+            try {
+                every { CallsPermissions.isCallsPermissionGranted(any()) } returns true
+                every { CallsPermissions.isCallingSupported(any()) } returns true
+                val settings = mockk<SettingsRepository>(relaxed = true)
+                coEvery { settings.getEventChannelConfig() } returns
+                    EventChannelConfig(enabled = true, calls = CallsChannelConfig(enabled = true))
+                val platform = mockk<CallsPlatform>(relaxed = true)
+                val service =
+                    EventChannelService().apply {
+                        settingsRepository = settings
+                        eventDispatcher = mockk<EventDispatcher>(relaxed = true)
+                        geofenceController = mockk<GeofenceChannelController>(relaxed = true)
+                        serverLogRepository = mockk<ServerLogRepository>(relaxed = true)
+                        privacyToolGate = mockk<PrivacyToolGate>(relaxed = true)
+                        callsPlatform = platform
+                        callsManager = mockk<CallsManager>(relaxed = true)
+                        callPartyResolver = mockk<CallPartyResolver>(relaxed = true)
+                        // The mockable android.jar grants every permission: the location type stays
+                        foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    }
+                val intent = mockk<Intent> { every { action } returns EventChannelService.ACTION_REFRESH_SOURCES }
+
+                service.onStartCommand(intent, 0, 1)
+                coVerify(exactly = 0) { settings.getEventChannelConfig() }
+                verify(exactly = 0) { platform.registerCallStateListener(any()) }
+
+                service.listenersStarted = true
+                service.onStartCommand(intent, 0, 2)
+                verify(exactly = 1) { platform.registerCallStateListener(any()) }
+
+                service.onDestroy()
+                assertFalse(service.listenersStarted)
+            } finally {
+                unmockkObject(CallsPermissions)
+                Dispatchers.resetMain()
+            }
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `ACTION_REFRESH_SOURCES has the WiFi listener report its networks again, once the listeners started`() {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            mockkObject(CallsPermissions)
+            try {
+                every { CallsPermissions.isCallsPermissionGranted(any()) } returns true
+                every { CallsPermissions.isCallingSupported(any()) } returns true
+                val wifi = WifiChannelConfig(enabled = true, ssids = setOf("Home"))
+                val settings = mockk<SettingsRepository>(relaxed = true)
+                coEvery { settings.getEventChannelConfig() } returns EventChannelConfig(enabled = true, wifi = wifi)
+                val listener = mockk<WifiEventListener>(relaxed = true)
+                val service =
+                    EventChannelService().apply {
+                        settingsRepository = settings
+                        eventDispatcher = mockk<EventDispatcher>(relaxed = true)
+                        geofenceController = mockk<GeofenceChannelController>(relaxed = true)
+                        serverLogRepository = mockk<ServerLogRepository>(relaxed = true)
+                        privacyToolGate = mockk<PrivacyToolGate>(relaxed = true)
+                        callsPlatform = mockk<CallsPlatform>(relaxed = true)
+                        callsManager = mockk<CallsManager>(relaxed = true)
+                        callPartyResolver = mockk<CallPartyResolver>(relaxed = true)
+                        wifiEventListener = listener
+                        // The mockable android.jar grants every permission: the location type stays
+                        foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    }
+                val intent = mockk<Intent> { every { action } returns EventChannelService.ACTION_REFRESH_SOURCES }
+
+                service.onStartCommand(intent, 0, 1)
+                verify(exactly = 0) { listener.refreshConnectionState() }
+
+                service.listenersStarted = true
+                service.onStartCommand(intent, 0, 2)
+                verifyOrder {
+                    listener.updateConfig(wifi)
+                    listener.refreshConnectionState()
+                }
+                verify(exactly = 1) { listener.refreshConnectionState() }
+
+                service.onDestroy()
+            } finally {
+                unmockkObject(CallsPermissions)
+                Dispatchers.resetMain()
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("foreground service type")
+    inner class ForegroundServiceType {
+        @Test
+        fun `foreground service type`() {
+            val location = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            val specialUse = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            // Special use without fine location
+            assertEquals(specialUse, channelServiceType(fineLocation = false, backgroundLocation = true, fromUi = true))
+            // Location from the UI, with or without background location
+            assertEquals(location, channelServiceType(fineLocation = true, backgroundLocation = false, fromUi = true))
+            assertEquals(location, channelServiceType(fineLocation = true, backgroundLocation = true, fromUi = true))
+            // At boot, location only with background location
+            assertEquals(
+                specialUse,
+                channelServiceType(fineLocation = true, backgroundLocation = false, fromUi = false),
+            )
+            assertEquals(location, channelServiceType(fineLocation = true, backgroundLocation = true, fromUi = false))
         }
     }
 }

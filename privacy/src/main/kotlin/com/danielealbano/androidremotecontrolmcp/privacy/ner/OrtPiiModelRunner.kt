@@ -94,7 +94,7 @@ class OrtPiiModelRunner
         private fun decodeWindow(window: PackedWindow): Map<String, List<PiiDetection>> {
             val encoded = tokenizer!!.encode(window.text)
             val labelIds = predictLabels(encoded.ids)
-            return decoder.decode(labelIds, encoded.offsets, ID2LABEL, window.segmentRanges)
+            return decoder.decode(window.text, labelIds, encoded.offsets, ID2LABEL, window.segmentRanges)
         }
 
         private fun predictLabels(ids: IntArray): IntArray {

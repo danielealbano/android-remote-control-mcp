@@ -120,7 +120,8 @@ class CloudflareTunnelProvider
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 Log.e(TAG, "Failed to start cloudflared process", e)
-                _status.value = TunnelStatus.Error("Failed to start cloudflared: ${e.message}")
+                val reason = e.message ?: e.javaClass.simpleName
+                _status.value = TunnelStatus.Error("Failed to start cloudflared: $reason")
                 process = null
             }
         }
@@ -163,7 +164,8 @@ class CloudflareTunnelProvider
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 Log.e(TAG, "Failed to start cloudflared process", e)
-                _status.value = TunnelStatus.Error("Failed to start cloudflared: ${e.message}")
+                val reason = e.message ?: e.javaClass.simpleName
+                _status.value = TunnelStatus.Error("Failed to start cloudflared: $reason")
                 process = null
             }
         }
@@ -287,8 +289,10 @@ class CloudflareTunnelProvider
 
         companion object {
             private const val TAG = "MCP:CloudflareTunnel"
+
+            // Not api.trycloudflare.com: cloudflared names it in its "failed to request quick Tunnel" line
             internal val TUNNEL_URL_REGEX =
-                Regex("https://[-a-zA-Z0-9]+\\.trycloudflare\\.com")
+                Regex("https://(?!api\\.)[-a-zA-Z0-9]+\\.trycloudflare\\.com")
             internal const val SHUTDOWN_TIMEOUT_MS = 5_000L
             private const val PROCESS_MONITOR_INITIAL_DELAY_MS = 1_000L
             internal const val MSG_REGISTERED = "Registered tunnel connection"

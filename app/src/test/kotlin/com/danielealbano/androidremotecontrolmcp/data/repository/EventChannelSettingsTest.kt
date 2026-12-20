@@ -5,16 +5,28 @@
 // which is the core persistence mechanism used by SettingsRepositoryImpl.
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.danielealbano.androidremotecontrolmcp.data.model.CallsChannelConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
+import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem
+import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
+import com.danielealbano.androidremotecontrolmcp.testutil.EnglishStrings
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 @DisplayName("EventChannelSettings")
 class EventChannelSettingsTest {
@@ -96,6 +108,42 @@ class EventChannelSettingsTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Nested
+    @DisplayName("calls settings")
+    inner class CallsSettings {
+        @TempDir
+        lateinit var tempDir: File
+
+        private val testScope = TestScope(UnconfinedTestDispatcher())
+
+        @Test
+        fun `calls settings persist`() =
+            testScope.runTest {
+                val settings =
+                    EventChannelSettingsImpl(
+                        PreferenceDataStoreFactory.create(
+                            scope = testScope.backgroundScope,
+                            produceFile = { File(tempDir, "channel.preferences_pb") },
+                        ),
+                        SettingsChangeLogger(RecordingServerLogRepository(), Dispatchers.Unconfined, 0L),
+                    )
+
+                settings.updateCallsChannelEnabled(true)
+                settings.updateCallsNotifyOnRinging(false)
+                settings.updateCallsNotifyOnStarted(false)
+                settings.updateCallsNotifyOnEnded(false)
+                settings.updateCallsNotifyOnMissed(false)
+                assertEquals(
+                    CallsChannelConfig(true, false, false, false, false),
+                    settings.getEventChannelConfig().calls,
+                )
+
+                settings.updateCallsNotifyOnMissed(true)
+                assertTrue(settings.getEventChannelConfig().calls.notifyOnMissed)
+            }
+    }
+
     @Nested
     @DisplayName("URL validation")
     inner class UrlValidation {
@@ -109,18 +157,36 @@ class EventChannelSettingsTest {
                 ),
                 io.mockk.mockk<ArcTunnelSettings>(relaxed = true),
                 io.mockk.mockk<DownloadSettings>(relaxed = true),
+                io.mockk.mockk<ShellSettings>(relaxed = true),
+                ContactsSettingsImpl(mockk(relaxed = true)),
+                StarPromptSettingsImpl(mockk(relaxed = true)),
             )
 
         @Test
         fun `validateEndpointUrl rejects invalid URL`() {
             val result = repo.validateEndpointUrl("not a url")
-            assertTrue(result.isFailure)
+            val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+            assertEquals(SettingProblem.Reason.URL_INVALID, problem.reason)
+            assertEquals("Invalid URL format: ${problem.args.single()}", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
         }
 
         @Test
         fun `validateEndpointUrl rejects empty string`() {
             val result = repo.validateEndpointUrl("")
-            assertTrue(result.isFailure)
+            val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+            assertEquals(SettingProblem.Reason.ENDPOINT_URL_EMPTY, problem.reason)
+            assertEquals("Endpoint URL cannot be empty", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
+        }
+
+        @Test
+        fun `validateEndpointUrl rejects a URL that is not http or https`() {
+            val result = repo.validateEndpointUrl("ftp://example.com")
+            val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+            assertEquals(SettingProblem.Reason.URL_NOT_HTTP, problem.reason)
+            assertEquals("URL must use http or https protocol", problem.message)
+            assertEquals(problem.message, EnglishStrings.format(problem.toUiText()))
         }
 
         @Test

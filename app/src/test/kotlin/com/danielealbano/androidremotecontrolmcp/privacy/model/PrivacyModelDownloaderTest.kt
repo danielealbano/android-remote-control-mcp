@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.privacy.model
 
+import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.privacy.model.PrivacyModelAssets.ModelAsset
+import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -12,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -104,7 +107,13 @@ class PrivacyModelDownloaderTest {
             val result = downloader.download()
 
             assertTrue(result.isFailure)
-            assertTrue(downloader.state.value is DownloadState.Failed)
+            assertEquals(
+                DownloadState.Failed(
+                    "checksum mismatch for model.bin",
+                    uiText(R.string.privacy_reason_checksum_mismatch, "model.bin"),
+                ),
+                downloader.state.value,
+            )
             assertFalse(store.fileFor(downloader.assets[0]).exists())
             assertFalse(File(store.fileFor(downloader.assets[0]).parentFile, "model.bin.part").exists())
         }

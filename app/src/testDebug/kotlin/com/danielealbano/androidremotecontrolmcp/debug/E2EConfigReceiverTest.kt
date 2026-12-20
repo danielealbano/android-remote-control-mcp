@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.InetAddresses
 import android.util.Base64
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
@@ -12,11 +13,15 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
+import com.danielealbano.androidremotecontrolmcp.services.shell.ShellAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollmentState
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnv
+import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelNet
+import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelPem
+import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelSavedIdentity
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,6 +38,7 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import okhttp3.tls.HeldCertificate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -299,6 +305,59 @@ class E2EConfigReceiverTest {
     }
 
     @Test
+    fun `handleConfigure binds to another IP literal as the specific IP`() {
+        mockkStatic(InetAddresses::class)
+        every { InetAddresses.isNumericAddress("192.168.1.20") } returns true
+        val intent = configureIntent()
+        every { intent.getStringExtra("binding_address") } returns "192.168.1.20"
+
+        receiver.onReceive(mockContext, intent)
+
+        coVerify(timeout = VERIFY_TIMEOUT_MS) { mockSettingsRepository.updateBindingAddress(BindingAddress.SPECIFIC) }
+        coVerify(exactly = 1) { mockSettingsRepository.updateSpecificBindAddress("192.168.1.20") }
+    }
+
+    @Test
+    fun `handleConfigure keeps a zone index on the specific IP, for the start to refuse`() {
+        mockkStatic(InetAddresses::class)
+        every { InetAddresses.isNumericAddress("2001:db8::20") } returns true
+        val intent = configureIntent()
+        every { intent.getStringExtra("binding_address") } returns "2001:db8::20%wlan0"
+
+        receiver.onReceive(mockContext, intent)
+
+        coVerify(timeout = VERIFY_TIMEOUT_MS) { mockSettingsRepository.updateBindingAddress(BindingAddress.SPECIFIC) }
+        coVerify(exactly = 1) { mockSettingsRepository.updateSpecificBindAddress("2001:db8::20%wlan0") }
+    }
+
+    @Test
+    fun `handleConfigure ignores a binding address that is not an IP literal`() {
+        mockkStatic(InetAddresses::class)
+        every { InetAddresses.isNumericAddress(any()) } returns false
+        val intent = configureIntent()
+        every { intent.getStringExtra("binding_address") } returns "phone.local"
+        every { intent.hasExtra("tunnel_enabled") } returns true
+        every { intent.getBooleanExtra("tunnel_enabled", false) } returns true
+
+        receiver.onReceive(mockContext, intent)
+
+        // The configuration as a whole is still applied
+        coVerify(timeout = VERIFY_TIMEOUT_MS) { mockSettingsRepository.updateTunnelEnabled(true) }
+        coVerify(exactly = 0) { mockSettingsRepository.updateBindingAddress(any()) }
+        coVerify(exactly = 0) { mockSettingsRepository.updateSpecificBindAddress(any()) }
+    }
+
+    @Test
+    fun `handleConfigure updates the tunnel local port`() {
+        val intent = configureIntent()
+        every { intent.getIntExtra("tunnel_local_port", -1) } returns 49200
+
+        receiver.onReceive(mockContext, intent)
+
+        coVerify(timeout = VERIFY_TIMEOUT_MS) { mockSettingsRepository.updateTunnelLocalPort(49200) }
+    }
+
+    @Test
     fun `handleConfigure applies the tunnel settings`() {
         val intent = configureIntent()
         every { intent.hasExtra("tunnel_enabled") } returns true
@@ -422,7 +481,14 @@ class E2EConfigReceiverTest {
 
     @Test
     fun `enroll is ignored while the server runs`() {
-        withServerStatus(ServerStatus.Running(port = 8080, bindingAddress = "127.0.0.1"))
+        withServerStatus(
+            ServerStatus.Running(
+                port = 8080,
+                bindingAddress = "127.0.0.1",
+                oauthEnabled = true,
+                publicUrlOverride = "",
+            ),
+        )
 
         receiver.onReceive(mockContext, actionIntent(E2EConfigReceiver.ACTION_E2E_ARC_TUNNEL_ENROLL))
 
@@ -456,7 +522,69 @@ class E2EConfigReceiverTest {
         assertTrue(encodedJson.contains("\"bearer_token_enabled\""), encodedJson)
     }
 
+    @Test
+    fun `chain probe answers the counts and the trust checks, whole chain first`() {
+        val chain =
+            List(2) {
+                HeldCertificate
+                    .Builder()
+                    .commonName("certificate $it")
+                    .build()
+                    .certificate
+            }
+        val saved =
+            ArcTunnelSavedIdentity(
+                name = "name",
+                baseAddress = "example.test",
+                identityAlias = "identity",
+                tlsAlias = "tls",
+                identityChain = "",
+                publicChain = ArcTunnelPem.chainPem(chain),
+            )
+        val net = mockk<ArcTunnelNet>()
+        every { net.reachesTrustedRoot(chain) } returns true
+        every { net.reachesTrustedRoot(chain.take(1)) } returns false
+        coEvery { mockSettingsRepository.getServerConfig() } returns ServerConfig()
+        every { mockArcTunnelEnrollment.store(any()) } returns mockk { every { load() } returns saved }
+        every { mockArcTunnelEnrollment.net(any()) } returns net
+        var encodedJson = ""
+        every { Base64.encodeToString(any(), Base64.NO_WRAP) } answers {
+            encodedJson = String(firstArg<ByteArray>())
+            MARKER
+        }
+        val pending = mockk<BroadcastReceiver.PendingResult>(relaxed = true)
+        val spy = spyk(receiver)
+        every { spy.goAsync() } returns pending
+
+        spy.onReceive(mockContext, actionIntent(E2EConfigReceiver.ACTION_E2E_ARC_TUNNEL_CHAIN_PROBE))
+
+        verify(timeout = VERIFY_TIMEOUT_MS) { pending.finish() }
+        verifyOrder {
+            net.reachesTrustedRoot(chain)
+            net.reachesTrustedRoot(chain.take(1))
+            pending.setResultData(MARKER)
+        }
+        assertEquals(
+            """{"saved_certificates":2,"factory_certificates":2,"parsed_certificates":2,""" +
+                """"whole_reaches_root":true,"leaf_reaches_root":false}""",
+            encodedJson,
+        )
+    }
+
     private fun stored(): ServerConfig = ServerConfig(arcTunnelEdgeOverride = EDGE, arcTunnelTrustedCaPem = PEM)
+
+    @Test
+    fun `handleConfigure applies shell_elevation_enabled`() =
+        runTest {
+            val intent = configureIntent()
+            every { intent.hasExtra(ShellAdbConfigApplier.EXTRA_ELEVATION_ENABLED) } returns true
+            every { intent.getBooleanExtra(ShellAdbConfigApplier.EXTRA_ELEVATION_ENABLED, false) } returns true
+
+            receiver.onReceive(mockContext, intent)
+            Thread.sleep(COROUTINE_WAIT_MS)
+
+            coVerify { mockSettingsRepository.updateShellElevationEnabled(true) }
+        }
 
     companion object {
         private const val COROUTINE_WAIT_MS = 200L

@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {"image": "01.png", "action": "click", "highlights": [{"x": 530, "y": 760, "width": 112, "height": 62}]},
+    {"image": "02.png", "action": "click", "highlights": [{"x": 608, "y": 150, "width": 60, "height": 60}]},
+    {"image": "03.png", "action": "type", "text": "https://<name>.d.arc-tunnel.io/mcp", "highlights": [{"x": 96, "y": 541, "width": 528, "height": 110}, {"x": 480, "y": 1118, "width": 144, "height": 96}]},
+    {"image": "04.png", "action": "click", "highlights": [{"x": 106, "y": 1094, "width": 44, "height": 44}, {"x": 484, "y": 1211, "width": 164, "height": 72}]},
+    {"image": "05.png", "action": "click", "highlights": [{"x": 96, "y": 1118, "width": 528, "height": 80}]},
+    {"image": "06.png", "action": "click", "highlights": [{"x": 32, "y": 16, "width": 656, "height": 160}, {"x": 245, "y": 942, "width": 242, "height": 142}]},
+    {"image": "07.png", "action": "click", "highlights": [{"x": 242, "y": 756, "width": 236, "height": 152}, {"x": 351, "y": 1021, "width": 204, "height": 80}]},
+    {"image": "08.png", "action": "click", "highlights": [{"x": 484, "y": 1112, "width": 164, "height": 72}]},
+    {"image": "09.png", "action": "look", "highlights": [{"x": 48, "y": 160, "width": 624, "height": 168}]}
+  ]
+}

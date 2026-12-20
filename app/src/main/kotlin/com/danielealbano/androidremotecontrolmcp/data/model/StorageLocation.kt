@@ -22,6 +22,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property isBuiltin True for built-in MediaStore locations that are always available.
  *   Built-in locations cannot be removed or renamed.
  * @property accessLevel Read-access level for built-in MediaStore locations; null for SAF locations.
+ * @property builtinName The parts of [name] for a built-in location, for the screens to write it in the user's
+ *   language; null for SAF locations.
  */
 data class StorageLocation(
     val id: String,
@@ -35,4 +37,5 @@ data class StorageLocation(
     val backend: StorageBackend = StorageBackend.SAF,
     val isBuiltin: Boolean = false,
     val accessLevel: BuiltinAccessLevel? = null,
+    val builtinName: BuiltinLocationName? = null,
 )

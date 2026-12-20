@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
 import com.danielealbano.androidremotecontrolmcp.data.model.NotificationFilterMode
 import kotlinx.coroutines.flow.Flow
 
@@ -37,7 +38,7 @@ interface EventChannelSettings {
      * This is a pure validation function with no I/O; it is intentionally
      * non-suspending so callers are not forced into a coroutine context.
      *
-     * @return [Result.success] with the validated URL, or [Result.failure] with an [IllegalArgumentException].
+     * @return [Result.success] with the validated URL, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateEndpointUrl(url: String): Result<String>
 
@@ -67,4 +68,19 @@ interface EventChannelSettings {
 
     /** Updates the WiFi notify on disconnected toggle. */
     suspend fun updateWifiNotifyOnDisconnected(enabled: Boolean)
+
+    /** Updates the Calls channel enabled toggle. */
+    suspend fun updateCallsChannelEnabled(enabled: Boolean)
+
+    /** Updates the Calls notify on ringing toggle. */
+    suspend fun updateCallsNotifyOnRinging(enabled: Boolean)
+
+    /** Updates the Calls notify on started toggle. */
+    suspend fun updateCallsNotifyOnStarted(enabled: Boolean)
+
+    /** Updates the Calls notify on ended toggle. */
+    suspend fun updateCallsNotifyOnEnded(enabled: Boolean)
+
+    /** Updates the Calls notify on missed toggle. */
+    suspend fun updateCallsNotifyOnMissed(enabled: Boolean)
 }

@@ -43,7 +43,7 @@ private const val CORS_MAX_AGE_SECONDS = 3600L
  * malicious page in the victim's browser could now drive the tool surface. No `Origin`/`Host`
  * allowlist is enforced because the device's public host is dynamic (changing IPs, Cloudflare/ngrok
  * tunnels, `public_url_override`), so any static allowlist would break remote access. Stay on loopback
- * and keep at least one auth method enabled unless the network is trusted — see PROJECT.md
+ * and keep at least one auth method enabled unless the network is trusted — see docs/agents/PROJECT.md
  * "Network Security".
  *
  * Response headers are exposed so browser clients can read them via `fetch()` (non-safelisted response

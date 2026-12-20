@@ -7,6 +7,7 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PiiDetection
  * Decodes per-token BIO label predictions for one packed window into per-segment [PiiDetection]s.
  * Special tokens (null offset) are skipped; consecutive `B-`/`I-` tokens of the same entity are merged
  * (with standard `I-`-after-`O` repair); entities are mapped to [PiiCategory] (unmapped labels dropped);
+ * each span drops the whitespace at its ends (a byte-level token carries the space before its word);
  * each window-coordinate span is intersected with the segments' value ranges and clamped/rebased to
  * segment-relative offsets, emitting [PiiDetection.Source.MODEL].
  */
@@ -17,13 +18,15 @@ class BioDecoder {
         val end: Int,
     )
 
+    /** Decodes [labelIds] of the window [text], whose tokens cover [offsets] of it. */
     fun decode(
+        text: String,
         labelIds: IntArray,
         offsets: List<IntRange?>,
         id2label: Map<Int, String>,
         segmentRanges: List<SegmentRange>,
     ): Map<String, List<PiiDetection>> {
-        val spans = mergeSpans(labelIds, offsets, id2label)
+        val spans = mergeSpans(labelIds, offsets, id2label).mapNotNull { it.trimmed(text) }
         val result = HashMap<String, MutableList<PiiDetection>>()
         for (span in spans) {
             for (range in segmentRanges) {
@@ -83,6 +86,15 @@ class BioDecoder {
         }
         flush()
         return spans
+    }
+
+    /** This span without the whitespace at its ends; null when nothing else is left. */
+    private fun Span.trimmed(text: String): Span? {
+        var trimmedStart = start
+        var trimmedEnd = end
+        while (trimmedStart < trimmedEnd && text[trimmedStart].isWhitespace()) trimmedStart++
+        while (trimmedEnd > trimmedStart && text[trimmedEnd - 1].isWhitespace()) trimmedEnd--
+        return if (trimmedStart < trimmedEnd) copy(start = trimmedStart, end = trimmedEnd) else null
     }
 
     companion object {

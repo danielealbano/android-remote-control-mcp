@@ -61,4 +61,20 @@ class RedactorTest {
         assertTrue(result.contains("NAME#"))
         assertTrue(result.contains("ADDRESS#"))
     }
+
+    @Test
+    fun `whole value replacement`() {
+        val hashed = PrivacyModeConfig(enabled = true, placeholderFormat = PlaceholderFormat.HASHED)
+        val inText = redactor.apply("mail a@b.com", listOf(detection(PiiCategory.EMAILS, 5, 12)), hashed)
+
+        assertEquals(inText, "mail ${redactor.replacement("a@b.com", PiiCategory.EMAILS, hashed)}")
+
+        val numbered = PrivacyModeConfig(enabled = true, placeholderFormat = PlaceholderFormat.NUMBERED)
+        assertEquals("[NAME_1]", redactor.replacement("Ann Lee", PiiCategory.NAMES, numbered))
+        assertEquals("[NAME_1]", redactor.replacement("Ann Lee", PiiCategory.NAMES, numbered))
+        assertEquals("[NAME_2]", redactor.replacement("Bo Kim", PiiCategory.NAMES, numbered))
+
+        val redact = PrivacyModeConfig(enabled = true, redactionMode = RedactionMode.REDACT)
+        assertEquals("[REDACTED:PHONE]", redactor.replacement("+15555550100", PiiCategory.PHONE_NUMBERS, redact))
+    }
 }

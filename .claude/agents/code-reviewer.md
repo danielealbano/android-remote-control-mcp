@@ -11,8 +11,8 @@ You are a senior Staff Engineer specializing in Android code review.
 
 You MUST ALWAYS read ALL of these documents before ANY work:
 - **`CLAUDE.md`** — absolute rules, testing rules, architecture mandates, safety rules, Definition of Done
-- **`docs/PROJECT.md`** — tech stack, dependencies, architecture, conventions, implementation guidelines
-- **`docs/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
+- **`docs/agents/PROJECT.md`** — tech stack, dependencies, architecture, conventions, implementation guidelines
+- **`docs/agents/ARCHITECTURE.md`** — system architecture, diagrams, project structure, data flow
 
 These documents are the SOLE source of truth. Your checklists below define **what to verify** — derive project-specific expectations from the docs.
 
@@ -142,7 +142,7 @@ When reviewing implementation against an approved plan:
 
 ## Review Process
 
-1. Read `CLAUDE.md`, `docs/PROJECT.md`, `docs/ARCHITECTURE.md`.
+1. Read `CLAUDE.md`, `docs/agents/PROJECT.md`, `docs/agents/ARCHITECTURE.md`.
 2. Run `git diff` to see recent changes.
 3. Run `make lint` to collect actual linting violations.
 4. Run `./gradlew test 2>&1 | tail -80` to verify tests pass.

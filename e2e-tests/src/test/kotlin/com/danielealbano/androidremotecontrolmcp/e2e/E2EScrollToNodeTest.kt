@@ -9,10 +9,12 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.MethodOrderer
 import org.junit.jupiter.api.Order
@@ -29,6 +31,25 @@ import org.junit.jupiter.api.TestMethodOrder
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class E2EScrollToNodeTest {
     private val mcpClient = SharedAndroidContainer.mcpClient
+
+    /** The container's window and transition animation scales before this class turned them off. */
+    private var savedAnimationScales: Map<String, String> = emptyMap()
+
+    /**
+     * Turns the container's window and transition animations off while this class runs: a launch transition
+     * transforms the window, which moves the rows' bounds, and so their ids, back and forth, and reads some time apart
+     * can miss such a change (see [launchListAndFindTarget]).
+     */
+    @BeforeAll
+    fun turnOffWindowAnimations() {
+        savedAnimationScales = WindowAnimations.turnOff()
+    }
+
+    /** Restores the scales [turnOffWindowAnimations] saved. */
+    @AfterAll
+    fun restoreWindowAnimations() {
+        WindowAnimations.restore(savedAnimationScales)
+    }
 
     @BeforeEach
     fun ensureAccessibility() {
@@ -48,20 +69,40 @@ class E2EScrollToNodeTest {
         return nodes?.firstOrNull()?.jsonObject
     }
 
-    /** Waits for the list to be on screen with its first row, then returns the off-screen target row. */
+    /**
+     * Waits for the list to be on screen and settled, then returns the off-screen target row. Node ids hash the bounds
+     * and the ancestors: after a launch, even with the window animations off, the list keeps moving (by tens of pixels)
+     * and its ancestors change for a while, longer than the launch helper's wait on a slow machine. It settles in one
+     * direction and then stays, so a row's id is usable once the ids of the first row and of the target are the same in
+     * STABLE_READS reads in a row.
+     */
     private suspend fun launchListAndFindTarget(): JsonObject {
-        AndroidContainerSetup.launchLongListTestApp()
+        E2ETestApps.launchLongListTestApp()
         val deadline = System.currentTimeMillis() + LAUNCH_TIMEOUT_MS
+        var previousIds: Pair<String, String>? = null
+        var stableReads = 0
+        var lastRead = "none"
         while (System.currentTimeMillis() < deadline) {
             val first = findRow("Row 0")
             val target = findRow(TARGET_TEXT)
-            if (first != null && target != null) return target
+            lastRead = "Row 0: $first, $TARGET_TEXT: $target"
+            if (first != null && target != null) {
+                val ids = first.nodeId() to target.nodeId()
+                stableReads = if (ids == previousIds) stableReads + 1 else 1
+                previousIds = ids
+                if (stableReads == STABLE_READS) return target
+            } else {
+                stableReads = 0
+                previousIds = null
+            }
             Thread.sleep(POLL_MS)
         }
-        error("the long list did not show up within ${LAUNCH_TIMEOUT_MS}ms")
+        error("the long list did not settle within ${LAUNCH_TIMEOUT_MS}ms, last read: $lastRead")
     }
 
     private fun JsonObject.isVisible(): Boolean = getValue("visible").jsonPrimitive.boolean
+
+    private fun JsonObject.nodeId(): String = getValue("node_id").jsonPrimitive.content
 
     /** Polls until the row's on-screen state is [visible]: a scroll is a smooth animation that ends after the call. */
     private suspend fun waitForRowVisibility(
@@ -79,115 +120,130 @@ class E2EScrollToNodeTest {
 
     @Test
     @Order(1)
-    fun `scroll_to_node by node id brings an off-screen row on screen`() = runBlocking {
-        val target = launchListAndFindTarget()
-        assertEquals(false, target.isVisible(), "$TARGET_TEXT must start off screen: $target")
+    fun `scroll_to_node by node id brings an off-screen row on screen`() =
+        runBlocking {
+            val target = launchListAndFindTarget()
+            assertEquals(false, target.isVisible(), "$TARGET_TEXT must start off screen: $target")
 
-        val result =
-            mcpClient.callTool(
-                "${TOOL_PREFIX}scroll_to_node",
-                mapOf("node_id" to target.getValue("node_id").jsonPrimitive.content, "direction" to "down"),
+            val result =
+                mcpClient.callTool(
+                    "${TOOL_PREFIX}scroll_to_node",
+                    mapOf("node_id" to target.nodeId(), "direction" to "down"),
+                )
+
+            assertNotEquals(true, result.isError, textOf(result))
+            val after = findRow(TARGET_TEXT)
+            assertNotNull(after, "$TARGET_TEXT must still be in the tree")
+            assertEquals(true, after!!.isVisible(), "$TARGET_TEXT must be on screen after scroll_to_node: $after")
+            // Node ids hash the bounds: the result names the row's id after it moved.
+            val currentId = after.nodeId()
+            assertTrue(
+                textOf(result).contains("'$currentId'"),
+                "result must name the current id $currentId: ${textOf(result)}",
             )
-
-        assertNotEquals(true, result.isError, textOf(result))
-        val after = findRow(TARGET_TEXT)
-        assertNotNull(after, "$TARGET_TEXT must still be in the tree")
-        assertEquals(true, after!!.isVisible(), "$TARGET_TEXT must be on screen after scroll_to_node: $after")
-        // Node ids hash the bounds: the result names the row's id after it moved.
-        val currentId = after.getValue("node_id").jsonPrimitive.content
-        assertTrue(
-            textOf(result).contains("'$currentId'"),
-            "result must name the current id $currentId: ${textOf(result)}",
-        )
-    }
+        }
 
     @Test
     @Order(2)
-    fun `scroll_to_node by selector brings an off-screen row on screen`() = runBlocking {
-        launchListAndFindTarget()
+    fun `scroll_to_node by selector brings an off-screen row on screen`() =
+        runBlocking {
+            launchListAndFindTarget()
 
-        val result =
-            mcpClient.callTool(
-                "${TOOL_PREFIX}scroll_to_node",
-                mapOf("by" to "text", "value" to SELECTOR_TARGET_TEXT, "exact_match" to true, "direction" to "down"),
-            )
+            val result =
+                mcpClient.callTool(
+                    "${TOOL_PREFIX}scroll_to_node",
+                    mapOf(
+                        "by" to "text",
+                        "value" to SELECTOR_TARGET_TEXT,
+                        "exact_match" to true,
+                        "direction" to "down",
+                    ),
+                )
 
-        assertNotEquals(true, result.isError, textOf(result))
-        val after = findRow(SELECTOR_TARGET_TEXT)
-        assertNotNull(after, "$SELECTOR_TARGET_TEXT must still be in the tree")
-        assertEquals(true, after!!.isVisible(), "$SELECTOR_TARGET_TEXT must be on screen: $after")
-        assertTrue(textOf(result).contains("'${after.getValue("node_id").jsonPrimitive.content}'"), textOf(result))
-    }
+            assertNotEquals(true, result.isError, textOf(result))
+            val after = findRow(SELECTOR_TARGET_TEXT)
+            assertNotNull(after, "$SELECTOR_TARGET_TEXT must still be in the tree")
+            assertEquals(true, after!!.isVisible(), "$SELECTOR_TARGET_TEXT must be on screen: $after")
+            assertTrue(textOf(result).contains("'${after.nodeId()}'"), textOf(result))
+        }
 
     @Test
     @Order(3)
-    fun `scroll_node by selector scrolls the list down and back up`() = runBlocking {
-        launchListAndFindTarget()
-        val listSelector = mapOf("by" to "content_desc", "value" to "long_list", "exact_match" to true)
+    fun `scroll_node by selector scrolls the list down and back up`() =
+        runBlocking {
+            launchListAndFindTarget()
+            val listSelector = mapOf("by" to "content_desc", "value" to "long_list", "exact_match" to true)
 
-        val down = mcpClient.callTool("${TOOL_PREFIX}scroll_node", listSelector + ("direction" to "down"))
-        assertNotEquals(true, down.isError, textOf(down))
-        val firstRowAfterDown = waitForRowVisibility("Row 0", visible = false)
-        assertEquals(
-            false,
-            firstRowAfterDown?.isVisible() ?: false,
-            "Row 0 must have left the screen: $firstRowAfterDown",
-        )
+            val down = mcpClient.callTool("${TOOL_PREFIX}scroll_node", listSelector + ("direction" to "down"))
+            assertNotEquals(true, down.isError, textOf(down))
+            val firstRowAfterDown = waitForRowVisibility("Row 0", visible = false)
+            assertEquals(
+                false,
+                firstRowAfterDown?.isVisible() ?: false,
+                "Row 0 must have left the screen: $firstRowAfterDown",
+            )
 
-        val up = mcpClient.callTool("${TOOL_PREFIX}scroll_node", listSelector + ("direction" to "up"))
-        assertNotEquals(true, up.isError, textOf(up))
-        assertEquals(true, waitForRowVisibility("Row 0", visible = true)?.isVisible(), "Row 0 must be back on screen")
-    }
+            val up = mcpClient.callTool("${TOOL_PREFIX}scroll_node", listSelector + ("direction" to "up"))
+            assertNotEquals(true, up.isError, textOf(up))
+            assertEquals(
+                true,
+                waitForRowVisibility("Row 0", visible = true)?.isVisible(),
+                "Row 0 must be back on screen",
+            )
+        }
 
     @Test
     @Order(4)
-    fun `tap_node by selector taps the single on-screen match`() = runBlocking {
-        launchListAndFindTarget()
-        val rowOneId = findRow("Row 1")!!.getValue("node_id").jsonPrimitive.content
+    fun `tap_node by selector taps the single on-screen match`() =
+        runBlocking {
+            launchListAndFindTarget()
+            val rowOneId = findRow("Row 1")!!.nodeId()
 
-        val result =
-            mcpClient.callTool(
-                "${TOOL_PREFIX}tap_node",
-                mapOf("by" to "text", "value" to "Row 1", "exact_match" to true),
-            )
+            val result =
+                mcpClient.callTool(
+                    "${TOOL_PREFIX}tap_node",
+                    mapOf("by" to "text", "value" to "Row 1", "exact_match" to true),
+                )
 
-        assertNotEquals(true, result.isError, textOf(result))
-        assertTrue(textOf(result).contains("Tap executed"), textOf(result))
-        assertTrue(textOf(result).contains("'$rowOneId'"), "the tap must hit Row 1 ($rowOneId): ${textOf(result)}")
-    }
+            assertNotEquals(true, result.isError, textOf(result))
+            assertTrue(textOf(result).contains("Tap executed"), textOf(result))
+            assertTrue(textOf(result).contains("'$rowOneId'"), "the tap must hit Row 1 ($rowOneId): ${textOf(result)}")
+        }
 
     @Test
     @Order(5)
-    fun `an ambiguous selector is an untrusted error listing candidates`() = runBlocking {
-        launchListAndFindTarget()
+    fun `an ambiguous selector is an untrusted error listing candidates`() =
+        runBlocking {
+            launchListAndFindTarget()
 
-        val result =
-            mcpClient.callTool(
-                "${TOOL_PREFIX}tap_node",
-                mapOf("by" to "text", "value" to "Row", "exact_match" to false),
-            )
+            val result =
+                mcpClient.callTool(
+                    "${TOOL_PREFIX}tap_node",
+                    mapOf("by" to "text", "value" to "Row", "exact_match" to false),
+                )
 
-        assertEquals(true, result.isError, textOf(result))
-        assertTrue(textOf(result).startsWith("CAUTION:"), textOf(result))
-        assertTrue(textOf(result).contains("Ambiguous selector"), textOf(result))
-    }
+            assertEquals(true, result.isError, textOf(result))
+            assertTrue(textOf(result).startsWith("CAUTION:"), textOf(result))
+            assertTrue(textOf(result).contains("Ambiguous selector"), textOf(result))
+        }
 
     @Test
     @Order(6)
-    fun `scroll_to_node stops early when the list cannot scroll that way`() = runBlocking {
-        launchListAndFindTarget()
+    fun `scroll_to_node stops early when the list cannot scroll that way`() =
+        runBlocking {
+            launchListAndFindTarget()
 
-        // The list starts at its top: scrolling up cannot reveal the row below and must not keep trying.
-        val result =
-            mcpClient.callTool(
-                "${TOOL_PREFIX}scroll_to_node",
-                mapOf("by" to "text", "value" to TARGET_TEXT, "exact_match" to true, "direction" to "up"),
-            )
+            // The list starts at its top: scrolling up cannot reveal the row below and must not keep trying.
+            val result =
+                mcpClient.callTool(
+                    "${TOOL_PREFIX}scroll_to_node",
+                    mapOf("by" to "text", "value" to TARGET_TEXT, "exact_match" to true, "direction" to "up"),
+                )
 
-        assertEquals(true, result.isError, textOf(result))
-        assertTrue(textOf(result).contains("after 0 scroll(s) up"), textOf(result))
-        assertEquals(false, findRow(TARGET_TEXT)?.isVisible(), "$TARGET_TEXT must still be off screen")
-    }
+            assertEquals(true, result.isError, textOf(result))
+            assertTrue(textOf(result).contains("after 0 scroll(s) up"), textOf(result))
+            assertEquals(false, findRow(TARGET_TEXT)?.isVisible(), "$TARGET_TEXT must still be off screen")
+        }
 
     private companion object {
         const val TOOL_PREFIX = AndroidContainerSetup.TOOL_NAME_PREFIX
@@ -196,5 +252,8 @@ class E2EScrollToNodeTest {
         const val LAUNCH_TIMEOUT_MS = 30_000L
         const val SETTLE_TIMEOUT_MS = 5_000L
         const val POLL_MS = 500L
+
+        /** Reads in a row, each at least POLL_MS after the previous one (over a second in all), with the same ids. */
+        const val STABLE_READS = 3
     }
 }

@@ -40,8 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,11 +60,13 @@ import coil3.request.ImageRequest
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.geo.CountryDisplay
 import com.danielealbano.androidremotecontrolmcp.geo.GeoLocation
-import com.danielealbano.androidremotecontrolmcp.mcp.oauth.ClientIconUrl
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.PendingApproval
+import com.danielealbano.androidremotecontrolmcp.mcp.oauth.PublicOnlyDns
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ApprovalViewModel
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,7 +90,7 @@ fun ApprovalScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.approval_title)) },
+            title = { TopBarTitle(stringResource(R.string.approval_title)) },
             windowInsets = WindowInsets(0),
         )
         if (pending.isEmpty()) {
@@ -109,7 +116,7 @@ fun ApprovalScreen(
     }
 }
 
-/** Coil loader with redirects disabled and a short timeout (SSRF hardening for the remote icon fetch). */
+/** Coil loader with the downloads' guard: public addresses only, no proxy, no redirects, a short timeout. */
 @Composable
 private fun rememberLogoImageLoader(): ImageLoader {
     val context = LocalContext.current
@@ -122,6 +129,8 @@ private fun rememberLogoImageLoader(): ImageLoader {
                         callFactory = {
                             OkHttpClient
                                 .Builder()
+                                .dns(PublicOnlyDns)
+                                .proxy(Proxy.NO_PROXY)
                                 .followRedirects(false)
                                 .followSslRedirects(false)
                                 .callTimeout(LOGO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -166,6 +175,24 @@ private fun ApprovalCard(
                 Spacer(Modifier.height(8.dp))
                 ClientOriginRow(ip = approval.clientIp, geo = approval.clientGeo)
             }
+            // Loopback: the code goes to an app on the computer of the login page, which any program there could claim.
+            // Otherwise a CIMD client whose document is on another domain than its redirect.
+            val otherDomain = approval.otherDomainHost
+            val warning =
+                when {
+                    approval.loopbackRedirect -> stringResource(R.string.approval_loopback_warning)
+                    otherDomain != null -> stringResource(R.string.approval_other_domain_warning, otherDomain)
+                    else -> null
+                }
+            if (warning != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = warning,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Spacer(Modifier.height(24.dp))
             Text(
                 text = stringResource(R.string.approval_match_code_label),
@@ -177,22 +204,46 @@ private fun ApprovalCard(
             Spacer(Modifier.height(12.dp))
             ExpiryCountdown(remaining = remaining)
             Spacer(Modifier.height(24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedButton(onClick = onDeny) { Text(stringResource(R.string.approval_deny)) }
-                Spacer(Modifier.width(12.dp))
-                Button(onClick = onApprove, enabled = !expired) { Text(stringResource(R.string.approval_approve)) }
-            }
+            ApprovalActions(clientName = approval.clientName, expired = expired, onApprove = onApprove, onDeny = onDeny)
+        }
+    }
+}
+
+/** Deny and Approve, spoken with the client's name: several requests can be pending at once. */
+@Composable
+private fun ApprovalActions(
+    clientName: String,
+    expired: Boolean,
+    onApprove: () -> Unit,
+    onDeny: () -> Unit,
+) {
+    val denyDescription = stringResource(R.string.approval_deny_named, clientName)
+    val approveDescription = stringResource(R.string.approval_approve_named, clientName)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // On the texts: a button reads its content, and the description replaces the bare "Deny" / "Approve"
+        OutlinedButton(onClick = onDeny) {
+            Text(
+                text = stringResource(R.string.approval_deny),
+                modifier = Modifier.semantics { contentDescription = denyDescription },
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Button(onClick = onApprove, enabled = !expired) {
+            Text(
+                text = stringResource(R.string.approval_approve),
+                modifier = Modifier.semantics { contentDescription = approveDescription },
+            )
         }
     }
 }
 
 /**
- * Circular client icon on a clean light disc (favicons are designed for light backgrounds). The SSRF-safe
- * logo / favicon is inset over muted initials, so a transparent or failed-to-load icon still reads.
+ * Circular client icon on a clean light disc (favicons are designed for light backgrounds): the approval's icon URL,
+ * with muted initials only until it has loaded, so a missing or failed icon still reads.
  */
 @Composable
 private fun ClientIcon(
@@ -206,25 +257,35 @@ private fun ClientIcon(
             .take(2)
             .uppercase()
             .ifEmpty { "?" }
-    val iconUrl = ClientIconUrl.resolve(approval.logoUri, approval.redirectHost)
+    val iconUrl = approval.iconUrl
+    var iconLoaded by remember(iconUrl) { mutableStateOf(false) }
 
+    // Decorative: the client's name is read next to it
     Box(
-        modifier = Modifier.size(ICON_SIZE_DP.dp).clip(CircleShape).background(ICON_DISC_COLOR),
+        modifier =
+            Modifier
+                .size(ICON_SIZE_DP.dp)
+                .clip(CircleShape)
+                .background(ICON_DISC_COLOR)
+                .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        // Initials sit behind; a successfully-loaded icon covers them.
-        Text(
-            text = initials,
-            color = ICON_INITIALS_COLOR,
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
+        // Initials only while there is no icon: a transparent icon must not show them through.
+        if (!iconLoaded) {
+            Text(
+                text = initials,
+                color = ICON_INITIALS_COLOR,
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (iconUrl != null) {
             AsyncImage(
                 model = ImageRequest.Builder(context).data(iconUrl).build(),
                 imageLoader = imageLoader,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().padding(ICON_INSET_DP.dp),
+                onSuccess = { iconLoaded = true },
             )
         }
     }
@@ -263,8 +324,8 @@ private fun ClientOriginRow(
     geo: GeoLocation?,
 ) {
     val flag = CountryDisplay.flag(geo?.countryCode)
-    val country = CountryDisplay.name(geo?.countryCode)
-    val place = listOfNotNull(geo?.city, country).joinToString(", ")
+    val country = CountryDisplay.name(geo?.countryCode, LocalConfiguration.current.locales[0])
+    val place = originPlace(geo?.city, country, LocalResources.current)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (place.isNotEmpty()) {
             Text(
@@ -322,7 +383,7 @@ private fun ExpiryCountdown(remaining: Long) {
         if (expired) {
             stringResource(R.string.approval_expired)
         } else {
-            val mmss = "%d:%02d".format(remaining / SECONDS_PER_MINUTE, remaining % SECONDS_PER_MINUTE)
+            val mmss = formatCountdown(remaining, LocalConfiguration.current.locales[0])
             stringResource(R.string.approval_expires_in, mmss)
         }
     Text(
@@ -343,7 +404,6 @@ private const val ICON_INSET_DP = 10
 private const val CHIP_CORNER_DP = 50
 private const val PILL_CORNER_DP = 20
 private const val MILLIS_PER_SECOND = 1000L
-private const val SECONDS_PER_MINUTE = 60L
 private const val ICON_INITIALS_ARGB = 0xFF5B5B66
 private val ICON_DISC_COLOR = Color.White
 private val ICON_INITIALS_COLOR = Color(ICON_INITIALS_ARGB)

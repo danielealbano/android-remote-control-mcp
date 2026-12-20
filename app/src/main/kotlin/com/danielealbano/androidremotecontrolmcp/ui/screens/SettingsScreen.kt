@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.danielealbano.androidremotecontrolmcp.ui.navigation.SettingsRoute
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.AccessSettingsScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.CallsMonitorScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ChannelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.GeneralSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.McpToolsSettingsScreen
@@ -20,6 +21,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.Permissions
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.PrivacySettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SecuritySettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SettingsIndexScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ShellSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.StorageSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.TunnelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.WifiMonitorScreen
@@ -34,6 +36,10 @@ fun SettingsScreen(
     onRequestCameraPermission: () -> Unit,
     onRequestMicrophonePermission: () -> Unit,
     onRequestLocationPermission: () -> Unit,
+    onRequestContactsPermission: () -> Unit,
+    onRequestCallsPermission: () -> Unit,
+    onRequestCalendarPermission: () -> Unit,
+    onRequestAppListPermission: () -> Unit,
     pendingRoute: String? = null,
     onPendingRouteConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -91,6 +97,9 @@ fun SettingsScreen(
                 onNavigateToPermissions = { navController.navigate(SettingsRoute.Permissions.route) },
             )
         }
+        composable(SettingsRoute.Shell.route) {
+            ShellSettingsScreen(onBack = { navController.popBackStack() })
+        }
         composable(SettingsRoute.Permissions.route) {
             PermissionsSettingsScreen(
                 onBack = { navController.popBackStack() },
@@ -98,6 +107,10 @@ fun SettingsScreen(
                 onRequestCameraPermission = onRequestCameraPermission,
                 onRequestMicrophonePermission = onRequestMicrophonePermission,
                 onRequestLocationPermission = onRequestLocationPermission,
+                onRequestContactsPermission = onRequestContactsPermission,
+                onRequestCallsPermission = onRequestCallsPermission,
+                onRequestCalendarPermission = onRequestCalendarPermission,
+                onRequestAppListPermission = onRequestAppListPermission,
                 viewModel = viewModel,
             )
         }
@@ -114,6 +127,9 @@ fun SettingsScreen(
                 onNavigateToWifiMonitor = {
                     navController.navigate(SettingsRoute.WifiMonitor.route)
                 },
+                onNavigateToCallsMonitor = {
+                    navController.navigate(SettingsRoute.CallsMonitor.route)
+                },
                 onNavigateBack = { navController.popBackStack() },
             )
         }
@@ -125,6 +141,12 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.WifiMonitor.route) {
             WifiMonitorScreen(
+                viewModel = channelViewModel,
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+        composable(SettingsRoute.CallsMonitor.route) {
+            CallsMonitorScreen(
                 viewModel = channelViewModel,
                 onNavigateBack = { navController.popBackStack() },
             )

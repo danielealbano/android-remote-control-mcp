@@ -1,11 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.geo
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.util.Locale
 
 @DisplayName("CountryDisplay")
 class CountryDisplayTest {
@@ -26,12 +25,11 @@ class CountryDisplayTest {
     }
 
     @Test
-    @DisplayName("resolves a localized country name and rejects non-country codes")
+    @DisplayName("names the country in the language given and rejects non-country codes")
     fun name() {
-        val germany = CountryDisplay.name("DE")
-        assertNotNull(germany)
-        assertNotEquals("DE", germany) // a real name, not the code echoed back
-        assertNull(CountryDisplay.name(null))
-        assertNull(CountryDisplay.name("U1"))
+        assertEquals("Germany", CountryDisplay.name("DE", Locale.US))
+        assertEquals("Germania", CountryDisplay.name("de", Locale.ITALY))
+        assertNull(CountryDisplay.name(null, Locale.US))
+        assertNull(CountryDisplay.name("U1", Locale.US))
     }
 }

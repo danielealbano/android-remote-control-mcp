@@ -8,6 +8,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,6 +64,9 @@ class SettingsRepositoryLoggingTest {
                 EventChannelSettingsImpl(dataStore, changeLogger),
                 ArcTunnelSettingsImpl(dataStore, changeLogger),
                 DownloadSettingsImpl(dataStore, changeLogger),
+                ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
+                ContactsSettingsImpl(dataStore),
+                StarPromptSettingsImpl(dataStore),
             )
     }
 
@@ -92,11 +96,43 @@ class SettingsRepositoryLoggingTest {
         }
 
     @Test
+    fun `secret settings log their change with none of their values, not even as unused format arguments`() =
+        testScope.runTest {
+            repository.updateBearerTokenEnabled(true)
+            repository.updateBearerToken("secret-bearer")
+            repository.updateNgrokAuthtoken("secret-ngrok")
+            repository.updateCloudflareTunnelToken("secret-cloudflare")
+            repository.updateEventChannelAuthToken("secret-channel")
+            advanceUntilIdle()
+
+            assertEquals(
+                setOf(
+                    "Bearer token changed",
+                    "ngrok authtoken changed",
+                    "Cloudflare tunnel token changed",
+                    "Event channel auth token changed",
+                ),
+                settingsMessages().toSet(),
+            )
+            val texts = serverLog.textsOfType(ServerLogEntry.Type.SETTINGS)
+            assertEquals(4, texts.size)
+            texts.forEach { assertEquals(emptyList<Any>(), it?.args, it.toString()) }
+        }
+
+    @Test
     fun `updateToolEnabled logs tool disabled`() =
         testScope.runTest {
             repository.updateToolEnabled("tap", false)
             advanceUntilIdle()
             assertEquals("Tool 'tap' disabled", settingsMessages().single())
+        }
+
+    @Test
+    fun `updateToolEnabled logs an off-by-default tool enabled`() =
+        testScope.runTest {
+            repository.updateToolEnabled("wake_screen", true)
+            advanceUntilIdle()
+            assertEquals("Tool 'wake_screen' enabled", settingsMessages().single())
         }
 
     @Test
@@ -110,7 +146,8 @@ class SettingsRepositoryLoggingTest {
     @Test
     fun `bulk updateToolPermissionsConfig logs diff only`() =
         testScope.runTest {
-            repository.updateToolPermissionsConfig(ToolPermissionsConfig(disabledTools = setOf("tap", "swipe")))
+            val disabledTools = ToolPermissionsConfig.OFF_BY_DEFAULT_TOOLS + setOf("tap", "swipe")
+            repository.updateToolPermissionsConfig(ToolPermissionsConfig(disabledTools = disabledTools))
             advanceUntilIdle()
             val messages = settingsMessages()
             assertEquals(2, messages.size)
@@ -139,7 +176,7 @@ class SettingsRepositoryLoggingTest {
 
             repository.updateNotificationFilterApps(setOf("com.b"))
             advanceUntilIdle()
-            assertEquals("Notification filter apps changed 1 → 1", settingsMessages().single())
+            assertEquals("Notification filter apps changed 1 app → 1 app", settingsMessages().single())
         }
 
     @Test

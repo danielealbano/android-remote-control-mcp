@@ -11,25 +11,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -41,168 +45,13 @@ import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissi
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ALL_TOOL_CATEGORIES
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ParamEntry
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolEntry
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
+import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.theme.WarningAmber
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
-
-private data class ParamEntry(
-    val paramName: String,
-    val displayName: String,
-)
-
-private data class ToolEntry(
-    val toolName: String,
-    val displayName: String,
-    val params: List<ParamEntry> = emptyList(),
-)
-
-private data class ToolCategory(
-    val header: String,
-    val tools: List<ToolEntry>,
-)
-
-private val ALL_TOOL_CATEGORIES: List<ToolCategory> =
-    listOf(
-        ToolCategory(
-            "Screen",
-            listOf(
-                ToolEntry(
-                    "get_screen_state",
-                    "Get screen state",
-                    listOf(ParamEntry("include_screenshot", "Include screenshot")),
-                ),
-            ),
-        ),
-        ToolCategory(
-            "System",
-            listOf(
-                ToolEntry("press_back", "Press Back"),
-                ToolEntry("press_home", "Press Home"),
-                ToolEntry("press_recents", "Press Recents"),
-                ToolEntry("open_notifications", "Open Notifications"),
-                ToolEntry("open_quick_settings", "Open Quick Settings"),
-                ToolEntry("dismiss_keyboard", "Dismiss Keyboard"),
-            ),
-        ),
-        ToolCategory(
-            "Touch",
-            listOf(
-                ToolEntry("tap", "Tap"),
-                ToolEntry("long_press", "Long Press"),
-                ToolEntry("double_tap", "Double Tap"),
-                ToolEntry("swipe", "Swipe"),
-                ToolEntry("scroll", "Scroll"),
-            ),
-        ),
-        ToolCategory(
-            "Gestures",
-            listOf(
-                ToolEntry("pinch", "Pinch"),
-                ToolEntry("custom_gesture", "Custom Gesture"),
-            ),
-        ),
-        ToolCategory(
-            "Node Actions",
-            listOf(
-                ToolEntry("find_nodes", "Find Nodes"),
-                ToolEntry("click_node", "Click Node"),
-                ToolEntry("long_click_node", "Long Click Node"),
-                ToolEntry("tap_node", "Tap Node"),
-                ToolEntry("scroll_to_node", "Scroll to Node"),
-                ToolEntry("scroll_node", "Scroll Node"),
-            ),
-        ),
-        ToolCategory(
-            "Text Input",
-            listOf(
-                ToolEntry("type_append_text", "Type Append Text"),
-                ToolEntry("type_insert_text", "Type Insert Text"),
-                ToolEntry("type_replace_text", "Type Replace Text"),
-                ToolEntry("type_clear_text", "Type Clear Text"),
-                ToolEntry("press_key", "Press Key"),
-            ),
-        ),
-        ToolCategory(
-            "Utility",
-            listOf(
-                ToolEntry("get_clipboard", "Get Clipboard"),
-                ToolEntry("set_clipboard", "Set Clipboard"),
-                ToolEntry("wait_for_node", "Wait for Node"),
-                ToolEntry("wait_for_idle", "Wait for Idle"),
-                ToolEntry("get_node_details", "Get Node Details"),
-            ),
-        ),
-        ToolCategory(
-            "File Operations",
-            listOf(
-                ToolEntry("list_storage_locations", "List Storage Locations"),
-                ToolEntry("list_files", "List Files"),
-                ToolEntry("read_file", "Read File"),
-                ToolEntry("write_file", "Write File"),
-                ToolEntry("append_file", "Append File"),
-                ToolEntry("file_replace", "File Replace"),
-                ToolEntry("download_from_url", "Download from URL"),
-                ToolEntry("delete_file", "Delete File"),
-            ),
-        ),
-        ToolCategory(
-            "App Management",
-            listOf(
-                ToolEntry("open_app", "Open App"),
-                ToolEntry("list_apps", "List Apps"),
-                ToolEntry("close_app", "Close App"),
-            ),
-        ),
-        ToolCategory(
-            "Camera",
-            listOf(
-                ToolEntry("list_cameras", "List Cameras"),
-                ToolEntry("list_camera_photo_resolutions", "List Camera Photo Resolutions"),
-                ToolEntry("list_camera_video_resolutions", "List Camera Video Resolutions"),
-                ToolEntry("take_camera_photo", "Take Camera Photo"),
-                ToolEntry("save_camera_photo", "Save Camera Photo"),
-                ToolEntry(
-                    "save_camera_video",
-                    "Save Camera Video",
-                    listOf(ParamEntry("audio", "Include audio")),
-                ),
-            ),
-        ),
-        ToolCategory(
-            "Intent",
-            listOf(
-                ToolEntry("send_intent", "Send Intent"),
-                ToolEntry("open_uri", "Open URI"),
-            ),
-        ),
-        ToolCategory(
-            "Notifications",
-            listOf(
-                ToolEntry("notification_list", "Notification List"),
-                ToolEntry("notification_open", "Notification Open"),
-                ToolEntry("notification_dismiss", "Notification Dismiss"),
-                ToolEntry("notification_snooze", "Notification Snooze"),
-                ToolEntry("notification_action", "Notification Action"),
-                ToolEntry("notification_reply", "Notification Reply"),
-            ),
-        ),
-        ToolCategory(
-            "Location",
-            listOf(
-                ToolEntry(
-                    "get_location",
-                    "Get Location",
-                    listOf(ParamEntry("fresh_fix", "Allow fresh GPS fix")),
-                ),
-            ),
-        ),
-        ToolCategory(
-            "Sharing",
-            listOf(
-                ToolEntry("get_shared_content", "Get Shared Content"),
-                ToolEntry("share_file_via_web", "Share File via Web"),
-            ),
-        ),
-    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -220,6 +69,11 @@ fun McpToolsSettingsScreen(
     val locationGranted by viewModel.isLocationPermissionGranted.collectAsStateWithLifecycle()
     val notificationListenerGranted by viewModel.isNotificationListenerEnabled.collectAsStateWithLifecycle()
     val microphoneGranted by viewModel.isMicrophonePermissionGranted.collectAsStateWithLifecycle()
+    val contactsGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
+    val callsGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
+    val callingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
+    val calendarGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
+    val appListStatus by viewModel.appListPermissionStatus.collectAsStateWithLifecycle()
     val controlsEnabled = serverStatus !is ServerStatus.Running && serverStatus !is ServerStatus.Starting
 
     // Refresh permissions on ON_RESUME — SAME pattern as PermissionsSettingsScreen.
@@ -234,51 +88,66 @@ fun McpToolsSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val isGranted: (OptionalToolPermission) -> Boolean = { permission ->
-        isPermissionGranted(
-            permission = permission,
-            camera = cameraGranted,
-            location = locationGranted,
-            notificationListener = notificationListenerGranted,
-            microphone = microphoneGranted,
-        )
-    }
+    val granted =
+        remember(
+            cameraGranted,
+            microphoneGranted,
+            locationGranted,
+            notificationListenerGranted,
+            contactsGranted,
+            callsGranted,
+            calendarGranted,
+            appListStatus,
+        ) {
+            OptionalToolPermissions.grantedPermissions(
+                camera = cameraGranted,
+                microphone = microphoneGranted,
+                location = locationGranted,
+                notificationListener = notificationListenerGranted,
+                contacts = contactsGranted,
+                calls = callsGranted,
+                calendar = calendarGranted,
+                appList = appListStatus?.allowsListing == true,
+            )
+        }
+    val isGranted: (OptionalToolPermission) -> Boolean = { permission -> isPermissionGranted(permission, granted) }
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(stringResource(R.string.settings_mcp_tools_title)) },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                }
-            },
+            title = { TopBarTitle(stringResource(R.string.settings_mcp_tools_title)) },
+            navigationIcon = { TopBarBackButton(onClick = onBack) },
             windowInsets = WindowInsets(0),
         )
         LazyColumn(modifier = Modifier.weight(1f)) {
             item {
                 Text(
-                    text = "Changes take effect on server restart",
+                    text = stringResource(R.string.settings_mcp_tools_restart_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
             ALL_TOOL_CATEGORIES.forEach { category ->
-                val categoryPermissions =
-                    category.tools.mapNotNull { OptionalToolPermissions.permissionForTool(it.toolName) }.distinct()
+                // Without calling, the calling tools are never registered, so they are not listed
+                val tools =
+                    category.tools.filter { OptionalToolPermissions.isToolSupported(it.toolName, callingSupported) }
+                // The category note covers a category whose tools are all hidden, else each hidden tool has its own
+                val categoryHidden = isCategoryHiddenByPermissions(tools.map { it.toolName }, isGranted)
                 item(key = "header_${category.header}") {
                     ToolCategoryHeader(
-                        header = category.header,
-                        missingPermission = categoryPermissions.any { !isGranted(it) },
+                        header = stringResource(category.header),
+                        missingPermission = categoryHidden,
                         onNavigateToPermissions = onNavigateToPermissions,
                     )
                 }
-                items(category.tools, key = { it.toolName }) { tool ->
+                items(tools, key = { it.toolName }) { tool ->
+                    val toolGranted = OptionalToolPermissions.permissionForTool(tool.toolName)?.let(isGranted) != false
                     ToolRow(
                         tool = tool,
                         perms = perms,
                         controlsEnabled = controlsEnabled,
-                        categoryGranted = categoryPermissions.all { isGranted(it) },
+                        toolGranted = toolGranted,
+                        showPermissionNote = !toolGranted && !categoryHidden,
                         isGranted = isGranted,
                         onNavigateToPermissions = onNavigateToPermissions,
                         onToolToggle = viewModel::updateToolEnabled,
@@ -290,20 +159,19 @@ fun McpToolsSettingsScreen(
     }
 }
 
-/** Resolves whether an optional permission is granted from the individual permission flags. */
-private fun isPermissionGranted(
+/** Whether [permission] is among [granted], built by [OptionalToolPermissions.grantedPermissions]. */
+internal fun isPermissionGranted(
     permission: OptionalToolPermission,
-    camera: Boolean,
-    location: Boolean,
-    notificationListener: Boolean,
-    microphone: Boolean,
+    granted: Set<OptionalToolPermission>,
+): Boolean = permission in granted
+
+/** Whether every one of [toolNames] needs a permission that is not [isGranted], so the whole category is hidden. */
+internal fun isCategoryHiddenByPermissions(
+    toolNames: List<String>,
+    isGranted: (OptionalToolPermission) -> Boolean,
 ): Boolean =
-    when (permission) {
-        OptionalToolPermission.CAMERA -> camera
-        OptionalToolPermission.LOCATION -> location
-        OptionalToolPermission.NOTIFICATION_LISTENER -> notificationListener
-        OptionalToolPermission.MICROPHONE -> microphone
-    }
+    toolNames.isNotEmpty() &&
+        toolNames.all { name -> OptionalToolPermissions.permissionForTool(name)?.let { !isGranted(it) } == true }
 
 @Composable
 private fun ToolCategoryHeader(
@@ -326,7 +194,12 @@ private fun ToolCategoryHeader(
         )
         return
     }
-    Column(modifier = Modifier.clickable { onNavigateToPermissions() }) {
+    Column(
+        modifier =
+            Modifier.clickable(onClickLabel = stringResource(R.string.a11y_action_open_permissions)) {
+                onNavigateToPermissions()
+            },
+    ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -358,20 +231,61 @@ private fun ToolRow(
     tool: ToolEntry,
     perms: ToolPermissionsConfig,
     controlsEnabled: Boolean,
-    categoryGranted: Boolean,
+    toolGranted: Boolean,
+    showPermissionNote: Boolean,
     isGranted: (OptionalToolPermission) -> Boolean,
     onNavigateToPermissions: () -> Unit,
     onToolToggle: (String, Boolean) -> Unit,
     onParamToggle: (String, String, Boolean) -> Unit,
 ) {
     val toolEnabled = perms.isToolEnabled(tool.toolName)
+    val switchEnabled = controlsEnabled && toolGranted
+    val onToggle: (Boolean) -> Unit = { onToolToggle(tool.toolName, it) }
+    val openPermissions = stringResource(R.string.a11y_action_open_permissions)
+    val toolName = stringResource(tool.displayName)
     ListItem(
-        headlineContent = { Text(tool.displayName) },
+        headlineContent = { Text(toolName) },
+        // Without its permission, in a category whose other tools need none, the row opens the permission settings
+        // and the switch stands alone, named after the row, as in ToolParamRow; otherwise the whole row toggles
+        modifier =
+            if (showPermissionNote) {
+                Modifier.clickable(onClickLabel = openPermissions) { onNavigateToPermissions() }
+            } else {
+                Modifier.toggleable(
+                    value = toolEnabled,
+                    enabled = switchEnabled,
+                    role = Role.Switch,
+                    onValueChange = onToggle,
+                )
+            },
+        leadingContent =
+            if (showPermissionNote) {
+                { Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = WarningAmber) }
+            } else {
+                null
+            },
+        supportingContent =
+            if (showPermissionNote) {
+                {
+                    Text(
+                        text = stringResource(R.string.settings_mcp_tools_tool_missing_permission),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
+            },
         trailingContent = {
             Switch(
                 checked = toolEnabled,
-                onCheckedChange = { onToolToggle(tool.toolName, it) },
-                enabled = controlsEnabled && categoryGranted,
+                onCheckedChange = if (showPermissionNote) onToggle else null,
+                enabled = switchEnabled,
+                modifier =
+                    if (showPermissionNote) {
+                        Modifier.semantics { contentDescription = toolName }
+                    } else {
+                        Modifier.minimumInteractiveComponentSize()
+                    },
             )
         },
     )
@@ -382,7 +296,7 @@ private fun ToolRow(
                 param = param,
                 perms = perms,
                 controlsEnabled = controlsEnabled,
-                categoryGranted = categoryGranted,
+                toolGranted = toolGranted,
                 isGranted = isGranted,
                 onNavigateToPermissions = onNavigateToPermissions,
                 onParamToggle = onParamToggle,
@@ -397,14 +311,14 @@ private fun ToolParamRow(
     param: ParamEntry,
     perms: ToolPermissionsConfig,
     controlsEnabled: Boolean,
-    categoryGranted: Boolean,
+    toolGranted: Boolean,
     isGranted: (OptionalToolPermission) -> Boolean,
     onNavigateToPermissions: () -> Unit,
     onParamToggle: (String, String, Boolean) -> Unit,
 ) {
     val paramPermission = OptionalToolPermissions.permissionForParam(toolName, param.paramName)
     val paramGranted = paramPermission == null || isGranted(paramPermission)
-    val showParamNote = categoryGranted && !paramGranted
+    val showParamNote = toolGranted && !paramGranted
     val leadingIcon: (@Composable () -> Unit)? =
         if (showParamNote) {
             { Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = WarningAmber) }
@@ -422,21 +336,39 @@ private fun ToolParamRow(
         } else {
             null
         }
+    val paramEnabled = perms.isParamEnabled(toolName, param.paramName)
+    val switchEnabled = controlsEnabled && toolGranted && paramGranted
+    val onToggle: (Boolean) -> Unit = { onParamToggle(toolName, param.paramName, it) }
+    val openPermissions = stringResource(R.string.a11y_action_open_permissions)
+    val paramName = stringResource(param.displayName)
     ListItem(
-        headlineContent = { Text(param.displayName) },
+        headlineContent = { Text(paramName) },
+        // Without its permission the row opens the permission settings and the switch stands alone, named after the
+        // row; otherwise the whole row toggles
         modifier =
             if (showParamNote) {
-                Modifier.padding(start = 32.dp).clickable { onNavigateToPermissions() }
+                Modifier.padding(start = 32.dp).clickable(onClickLabel = openPermissions) { onNavigateToPermissions() }
             } else {
-                Modifier.padding(start = 32.dp)
+                Modifier.padding(start = 32.dp).toggleable(
+                    value = paramEnabled,
+                    enabled = switchEnabled,
+                    role = Role.Switch,
+                    onValueChange = onToggle,
+                )
             },
         leadingContent = leadingIcon,
         supportingContent = supportingNote,
         trailingContent = {
             Switch(
-                checked = perms.isParamEnabled(toolName, param.paramName),
-                onCheckedChange = { onParamToggle(toolName, param.paramName, it) },
-                enabled = controlsEnabled && categoryGranted && paramGranted,
+                checked = paramEnabled,
+                onCheckedChange = if (showParamNote) onToggle else null,
+                enabled = switchEnabled,
+                modifier =
+                    if (showParamNote) {
+                        Modifier.semantics { contentDescription = paramName }
+                    } else {
+                        Modifier.minimumInteractiveComponentSize()
+                    },
             )
         },
     )
