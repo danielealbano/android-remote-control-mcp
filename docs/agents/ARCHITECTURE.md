@@ -86,6 +86,7 @@ graph TB
         AppSh["/system/bin/sh\n(app user, normal commands)"]
         subgraph ShizukuSrv["Shizuku server (adb shell user or root, optional)"]
             ShellUserSvc["ShellUserService\n(shell helper process)"]
+            ShizukuProc["Process API\n(a wrapper per command, when the helper does not start)"]
         end
         SuBin["su\n(root manager, optional)"]
 
@@ -99,6 +100,7 @@ graph TB
         SDK --> ShellMgr
         ShellMgr --> AppSh
         ShellMgr -->|"elevated: AIDL + pipe"| ShellUserSvc
+        ShellMgr -->|"elevated: newProcess + pipes"| ShizukuProc
         ShellMgr -->|"elevated: su -c"| SuBin
     end
 ```
@@ -168,7 +170,7 @@ graph TB
 | Dispatchers.IO        | DataStore reads/writes, Ktor server startup, network I/O, file operations (SAF), contacts provider calls (`AndroidContactsPlatform`), Telecom, Telephony and call log calls (`AndroidCallsPlatform`, `AndroidCallLogPlatform`), calendar provider calls (`AndroidCalendarPlatform`) and the keyed contacts and calendar writes and `place_call` (`IdempotencyStore`) |
 | Dispatchers.Default   | Screenshot JPEG encoding, accessibility tree parsing    |
 | Ktor Netty threads    | HTTP request handling (NIO event loop)                  |
-| Shell threads         | Per running shell process a daemon output reader (`shell-pump-<id>`); for app and `su` commands also a daemon exit waiter (`shell-wait`); a short-lived `shell-su-kill` thread per `su` kill |
+| Shell threads         | Per running shell process a daemon output reader (`shell-pump-<id>`); for app and `su` commands also a daemon exit waiter (`shell-wait`), and for commands run through Shizuku's process API a daemon exit waiter (`shell-shizuku-exit-<id>`) that reads the wrapper's stderr to its end; a short-lived `shell-su-kill` thread per `su` kill |
 
 ### Coroutine Scopes
 
@@ -193,7 +195,8 @@ graph TB
 - `InFlightToolCalls` (the running tool calls a `notifications/cancelled` can cancel): `synchronized`
 - `IdempotencyStore` (the keyed contacts and calendar writes and `place_call`): `synchronized` map, waiter counts and state changes; each entry's state (pending, started, cancelled) changes only by compare-and-set, under that lock
 - `ShellProcessTable`, `ShellProcess` and `ShellOutputBuffer`: `synchronized`
-- `ShizukuShellBackend`: `Mutex` around bind, spawn and release; connection callbacks act only for the current binding
+- `ShizukuShellBackend`: `Mutex` around bind, spawn and release, and around `ShizukuHelperFailures`, which remembers that the helper did not start; connection callbacks act only for the current binding
+- `ShizukuProcessShells`: `ConcurrentHashMap` of running commands; each stops once (`AtomicBoolean`)
 - `ElevationApprovalCoordinatorImpl`: `ConcurrentHashMap` of pending answers plus a `StateFlow` of pending requests
 - Accessibility node access: Must be on main thread (Android requirement)
 
@@ -267,7 +270,7 @@ sequenceDiagram
     participant U as User on the phone
     participant M as ShellProcessManager
     participant S as ElevatedShellSelector
-    participant B as Shizuku helper or su
+    participant B as Shizuku helper, Shizuku process API or su
     C->>T: tools/call with elevated true and a justification
     T->>A: authorize the command
     A->>A: blocklist, elevation switch, auto-allow, allowlist
@@ -286,6 +289,7 @@ sequenceDiagram
     T-->>C: JSON result after the untrusted-content warning
     M->>B: release the backend
     Note over M,B: the Shizuku helper is unbound when no elevated Shizuku process remains
+    Note over M,B: a helper not started within 10 seconds switches Shizuku to its process API until the Shizuku app changes, or until Shizuku or the app restarts when its version cannot be read
 ```
 
 ---
