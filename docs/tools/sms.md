@@ -81,7 +81,7 @@ After `pending`, the message is found with `android_list_sms` by its number, in 
 
 ## Privacy Mode
 
-With Privacy Mode on, every `number` is handled as a phone number and the `display_name` of a contact by its source, as in the [contacts tools](contacts.md#privacy-mode), the `body` goes through detection, which can leave a verification code readable, and ids, dates, mailboxes and states are returned unchanged. A filter by `number` finds the same messages as with Privacy Mode off, so it can confirm a number that is hidden, and a placeholder seen in this session becomes its real value in every argument, so a hidden number works both in the `number` of `android_list_sms` and in a message to send, while one that does not resolve refuses the call.
+With Privacy Mode on, every `number` is handled as a phone number and the `display_name` of a contact by its source, as in the [contacts tools](contacts.md#privacy-mode), the `body` goes through detection, which can leave a verification code readable, and ids, dates, mailboxes and states are returned unchanged, while when the model is needed and not available the tool returns an error and no data. A filter by `number` finds the same messages as with Privacy Mode off, so it can confirm a number that is hidden, and a placeholder seen in this session becomes its real value in every argument, so a hidden number works both in the `number` of `android_list_sms` and in a message to send, while one that does not resolve refuses the call.
 
 ## Security
 
