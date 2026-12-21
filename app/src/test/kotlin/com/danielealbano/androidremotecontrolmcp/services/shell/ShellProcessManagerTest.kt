@@ -314,7 +314,8 @@ class ShellProcessManagerTest {
 
             assertEquals("hi\n", start("echo hi").chunk.text)
             assertEquals(2, activity.begun)
-            assertEquals(1, activity.open)
+            // A command is seen as ended just before its use is closed, here and below
+            eventually("the ended command is no use any more") { activity.open == 1 }
 
             manager.killAndAwait(id, WAIT_MS)
             eventually("the killed command is no use any more") { activity.open == 0 }
@@ -324,7 +325,7 @@ class ShellProcessManagerTest {
     fun `a command that times out, cannot start or is killed by the server stop is no use any more`() =
         runBlocking {
             start("sleep 30", timeoutMinutes = 0)
-            assertEquals(0, activity.open)
+            eventually("the timed out command is no use any more") { activity.open == 0 }
 
             fake.failure = IllegalStateException("no shell")
             assertThrows<McpToolException> { runBlocking { start("work", elevated = true) } }
@@ -334,7 +335,7 @@ class ShellProcessManagerTest {
             start("sleep 300", waitMs = 0)
             assertEquals(1, activity.open)
             manager.shutdown()
-            assertEquals(0, activity.open)
+            eventually("the command killed by the server stop is no use any more") { activity.open == 0 }
         }
 
     @Test
