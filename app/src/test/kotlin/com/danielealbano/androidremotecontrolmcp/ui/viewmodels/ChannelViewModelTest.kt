@@ -66,7 +66,7 @@ class ChannelViewModelTest {
     }
 
     @Test
-    fun `SMS events follow the refreshed group permission and save the switch`() =
+    fun `SMS events follow the refreshed group permission and SMS feature, and save the switch`() =
         runTest {
             mockkObject(SmsPermissions)
             try {
