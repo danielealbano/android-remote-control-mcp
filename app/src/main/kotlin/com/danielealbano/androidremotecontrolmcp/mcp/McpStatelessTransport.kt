@@ -21,15 +21,14 @@ import io.ktor.server.routing.routing
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerSession
 import io.modelcontextprotocol.kotlin.sdk.server.StreamableHttpServerTransport
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.CancelledNotification
 import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCError
+import io.modelcontextprotocol.kotlin.sdk.types.McpException
 import io.modelcontextprotocol.kotlin.sdk.types.McpJson
 import io.modelcontextprotocol.kotlin.sdk.types.Method
 import io.modelcontextprotocol.kotlin.sdk.types.RPCError
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
-import io.modelcontextprotocol.kotlin.sdk.types.toJSON
 import io.netty.channel.Channel
 import io.netty.channel.ChannelFutureListener
 import kotlinx.coroutines.CancellationException
@@ -60,8 +59,8 @@ internal const val STOPPING_AFTER_INACTIVITY_MESSAGE = "The MCP server is stoppi
  *   creates could never find a call of another POST, so the session gets a handler matching the call by the
  *   [McpCaller] of this POST and its request id.
  *
- * Every `tools/call` that names a tool, existing or not, counts in [serverActivity] while it runs (requests reach this
- * endpoint only once authenticated), and is refused when the server is stopping because nobody used it.
+ * Every `tools/call`, whatever its parameters, counts in [serverActivity] while it runs (requests reach this endpoint
+ * only once authenticated), and is refused when the server is stopping because nobody used it.
  *
  * DNS-rebinding protection is not installed: requests arrive via tunnels, so the `Host` header is the tunnel
  * hostname (not localhost) and the SDK's localhost-default validation would reject all legitimate traffic.
@@ -125,17 +124,23 @@ private suspend fun serveStatelessRequest(
 }
 
 /**
- * Puts the counting in [serverActivity] around the SDK's own `tools/call` handler, which answers unknown tools too, so
- * it sees calls the registered tools never do.
+ * Puts the counting in [serverActivity] around the SDK's own `tools/call` handler, which decodes the parameters and
+ * looks the tool up itself: it runs as the fallback handler, the only one given the request as it came, so a call whose
+ * parameters cannot be decoded or whose tool does not exist counts too.
  */
 private fun ServerSession.countToolCalls(serverActivity: ServerActivity) {
     val callTool = requestHandlers[Method.Defined.ToolsCall.value] ?: return
-    setRequestHandler<CallToolRequest>(Method.Defined.ToolsCall) { request, extra ->
+    removeRequestHandler(Method.Defined.ToolsCall)
+    fallbackRequestHandler = { request, extra ->
+        if (request.method != Method.Defined.ToolsCall.value) {
+            // The SDK's own answer to a method without a handler, given only when there is no fallback
+            throw McpException(RPCError.ErrorCode.METHOD_NOT_FOUND, "Server does not support ${request.method}")
+        }
         val use = serverActivity.begin()
         if (use == null) {
             CallToolResult(content = listOf(TextContent(text = STOPPING_AFTER_INACTIVITY_MESSAGE)), isError = true)
         } else {
-            use.use { callTool(request.toJSON(), extra) }
+            use.use { callTool(request, extra) }
         }
     }
 }

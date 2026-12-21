@@ -7,6 +7,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -24,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -83,6 +85,37 @@ class ServerActivityIntegrationTest {
                 assertEquals(true, client.callTool("android_press_home", emptyMap()).isError)
                 assertEquals(3, activity.begun)
                 assertEquals(0, activity.open)
+            }
+        }
+
+    @Test
+    fun `tool calls whose parameters cannot be decoded are use too, and answered as before`() =
+        runTest {
+            McpIntegrationTestHelper.withRawTestApplication(deps) { _ ->
+                listOf(
+                    """{"name":"android_tap","arguments":"{\"x\":10,\"y\":20}"}""",
+                    """{"name":"android_tap","arguments":[10,20]}""",
+                    """{"arguments":{}}""",
+                ).forEachIndexed { index, params ->
+                    val answer =
+                        postMcp("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":$params}""").bodyAsText()
+
+                    assertTrue(answer.contains("-32602"), answer)
+                    assertEquals(index + 1, activity.begun)
+                    assertEquals(0, activity.open)
+                }
+            }
+        }
+
+    @Test
+    fun `a method the server does not have is no use, and answered as before`() =
+        runTest {
+            McpIntegrationTestHelper.withRawTestApplication(deps) { _ ->
+                val answer = postMcp("""{"jsonrpc":"2.0","id":1,"method":"resources/list"}""").bodyAsText()
+
+                assertTrue(answer.contains("-32601"), answer)
+                assertTrue(answer.contains("Server does not support resources/list"), answer)
+                assertEquals(0, activity.begun)
             }
         }
 
