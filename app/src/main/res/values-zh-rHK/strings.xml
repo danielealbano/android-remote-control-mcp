@@ -101,7 +101,7 @@
     <string name="log_shell_refusal_denied">用戶已拒絕這個提權指令。</string>
     <string name="log_shizuku_needs_restart">由於提權功能是在應用程式啟動後才開啟，應用程式重新啟動前 Shizuku 無法連線（請在應用程式的 Shell 設定中輕按「重新啟動應用程式」）</string>
     <string name="permission_sms">短訊</string>
-    <string name="permission_sms_rationale">列出、讀取和傳送短訊,並將收到的短訊轉送至事件通道。短訊可能包含驗證碼,且傳送短訊可能產生費用。</string>
+    <string name="permission_sms_rationale">列出、讀取和傳送短訊，並將收到的短訊轉送至事件通道。短訊可能包含驗證碼，且傳送短訊可能產生費用。</string>
     <string name="channel_sms_events">短訊事件</string>
     <string name="channel_sms_needs_permission">需要短訊權限</string>
     <string name="channel_sms_not_supported">這部裝置無法接收短訊</string>

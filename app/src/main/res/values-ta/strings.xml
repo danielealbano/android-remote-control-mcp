@@ -1016,6 +1016,6 @@
     <string name="mcp_tool_send_sms">SMS செய்தியை அனுப்பு</string>
     <string name="mcp_tool_param_sms_account">SIM-ஐத் தேர்வுசெய்</string>
     <string name="tool_call_action_list_sms">SMS செய்திகளைப் பட்டியலிடுகிறது</string>
-    <string name="tool_call_action_peek_sms">SMS செய்தியை முன்னோட்டம் பார்க்கிறது</string>
+    <string name="tool_call_action_peek_sms">SMS செய்தியை எட்டிப்பார்க்கிறது</string>
     <string name="tool_call_action_send_sms">SMS செய்தியை அனுப்புகிறது</string>
 </resources>
