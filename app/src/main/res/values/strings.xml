@@ -2075,8 +2075,8 @@
     <string name="mcp_tool_param_sms_account">Choose SIM</string>
     <!-- Tool call banner: the agent is listing text messages -->
     <string name="tool_call_action_list_sms">Listing SMS messages</string>
-    <!-- Tool call banner: the agent is viewing a text message without marking it as read -->
-    <string name="tool_call_action_peek_sms">Reading an SMS message</string>
+    <!-- Tool call banner for Peek at an SMS Message. Use the same verb as the tool label for previewing a message without marking it as read. -->
+    <string name="tool_call_action_peek_sms">Peeking at an SMS message</string>
     <!-- Tool call banner: the agent is sending a text message -->
     <string name="tool_call_action_send_sms">Sending an SMS message</string>
 </resources>

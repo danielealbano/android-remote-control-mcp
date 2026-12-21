@@ -1015,6 +1015,6 @@
     <string name="mcp_tool_send_sms">SMS মেসেজ পাঠানো</string>
     <string name="mcp_tool_param_sms_account">SIM বেছে নিন</string>
     <string name="tool_call_action_list_sms">SMS মেসেজের তালিকা দেখা হচ্ছে</string>
-    <string name="tool_call_action_peek_sms">একটি SMS মেসেজ পড়া হচ্ছে</string>
+    <string name="tool_call_action_peek_sms">SMS মেসেজের প্রিভিউ দেখা হচ্ছে</string>
     <string name="tool_call_action_send_sms">একটি SMS মেসেজ পাঠানো হচ্ছে</string>
 </resources>

@@ -1003,6 +1003,6 @@
     <string name="mcp_tool_send_sms">傳送簡訊</string>
     <string name="mcp_tool_param_sms_account">選擇 SIM 卡</string>
     <string name="tool_call_action_list_sms">正在列出簡訊</string>
-    <string name="tool_call_action_peek_sms">正在讀取簡訊</string>
+    <string name="tool_call_action_peek_sms">正在預覽簡訊</string>
     <string name="tool_call_action_send_sms">正在傳送簡訊</string>
 </resources>

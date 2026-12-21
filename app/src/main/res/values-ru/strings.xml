@@ -1039,6 +1039,6 @@
     <string name="mcp_tool_send_sms">Отправка SMS</string>
     <string name="mcp_tool_param_sms_account">Выбор SIM-карты</string>
     <string name="tool_call_action_list_sms">Получение списка SMS</string>
-    <string name="tool_call_action_peek_sms">Чтение SMS</string>
+    <string name="tool_call_action_peek_sms">Просмотр SMS</string>
     <string name="tool_call_action_send_sms">Отправка SMS</string>
 </resources>

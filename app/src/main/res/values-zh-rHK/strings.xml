@@ -110,6 +110,6 @@
     <string name="mcp_tool_peek_sms">預覽短訊</string>
     <string name="mcp_tool_send_sms">傳送短訊</string>
     <string name="tool_call_action_list_sms">正在列出短訊</string>
-    <string name="tool_call_action_peek_sms">正在讀取短訊</string>
+    <string name="tool_call_action_peek_sms">正在預覽短訊</string>
     <string name="tool_call_action_send_sms">正在傳送短訊</string>
 </resources>

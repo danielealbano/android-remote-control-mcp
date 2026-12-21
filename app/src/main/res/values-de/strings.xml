@@ -1015,6 +1015,6 @@
     <string name="mcp_tool_send_sms">SMS senden</string>
     <string name="mcp_tool_param_sms_account">SIM wählen</string>
     <string name="tool_call_action_list_sms">SMS werden aufgelistet</string>
-    <string name="tool_call_action_peek_sms">SMS wird gelesen</string>
+    <string name="tool_call_action_peek_sms">SMS wird angesehen</string>
     <string name="tool_call_action_send_sms">SMS wird gesendet</string>
 </resources>

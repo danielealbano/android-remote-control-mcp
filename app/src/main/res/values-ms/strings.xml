@@ -1003,6 +1003,6 @@
     <string name="mcp_tool_send_sms">Hantar Mesej SMS</string>
     <string name="mcp_tool_param_sms_account">Pilih SIM</string>
     <string name="tool_call_action_list_sms">Menyenaraikan mesej SMS</string>
-    <string name="tool_call_action_peek_sms">Membaca mesej SMS</string>
+    <string name="tool_call_action_peek_sms">Mengintai mesej SMS</string>
     <string name="tool_call_action_send_sms">Menghantar mesej SMS</string>
 </resources>

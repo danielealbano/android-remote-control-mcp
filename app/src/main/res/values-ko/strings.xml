@@ -1003,6 +1003,6 @@
     <string name="mcp_tool_send_sms">SMS 메시지 보내기</string>
     <string name="mcp_tool_param_sms_account">SIM 선택</string>
     <string name="tool_call_action_list_sms">SMS 메시지 목록 조회 중</string>
-    <string name="tool_call_action_peek_sms">SMS 메시지 읽는 중</string>
+    <string name="tool_call_action_peek_sms">SMS 메시지 미리 보는 중</string>
     <string name="tool_call_action_send_sms">SMS 메시지 보내는 중</string>
 </resources>

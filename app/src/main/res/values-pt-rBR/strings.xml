@@ -1027,6 +1027,6 @@
     <string name="mcp_tool_send_sms">Enviar mensagem SMS</string>
     <string name="mcp_tool_param_sms_account">Escolher SIM</string>
     <string name="tool_call_action_list_sms">Listando mensagens SMS</string>
-    <string name="tool_call_action_peek_sms">Lendo uma mensagem SMS</string>
+    <string name="tool_call_action_peek_sms">Espiando uma mensagem SMS</string>
     <string name="tool_call_action_send_sms">Enviando uma mensagem SMS</string>
 </resources>
