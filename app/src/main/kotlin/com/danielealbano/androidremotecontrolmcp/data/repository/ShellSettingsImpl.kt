@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_CAP_KIB
@@ -17,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ShellPatternKind
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShizukuProviderSwitch
 import com.danielealbano.androidremotecontrolmcp.utils.pluralText
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -26,6 +28,7 @@ internal val SHELL_ELEVATION_ENABLED_KEY = booleanPreferencesKey("shell_elevatio
 internal val SHELL_AUTO_ALLOW_ELEVATION_KEY = booleanPreferencesKey("shell_auto_allow_elevation")
 internal val SHELL_BLOCKLIST_KEY = stringPreferencesKey("shell_blocklist")
 internal val SHELL_ALLOWLIST_KEY = stringPreferencesKey("shell_allowlist")
+internal val SHELL_SHIZUKU_HELPER_FAILED_VERSION_KEY = longPreferencesKey("shell_shizuku_helper_failed_version")
 
 private val SHELL_PATTERNS_SERIALIZER = ListSerializer(String.serializer())
 
@@ -99,6 +102,21 @@ class ShellSettingsImpl
 
         override suspend fun syncShizukuProvider() {
             dataStore.edit { prefs -> shizukuProviderSwitch.setEnabled(prefs[SHELL_ELEVATION_ENABLED_KEY] ?: false) }
+        }
+
+        override suspend fun getShizukuHelperFailedVersion(): Long? {
+            val prefs = dataStore.data.first()
+            return prefs[SHELL_SHIZUKU_HELPER_FAILED_VERSION_KEY]
+        }
+
+        override suspend fun setShizukuHelperFailedVersion(versionCode: Long?) {
+            dataStore.edit { prefs ->
+                if (versionCode == null) {
+                    prefs.remove(SHELL_SHIZUKU_HELPER_FAILED_VERSION_KEY)
+                } else {
+                    prefs[SHELL_SHIZUKU_HELPER_FAILED_VERSION_KEY] = versionCode
+                }
+            }
         }
 
         override suspend fun updateShellAutoAllowElevation(enabled: Boolean) {

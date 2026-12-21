@@ -358,6 +358,16 @@ class E2EConfigReceiverTest {
     }
 
     @Test
+    fun `handleConfigure forgets the stored Shizuku helper failure when asked`() {
+        val intent = configureIntent()
+        every { intent.getBooleanExtra("forget_shizuku_helper_failure", false) } returns true
+
+        receiver.onReceive(mockContext, intent)
+
+        coVerify(timeout = VERIFY_TIMEOUT_MS) { mockSettingsRepository.setShizukuHelperFailedVersion(null) }
+    }
+
+    @Test
     fun `handleConfigure applies the tunnel settings`() {
         val intent = configureIntent()
         every { intent.hasExtra("tunnel_enabled") } returns true

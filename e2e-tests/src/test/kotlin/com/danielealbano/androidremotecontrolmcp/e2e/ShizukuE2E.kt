@@ -15,6 +15,8 @@ object ShizukuE2E {
     private const val PROVIDER = "rikka.shizuku.ShizukuProvider"
     private const val WAIT_MS = 15_000L
     private const val POLL_MS = 500L
+    private const val HELPER_KILLER_PID_FILE = "/data/local/tmp/e2e-helper-killer.pid"
+    private const val HELPER_KILLER_MAX_SECONDS = 900
 
     fun install() {
         AndroidContainerSetup.installApk(apk().absolutePath)
@@ -33,6 +35,16 @@ object ShizukuE2E {
         runCatching { StorageE2E.shell("pkill -9 -f shizuku_server") }
         runCatching { AndroidContainerSetup.execAdb("shell", "am", "force-stop", PACKAGE) }
     }
+
+    /** Kills the Shizuku server process alone, as when Shizuku stops or crashes. */
+    fun killServer() {
+        StorageE2E.shell("kill -9 \$(pidof shizuku_server)")
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (System.currentTimeMillis() < deadline && isServerRunning()) Thread.sleep(POLL_MS)
+        check(!isServerRunning()) { "shizuku_server is still running after ${WAIT_MS}ms" }
+    }
+
+    private fun isServerRunning(): Boolean = StorageE2E.shell("pidof shizuku_server || true").isNotBlank()
 
     fun grant() {
         AndroidContainerSetup.execAdb("shell", "pm", "grant", AndroidContainerSetup.APP_PACKAGE, PERMISSION)
@@ -59,6 +71,33 @@ object ShizukuE2E {
 
     fun isHelperRunning(): Boolean =
         StorageE2E.shell("ps -A -o ARGS").lines().any { it.trim() == "${AndroidContainerSetup.APP_PACKAGE}:shell" }
+
+    /**
+     * Kills the shell helper the moment Shizuku starts it, before it connects to the app, as the starter crash on
+     * MediaTek phones does (Shizuku issue 1198), until [stopKillingHelper] or for at most 15 minutes.
+     */
+    fun killHelperAtStart() {
+        val helper = "${AndroidContainerSetup.APP_PACKAGE}:shell"
+        val loop =
+            "echo \$\$ > $HELPER_KILLER_PID_FILE; " +
+                "while :; do p=\$(pidof $helper) && kill -9 \$p; sleep 0.01; done"
+        StorageE2E.shell("nohup timeout $HELPER_KILLER_MAX_SECONDS sh -c '$loop' >/dev/null 2>&1 </dev/null &")
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (System.currentTimeMillis() < deadline && !isKillingHelper()) Thread.sleep(POLL_MS)
+        check(isKillingHelper()) { "The helper killer did not start within ${WAIT_MS}ms" }
+    }
+
+    /** Makes the app forget the stored failure of the helper, so later classes start from the helper again. */
+    fun forgetHelperFailure() = ShellE2E.configure("--ez", "forget_shizuku_helper_failure", "true")
+
+    fun stopKillingHelper() {
+        runCatching { StorageE2E.shell("kill \$(cat $HELPER_KILLER_PID_FILE); rm -f $HELPER_KILLER_PID_FILE") }
+    }
+
+    private fun isKillingHelper(): Boolean {
+        val check = "[ -s $HELPER_KILLER_PID_FILE ] && kill -0 \$(cat $HELPER_KILLER_PID_FILE) && echo yes || true"
+        return StorageE2E.shell(check).trim() == "yes"
+    }
 
     fun awaitHelperGone() {
         val deadline = System.currentTimeMillis() + WAIT_MS
