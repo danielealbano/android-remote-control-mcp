@@ -389,7 +389,7 @@ class EventChannelServiceTest {
 
         @OptIn(ExperimentalCoroutinesApi::class)
         @Test
-        fun `ACTION_REFRESH_SOURCES starts and stops the SMS listener with its switch and the SMS permission`() {
+        fun `the SMS listener follows its switch and the SMS permission, and stops with the channel`() {
             Dispatchers.setMain(UnconfinedTestDispatcher())
             mockkObject(CallsPermissions, SmsPermissions)
             mockkConstructor(SmsEventListener::class)
