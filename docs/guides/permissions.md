@@ -22,10 +22,10 @@ The server and the tools use the permissions below, where normal permissions are
 | `ACCESS_COARSE_LOCATION` | Runtime | Approximate location |
 | `READ_CONTACTS` | Runtime | The contacts tools, together with `WRITE_CONTACTS` |
 | `WRITE_CONTACTS` | Runtime | The contacts tools, together with `READ_CONTACTS` |
-| `READ_SMS` | Runtime | List and peek at [SMS](../tools/sms.md) messages |
-| `SEND_SMS` | Runtime | Send potentially billable SMS messages |
-| `RECEIVE_SMS` | Runtime | Forward incoming SMS when **SMS Events** is enabled |
-| `READ_PHONE_STATE` | Runtime | The calls tools and choosing the SMS account, together with the other four Calls permissions |
+| `READ_SMS` | Runtime | The [SMS tools](../tools/sms.md) and the SMS events, together with `SEND_SMS` and `RECEIVE_SMS` |
+| `SEND_SMS` | Runtime | Sending messages with the SMS tools |
+| `RECEIVE_SMS` | Runtime | The SMS events of the [Event Channel](event-channel.md) |
+| `READ_PHONE_STATE` | Runtime | The calls tools and the choice of the SIM of a message with `android_send_sms`, together with the other four calls permissions |
 | `CALL_PHONE` | Runtime | Placing calls with the calls tools |
 | `ANSWER_PHONE_CALLS` | Runtime | Answering, rejecting and ending calls with the calls tools |
 | `READ_CALL_LOG` | Runtime | The call log and the number of the caller, for the calls tools |
@@ -40,8 +40,6 @@ The server and the tools use the permissions below, where normal permissions are
 | `READ_MEDIA_VISUAL_USER_SELECTED` | Runtime | The photos and videos you pick when Android 14 asks for limited access, in the built-in storage locations |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Normal, GMS build only | Asking Android with a single dialog to leave the app out of battery optimization, so the server keeps running in the background, while the FOSS build opens the battery settings instead |
 | `moe.shizuku.manager.permission.API_V23` | Runtime, Shizuku | Elevated shell commands through Shizuku, granted in Settings, Shell, Grant access or in the Shizuku app |
-
-**SMS** requests all three SMS permissions together. The [SMS tools](../tools/sms.md) and incoming events require the whole group. Each tool can be disabled separately. **SMS Events** is off by default. Enabling it can forward verification codes to the configured endpoint.
 
 A permission that hides tools until it is granted, such as Camera, Contacts or Installed app list, turns them on at the next start of the server when you grant it while the server runs, since the server decides which tools it offers when it starts.
 

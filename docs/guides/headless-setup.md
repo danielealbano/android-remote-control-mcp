@@ -37,7 +37,7 @@ adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
 adb shell pm grant <app-id> android.permission.READ_CALL_LOG
 adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
 
-# Optional SMS tools and incoming events require all three grants
+# SMS (the SMS tools and the SMS events need all three)
 adb shell pm grant <app-id> android.permission.READ_SMS
 adb shell pm grant <app-id> android.permission.SEND_SMS
 adb shell pm grant <app-id> android.permission.RECEIVE_SMS
