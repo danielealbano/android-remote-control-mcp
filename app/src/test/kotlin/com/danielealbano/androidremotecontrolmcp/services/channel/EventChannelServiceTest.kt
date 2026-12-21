@@ -439,6 +439,15 @@ class EventChannelServiceTest {
                 refresh(enabled = true, permitted = true)
                 refresh(enabled = true, permitted = false)
                 verifyCalls(starts = 2, stops = 2)
+
+                refresh(enabled = true, permitted = true)
+                service.onStartCommand(mockk { every { action } returns EventChannelService.ACTION_STOP }, 0, 2)
+                verifyCalls(starts = 3, stops = 3)
+
+                service.listenersStarted = true
+                refresh(enabled = true, permitted = true)
+                service.onDestroy()
+                verifyCalls(starts = 4, stops = 4)
             } finally {
                 unmockkConstructor(SmsEventListener::class)
                 unmockkObject(CallsPermissions, SmsPermissions)

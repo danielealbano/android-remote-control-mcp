@@ -79,9 +79,11 @@ class ChannelViewModelTest {
                 advanceUntilIdle()
                 coVerify { settingsRepository.updateSmsChannelEnabled(true) }
                 every { SmsPermissions.isGranted(appContext) } returns false
-                every { SmsPermissions.isMessagingSupported(appContext) } returns false
                 viewModel.refreshPhonePermissions()
                 assertEquals(false, viewModel.canReceiveSms.value)
+                assertEquals(true, viewModel.isMessagingSupported.value)
+                every { SmsPermissions.isMessagingSupported(appContext) } returns false
+                viewModel.refreshPhonePermissions()
                 assertEquals(false, viewModel.isMessagingSupported.value)
             } finally {
                 unmockkObject(SmsPermissions)
