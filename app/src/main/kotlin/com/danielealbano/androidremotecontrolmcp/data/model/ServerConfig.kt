@@ -15,6 +15,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *   listener's when it already serves plain HTTP there, otherwise a plain HTTP listener of its own on 127.0.0.1.
  * @property bearerToken The bearer token for MCP request authentication.
  * @property autoStartOnBoot Whether to start the MCP server on device boot.
+ * @property autoStopAfterInactivityMinutes Minutes without a tool call or a running shell command after which the
+ *   server stops by itself (0, the default, never stops it).
  * @property toolCallIndicatorEnabled Whether to show an on-device overlay during MCP tool calls.
  * @property toolCallIndicatorWaitSeconds Seconds to keep the waiting indicator after the last tool call.
  * @property httpsEnabled Whether HTTPS is enabled (disabled by default).
@@ -60,6 +62,7 @@ data class ServerConfig(
     val tunnelLocalPort: Int = DEFAULT_PORT,
     val bearerToken: String = "",
     val autoStartOnBoot: Boolean = false,
+    val autoStopAfterInactivityMinutes: Int = AUTO_STOP_OFF,
     val toolCallIndicatorEnabled: Boolean = true,
     val toolCallIndicatorWaitSeconds: Int = DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
     val httpsEnabled: Boolean = false,
@@ -130,6 +133,9 @@ data class ServerConfig(
 
         /** Maximum file size limit in megabytes. */
         const val MAX_FILE_SIZE_LIMIT_MB = 500
+
+        /** The auto-stop time that never stops the server. */
+        const val AUTO_STOP_OFF = 0
 
         /** Default time to keep the tool-call indicator visible between calls, in seconds. */
         const val DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS = 15

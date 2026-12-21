@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP サーバー</string>
     <string name="notification_channel_mcp_server_description">実行中の MCP サーバーの通知</string>
     <string name="notification_mcp_server_title">MCP サーバー実行中</string>
+    <string name="notification_auto_stop_title">MCP サーバー停止</string>
+    <string name="notification_auto_stop_body">設定した時間（%1$s）の間、使用されませんでした。タップしてアプリを開いてください。</string>
     <string name="notification_event_channel_title">イベント チャンネル実行中</string>
     <string name="tab_server">サーバー</string>
     <string name="tab_settings">設定</string>
@@ -215,6 +217,15 @@
     <string name="config_token_show">トークンを表示</string>
     <string name="config_token_hide">トークンを非表示</string>
     <string name="config_auto_start_label">起動時に自動で開始</string>
+    <string name="config_auto_stop_label">非アクティブ時の自動停止</string>
+    <string name="config_auto_stop_description">この時間内にツール呼び出しもシェル コマンドも実行されない場合、MCP サーバーを停止します。</string>
+    <string name="auto_stop_off">OFF</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="other">%1$d分</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="other">%1$d時間</item>
+    </plurals>
     <string name="config_hide_from_recents_label">最近のアプリに表示しない</string>
     <string name="config_hide_from_recents_description">Android の最近使ったアプリの一覧から、このアプリを除外します。</string>
     <string name="config_tool_call_indicator_label">ツール呼び出しを画面に表示</string>
@@ -812,6 +823,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare トンネルの run 引数を変更しました: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ファイルサイズの上限を変更しました: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">ダウンロードのタイムアウトを変更しました: %1$s → %2$s 秒</string>
+    <string name="log_auto_stop_changed">非アクティブ時の自動停止を変更しました: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">バナーの待機時間を変更しました: %1$s → %2$s 秒</string>
     <string name="log_device_slug_changed">デバイス スラッグを変更しました: %1$s → %2$s</string>
     <string name="log_storage_location_added">保存場所を追加しました: %1$s</string>
@@ -869,6 +881,7 @@
     <string name="privacy_reason_save_failed">%1$s を保存できませんでした</string>
     <string name="log_server_starting">サーバーを起動しています</string>
     <string name="log_server_started">サーバーが %1$s:%2$s で起動しました</string>
+    <string name="log_auto_stop">非アクティブ状態のためサーバーを停止します（上限: %1$s）</string>
     <string name="log_server_stopping">サーバーを停止しています</string>
     <string name="log_server_stopped">サーバーが停止しました</string>
     <string name="log_server_error">サーバーエラー: %1$s</string>

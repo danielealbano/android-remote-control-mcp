@@ -24,6 +24,7 @@ import com.danielealbano.androidremotecontrolmcp.geo.DbIpGeoResolver
 import com.danielealbano.androidremotecontrolmcp.geo.GeoIpResolver
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRulesImpl
+import com.danielealbano.androidremotecontrolmcp.mcp.ServerActivity
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.AuthorizationCodeStore
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.AuthorizationCodeStoreImpl
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.JwtTokenService
@@ -70,6 +71,7 @@ import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManag
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcherImpl
+import com.danielealbano.androidremotecontrolmcp.services.mcp.InactivityTimer
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarter
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarterImpl
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
@@ -265,6 +267,11 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindMcpServerStarter(impl: McpServerStarterImpl): McpServerStarter
+
+    /** Binds the timer that stops an unused server, as what the tool calls and shell commands count in. */
+    @Binds
+    @Singleton
+    abstract fun bindServerActivity(impl: InactivityTimer): ServerActivity
 
     /** Binds the recorder of the days with a successful tool call (GitHub star card). */
     @Binds

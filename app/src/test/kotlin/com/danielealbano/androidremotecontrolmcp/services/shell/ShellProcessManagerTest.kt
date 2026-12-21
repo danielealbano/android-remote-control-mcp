@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerActivity
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import io.mockk.mockkStatic
@@ -56,6 +57,7 @@ class ShellProcessManagerTest {
     @Volatile
     private var currentConfig: suspend () -> ShellConfig = { config }
 
+    private val activity = RecordingServerActivity()
     private lateinit var manager: ShellProcessManagerImpl
 
     private fun newManager(timeSource: TimeSource = TimeSource.Monotonic): ShellProcessManagerImpl =
@@ -69,6 +71,7 @@ class ShellProcessManagerTest {
             Dispatchers.IO,
             System::currentTimeMillis,
             timeSource,
+            activity,
         )
 
     @BeforeEach
@@ -301,6 +304,37 @@ class ShellProcessManagerTest {
 
             assertEquals(ShellProcessState.EXITED, page.snapshot.state)
             eventually("child $child is gone") { pidGone(child) }
+        }
+
+    @Test
+    fun `a command keeps the server in use until it ends, in the background too`() =
+        runBlocking {
+            val id = start("sleep 300", waitMs = 0).snapshot.id
+            assertEquals(1, activity.open)
+
+            assertEquals("hi\n", start("echo hi").chunk.text)
+            assertEquals(2, activity.begun)
+            assertEquals(1, activity.open)
+
+            manager.killAndAwait(id, WAIT_MS)
+            eventually("the killed command is no use any more") { activity.open == 0 }
+        }
+
+    @Test
+    fun `a command that times out, cannot start or is killed by the server stop is no use any more`() =
+        runBlocking {
+            start("sleep 30", timeoutMinutes = 0)
+            assertEquals(0, activity.open)
+
+            fake.failure = IllegalStateException("no shell")
+            assertThrows<McpToolException> { runBlocking { start("work", elevated = true) } }
+            assertEquals(2, activity.begun)
+            assertEquals(0, activity.open)
+
+            start("sleep 300", waitMs = 0)
+            assertEquals(1, activity.open)
+            manager.shutdown()
+            assertEquals(0, activity.open)
         }
 
     @Test

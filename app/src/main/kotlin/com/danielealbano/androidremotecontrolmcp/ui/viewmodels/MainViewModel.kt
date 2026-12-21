@@ -309,6 +309,12 @@ class MainViewModel
             }
         }
 
+        fun updateAutoStopAfterInactivityMinutes(minutes: Int) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateAutoStopAfterInactivityMinutes(minutes)
+            }
+        }
+
         fun updateHideFromRecents(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateHideFromRecents(enabled)

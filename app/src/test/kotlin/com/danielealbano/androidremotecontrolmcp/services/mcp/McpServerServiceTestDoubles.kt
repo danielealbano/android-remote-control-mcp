@@ -25,4 +25,5 @@ internal fun relaxedMcpServerService(): McpServerService =
         nerCache = mockk(relaxed = true)
         shellLifecycle = mockk(relaxed = true)
         idempotencyStore = mockk(relaxed = true)
+        inactivityTimer = mockk(relaxed = true)
     }

@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP सर्वर</string>
     <string name="notification_channel_mcp_server_description">चालू MCP सर्वर के लिए नोटिफ़िकेशन</string>
     <string name="notification_mcp_server_title">MCP सर्वर चालू है</string>
+    <string name="notification_auto_stop_title">MCP सर्वर बंद हो गया</string>
+    <string name="notification_auto_stop_body">आपके तय किए गए समय (%1$s) तक इसका इस्तेमाल नहीं हुआ। ऐप खोलने के लिए टैप करें।</string>
     <string name="notification_event_channel_title">इवेंट चैनल चालू है</string>
     <string name="tab_server">सर्वर</string>
     <string name="tab_settings">सेटिंग</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">टोकन दिखाएं</string>
     <string name="config_token_hide">टोकन छिपाएं</string>
     <string name="config_auto_start_label">बूट होने पर अपने-आप शुरू करें</string>
+    <string name="config_auto_stop_label">इस्तेमाल न होने पर अपने-आप बंद</string>
+    <string name="config_auto_stop_description">इतने समय तक कोई टूल कॉल या शेल कमांड न चलने पर, MCP सर्वर को बंद कर देता है।</string>
+    <string name="auto_stop_off">बंद</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d मिनट</item>
+        <item quantity="other">%1$d मिनट</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d घंटा</item>
+        <item quantity="other">%1$d घंटे</item>
+    </plurals>
     <string name="config_hide_from_recents_label">हाल के ऐप्लिकेशन से छिपाएं</string>
     <string name="config_hide_from_recents_description">ऐप्लिकेशन को Android की \'हाल के ऐप्लिकेशन\' स्क्रीन में न दिखाएं.</string>
     <string name="config_tool_call_indicator_label">टूल कॉल इंडिकेटर दिखाएं</string>
@@ -816,6 +829,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare टनल के run आर्ग्युमेंट बदले गए %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">फ़ाइल साइज़ की सीमा बदली गई %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">डाउनलोड का टाइम आउट बदला गया %1$s → %2$s से॰</string>
+    <string name="log_auto_stop_changed">इस्तेमाल न होने पर अपने-आप बंद होने की सेटिंग बदली गई: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">बैनर प्रतीक्षा समय बदला गया: %1$s → %2$s सेकंड</string>
     <string name="log_device_slug_changed">डिवाइस स्लग बदला गया %1$s → %2$s</string>
     <string name="log_storage_location_added">स्टोरेज की जगह जोड़ी गई: %1$s</string>
@@ -877,6 +891,7 @@
     <string name="privacy_reason_save_failed">%1$s को सेव नहीं किया जा सका</string>
     <string name="log_server_starting">सर्वर शुरू हो रहा है</string>
     <string name="log_server_started">सर्वर %1$s:%2$s पर शुरू हुआ</string>
+    <string name="log_auto_stop">इस्तेमाल न होने की वजह से सर्वर बंद किया जा रहा है (सीमा: %1$s)</string>
     <string name="log_server_stopping">सर्वर बंद हो रहा है</string>
     <string name="log_server_stopped">सर्वर बंद हो गया</string>
     <string name="log_server_error">सर्वर से जुड़ी गड़बड़ी: %1$s</string>

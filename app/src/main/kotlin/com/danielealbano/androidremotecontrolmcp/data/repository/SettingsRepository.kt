@@ -130,6 +130,15 @@ interface SettingsRepository :
     /** Updates the auto-start-on-boot preference. */
     suspend fun updateAutoStartOnBoot(enabled: Boolean)
 
+    /**
+     * Updates the minutes without use after which the server stops by itself (0 = never), applied on the next server
+     * start.
+     */
+    suspend fun updateAutoStopAfterInactivityMinutes(minutes: Int)
+
+    /** Returns the validated auto-stop minutes, or an [IllegalArgumentException] when negative. */
+    fun validateAutoStopAfterInactivityMinutes(minutes: Int): Result<Int>
+
     /** Updates the hide-from-recents preference. */
     suspend fun updateHideFromRecents(enabled: Boolean)
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="notification_auto_stop_body">Il n\'a pas été utilisé pendant la durée que vous avez définie (%1$s). Touchez pour ouvrir l\'application.</string>
     <string name="settings_mcp_tools_missing_permission">Autorisation non accordée : ces outils sont masqués pour les clients. Touchez pour l\'accorder.</string>
     <string name="settings_mcp_tools_tool_missing_permission">Autorisation non accordée : cet outil est masqué pour les clients. Touchez pour l\'accorder.</string>
     <string name="settings_mcp_tools_param_missing_permission">Autorisation non accordée : cette option n\'est pas disponible. Touchez pour l\'accorder.</string>

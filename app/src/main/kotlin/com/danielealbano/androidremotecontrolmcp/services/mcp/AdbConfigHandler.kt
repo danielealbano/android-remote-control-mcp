@@ -73,6 +73,7 @@ class AdbConfigHandler(
         applyBindingAddress(intent)
         applyPort(intent)
         applyAutoStartOnBoot(intent)
+        applyAutoStopAfterInactivity(intent)
         applyHideFromRecents(context, intent)
         applyToolCallIndicator(intent)
         applyHttpsEnabled(intent)
@@ -215,6 +216,18 @@ class AdbConfigHandler(
         val value = intent.getBooleanExtra(EXTRA_AUTO_START_ON_BOOT, false)
         settingsRepository.updateAutoStartOnBoot(value)
         Log.i(TAG, "Auto-start on boot updated to $value")
+    }
+
+    private suspend fun applyAutoStopAfterInactivity(intent: Intent) {
+        if (!intent.hasExtra(EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES)) return
+        val minutes = intent.getIntExtra(EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES, -1)
+        settingsRepository.validateAutoStopAfterInactivityMinutes(minutes).fold(
+            onSuccess = {
+                settingsRepository.updateAutoStopAfterInactivityMinutes(it)
+                Log.i(TAG, "Auto-stop after inactivity updated to $it minutes")
+            },
+            onFailure = { Log.w(TAG, "Ignoring invalid auto_stop_after_inactivity_minutes $minutes: ${it.message}") },
+        )
     }
 
     private suspend fun applyHideFromRecents(
@@ -517,6 +530,7 @@ class AdbConfigHandler(
         internal const val EXTRA_BINDING_ADDRESS = "binding_address"
         internal const val EXTRA_PORT = "port"
         internal const val EXTRA_AUTO_START_ON_BOOT = "auto_start_on_boot"
+        internal const val EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES = "auto_stop_after_inactivity_minutes"
         internal const val EXTRA_HIDE_FROM_RECENTS = "hide_from_recents"
         internal const val EXTRA_TOOL_CALL_INDICATOR_ENABLED = "tool_call_indicator_enabled"
         internal const val EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS = "tool_call_indicator_wait_seconds"

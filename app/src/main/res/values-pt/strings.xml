@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">Servidor MCP</string>
     <string name="notification_channel_mcp_server_description">Notificação do servidor MCP em execução</string>
     <string name="notification_mcp_server_title">Servidor MCP em execução</string>
+    <string name="notification_auto_stop_title">Servidor MCP parado</string>
+    <string name="notification_auto_stop_body">Não foi utilizado durante o tempo que definiu (%1$s). Toque para abrir a app.</string>
     <string name="notification_event_channel_title">Canal de eventos em execução</string>
     <string name="tab_server">Servidor</string>
     <string name="tab_settings">Definições</string>
@@ -215,6 +217,19 @@
     <string name="config_token_show">Mostrar token</string>
     <string name="config_token_hide">Ocultar token</string>
     <string name="config_auto_start_label">Iniciar no arranque</string>
+    <string name="config_auto_stop_label">Paragem por inatividade</string>
+    <string name="config_auto_stop_description">Para o servidor MCP quando nenhuma chamada de ferramenta ou comando de shell é executado durante este período.</string>
+    <string name="auto_stop_off">Desativada</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
     <string name="config_hide_from_recents_label">Ocultar das recentes</string>
     <string name="config_hide_from_recents_description">Excluir a app da vista geral de apps recentes do Android.</string>
     <string name="config_tool_call_indicator_label">Indicador de ferramentas</string>
@@ -820,6 +835,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Argumentos de run do túnel Cloudflare alterados %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Limite de tamanho de ficheiro alterado %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Tempo limite de transferência alterado %1$s → %2$s s</string>
+    <string name="log_auto_stop_changed">Paragem por inatividade alterada: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Espera do banner alterada: %1$s → %2$s s</string>
     <string name="log_device_slug_changed">Identificador do dispositivo alterado %1$s → %2$s</string>
     <string name="log_storage_location_added">Local de armazenamento adicionado: %1$s</string>
@@ -885,6 +901,7 @@
     <string name="privacy_reason_save_failed">não foi possível guardar %1$s</string>
     <string name="log_server_starting">Servidor a iniciar</string>
     <string name="log_server_started">Servidor iniciado em %1$s:%2$s</string>
+    <string name="log_auto_stop">A parar o servidor por inatividade (limite: %1$s)</string>
     <string name="log_server_stopping">Servidor a parar</string>
     <string name="log_server_stopped">Servidor parado</string>
     <string name="log_server_error">Erro do servidor: %1$s</string>

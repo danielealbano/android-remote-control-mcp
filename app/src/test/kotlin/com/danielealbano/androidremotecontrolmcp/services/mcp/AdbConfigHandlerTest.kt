@@ -838,6 +838,38 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("auto_stop_after_inactivity_minutes takes any number, also one the slider does not offer")
+        fun configuresAutoStop() =
+            runTest {
+                every { settingsRepository.validateAutoStopAfterInactivityMinutes(7) } returns Result.success(7)
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES, 7)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify(exactly = 1) { settingsRepository.updateAutoStopAfterInactivityMinutes(7) }
+            }
+
+        @Test
+        @DisplayName("an invalid auto_stop_after_inactivity_minutes is ignored and logged")
+        fun rejectsInvalidAutoStop() =
+            runTest {
+                every { settingsRepository.validateAutoStopAfterInactivityMinutes(-5) } returns
+                    Result.failure(IllegalArgumentException("Negative"))
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(AdbConfigHandler.EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES, -5)
+                    }
+
+                handler.handle(context, intent)
+
+                coVerify(exactly = 0) { settingsRepository.updateAutoStopAfterInactivityMinutes(any()) }
+                verify { Log.w(any(), "Ignoring invalid auto_stop_after_inactivity_minutes -5: Negative") }
+            }
+
+        @Test
         @DisplayName("tool indicator can be disabled and its wait can be zero")
         fun configuresToolCallIndicator() =
             runTest {
@@ -1000,6 +1032,7 @@ class AdbConfigHandlerTest {
                 coVerify(exactly = 0) { settingsRepository.updateAllowUnverifiedHttpsCerts(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateBlockLocalNetworkDownloads(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateAutoStopAfterInactivityMinutes(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorEnabled(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateToolCallIndicatorWaitSeconds(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateDeviceSlug(any()) }

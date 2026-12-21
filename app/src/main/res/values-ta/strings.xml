@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP சேவையகம்</string>
     <string name="notification_channel_mcp_server_description">இயங்கிக்கொண்டிருக்கும் MCP சேவையகத்திற்கான அறிவிப்பு</string>
     <string name="notification_mcp_server_title">MCP சேவையகம் இயங்குகிறது</string>
+    <string name="notification_auto_stop_title">MCP சேவையகம் நிறுத்தப்பட்டது</string>
+    <string name="notification_auto_stop_body">நீங்கள் அமைத்த நேரத்திற்கு (%1$s) இது பயன்படுத்தப்படவில்லை. ஆப்ஸைத் திறக்கத் தட்டவும்.</string>
     <string name="notification_event_channel_title">நிகழ்வுச் சேனல் இயங்குகிறது</string>
     <string name="tab_server">சேவையகம்</string>
     <string name="tab_settings">அமைப்புகள்</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">டோக்கனைக் காட்டு</string>
     <string name="config_token_hide">டோக்கனை மறை</string>
     <string name="config_auto_start_label">பூட் ஆனதும் தானாகத் தொடங்கு</string>
+    <string name="config_auto_stop_label">செயலற்ற நிலையில் தானாக நிறுத்து</string>
+    <string name="config_auto_stop_description">இவ்வளவு நேரம் எந்தக் கருவி அழைப்போ ஷெல் கட்டளையோ இயங்கவில்லை என்றால் MCP சேவையகத்தை நிறுத்தும்.</string>
+    <string name="auto_stop_off">ஆஃப்</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d நிமிடம்</item>
+        <item quantity="other">%1$d நிமிடங்கள்</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d மணிநேரம்</item>
+        <item quantity="other">%1$d மணிநேரம்</item>
+    </plurals>
     <string name="config_hide_from_recents_label">சமீபத்தியவற்றில் மறை</string>
     <string name="config_hide_from_recents_description">Android இன் சமீபத்திய ஆப்ஸ் மேலோட்டப் பார்வையிலிருந்து இந்த ஆப்ஸை விலக்கும்.</string>
     <string name="config_tool_call_indicator_label">கருவி அழைப்புக் குறிகாட்டி</string>
@@ -816,6 +829,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare டன்னலின் run மதிப்புருக்கள் மாற்றப்பட்டன %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ஃபைல் அளவு வரம்பு மாற்றப்பட்டது %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">பதிவிறக்க நேர வரம்பு மாற்றப்பட்டது %1$s → %2$s வி</string>
+    <string name="log_auto_stop_changed">செயலற்ற நிலையில் தானாக நிறுத்து அமைப்பு மாற்றப்பட்டது: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">பேனர் காத்திருப்பு மாற்றப்பட்டது: %1$s → %2$s வி</string>
     <string name="log_device_slug_changed">சாதனக் குறும்பெயர் மாற்றப்பட்டது %1$s → %2$s</string>
     <string name="log_storage_location_added">சேமிப்பக இடம் சேர்க்கப்பட்டது: %1$s</string>
@@ -877,6 +891,7 @@
     <string name="privacy_reason_save_failed">%1$s கோப்பைச் சேமிக்க முடியவில்லை</string>
     <string name="log_server_starting">சேவையகம் தொடங்குகிறது</string>
     <string name="log_server_started">சேவையகம் %1$s:%2$s இல் தொடங்கியது</string>
+    <string name="log_auto_stop">செயலற்ற நிலை காரணமாகச் சேவையகம் நிறுத்தப்படுகிறது (வரம்பு: %1$s)</string>
     <string name="log_server_stopping">சேவையகம் நிறுத்தப்படுகிறது</string>
     <string name="log_server_stopped">சேவையகம் நிறுத்தப்பட்டது</string>
     <string name="log_server_error">சேவையகப் பிழை: %1$s</string>

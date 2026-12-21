@@ -1252,6 +1252,15 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `the auto-stop time chosen on the slider is saved`() =
+        runTest {
+            viewModel.updateAutoStopAfterInactivityMinutes(45)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { settingsRepository.updateAutoStopAfterInactivityMinutes(45) }
+        }
+
+    @Test
     fun `tool-call indicator reflects off-step ADB value without rewriting it`() =
         runTest {
             advanceUntilIdle()

@@ -5,13 +5,19 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthServerDeps
+import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerActivity
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import io.mockk.mockk
 import io.modelcontextprotocol.kotlin.sdk.server.Server
+import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
+import io.modelcontextprotocol.kotlin.sdk.types.Implementation
+import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.jupiter.api.AfterEach
@@ -44,6 +50,8 @@ class McpServerListenersTest {
     private val tunnelPort = ports[1]
     private var server: McpServer? = null
     private val serverLog = RecordingServerLogRepository()
+    private val activity = RecordingServerActivity()
+    private var sdkServer = mockk<Server>(relaxed = true)
     private val client = OkHttpClient()
 
     @AfterEach
@@ -91,7 +99,7 @@ class McpServerListenersTest {
         return McpServer(
             config,
             if (https) httpsMaterial() else null,
-            mockk<Server>(relaxed = true),
+            sdkServer,
             mockk(relaxed = true),
             OAuthServerDeps(
                 mockk(relaxed = true),
@@ -103,6 +111,7 @@ class McpServerListenersTest {
             ),
             serverLog,
             InFlightToolCalls(),
+            activity,
             localhostTunnelPort,
         ).also { server = it }
     }
@@ -120,6 +129,29 @@ class McpServerListenersTest {
                 status(client, "http://$LOOPBACK:$port/mcp", "Bearer $TOKEN"),
                 "port $port",
             )
+        }
+    }
+
+    @Test
+    fun `a tool call through either listener is use of the server`() {
+        val tools = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))
+        sdkServer = Server(Implementation(name = "test", version = "1"), ServerOptions(capabilities = tools))
+        start(localhostTunnelPort = tunnelPort)
+        val call = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"any"}}"""
+
+        listOf(mainPort, tunnelPort).forEachIndexed { index, port ->
+            val request =
+                Request
+                    .Builder()
+                    .url("http://$LOOPBACK:$port/mcp")
+                    .header("Authorization", "Bearer $TOKEN")
+                    .header("Accept", "application/json, text/event-stream")
+                    .post(call.toRequestBody("application/json".toMediaType()))
+                    .build()
+            client.newCall(request).execute().use { assertEquals(HTTP_OK, it.code) }
+
+            assertEquals(index + 1, activity.begun)
+            assertEquals(0, activity.open)
         }
     }
 

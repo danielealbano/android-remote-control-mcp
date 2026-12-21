@@ -85,6 +85,10 @@ internal class ShellProcess(
     @Volatile
     var timeoutJob: Job? = null
 
+    /** Keeps the server in use while the command runs, in the background too; closed once, when the process ends. */
+    @Volatile
+    var use: AutoCloseable? = null
+
     @Volatile
     private var spawned: SpawnedShell? = null
 
@@ -158,8 +162,18 @@ internal class ShellProcess(
         spawned?.kill?.invoke(group)
     }
 
-    @Synchronized
+    /** Ends the process with [exit]; false when it had already ended. */
     fun finish(
+        exit: ShellExit,
+        nowMs: Long,
+    ): Boolean {
+        val ended = recordEnd(exit, nowMs)
+        if (ended) use?.close()
+        return ended
+    }
+
+    @Synchronized
+    private fun recordEnd(
         exit: ShellExit,
         nowMs: Long,
     ): Boolean {

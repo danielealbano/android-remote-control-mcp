@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="notification_auto_stop_body">伺服器在你設定的時間（%1$s）內未被使用。輕按即可開啟應用程式。</string>
     <string name="settings_mcp_tools_missing_permission">尚未授予權限：這些工具不會顯示給用戶端。輕按即可授予。</string>
     <string name="settings_mcp_tools_tool_missing_permission">尚未授予權限：這項工具不會顯示給用戶端。輕按即可授予。</string>
     <string name="settings_mcp_tools_param_missing_permission">尚未授予權限：這個選項無法使用。輕按即可授予。</string>
@@ -39,6 +40,8 @@
     <string name="server_arc_tunnel_ct_alert_body">有一份 %1$s 的公開憑證簽發給了此裝置未持有的金鑰。其他人可能會向你的用戶端出示該憑證。建議取得新名稱。</string>
     <string name="battery_optimization_card_action">停用電池效能優化</string>
     <string name="remote_access_cloudflare_extra_args_label">額外參數</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run 之前的參數</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run 之後的參數</string>
     <string name="remote_access_tunnel_local_port_label">通道本機連接埠</string>
     <string name="tunnel_port_error_needs_own_listener">啟用 HTTPS 時，通道需要專屬的純 HTTP 接聽程式：請選擇與伺服器連接埠（%1$d）不同的通道連接埠</string>
     <string name="remote_access_provider_arc_tunnel_desc">端對端加密，不需帳戶。公開憑證（Let\'s Encrypt、Google Trust Services 或 ZeroSSL）會簽發給此裝置，因此通道無法讀取你的流量，不像 Cloudflare 和 ngrok 能看到所有內容。</string>
@@ -83,8 +86,6 @@
     <string name="log_binding_address_changed">綁定位址已變更：%1$s → %2$s</string>
     <string name="log_specific_bind_address_changed">特定綁定位址已變更：「%1$s」→「%2$s」</string>
     <string name="log_tunnel_local_port_changed">通道本機連接埠已變更：%1$s → %2$s</string>
-    <string name="remote_access_cloudflare_before_run_args_label">run 之前的參數</string>
-    <string name="remote_access_cloudflare_after_run_args_label">run 之後的參數</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 通道額外參數已變更：%1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 通道 run 參數已變更：%1$s → %2$s</string>
     <string name="log_subject_wifi_discovered">Wi-Fi 探索到網絡時通知</string>
