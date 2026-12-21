@@ -1008,6 +1008,7 @@
     <string name="channel_sms_events">SMS ইভেন্ট</string>
     <string name="channel_sms_warning">প্রেরক ও সম্পূর্ণ মেসেজ ফরওয়ার্ড করে, যাতে ভেরিফিকেশন কোড থাকতে পারে। একটি বিশ্বস্ত এন্ডপয়েন্ট ব্যবহার করুন।</string>
     <string name="channel_sms_needs_permission">SMS অনুমতি প্রয়োজন</string>
+    <string name="channel_sms_not_supported">এই ডিভাইসে SMS মেসেজ পাওয়া যায় না</string>
     <string name="log_subject_sms_events">SMS ইভেন্ট</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">SMS মেসেজের তালিকা</string>

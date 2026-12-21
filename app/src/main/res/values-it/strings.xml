@@ -1020,6 +1020,7 @@
     <string name="channel_sms_events">Eventi SMS</string>
     <string name="channel_sms_warning">Inoltra il mittente e il messaggio completo, che può contenere codici di verifica. Usa un endpoint attendibile.</string>
     <string name="channel_sms_needs_permission">Richiede l\'autorizzazione SMS</string>
+    <string name="channel_sms_not_supported">Questo dispositivo non può ricevere SMS</string>
     <string name="log_subject_sms_events">Eventi SMS</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">Elenca messaggi SMS</string>

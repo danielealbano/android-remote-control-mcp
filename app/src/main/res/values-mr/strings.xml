@@ -1008,6 +1008,7 @@
     <string name="channel_sms_events">SMS इव्हेंट</string>
     <string name="channel_sms_warning">प्रेषक आणि पूर्ण संदेश फॉरवर्ड करते, ज्यात व्हेरिफिकेशन कोड असू शकतात. विश्वासार्ह एंडपॉइंट वापरा.</string>
     <string name="channel_sms_needs_permission">SMS परवानगी आवश्यक आहे</string>
+    <string name="channel_sms_not_supported">हे डिव्हाइस SMS संदेश प्राप्त करू शकत नाही</string>
     <string name="log_subject_sms_events">SMS इव्हेंट</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">SMS संदेशांची यादी</string>

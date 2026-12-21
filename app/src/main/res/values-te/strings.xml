@@ -1008,6 +1008,7 @@
     <string name="channel_sms_events">SMS ఈవెంట్‌లు</string>
     <string name="channel_sms_warning">పంపినవారిని మరియు పూర్తి సందేశాన్ని ఫార్వార్డ్ చేస్తుంది, ఇందులో వెరిఫికేషన్ కోడ్‌లు ఉండవచ్చు. విశ్వసనీయ ఎండ్‌పాయింట్‌ను ఉపయోగించండి.</string>
     <string name="channel_sms_needs_permission">SMS అనుమతి అవసరం</string>
+    <string name="channel_sms_not_supported">ఈ పరికరం SMS సందేశాలను స్వీకరించలేదు</string>
     <string name="log_subject_sms_events">SMS ఈవెంట్‌లు</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">SMS సందేశాల జాబితా</string>

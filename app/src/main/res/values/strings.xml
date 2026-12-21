@@ -2061,6 +2061,8 @@
     <string name="channel_sms_warning">Forwards the sender and full message, which may contain verification codes. Use a trusted endpoint.</string>
     <!-- Settings, Event Channel: the SMS Events switch is disabled until this permission is granted -->
     <string name="channel_sms_needs_permission">Needs the SMS permission</string>
+    <!-- Settings, Event Channel: shown under SMS Events on a device without text messages, such as a tablet -->
+    <string name="channel_sms_not_supported">This device cannot receive SMS messages</string>
     <!-- Server log: name of the Event Channel setting that was turned on or off -->
     <string name="log_subject_sms_events">SMS events</string>
     <!-- Settings, MCP Tools: category heading for carrier text messages -->

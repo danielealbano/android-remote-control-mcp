@@ -1008,6 +1008,7 @@
     <string name="channel_sms_events">SMS-Ereignisse</string>
     <string name="channel_sms_warning">Leitet Absender und vollständige Nachricht weiter, die Bestätigungscodes enthalten kann. Verwende einen vertrauenswürdigen Endpunkt.</string>
     <string name="channel_sms_needs_permission">Erfordert die SMS-Berechtigung</string>
+    <string name="channel_sms_not_supported">Dieses Gerät kann keine SMS empfangen</string>
     <string name="log_subject_sms_events">SMS-Ereignisse</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">SMS auflisten</string>

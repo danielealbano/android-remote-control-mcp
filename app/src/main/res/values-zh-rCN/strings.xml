@@ -996,6 +996,7 @@
     <string name="channel_sms_events">短信事件</string>
     <string name="channel_sms_warning">会转发发件人和完整的短信内容，其中可能包含验证码。请使用可信的端点。</string>
     <string name="channel_sms_needs_permission">需要短信权限</string>
+    <string name="channel_sms_not_supported">此设备无法接收短信</string>
     <string name="log_subject_sms_events">短信事件</string>
     <string name="mcp_tools_category_sms">短信</string>
     <string name="mcp_tool_list_sms">列出短信</string>

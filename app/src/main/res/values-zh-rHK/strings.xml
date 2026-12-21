@@ -104,6 +104,7 @@
     <string name="permission_sms_rationale">列出、讀取和傳送短訊,並將收到的短訊轉送至事件通道。短訊可能包含驗證碼,且傳送短訊可能產生費用。</string>
     <string name="channel_sms_events">短訊事件</string>
     <string name="channel_sms_needs_permission">需要短訊權限</string>
+    <string name="channel_sms_not_supported">這部裝置無法接收短訊</string>
     <string name="log_subject_sms_events">短訊事件</string>
     <string name="mcp_tools_category_sms">短訊</string>
     <string name="mcp_tool_list_sms">列出短訊</string>

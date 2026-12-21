@@ -996,6 +996,7 @@
     <string name="channel_sms_events">簡訊事件</string>
     <string name="channel_sms_warning">會轉送寄件者和完整訊息，其中可能包含驗證碼。請使用信任的端點。</string>
     <string name="channel_sms_needs_permission">需要簡訊權限</string>
+    <string name="channel_sms_not_supported">這部裝置無法接收簡訊</string>
     <string name="log_subject_sms_events">簡訊事件</string>
     <string name="mcp_tools_category_sms">簡訊</string>
     <string name="mcp_tool_list_sms">列出簡訊</string>
