@@ -13,7 +13,7 @@ Lists the messages, newest first, and returns `messages`, each with `id`, `numbe
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `number` | string | | The other side of the message, its sender or its recipient, as a number in any format, local or international, with spaces or dashes, not blank, where a local number is read with the country of the phone, or as the name of an alphanumeric sender, which has to match exactly |
-| `mailbox` | string | | One of `inbox`, `sent`, `draft`, `outbox`, `failed` and `queued`, and without it all of them |
+| `mailbox` | string | | One of `inbox`, `sent`, `draft`, `outbox`, `failed` and `queued`, and without it every message |
 | `unread_only` | boolean | `false` | Returns only the unread messages |
 | `from` | string | | An ISO 8601 date and time with an offset, included |
 | `to` | string | | An ISO 8601 date and time with an offset, excluded, after `from` |
