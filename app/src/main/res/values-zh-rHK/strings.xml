@@ -83,7 +83,10 @@
     <string name="log_binding_address_changed">綁定位址已變更：%1$s → %2$s</string>
     <string name="log_specific_bind_address_changed">特定綁定位址已變更：「%1$s」→「%2$s」</string>
     <string name="log_tunnel_local_port_changed">通道本機連接埠已變更：%1$s → %2$s</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run 之前的參數</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run 之後的參數</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 通道額外參數已變更：%1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 通道 run 參數已變更：%1$s → %2$s</string>
     <string name="log_subject_wifi_discovered">Wi-Fi 探索到網絡時通知</string>
     <string name="log_subject_wifi_lost">Wi-Fi 網絡消失時通知</string>
     <plurals name="log_count_networks">

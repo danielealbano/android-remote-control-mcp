@@ -1145,6 +1145,27 @@ class SettingsRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("updateCloudflareTunnelRunArgs")
+    inner class UpdateCloudflareTunnelRunArgs {
+        @Test
+        fun `defaults to empty when unset`() =
+            testScope.runTest {
+                val config = repository.getServerConfig()
+
+                assertEquals("", config.cloudflareTunnelRunArgs)
+            }
+
+        @Test
+        fun `persists run args`() =
+            testScope.runTest {
+                repository.updateCloudflareTunnelRunArgs("--post-quantum")
+                val config = repository.getServerConfig()
+
+                assertEquals("--post-quantum", config.cloudflareTunnelRunArgs)
+            }
+    }
+
+    @Nested
     @DisplayName("updateDeviceSlug")
     inner class UpdateDeviceSlug {
         @Test

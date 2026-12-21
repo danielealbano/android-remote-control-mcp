@@ -424,6 +424,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare టన్నెల్ టోకెన్</string>
     <string name="remote_access_cloudflare_extra_args_label">అదనపు ఆర్గ్యుమెంట్‌లు</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflaredకు పంపే ఆప్షనల్ ఫ్లాగ్‌లు (ఉదా., DNS సమస్యలను దాటవేయడానికి --edge పేర్కొనండి)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run ముందు ఆర్గ్యుమెంట్‌లు</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run తర్వాత ఆర్గ్యుమెంట్‌లు</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run ముందు లేదా తర్వాత cloudflaredకు పంపే ఆప్షనల్ ఫ్లాగ్‌లు (ఉదా., DNS సమస్యలను దాటవేయడానికి run ముందు --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">మీ Cloudflare డాష్‌బోర్డ్‌లో, ఈ టన్నెల్ యొక్క Public Hostname → Service‌ను దీనికి సెట్ చేయండి:</string>
     <string name="remote_access_cloudflare_service_url_copy">సర్వీస్ URL కాపీ చేయి</string>
     <string name="remote_access_cloudflare_service_url_clip_label">సర్వీస్ URL</string>
@@ -810,6 +813,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare టన్నెల్ మోడ్ మార్చబడింది %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare టన్నెల్ టోకెన్ మార్చబడింది</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare టన్నెల్ అదనపు ఆర్గ్యుమెంట్‌లు మార్చబడ్డాయి %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare టన్నెల్ run ఆర్గ్యుమెంట్‌లు మార్చబడ్డాయి %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ఫైల్ సైజ్ పరిమితి మార్చబడింది %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">డౌన్‌లోడ్ గడువు సమయం మార్చబడింది %1$s → %2$s సె</string>
     <string name="log_tool_call_indicator_wait_changed">బ్యానర్ నిరీక్షణ మారింది: %1$s → %2$s సె.</string>

@@ -157,6 +157,9 @@ class MainViewModel
         private val _cloudflareExtraArgsInput = MutableStateFlow("")
         val cloudflareExtraArgsInput: StateFlow<String> = _cloudflareExtraArgsInput.asStateFlow()
 
+        private val _cloudflareRunArgsInput = MutableStateFlow("")
+        val cloudflareRunArgsInput: StateFlow<String> = _cloudflareRunArgsInput.asStateFlow()
+
         private val _storageLocations = MutableStateFlow<List<StorageLocation>>(emptyList())
         val storageLocations: StateFlow<List<StorageLocation>> = _storageLocations.asStateFlow()
 
@@ -204,6 +207,7 @@ class MainViewModel
                     _ngrokDomainInput.value = config.ngrokDomain
                     _cloudflareTokenInput.value = config.cloudflareTunnelToken
                     _cloudflareExtraArgsInput.value = config.cloudflareTunnelExtraArgs
+                    _cloudflareRunArgsInput.value = config.cloudflareTunnelRunArgs
                     _fileSizeLimitInput.value = config.fileSizeLimitMb.toString()
                     _fileSizeLimitError.value = null
                     _downloadTimeoutInput.value = config.downloadTimeoutSeconds.toString()
@@ -460,6 +464,13 @@ class MainViewModel
             _cloudflareExtraArgsInput.value = extraArgs
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateCloudflareTunnelExtraArgs(extraArgs)
+            }
+        }
+
+        fun updateCloudflareTunnelRunArgs(runArgs: String) {
+            _cloudflareRunArgsInput.value = runArgs
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCloudflareTunnelRunArgs(runArgs)
             }
         }
 

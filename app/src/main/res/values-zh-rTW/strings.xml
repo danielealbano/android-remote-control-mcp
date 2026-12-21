@@ -423,6 +423,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare 通道權杖</string>
     <string name="remote_access_cloudflare_extra_args_label">額外引數</string>
     <string name="remote_access_cloudflare_extra_args_help">傳遞給 cloudflared 的選用旗標（例如指定 --edge 以避開 DNS 問題）</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run 之前的引數</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run 之後的引數</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">在 run 之前或之後傳遞給 cloudflared 的選用旗標（例如在 run 之前指定 --edge 以避開 DNS 問題）</string>
     <string name="remote_access_cloudflare_service_url_help">在 Cloudflare 資訊主頁中，將這個通道的 Public Hostname → Service 設為：</string>
     <string name="remote_access_cloudflare_service_url_copy">複製服務網址</string>
     <string name="remote_access_cloudflare_service_url_clip_label">服務網址</string>
@@ -806,6 +809,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare 通道模式已變更：%1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare 通道權杖已變更</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 通道額外引數已變更：%1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 通道 run 引數已變更：%1$s → %2$s</string>
     <string name="log_file_size_limit_changed">檔案大小上限已變更：%1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">下載逾時時間已變更：%1$s → %2$s 秒</string>
     <string name="log_tool_call_indicator_wait_changed">橫幅等待時間已變更：%1$s → %2$s 秒</string>

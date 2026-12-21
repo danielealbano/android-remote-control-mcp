@@ -889,6 +889,15 @@
     <string name="remote_access_cloudflare_extra_args_hint" translatable="false">--edge region1.v2.argotunnel.com:7844</string>
     <!-- The flag in parentheses is a command-line flag of cloudflared: keep it as is -->
     <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g., specify --edge to bypass DNS issues)</string>
+    <string name="remote_access_cloudflare_cmd_prefix" translatable="false">cloudflared tunnel</string>
+    <string name="remote_access_cloudflare_cmd_run_token" translatable="false">--output json run --token ••••••</string>
+    <!-- Settings, Tunnel (Cloudflare Token mode): label of the field for cloudflared arguments placed before the run subcommand; keep run in English -->
+    <string name="remote_access_cloudflare_before_run_args_label">Arguments before run</string>
+    <!-- Settings, Tunnel (Cloudflare Token mode): label of the field for cloudflared arguments placed after run and the token; keep run in English -->
+    <string name="remote_access_cloudflare_after_run_args_label">Arguments after run</string>
+    <string name="remote_access_cloudflare_run_args_hint" translatable="false">--post-quantum</string>
+    <!-- Settings, Tunnel (Cloudflare Token mode): help text below the two cloudflared argument fields; keep run and the edge flag in English -->
+    <string name="remote_access_cloudflare_token_extra_args_help">Optional flags passed to cloudflared before or after run (e.g., --edge before run to bypass DNS issues)</string>
     <!-- Public Hostname and Service are field names in the Cloudflare dashboard: keep them in English -->
     <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <!-- Settings, Tunnel: spoken by screen readers for the button that copies the service URL to set in the Cloudflare dashboard -->
@@ -1685,6 +1694,8 @@
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare tunnel token changed</string>
     <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare tunnel extra arguments changed %1$s → %2$s</string>
+    <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare tunnel run arguments changed %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; MB is megabytes -->
     <string name="log_file_size_limit_changed">File size limit changed %1$s → %2$s MB</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; s is seconds -->

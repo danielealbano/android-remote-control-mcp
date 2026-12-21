@@ -425,6 +425,9 @@
     <string name="remote_access_cloudflare_token_label">Jeton de tunnel Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Arguments en plus</string>
     <string name="remote_access_cloudflare_extra_args_help">Options facultatives transmises à cloudflared (par exemple, indiquez --edge pour contourner les problèmes de DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Arguments avant run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Arguments après run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Options facultatives transmises à cloudflared avant ou après run (par exemple, --edge avant run pour contourner les problèmes de DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">Dans votre tableau de bord Cloudflare, définissez le champ Public Hostname → Service de ce tunnel sur :</string>
     <string name="remote_access_cloudflare_service_url_copy">Copier l\'URL du service</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL du service</string>
@@ -814,6 +817,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Mode du tunnel Cloudflare modifié : %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Jeton du tunnel Cloudflare modifié</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Arguments supplémentaires du tunnel Cloudflare modifiés : %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Arguments run du tunnel Cloudflare modifiés : %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Taille de fichier maximale modifiée : %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Délai d\'expiration des téléchargements modifié : %1$s → %2$s s</string>
     <string name="log_tool_call_indicator_wait_changed">Attente de la bannière modifiée : %1$s → %2$s s</string>

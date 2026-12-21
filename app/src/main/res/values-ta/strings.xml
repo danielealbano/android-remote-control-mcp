@@ -424,6 +424,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare டன்னல் டோக்கன்</string>
     <string name="remote_access_cloudflare_extra_args_label">கூடுதல் ஆர்குமெண்ட்கள்</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared-க்கு அனுப்பப்படும் விருப்பக் கொடிகள் (எ.கா., DNS சிக்கல்களைத் தவிர்க்க --edge என்பதைக் குறிப்பிடவும்)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run-க்கு முந்தைய மதிப்புருக்கள்</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run-க்குப் பிந்தைய மதிப்புருக்கள்</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run-க்கு முன் அல்லது பின் cloudflared-க்கு அனுப்பப்படும் விருப்பக் கொடிகள் (எ.கா., DNS சிக்கல்களைத் தவிர்க்க run-க்கு முன் --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">உங்கள் Cloudflare டாஷ்போர்டில், இந்த டன்னலின் Public Hostname → Service என்பதைப் பின்வருமாறு அமைக்கவும்:</string>
     <string name="remote_access_cloudflare_service_url_copy">சேவை URLஐ நகலெடு</string>
     <string name="remote_access_cloudflare_service_url_clip_label">சேவை URL</string>
@@ -810,6 +813,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare டன்னல் பயன்முறை மாற்றப்பட்டது %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare டன்னல் டோக்கன் மாற்றப்பட்டது</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare டன்னலின் கூடுதல் மதிப்புருக்கள் மாற்றப்பட்டன %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare டன்னலின் run மதிப்புருக்கள் மாற்றப்பட்டன %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ஃபைல் அளவு வரம்பு மாற்றப்பட்டது %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">பதிவிறக்க நேர வரம்பு மாற்றப்பட்டது %1$s → %2$s வி</string>
     <string name="log_tool_call_indicator_wait_changed">பேனர் காத்திருப்பு மாற்றப்பட்டது: %1$s → %2$s வி</string>

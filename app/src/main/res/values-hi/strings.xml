@@ -424,6 +424,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare टनल टोकन</string>
     <string name="remote_access_cloudflare_extra_args_label">अतिरिक्त आर्ग्युमेंट</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared को दिए जाने वाले वैकल्पिक फ़्लैग (जैसे, DNS की समस्याओं से बचने के लिए --edge तय करें)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run से पहले के आर्ग्युमेंट</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run के बाद के आर्ग्युमेंट</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run से पहले या बाद में cloudflared को दिए जाने वाले वैकल्पिक फ़्लैग (जैसे, DNS की समस्याओं से बचने के लिए run से पहले --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">अपने Cloudflare डैशबोर्ड में, इस टनल के Public Hostname → Service को इस पर सेट करें:</string>
     <string name="remote_access_cloudflare_service_url_copy">सेवा का URL कॉपी करें</string>
     <string name="remote_access_cloudflare_service_url_clip_label">सेवा का URL</string>
@@ -810,6 +813,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare टनल मोड बदला गया %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare टनल टोकन बदला गया</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare टनल के अतिरिक्त आर्ग्युमेंट बदले गए %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare टनल के run आर्ग्युमेंट बदले गए %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">फ़ाइल साइज़ की सीमा बदली गई %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">डाउनलोड का टाइम आउट बदला गया %1$s → %2$s से॰</string>
     <string name="log_tool_call_indicator_wait_changed">बैनर प्रतीक्षा समय बदला गया: %1$s → %2$s सेकंड</string>
