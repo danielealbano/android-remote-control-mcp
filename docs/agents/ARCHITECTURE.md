@@ -403,6 +403,9 @@ storage location permissions, the Privacy Mode settings and the shell settings.
 | ANSWER_PHONE_CALLS       | Runtime       | System dialog (Phone)              | Calls tools and call events (all five needed) |
 | READ_CALL_LOG            | Runtime       | System dialog (Call logs)          | Calls tools and call events (all five needed) |
 | READ_PHONE_NUMBERS       | Runtime       | System dialog (Phone)              | Calls tools and call events (all five needed) |
+| READ_SMS                 | Runtime       | System dialog (SMS, with the other SMS permissions) | SMS tools and SMS events (all three needed) |
+| SEND_SMS                 | Runtime       | System dialog (SMS)                | SMS tools and SMS events (all three needed) |
+| RECEIVE_SMS              | Runtime       | System dialog (SMS)                | SMS tools and SMS events (all three needed) |
 | READ_CALENDAR            | Runtime       | System dialog (with WRITE_CALENDAR) | Calendar tools (both needed) |
 | WRITE_CALENDAR           | Runtime       | System dialog (with READ_CALENDAR) | Calendar tools (both needed) |
 | SAF tree URI permissions | Special       | User grants via system file picker | File operations per storage location |
