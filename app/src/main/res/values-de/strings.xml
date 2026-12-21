@@ -320,6 +320,9 @@
     <string name="tool_call_action_respond_to_calendar_event">Auf Kalendereinladung wird geantwortet</string>
     <string name="tool_call_action_open_named_app">%1$s wird geöffnet</string>
     <string name="tool_call_action_generic">Tool wird verwendet</string>
+    <string name="log_screen_awake_timeout_changed">Bildschirm-Wachzeit geändert: %1$s → %2$s s</string>
+    <string name="config_screen_awake_timeout_label">Bildschirm-Wachzeit (Sekunden)</string>
+    <string name="config_screen_awake_timeout_description">Standard: %1$d (aus). Gib %2$d bis %3$d Sekunden ein, damit ein bereits entsperrter Bildschirm während und nach MCP-Aufrufen eingeschaltet bleibt. Das Gerät wird weder aufgeweckt noch entsperrt. Wirksam nach Neustart des Servers.</string>
     <string name="config_https_enabled_label">HTTPS aktivieren</string>
     <string name="config_certificate_title">HTTPS-Zertifikat</string>
     <string name="config_cert_auto_generated">Automatisch selbstsigniert</string>

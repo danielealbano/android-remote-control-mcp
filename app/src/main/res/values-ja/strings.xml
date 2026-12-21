@@ -320,6 +320,9 @@
     <string name="tool_call_action_respond_to_calendar_event">カレンダーの招待に返信中</string>
     <string name="tool_call_action_open_named_app">%1$s を開いています</string>
     <string name="tool_call_action_generic">ツールを使用中</string>
+    <string name="log_screen_awake_timeout_changed">画面の点灯維持時間を %1$s 秒から %2$s 秒に変更しました</string>
+    <string name="config_screen_awake_timeout_label">画面の点灯維持時間（秒）</string>
+    <string name="config_screen_awake_timeout_description">既定値：%1$d（無効）。MCP 呼び出し中と最後の呼び出し後に、すでにロック解除されている画面を点灯させておくには、%2$d～%3$d 秒を入力してください。端末のスリープ解除やロック解除は行いません。サーバーの再起動後に適用されます。</string>
     <string name="config_https_enabled_label">HTTPS を有効にする</string>
     <string name="config_certificate_title">HTTPS 証明書</string>
     <string name="config_cert_auto_generated">自動生成の自己署名</string>

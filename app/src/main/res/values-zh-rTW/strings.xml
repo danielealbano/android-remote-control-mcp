@@ -320,6 +320,9 @@
     <string name="tool_call_action_respond_to_calendar_event">正在回覆日曆邀請</string>
     <string name="tool_call_action_open_named_app">正在開啟「%1$s」</string>
     <string name="tool_call_action_generic">正在使用工具</string>
+    <string name="log_screen_awake_timeout_changed">螢幕常亮時間已變更：%1$s 秒 → %2$s 秒</string>
+    <string name="config_screen_awake_timeout_label">螢幕常亮時間（秒）</string>
+    <string name="config_screen_awake_timeout_description">預設：%1$d（已停用）。輸入 %2$d 至 %3$d 秒，讓已解鎖的螢幕在 MCP 呼叫期間及最後一次呼叫後保持亮起。不會喚醒或解鎖裝置。重新啟動伺服器後生效。</string>
     <string name="config_https_enabled_label">啟用 HTTPS</string>
     <string name="config_certificate_title">HTTPS 憑證</string>
     <string name="config_cert_auto_generated">自動產生的自行簽署憑證</string>
