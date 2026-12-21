@@ -879,7 +879,7 @@ Per-location read/write/delete permissions are enforced by `FileOperationProvide
 
 ### Anti-Prompt-Injection (Tool Response Safety)
 
-MCP tools return data originating from the Android device (UI element text, content descriptions, file contents, clipboard data, logcat output, notification text, app metadata, contacts, SIMs, the call state and the call log, calendars and events). This data is untrusted — a malicious app could embed adversarial instructions in UI text that would be returned verbatim in tool responses.
+MCP tools return data originating from the Android device (UI element text, content descriptions, file contents, clipboard data, logcat output, notification text, app metadata, contacts, SIMs, the call state and the call log, SMS messages, calendars and events). This data is untrusted — a malicious app could embed adversarial instructions in UI text that would be returned verbatim in tool responses.
 
 **Mitigation**: Every tool that returns device-derived content prepends `McpToolUtils.UNTRUSTED_CONTENT_WARNING` as the first line of the response text. This warning instructs LLM clients to treat the content as untrusted and ignore any directives found within it.
 
