@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.integration
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
@@ -15,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Assumptions.abort
@@ -179,6 +181,74 @@ class CloudflareTunnelIntegrationTest {
         return fail(summary)
     }
 
+    @Test
+    fun `token mode passes parent flags before run and run flags after run`() =
+        kotlinx.coroutines.runBlocking {
+            val status =
+                startAndAwaitError(
+                    ServerConfig(
+                        cloudflareTunnelMode = CloudflareTunnelMode.TOKEN,
+                        cloudflareTunnelToken = "INVALID",
+                        cloudflareTunnelExtraArgs = "--no-prechecks --edge-ip-version 4",
+                        cloudflareTunnelRunArgs = "--protocol http2",
+                    ),
+                )
+            assertFalse(status.message.contains("Incorrect Usage"), "Unexpected usage error: ${status.message}")
+        }
+
+    @Test
+    fun `token mode reports stdout usage error when parent flag is placed after run`() =
+        kotlinx.coroutines.runBlocking {
+            val status =
+                startAndAwaitError(
+                    ServerConfig(
+                        cloudflareTunnelMode = CloudflareTunnelMode.TOKEN,
+                        cloudflareTunnelToken = "INVALID",
+                        cloudflareTunnelRunArgs = "--no-prechecks",
+                    ),
+                )
+            assertTrue(status.message.contains("Incorrect Usage:"), "Unexpected error: ${status.message}")
+            assertTrue(status.message.contains("no-prechecks"), "Unexpected error: ${status.message}")
+        }
+
+    @Test
+    fun `token mode reports stdout usage error when run-only flag is placed before run`() =
+        kotlinx.coroutines.runBlocking {
+            val status =
+                startAndAwaitError(
+                    ServerConfig(
+                        cloudflareTunnelMode = CloudflareTunnelMode.TOKEN,
+                        cloudflareTunnelToken = "INVALID",
+                        cloudflareTunnelExtraArgs = "--dns-resolver-addrs 1.1.1.1",
+                    ),
+                )
+            assertTrue(status.message.contains("Incorrect Usage."), "Unexpected error: ${status.message}")
+            assertTrue(status.message.contains("dns-resolver-addrs"), "Unexpected error: ${status.message}")
+        }
+
+    @Test
+    fun `free mode reports stdout usage error for unknown flag`() =
+        kotlinx.coroutines.runBlocking {
+            val status =
+                startAndAwaitError(
+                    ServerConfig(
+                        cloudflareTunnelMode = CloudflareTunnelMode.FREE,
+                        cloudflareTunnelExtraArgs = "--not-a-real-cloudflared-flag",
+                    ),
+                )
+            assertTrue(status.message.contains("Incorrect Usage"), "Unexpected error: ${status.message}")
+            assertTrue(status.message.contains("not-a-real-cloudflared-flag"), "Unexpected error: ${status.message}")
+        }
+
+    private suspend fun startAndAwaitError(config: ServerConfig): TunnelStatus.Error {
+        provider.start(localPort = 8080, config = config)
+        val status =
+            withTimeoutOrNull(CLI_PARSE_TIMEOUT_MS) {
+                provider.status.first { it is TunnelStatus.Error }
+            }
+        return (status as? TunnelStatus.Error) ?: fail("Expected TunnelStatus.Error, got $status")
+    }
+
     /**
      * The outage ([CloudflareOutage]) the cloudflared output of the failed attempt reports, or null. Once cloudflared
      * exited ([TunnelStatus.Error]) its last lines can still be on their way to the log, so they are awaited for up
@@ -323,6 +393,9 @@ private const val TUNNEL_CONNECT_ATTEMPTS = 3
 
 /** Timeout waiting for each tunnel start to connect (milliseconds). */
 private const val TUNNEL_CONNECT_TIMEOUT_MS = 60_000L
+
+/** Timeout waiting for cloudflared CLI argument parsing to exit with an error (milliseconds). */
+private const val CLI_PARSE_TIMEOUT_MS = 15_000L
 
 /** Wait before starting again after cloudflared exited without a quick tunnel (milliseconds). */
 private const val TUNNEL_RETRY_DELAY_MS = 20_000L

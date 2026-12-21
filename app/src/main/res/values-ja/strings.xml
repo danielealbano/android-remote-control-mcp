@@ -423,6 +423,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare トンネル トークン</string>
     <string name="remote_access_cloudflare_extra_args_label">追加の引数</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared に渡す任意のフラグ（例: DNS の問題を回避するには --edge を指定）</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run の前の引数</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run の後の引数</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run の前後に cloudflared へ渡す任意のフラグ（例: DNS の問題を回避するには run の前に --edge を指定）</string>
     <string name="remote_access_cloudflare_service_url_help">Cloudflare ダッシュボードで、このトンネルの Public Hostname → Service を次のように設定してください:</string>
     <string name="remote_access_cloudflare_service_url_copy">サービス URL をコピー</string>
     <string name="remote_access_cloudflare_service_url_clip_label">サービス URL</string>
@@ -806,6 +809,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare トンネルのモードを変更しました: %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare トンネルのトークンを変更しました</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare トンネルの追加引数を変更しました: %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare トンネルの run 引数を変更しました: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ファイルサイズの上限を変更しました: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">ダウンロードのタイムアウトを変更しました: %1$s → %2$s 秒</string>
     <string name="log_tool_call_indicator_wait_changed">バナーの待機時間を変更しました: %1$s → %2$s 秒</string>

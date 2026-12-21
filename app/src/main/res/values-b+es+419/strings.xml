@@ -425,6 +425,9 @@
     <string name="remote_access_cloudflare_token_label">Token de túnel de Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Argumentos extra</string>
     <string name="remote_access_cloudflare_extra_args_help">Opciones opcionales que se pasan a cloudflared (p. ej., especifica --edge para evitar problemas de DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Argumentos antes de run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Argumentos después de run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Opciones opcionales que se pasan a cloudflared antes o después de run (p. ej., --edge antes de run para evitar problemas de DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">En tu panel de Cloudflare, configura Public Hostname → Service de este túnel como:</string>
     <string name="remote_access_cloudflare_service_url_copy">Copiar URL del servicio</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL del servicio</string>
@@ -814,6 +817,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cambió el modo del túnel de Cloudflare: %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cambió el token del túnel de Cloudflare</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cambiaron los argumentos adicionales del túnel de Cloudflare: %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cambiaron los argumentos de run del túnel de Cloudflare: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Cambió el límite de tamaño de archivo: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Cambió el tiempo de espera de descarga: %1$s → %2$s s</string>
     <string name="log_tool_call_indicator_wait_changed">Espera del banner cambiada: %1$s → %2$s s</string>

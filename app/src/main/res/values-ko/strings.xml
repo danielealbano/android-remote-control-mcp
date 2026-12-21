@@ -423,6 +423,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare 터널 토큰</string>
     <string name="remote_access_cloudflare_extra_args_label">추가 인수</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared에 전달하는 선택적 플래그(예: DNS 문제를 우회하려면 --edge 지정)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run 이전 인수</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run 이후 인수</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run 이전 또는 이후에 cloudflared에 전달하는 선택적 플래그(예: DNS 문제를 우회하려면 run 이전에 --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">Cloudflare 대시보드에서 이 터널의 Public Hostname → Service를 다음으로 설정하세요.</string>
     <string name="remote_access_cloudflare_service_url_copy">서비스 URL 복사</string>
     <string name="remote_access_cloudflare_service_url_clip_label">서비스 URL</string>
@@ -806,6 +809,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare 터널 모드 변경됨: %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare 터널 토큰 변경됨</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 터널 추가 인수 변경됨: %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 터널 run 인수 변경됨: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">파일 크기 제한 변경됨: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">다운로드 제한 시간 변경됨: %1$s → %2$s초</string>
     <string name="log_tool_call_indicator_wait_changed">배너 대기 시간 변경됨: %1$s → %2$s초</string>

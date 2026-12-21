@@ -423,6 +423,9 @@
     <string name="remote_access_cloudflare_token_label">Token Terowong Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Argumen Tambahan</string>
     <string name="remote_access_cloudflare_extra_args_help">Bendera pilihan yang dihantar kepada cloudflared (cth., nyatakan --edge untuk memintas masalah DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Argumen sebelum run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Argumen selepas run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Bendera pilihan yang dihantar kepada cloudflared sebelum atau selepas run (cth., --edge sebelum run untuk memintas masalah DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">Dalam papan pemuka Cloudflare anda, tetapkan Public Hostname → Service bagi terowong ini kepada:</string>
     <string name="remote_access_cloudflare_service_url_copy">Salin URL perkhidmatan</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL perkhidmatan</string>
@@ -806,6 +809,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Mod terowong Cloudflare ditukar %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Token terowong Cloudflare ditukar</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Argumen tambahan terowong Cloudflare ditukar %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Argumen run terowong Cloudflare ditukar %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Had saiz fail ditukar %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Tamat masa muat turun ditukar %1$s → %2$s s</string>
     <string name="log_tool_call_indicator_wait_changed">Tunggu sepanduk diubah: %1$s → %2$s s</string>

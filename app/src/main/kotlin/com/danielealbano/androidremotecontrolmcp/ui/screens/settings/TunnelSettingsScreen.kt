@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -89,6 +90,7 @@ fun TunnelSettingsScreen(
     val ngrokDomainInput by viewModel.ngrokDomainInput.collectAsStateWithLifecycle()
     val cloudflareTokenInput by viewModel.cloudflareTokenInput.collectAsStateWithLifecycle()
     val cloudflareExtraArgsInput by viewModel.cloudflareExtraArgsInput.collectAsStateWithLifecycle()
+    val cloudflareRunArgsInput by viewModel.cloudflareRunArgsInput.collectAsStateWithLifecycle()
     val tunnelLocalPortInput by viewModel.tunnelLocalPortInput.collectAsStateWithLifecycle()
     val tunnelLocalPortError by viewModel.tunnelLocalPortError.collectAsStateWithLifecycle()
     val listenerCheck by viewModel.listenerCheck.collectAsStateWithLifecycle()
@@ -237,11 +239,21 @@ fun TunnelSettingsScreen(
             ) {
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
-                    CloudflareExtraArgsField(
-                        extraArgs = cloudflareExtraArgsInput,
-                        enabled = isEnabled,
-                        onExtraArgsChange = viewModel::updateCloudflareTunnelExtraArgs,
-                    )
+                    if (serverConfig.cloudflareTunnelMode == CloudflareTunnelMode.TOKEN) {
+                        CloudflareTokenArgsFields(
+                            beforeRunArgs = cloudflareExtraArgsInput,
+                            afterRunArgs = cloudflareRunArgsInput,
+                            enabled = isEnabled,
+                            onBeforeRunArgsChange = viewModel::updateCloudflareTunnelExtraArgs,
+                            onAfterRunArgsChange = viewModel::updateCloudflareTunnelRunArgs,
+                        )
+                    } else {
+                        CloudflareExtraArgsField(
+                            extraArgs = cloudflareExtraArgsInput,
+                            enabled = isEnabled,
+                            onExtraArgsChange = viewModel::updateCloudflareTunnelExtraArgs,
+                        )
+                    }
                 }
             }
 
@@ -572,6 +584,64 @@ private fun CloudflareExtraArgsField(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.remote_access_cloudflare_extra_args_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun CloudflareTokenArgsFields(
+    beforeRunArgs: String,
+    afterRunArgs: String,
+    enabled: Boolean,
+    onBeforeRunArgsChange: (String) -> Unit,
+    onAfterRunArgsChange: (String) -> Unit,
+) {
+    Column {
+        Text(
+            text = stringResource(R.string.remote_access_cloudflare_extra_args_label),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.remote_access_cloudflare_cmd_prefix),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        OutlinedTextField(
+            value = beforeRunArgs,
+            onValueChange = onBeforeRunArgsChange,
+            label = { Text(text = stringResource(R.string.remote_access_cloudflare_before_run_args_label)) },
+            singleLine = true,
+            enabled = enabled,
+            placeholder = {
+                Text(text = stringResource(R.string.remote_access_cloudflare_extra_args_hint))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.remote_access_cloudflare_cmd_run_token),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        OutlinedTextField(
+            value = afterRunArgs,
+            onValueChange = onAfterRunArgsChange,
+            label = { Text(text = stringResource(R.string.remote_access_cloudflare_after_run_args_label)) },
+            singleLine = true,
+            enabled = enabled,
+            placeholder = {
+                Text(text = stringResource(R.string.remote_access_cloudflare_run_args_hint))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.remote_access_cloudflare_token_extra_args_help),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -426,6 +426,9 @@
     <string name="remote_access_cloudflare_token_label">Токен туннеля Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Доп. аргументы</string>
     <string name="remote_access_cloudflare_extra_args_help">Необязательные флаги, передаваемые cloudflared (например, укажите --edge, чтобы обойти проблемы с DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Аргументы перед run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Аргументы после run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Необязательные флаги, передаваемые cloudflared до или после run (например, --edge перед run, чтобы обойти проблемы с DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">В панели управления Cloudflare задайте для этого туннеля в разделе Public Hostname → Service значение:</string>
     <string name="remote_access_cloudflare_service_url_copy">Копировать URL сервиса</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL сервиса</string>
@@ -818,6 +821,7 @@
     <string name="log_cloudflare_tunnel_mode_changed">Режим туннеля Cloudflare изменен: %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Токен туннеля Cloudflare изменен</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Дополнительные аргументы туннеля Cloudflare изменены: %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Аргументы run туннеля Cloudflare изменены: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Ограничение размера файла изменено: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Тайм-аут скачивания изменен: %1$s → %2$s с</string>
     <string name="log_tool_call_indicator_wait_changed">Ожидание баннера изменено: %1$s → %2$s с</string>

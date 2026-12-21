@@ -723,6 +723,33 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("cloudflare_tunnel_run_args is applied")
+        fun cloudflareTunnelRunArgs() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        string(
+                            AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_RUN_ARGS,
+                            "--post-quantum",
+                        )
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateCloudflareTunnelRunArgs("--post-quantum") }
+            }
+
+        @Test
+        @DisplayName("missing cloudflare_tunnel_run_args leaves setting untouched")
+        fun missingCloudflareTunnelRunArgsIgnored() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        string(AdbConfigHandler.EXTRA_CLOUDFLARE_TUNNEL_TOKEN, "eyJhIjoidGVzdCJ9")
+                    }
+                handler.handle(context, intent)
+                coVerify(exactly = 0) { settingsRepository.updateCloudflareTunnelRunArgs(any()) }
+            }
+
+        @Test
         @DisplayName("ngrok_authtoken is applied")
         fun ngrokAuthtoken() =
             runTest {
