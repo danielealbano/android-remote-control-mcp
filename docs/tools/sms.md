@@ -2,6 +2,8 @@
 
 These three tools list, read and send the SMS messages of the phone, as an app that is not the default messaging app can, so they never mark a message as read and never delete one, while MMS, RCS and the chats of other apps are not covered. They appear in the tool list only while the app holds all of `READ_SMS`, `SEND_SMS` and `RECEIVE_SMS`, which Settings, Permissions, SMS grants with a single dialog, and on a device that cannot send SMS, such as many tablets, `android_send_sms` is never registered and does not appear in Settings, MCP Tools either.
 
+When the app was downloaded on the phone, Android can say that the app was denied access to SMS instead of asking, and the permission can be granted once restricted settings are allowed for the app, as for [the accessibility service](../getting-started/setup.md#the-accessibility-service).
+
 The Event Channel can also send every incoming message to an endpoint as it arrives, through its [SMS event source](../guides/event-channel.md#event-sources), which uses the same permissions and has a switch of its own.
 
 ## `android_list_sms`
@@ -45,7 +47,7 @@ Sends a message to a number, which Android receives exactly as given, and a long
 | `idempotency_key` | string | | A key of 1 to 200 characters, with the rules of the [contacts writes](contacts.md#safe-writes) |
 | `account_id` | integer | | The SIM to send from, as `android_list_phone_accounts` returns it, available only while the app holds the five Calls permissions, and without it Android uses the default SIM for SMS |
 | `wait_seconds` | integer | `10` | How long to wait for Android to confirm that the message was sent, from 0 to 60, where 0 returns `pending` at once |
-| `delivery_report` | boolean | `false` | Asks the carrier for a delivery report, which some carriers do not support or charge for |
+| `delivery_report` | boolean | `false` | Asks the carrier for a delivery report, which some carriers charge for and others do not support |
 
 ```json
 {"number":"+15555550100","body":"See you at 10","confirm":true,"idempotency_key":"5f0c1f8e-appointment"}
@@ -59,7 +61,7 @@ The result has `status`, the number of `parts` and the `id` of the message, or `
 | `failed` | At least one part was not sent, for the `reason` that Android gave, although other parts may have gone out, and some phones do not keep a message that failed, so its `id` can later answer `SMS not found` |
 | `pending` | Android had not confirmed every part when the wait ended, and a `hint` says how to check |
 
-After `pending`, the message is found with `android_list_sms` by its number, in both `sent` and `failed`, but Android can add it there only once the sending has finished, so an empty result right after `pending` does not mean that the message was not sent. The agent has to wait and check again, or ask you to look at the phone, before it sends the message with a new key, since that can send it twice and be charged twice, while a retry with the same key only returns the stored result, `pending` included.
+After `pending`, the message is found with `android_list_sms` by its number, in `sent` or in `failed`, so both have to be checked, but Android can add it there only once the sending has finished, so an empty result right after `pending` does not mean that the message was not sent. The agent has to wait and check again, or ask you to look at the phone, before it sends the message with a new key, since the message can then go out twice and be charged twice, while a retry with the same key only returns the stored result, `pending` included.
 
 ## Errors
 
@@ -70,7 +72,7 @@ After `pending`, the message is found with `android_list_sms` by its number, in 
 | Not confirmed | `confirm: must be true only after an explicit user request` |
 | Unknown message | `SMS not found` |
 | Unknown SIM | `Unknown account_id. Check android_list_phone_accounts.` |
-| SIM choice not available | `account_id is disabled or lacks the Calls permission` |
+| SIM choice not available | `account_id is disabled or lacks the Calls permission`, or `Calls permission required` |
 | No default SIM for SMS | `No default SMS account. Choose a default SMS SIM.` |
 | SIMs not readable | `Cannot verify SMS account` |
 | Refused by Android | `Android could not submit the SMS. Check the phone before trying again.`, or `Cannot split this SMS` |
@@ -79,7 +81,7 @@ After `pending`, the message is found with `android_list_sms` by its number, in 
 
 ## Privacy Mode
 
-With Privacy Mode on, every `number` is handled as a phone number and the `display_name` of a contact by its source, as in the [contacts tools](contacts.md#privacy-mode), the `body` goes through detection, which can leave a verification code readable, and ids, dates, mailboxes and states are returned unchanged. A filter by `number` finds the same messages as with Privacy Mode off, so it can confirm a number that is hidden, and a placeholder seen in this session becomes its real value in the `number` and in the `body` of a message to send, while one that does not resolve refuses the call.
+With Privacy Mode on, every `number` is handled as a phone number and the `display_name` of a contact by its source, as in the [contacts tools](contacts.md#privacy-mode), the `body` goes through detection, which can leave a verification code readable, and ids, dates, mailboxes and states are returned unchanged. A filter by `number` finds the same messages as with Privacy Mode off, so it can confirm a number that is hidden, and a placeholder seen in this session becomes its real value in every argument, so a hidden number works both in the `number` of `android_list_sms` and in a message to send, while one that does not resolve refuses the call.
 
 ## Security
 
