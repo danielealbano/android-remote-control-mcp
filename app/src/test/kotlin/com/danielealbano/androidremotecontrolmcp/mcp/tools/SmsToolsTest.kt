@@ -53,6 +53,7 @@ class SmsToolsTest {
                 ScreenshotRedactor(),
             ),
             accountEnabled = true,
+            prefix = "android_",
         )
     }
 
@@ -125,7 +126,8 @@ class SmsToolsTest {
             val sms = tools()
             val invalid =
                 listOf(
-                    buildJsonObject { put("limit", 101) },
+                    buildJsonObject { put("limit", 0) },
+                    buildJsonObject { put("limit", 201) },
                     buildJsonObject { put("offset", -1) },
                     buildJsonObject { put("mailbox", "all") },
                     buildJsonObject { put("from", "yesterday") },

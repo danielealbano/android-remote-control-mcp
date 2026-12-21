@@ -14,7 +14,7 @@ Returns `messages` and `has_more`, ordered by date and then ID, newest first. Ea
 | `mailbox` | `inbox`, `sent`, `draft`, `outbox`, `failed` or `queued` |
 | `unread_only` | Limit results to unread messages when true |
 | `from`, `to` | ISO 8601 timestamps with an offset, inclusive start and exclusive end |
-| `limit`, `offset` | Return 1 to 100 matches (default 20), skipping the first `offset` matches (default 0) |
+| `limit`, `offset` | Return 1 to 200 matches (default 50), skipping the first `offset` matches (default 0) |
 | `include_contact` | Default false. With true and Contacts permission, `contact` contains `contact_id` and `display_name` for a match. It is null without a match or permission. |
 
 ```json
@@ -51,7 +51,9 @@ The result contains `parts` and the message `id` if Android supplied a row URI, 
 |---|---|
 | `sent` | Android confirmed sending every part. Check `delivery` separately. |
 | `failed` | At least one part failed. `reason` includes Android's result and any modem error code. Other parts may have gone out. |
-| `pending` | Confirmation is incomplete or waiting was disabled. Follow the returned `hint` and use `android_list_sms` with the number in both `sent` and `failed` before sending again. |
+| `pending` | Android has not confirmed the outcome of every part or you set `wait_seconds` to 0. Follow the returned `hint`. |
+
+After `pending`, use `android_list_sms` to check the recipient's number in both `sent` and `failed`. Android may only add the message to the SMS database once sending finishes. **An empty result immediately after `pending` does not mean the SMS was not sent.** Wait and check again, or ask the user to check the phone before resending. Sending with a new `idempotency_key` can cause a duplicate SMS and a second charge.
 
 Retry a request with the same key and identical arguments to replay the stored result. This also replays a pending result. The in-memory store retains results for up to 24 hours within its capacity. Check the phone after a restart or an uncertain outcome.
 

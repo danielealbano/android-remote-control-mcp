@@ -503,7 +503,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 | Tool | Description | Parameters |
 |---|---|---|
-| `list_sms` | Page through metadata, newest first | `number`, `mailbox`, `unread_only`, `from`, `to`, `limit`, `offset`, `include_contact` (all optional) |
+| `list_sms` | Page through metadata, newest first, 1 to 200 rows per page (default 50) | `number`, `mailbox`, `unread_only`, `from`, `to`, `limit`, `offset`, `include_contact` (all optional) |
 | `peek_sms` | Get one body without changing the read state | `id` (positive integer), optional `include_contact` |
 | `send_sms` | Wait for Android's per-part results | `number`, `body`, `confirm`, `idempotency_key`, optional `account_id`, `wait_seconds`, `delivery_report` |
 
@@ -511,7 +511,9 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 **Model**. `SmsProviderImpl` uses `SmsPlatform` for provider queries and telephony. A number filter uses Android phone-number comparison before pagination. Only peek loads the body. Explicit account IDs must match `CallsManager.listAccounts()`. The idempotency store covers the submission and `SmsSendTracker` aggregates callbacks for up to 60 seconds. Delivery is read separately from `Telephony.Sms.STATUS`. Incoming events combine the parts before processing the body. The tools and events share `CallPartyResolver` with calls.
 
-**Errors**. `InvalidParams` covers bad arguments, unknown accounts and unresolved placeholders in Privacy Mode. `PermissionDenied` covers missing grants. `ActionFailed` covers missing rows, unavailable providers and refusal to submit. `PrivacyModeUnavailable` fails reads and drops events. A negative sent callback returns `failed` with the Android reason. Missing confirmation returns `pending` with a hint to check the mailboxes.
+**Errors**. `InvalidParams` covers bad arguments, unknown accounts and unresolved placeholders in Privacy Mode. `PermissionDenied` covers missing grants. `ActionFailed` covers missing rows, unavailable providers and refusal to submit. `PrivacyModeUnavailable` fails reads and drops events. A negative sent callback returns `failed` with the Android reason.
+
+After `pending`, check both `sent` and `failed` with `android_list_sms` using the device's configured prefix. Android may only store the message after sending finishes. An empty result right away does not mean the message was not sent. Wait and check again or ask the user to check the phone before resending. A new key can cause a duplicate charge.
 
 ---
 

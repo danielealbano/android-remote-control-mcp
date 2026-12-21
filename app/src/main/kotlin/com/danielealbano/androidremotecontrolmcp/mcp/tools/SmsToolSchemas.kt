@@ -10,8 +10,8 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-internal const val SMS_MAX_LIMIT = 100
-internal const val SMS_DEFAULT_LIMIT = 20
+internal const val SMS_MAX_LIMIT = 200
+internal const val SMS_DEFAULT_LIMIT = 50
 internal const val SMS_MAX_BODY = 1600
 
 private fun JsonObjectBuilder.property(
@@ -55,6 +55,7 @@ internal object SmsToolSchemas {
                     property("limit", "integer", "Page size, default $SMS_DEFAULT_LIMIT") {
                         put("minimum", 1)
                         put("maximum", SMS_MAX_LIMIT)
+                        put("default", SMS_DEFAULT_LIMIT)
                     }
                 },
             required = emptyList(),
@@ -70,34 +71,37 @@ internal object SmsToolSchemas {
             required = listOf("id"),
         )
 
-    fun send(accountEnabled: Boolean) =
-        ToolSchema(
-            properties =
-                buildJsonObject {
-                    property("number", "string", "Recipient number, passed to Android as given")
-                    property("body", "string", "Message to send. Long SMS can incur multiple charges.") {
-                        put("minLength", 1)
-                        put("maxLength", SMS_MAX_BODY)
+    fun send(
+        accountEnabled: Boolean,
+        prefix: String,
+    ) = ToolSchema(
+        properties =
+            buildJsonObject {
+                property("number", "string", "Recipient number, passed to Android as given")
+                property("body", "string", "Message to send. Long SMS can incur multiple charges.") {
+                    put("minLength", 1)
+                    put("maxLength", SMS_MAX_BODY)
+                }
+                if (accountEnabled) {
+                    val accounts = "$prefix${CallToolNames.LIST_ACCOUNTS}"
+                    property("account_id", "integer", "ID from $accounts, defaults to the SMS SIM") {
+                        put("minimum", 1)
                     }
-                    if (accountEnabled) {
-                        property("account_id", "integer", "ID from list_phone_accounts, defaults to the SMS SIM") {
-                            put("minimum", 1)
-                        }
-                    }
-                    property("wait_seconds", "integer", "Wait for sending, 0 returns pending immediately") {
-                        put("minimum", 0)
-                        put("maximum", SmsRequest.MAX_WAIT_SECONDS)
-                        put("default", SmsRequest.DEFAULT_WAIT_SECONDS)
-                    }
-                    property("delivery_report", "boolean", "Request a carrier delivery report. Charges may apply.") {
-                        put("default", false)
-                    }
-                    property(IDEMPOTENCY_KEY_ARGUMENT, "string", CONTACT_KEY_SENTENCE) {
-                        put("minLength", 1)
-                        put("maxLength", CONTACT_KEY_MAX_LENGTH)
-                    }
-                    property("confirm", "boolean", "Set true only if the user explicitly asked to send this SMS.")
-                },
-            required = listOf("number", "body", IDEMPOTENCY_KEY_ARGUMENT, "confirm"),
-        )
+                }
+                property("wait_seconds", "integer", "Wait for sending, 0 returns pending immediately") {
+                    put("minimum", 0)
+                    put("maximum", SmsRequest.MAX_WAIT_SECONDS)
+                    put("default", SmsRequest.DEFAULT_WAIT_SECONDS)
+                }
+                property("delivery_report", "boolean", "Request a carrier delivery report. Charges may apply.") {
+                    put("default", false)
+                }
+                property(IDEMPOTENCY_KEY_ARGUMENT, "string", CONTACT_KEY_SENTENCE) {
+                    put("minLength", 1)
+                    put("maxLength", CONTACT_KEY_MAX_LENGTH)
+                }
+                property("confirm", "boolean", "Set true only if the user explicitly asked to send this SMS.")
+            },
+        required = listOf("number", "body", IDEMPOTENCY_KEY_ARGUMENT, "confirm"),
+    )
 }

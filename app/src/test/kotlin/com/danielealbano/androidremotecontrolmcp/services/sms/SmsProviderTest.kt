@@ -4,6 +4,7 @@ import android.app.Activity
 import android.telephony.SmsManager
 import com.danielealbano.androidremotecontrolmcp.data.model.SimAccount
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsError
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -77,7 +78,7 @@ class SmsProviderTest {
             val provider = provider()
             for (id in listOf(5L, 4_294_967_298L)) {
                 val error = runCatching { provider.send(request.copy(accountId = id)) { true } }.exceptionOrNull()
-                assertInstanceOf(McpToolException.InvalidParams::class.java, error)
+                assertInstanceOf(CallsError.AccountNotFound::class.java, error)
             }
             every { platform.canSelectAccount() } returns false
             val denied = runCatching { provider.send(request.copy(accountId = 2)) { true } }.exceptionOrNull()

@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.sms
 import android.database.sqlite.SQLiteException
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsError
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,7 +47,7 @@ class SmsProviderImpl
             if (!platform.canSelectAccount()) throw McpToolException.PermissionDenied("Calls permission required")
             val accounts = activeAccounts()
             return accounts.firstOrNull { it.accountId.toLong() == id }?.accountId
-                ?: throw McpToolException.InvalidParams("Unknown account_id. Check list_phone_accounts.")
+                ?: throw CallsError.AccountNotFound()
         }
 
         private fun defaultAccount(): Int =

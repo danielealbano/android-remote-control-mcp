@@ -4,6 +4,7 @@ import android.provider.ContactsContract.DisplayNameSources
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactMatch
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
+import com.danielealbano.androidremotecontrolmcp.services.calls.CallsError
 import com.danielealbano.androidremotecontrolmcp.services.sms.SmsFilter
 import com.danielealbano.androidremotecontrolmcp.services.sms.SmsRequest
 import com.danielealbano.androidremotecontrolmcp.services.sms.SmsRow
@@ -15,7 +16,9 @@ import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -59,7 +62,7 @@ class SmsToolsIntegrationTest {
     fun `HTTP lists metadata and peeks at the body with optional contact`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
-            coEvery { deps.smsProvider.query(SmsFilter(), 20, 0) } returns listOf(row)
+            coEvery { deps.smsProvider.query(SmsFilter(), 50, 0) } returns listOf(row)
             coEvery { deps.smsProvider.query(SmsFilter(id = 12), 1, 0) } returns listOf(row)
             coEvery { deps.contactsManager.findByNumber(number) } returns
                 Result.success(ContactMatch(7, "Ann Lee", DisplayNameSources.STRUCTURED_NAME))
@@ -96,6 +99,24 @@ class SmsToolsIntegrationTest {
         }
 
     @Test
+    fun `list schema and paging agree on the default and maximum page size`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            coEvery { deps.smsProvider.query(SmsFilter(), 200, 0) } returns List(201) { row.copy(id = it + 1L) }
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                val tool = client.listTools().tools.single { it.name == "android_list_sms" }
+                val properties = tool.inputSchema.properties.orEmpty()
+                val limit = properties.getValue("limit").jsonObject
+                assertEquals(1, limit.getValue("minimum").jsonPrimitive.int)
+                assertEquals(50, limit.getValue("default").jsonPrimitive.int)
+                assertEquals(200, limit.getValue("maximum").jsonPrimitive.int)
+                val page = untrusted(client.callTool(tool.name, buildJsonObject { put("limit", 200) }))
+                assertEquals(200, page.getValue("messages").jsonArray.size)
+                assertTrue(page.getValue("has_more").jsonPrimitive.boolean)
+            }
+        }
+
+    @Test
     fun `HTTP retries replay a pending result with a hint and never submit twice`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
@@ -109,15 +130,40 @@ class SmsToolsIntegrationTest {
                     assertNotEquals(true, result.isError)
                     val json = Json.parseToJsonElement((result.content.first() as TextContent).text).jsonObject
                     assertEquals("pending", json.getValue("status").jsonPrimitive.content)
-                    assertTrue(
-                        json
-                            .getValue("hint")
-                            .jsonPrimitive.content
-                            .contains("list_sms"),
-                    )
+                    val hint = json.getValue("hint").jsonPrimitive.content
+                    assertTrue(hint.contains("android_list_sms"))
+                    assertTrue(hint.contains("sent and failed"))
+                    assertTrue(hint.contains("empty result") && hint.contains("does not mean"))
+                    assertTrue(hint.contains("Wait and check again") && hint.contains("check the phone"))
                 }
             }
             coVerify(exactly = 1) { deps.smsProvider.send(any(), any()) }
+        }
+
+    @Test
+    fun `SMS schema errors and hints refer to the same device`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            coEvery { deps.smsProvider.send(any(), any()) } throws CallsError.AccountNotFound()
+            McpIntegrationTestHelper.withTestApplication(deps, deviceSlug = "work") { client, _ ->
+                val tool = client.listTools().tools.single { it.name == "android_work_send_sms" }
+                val properties = tool.inputSchema.properties.orEmpty()
+                val account = properties.getValue("account_id").jsonObject
+                val accounts = "android_work_list_phone_accounts"
+                val description = account.getValue("description").jsonPrimitive.content
+                assertTrue(description.contains(accounts))
+                val error = client.callTool(tool.name, request)
+                assertEquals(true, error.isError)
+                assertTrue((error.content.first() as TextContent).text.contains(accounts))
+
+                coEvery { deps.smsProvider.send(any(), any()) } answers {
+                    assertTrue(secondArg<() -> Boolean>()())
+                    SmsSendResult("pending", 1)
+                }
+                val pending = client.callTool(tool.name, request)
+                assertNotEquals(true, pending.isError)
+                assertTrue((pending.content.first() as TextContent).text.contains("android_work_list_sms"))
+            }
         }
 
     @Test
