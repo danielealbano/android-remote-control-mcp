@@ -107,7 +107,7 @@ make clean
 make test-unit
 ```
 
-Runs JUnit 5 unit tests with MockK for mocking. Tests cover accessibility tree parsing, node finding, screenshot encoding, settings repository, network utilities, and all 95 MCP tool handlers.
+Runs JUnit 5 unit tests with MockK for mocking. Tests cover accessibility tree parsing, node finding, screenshot encoding, settings repository, network utilities, and all 98 MCP tool handlers.
 
 ### Integration Tests
 
@@ -115,7 +115,7 @@ Runs JUnit 5 unit tests with MockK for mocking. Tests cover accessibility tree p
 make test-integration
 ```
 
-Runs JVM-based integration tests using Ktor `testApplication` (no device or emulator required). Tests the full HTTP stack: authentication, JSON-RPC protocol, tool dispatch for all 18 tool categories, and error handling.
+Runs JVM-based integration tests using Ktor `testApplication` (no device or emulator required). Tests the full HTTP stack: authentication, JSON-RPC protocol, tool dispatch for all 19 tool categories, and error handling.
 
 > **Note**: `NgrokTunnelIntegrationTest` needs `NGROK_AUTHTOKEN` and is skipped when it is not set or empty. To run it, copy `.env.example` to `.env` and set the token. The Makefile sources `.env` automatically.
 
