@@ -145,7 +145,8 @@ class CloudflareTunnelProvider
             try {
                 // NOTE: exact argument order; `--output json` goes after the user's pre-`run`
                 // arguments so a user-supplied `--output` cannot break JSON log parsing, and
-                // before `run` so `tunnel` accepts it.
+                // before `run` so `tunnel` accepts it. `--url` MUST NOT be passed (it breaks
+                // the control stream of a remotely-managed tunnel).
                 val args =
                     mutableListOf(
                         binaryPath,
