@@ -71,6 +71,8 @@ class ChannelViewModel
 
         private val _canReceiveSms = MutableStateFlow(false)
         val canReceiveSms: StateFlow<Boolean> = _canReceiveSms.asStateFlow()
+        private val _isMessagingSupported = MutableStateFlow(false)
+        val isMessagingSupported: StateFlow<Boolean> = _isMessagingSupported.asStateFlow()
 
         private val _isCallsPermissionGranted = MutableStateFlow(false)
         val isCallsPermissionGranted: StateFlow<Boolean> = _isCallsPermissionGranted.asStateFlow()
@@ -87,9 +89,10 @@ class ChannelViewModel
             refreshPhonePermissions()
         }
 
-        /** Refresh the SMS and Calls permissions and the calling feature after returning from Settings. */
+        /** Refresh the SMS and Calls permissions and the SMS and calling features after returning from Settings. */
         fun refreshPhonePermissions() {
             _canReceiveSms.value = SmsPermissions.isGranted(appContext)
+            _isMessagingSupported.value = SmsPermissions.isMessagingSupported(appContext)
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(appContext)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(appContext)
         }

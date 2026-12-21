@@ -49,6 +49,13 @@ class E2ESmsTest {
         }
     }
 
+    private fun unreadFrom(sender: String): JsonObject =
+        buildJsonObject {
+            put("number", sender)
+            put("mailbox", "inbox")
+            put("unread_only", true)
+        }
+
     private suspend fun unreadMessage(filter: JsonObject): JsonObject {
         val messages = call("list_sms", filter).getValue("messages").jsonArray
         assertEquals(1, messages.size, "Expected one unread SMS matching the redroid fixture")
@@ -67,12 +74,7 @@ class E2ESmsTest {
             assertTrue("${prefix}peek_sms" in tools)
             val features = StorageE2E.shell("pm list features").lines()
             assertEquals("feature:android.hardware.telephony.messaging" in features, "${prefix}send_sms" in tools)
-            val filter =
-                buildJsonObject {
-                    put("number", "+1 (555) 555-0167")
-                    put("mailbox", "inbox")
-                    put("unread_only", true)
-                }
+            val filter = unreadFrom("+1 (555) 555-0167")
             try {
                 writeFixture(
                     "content insert --uri content://sms/inbox --bind address:s:$number " +
@@ -86,6 +88,8 @@ class E2ESmsTest {
                 val peek = call("peek_sms", buildJsonObject { put("id", id) })
                 assertEquals(body, peek.getValue("body").jsonPrimitive.content)
                 assertEquals(id, unreadMessage(filter).getValue("id").jsonPrimitive.long)
+                // The local form is read with the phone's country, which without a SIM is the one of its locale, en-US
+                assertEquals(id, unreadMessage(unreadFrom("(555) 555-0167")).getValue("id").jsonPrimitive.long)
             } finally {
                 writeFixture("content delete --uri content://sms --where \"address='$number' AND body='$body'\"")
             }

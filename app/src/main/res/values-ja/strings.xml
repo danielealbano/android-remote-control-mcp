@@ -996,6 +996,7 @@
     <string name="channel_sms_events">SMS イベント</string>
     <string name="channel_sms_warning">送信者とメッセージ全文を転送します。メッセージには認証コードが含まれることがあります。信頼できるエンドポイントを使用してください。</string>
     <string name="channel_sms_needs_permission">SMS の権限が必要です</string>
+    <string name="channel_sms_not_supported">このデバイスは SMS メッセージを受信できません</string>
     <string name="log_subject_sms_events">SMS イベント</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">SMS メッセージを一覧表示</string>

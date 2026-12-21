@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.io.OutputStreamWriter
@@ -43,6 +44,15 @@ import java.net.URLEncoder
 class OAuthFlowE2ETest {
     private val mcpUrl = SharedAndroidContainer.mcpServerUrl
     private val base = mcpUrl.removeSuffix("/mcp")
+
+    /**
+     * The flows end with a screen tool, which needs the accessibility service, and Android turns that off when a class
+     * that ran before force-stops the app.
+     */
+    @BeforeAll
+    fun ensureAccessibility() {
+        SharedAndroidContainer.ensureAccessibilityService()
+    }
 
     @Test
     fun `full OAuth flow issues a token that authorizes a tool call`() {

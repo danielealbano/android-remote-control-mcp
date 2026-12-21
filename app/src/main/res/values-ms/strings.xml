@@ -996,6 +996,7 @@
     <string name="channel_sms_events">Peristiwa SMS</string>
     <string name="channel_sms_warning">Memajukan pengirim dan mesej penuh, yang mungkin mengandungi kod pengesahan. Gunakan titik akhir yang dipercayai.</string>
     <string name="channel_sms_needs_permission">Memerlukan kebenaran SMS</string>
+    <string name="channel_sms_not_supported">Peranti ini tidak dapat menerima mesej SMS</string>
     <string name="log_subject_sms_events">Peristiwa SMS</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">Senaraikan Mesej SMS</string>

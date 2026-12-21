@@ -24,11 +24,15 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.SmsEventListener
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.WifiEventListener
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
@@ -379,6 +383,74 @@ class EventChannelServiceTest {
                 assertFalse(service.listenersStarted)
             } finally {
                 unmockkObject(CallsPermissions)
+                Dispatchers.resetMain()
+            }
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `the SMS listener follows its switch and the SMS permission, and stops with the channel`() {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            mockkObject(CallsPermissions, SmsPermissions)
+            mockkConstructor(SmsEventListener::class)
+            try {
+                every { CallsPermissions.isCallsPermissionGranted(any()) } returns false
+                every { CallsPermissions.isCallingSupported(any()) } returns false
+                every { anyConstructed<SmsEventListener>().start() } just Runs
+                every { anyConstructed<SmsEventListener>().stop() } just Runs
+                val service =
+                    languageService().apply {
+                        callPartyResolver = mockk<CallPartyResolver>(relaxed = true)
+                        // The mockable android.jar grants every permission: the location type stays
+                        foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                        listenersStarted = true
+                    }
+                val intent = mockk<Intent> { every { action } returns EventChannelService.ACTION_REFRESH_SOURCES }
+
+                fun refresh(
+                    enabled: Boolean,
+                    permitted: Boolean,
+                ) {
+                    coEvery { service.settingsRepository.getEventChannelConfig() } returns
+                        EventChannelConfig(enabled = true, smsEnabled = enabled)
+                    every { SmsPermissions.isGranted(any()) } returns permitted
+                    service.onStartCommand(intent, 0, 1)
+                }
+
+                fun verifyCalls(
+                    starts: Int,
+                    stops: Int,
+                ) {
+                    verify(exactly = starts) { anyConstructed<SmsEventListener>().start() }
+                    verify(exactly = stops) { anyConstructed<SmsEventListener>().stop() }
+                }
+
+                refresh(enabled = true, permitted = false)
+                refresh(enabled = false, permitted = true)
+                verifyCalls(starts = 0, stops = 0)
+
+                refresh(enabled = true, permitted = true)
+                refresh(enabled = true, permitted = true)
+                verifyCalls(starts = 1, stops = 0)
+
+                refresh(enabled = false, permitted = true)
+                verifyCalls(starts = 1, stops = 1)
+
+                refresh(enabled = true, permitted = true)
+                refresh(enabled = true, permitted = false)
+                verifyCalls(starts = 2, stops = 2)
+
+                refresh(enabled = true, permitted = true)
+                service.onStartCommand(mockk { every { action } returns EventChannelService.ACTION_STOP }, 0, 2)
+                verifyCalls(starts = 3, stops = 3)
+
+                service.listenersStarted = true
+                refresh(enabled = true, permitted = true)
+                service.onDestroy()
+                verifyCalls(starts = 4, stops = 4)
+            } finally {
+                unmockkConstructor(SmsEventListener::class)
+                unmockkObject(CallsPermissions, SmsPermissions)
                 Dispatchers.resetMain()
             }
         }

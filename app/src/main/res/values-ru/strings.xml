@@ -1032,6 +1032,7 @@
     <string name="channel_sms_events">События SMS</string>
     <string name="channel_sms_warning">Пересылаются отправитель и полный текст сообщения, который может содержать коды подтверждения. Используйте доверенный эндпоинт.</string>
     <string name="channel_sms_needs_permission">Нужно разрешение SMS</string>
+    <string name="channel_sms_not_supported">Это устройство не может принимать SMS</string>
     <string name="log_subject_sms_events">События SMS</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">Список SMS</string>

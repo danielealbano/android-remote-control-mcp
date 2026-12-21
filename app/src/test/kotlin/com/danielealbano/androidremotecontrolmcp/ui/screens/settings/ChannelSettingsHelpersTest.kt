@@ -11,17 +11,35 @@ class ChannelSettingsHelpersTest {
     fun `calls row state`() {
         // No calling wins over a missing permission
         assertEquals(
-            CallsRowState(false, R.string.channel_calls_not_supported),
+            EventRowState(false, R.string.channel_calls_not_supported),
             callsRowState(callingSupported = false, permitted = false),
         )
         assertEquals(
-            CallsRowState(false, R.string.channel_calls_not_supported),
+            EventRowState(false, R.string.channel_calls_not_supported),
             callsRowState(callingSupported = false, permitted = true),
         )
         assertEquals(
-            CallsRowState(false, R.string.channel_calls_needs_permission),
+            EventRowState(false, R.string.channel_calls_needs_permission),
             callsRowState(callingSupported = true, permitted = false),
         )
-        assertEquals(CallsRowState(true, null), callsRowState(callingSupported = true, permitted = true))
+        assertEquals(EventRowState(true, null), callsRowState(callingSupported = true, permitted = true))
+    }
+
+    @Test
+    fun `SMS row state`() {
+        // No SMS messaging wins over a missing permission
+        assertEquals(
+            EventRowState(false, R.string.channel_sms_not_supported),
+            smsRowState(messagingSupported = false, permitted = false),
+        )
+        assertEquals(
+            EventRowState(false, R.string.channel_sms_not_supported),
+            smsRowState(messagingSupported = false, permitted = true),
+        )
+        assertEquals(
+            EventRowState(false, R.string.channel_sms_needs_permission),
+            smsRowState(messagingSupported = true, permitted = false),
+        )
+        assertEquals(EventRowState(true, null), smsRowState(messagingSupported = true, permitted = true))
     }
 }

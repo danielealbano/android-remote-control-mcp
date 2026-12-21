@@ -194,7 +194,7 @@ uninstall: ## Uninstall app from connected device/emulator
 	$(ADB) uninstall $(APP_ID) 2>/dev/null || true
 	$(ADB) uninstall $(APP_ID_DEBUG) 2>/dev/null || true
 
-grant-permissions: ## Grant permissions via adb (accessibility + notification listener + notifications + camera + microphone + location + media + contacts + calls + calendar)
+grant-permissions: ## Grant permissions via adb (accessibility + notification listener + notifications + camera + microphone + location + media + contacts + calls + calendar + SMS)
 	@echo "=== Granting permissions via adb ==="
 	@echo ""
 	@echo "1. Enabling Accessibility Service..."
@@ -259,6 +259,12 @@ grant-permissions: ## Grant permissions via adb (accessibility + notification li
 	@echo "14. Granting READ_CALENDAR and WRITE_CALENDAR permissions..."
 	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_CALENDAR
 	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.WRITE_CALENDAR
+	@echo "   Done."
+	@echo ""
+	@echo "15. Granting the SMS permissions (READ_SMS, SEND_SMS, RECEIVE_SMS)..."
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.READ_SMS
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.SEND_SMS
+	$(ADB) shell pm grant $(APP_ID_DEBUG) android.permission.RECEIVE_SMS
 	@echo "   Done."
 	@echo ""
 

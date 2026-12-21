@@ -1020,6 +1020,7 @@
     <string name="channel_sms_events">Eventos de SMS</string>
     <string name="channel_sms_warning">Reenvía el remitente y el mensaje completo, que puede contener códigos de verificación. Usa un endpoint de confianza.</string>
     <string name="channel_sms_needs_permission">Requiere el permiso de SMS</string>
+    <string name="channel_sms_not_supported">Este dispositivo no puede recibir mensajes SMS</string>
     <string name="log_subject_sms_events">Eventos de SMS</string>
     <string name="mcp_tools_category_sms">SMS</string>
     <string name="mcp_tool_list_sms">Listar mensajes SMS</string>
