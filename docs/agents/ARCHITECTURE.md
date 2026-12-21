@@ -36,6 +36,7 @@ graph TB
             LocationProv["LocationProvider"]
             ContactsMgr["ContactsManager\n(contacts provider)"]
             CallsMgr["CallsManager\n(Telecom, Telephony, call log)"]
+            SmsProvider["SmsProvider\n(SMS provider, SmsManager)"]
             CalendarMgr["CalendarManager\n(calendar provider)"]
         end
 
@@ -167,7 +168,7 @@ graph TB
 |-----------------------|---------------------------------------------------------|
 | Main Thread           | Compose UI, Activity lifecycle, AccessibilityService    |
 |                       | node operations, `onAccessibilityEvent()`; the legacy call state listener's callbacks (main executor, `CallsPlatform.registerCallStateListener`) |
-| Dispatchers.IO        | DataStore reads/writes, Ktor server startup, network I/O, file operations (SAF), contacts provider calls (`AndroidContactsPlatform`), Telecom, Telephony and call log calls (`AndroidCallsPlatform`, `AndroidCallLogPlatform`), calendar provider calls (`AndroidCalendarPlatform`) and the keyed contacts and calendar writes and `place_call` (`IdempotencyStore`) |
+| Dispatchers.IO        | DataStore reads/writes, Ktor server startup, network I/O, file operations (SAF), SMS and contacts provider calls (`AndroidContactsPlatform`), Telecom, Telephony and call log calls (`AndroidCallsPlatform`, `AndroidCallLogPlatform`), calendar provider calls (`AndroidCalendarPlatform`) and the keyed contacts and calendar writes and `place_call` (`IdempotencyStore`) |
 | Dispatchers.Default   | Screenshot JPEG encoding, accessibility tree parsing    |
 | Ktor Netty threads    | HTTP request handling (NIO event loop)                  |
 | Shell threads         | Per running shell process a daemon output reader (`shell-pump-<id>`); for app and `su` commands also a daemon exit waiter (`shell-wait`), and for commands run through Shizuku's process API a daemon exit waiter (`shell-shizuku-exit-<id>`) that reads the wrapper's stderr to its end; a short-lived `shell-su-kill` thread per `su` kill |

@@ -252,6 +252,36 @@ class EventChannelServiceTest {
             }
         }
 
+        @OptIn(ExperimentalCoroutinesApi::class)
+        @Test
+        fun `overlapping starts read the channel configuration only once`() {
+            val dispatcher = StandardTestDispatcher()
+            Dispatchers.setMain(dispatcher)
+            try {
+                val service = spyk(languageService())
+                // Started without an endpoint
+                coEvery { service.settingsRepository.getEventChannelConfig() } returns
+                    EventChannelConfig(enabled = true)
+                val configuration = configurationIn("en-US")
+                val resources = mockk<Resources> { every { this@mockk.configuration } returns configuration }
+                every { service.resources } returns resources
+                every { service["buildForegroundNotification"]() } returns mockk<Notification>()
+                val start =
+                    mockk<Intent> {
+                        every { action } returns EventChannelService.ACTION_START
+                        every { getBooleanExtra(EventChannelService.EXTRA_FROM_UI, false) } returns true
+                    }
+
+                service.onStartCommand(start, 0, 1)
+                service.onStartCommand(start, 0, 2)
+
+                dispatcher.scheduler.advanceUntilIdle()
+                coVerify(exactly = 1) { service.settingsRepository.getEventChannelConfig() }
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
         @Test
         fun `a language change while running posts the ongoing notification again`() {
             val notification = mockk<Notification>()

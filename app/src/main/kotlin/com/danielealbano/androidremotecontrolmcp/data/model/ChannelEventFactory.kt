@@ -57,6 +57,34 @@ object ChannelEventFactory {
                 },
         )
 
+    private fun contactOf(party: CallParty) =
+        party.contact?.let { contact ->
+            buildJsonObject {
+                put("contactId", contact.contactId)
+                put("displayName", contact.displayName)
+            }
+        } ?: JsonNull
+
+    fun sms(
+        party: CallParty,
+        body: String,
+        accountId: Int?,
+        simSlot: Int?,
+    ): ChannelEvent =
+        ChannelEvent(
+            type = "sms",
+            timestamp = nowIso8601(),
+            data =
+                buildJsonObject {
+                    put("eventType", "received")
+                    put("number", party.number)
+                    put("contact", contactOf(party))
+                    put("body", body)
+                    put("accountId", accountId)
+                    put("simSlot", simSlot)
+                },
+        )
+
     fun wifi(
         ssid: String,
         eventType: String,
@@ -95,15 +123,7 @@ object ChannelEventFactory {
                     put("number", party.number)
                     put("accountId", account?.accountId)
                     put("simSlot", account?.simSlot)
-                    put(
-                        "contact",
-                        party.contact?.let { contact ->
-                            buildJsonObject {
-                                put("contactId", contact.contactId)
-                                put("displayName", contact.displayName)
-                            }
-                        } ?: JsonNull,
-                    )
+                    put("contact", contactOf(party))
                     if (eventType == CALL_ENDED || eventType == CALL_MISSED) {
                         put("callType", row?.type?.key)
                         put("durationSeconds", row?.durationSeconds)

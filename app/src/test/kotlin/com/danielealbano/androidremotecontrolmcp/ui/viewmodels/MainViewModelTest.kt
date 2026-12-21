@@ -41,6 +41,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.Runs
 import io.mockk.clearMocks
@@ -94,6 +95,9 @@ class MainViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        mockkObject(SmsPermissions)
+        every { SmsPermissions.isGranted(any()) } returns false
+        every { SmsPermissions.isMessagingSupported(any()) } returns true
 
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
@@ -154,6 +158,7 @@ class MainViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkObject(SmsPermissions)
         unmockkStatic(Log::class)
     }
 
@@ -1579,6 +1584,49 @@ class MainViewModelTest {
                 advanceUntilIdle()
 
                 assertEquals(false, viewModel.isBatteryOptimizationIgnored.value)
+            } finally {
+                unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
+            }
+        }
+
+    @Test
+    fun `refreshPermissionStatus refreshes the SMS group and messaging feature`() =
+        runTest {
+            advanceUntilIdle()
+
+            val context = mockk<Context>()
+            mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallingSupported(context) } returns false
+            try {
+                every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
+                every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
+                every { PermissionUtils.isCameraPermissionGranted(context) } returns false
+                every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
+                every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
+                every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
+                coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
+
+                every { batteryOptimizationManager.isIgnoringBatteryOptimizations() } returns false
+                every { SmsPermissions.isGranted(context) } returns true
+                every { SmsPermissions.isMessagingSupported(context) } returns false
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(true, viewModel.isSmsPermissionGranted.value)
+                assertEquals(false, viewModel.isMessagingSupported.value)
+                every { SmsPermissions.isGranted(context) } returns false
+                every { SmsPermissions.isMessagingSupported(context) } returns true
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(false, viewModel.isSmsPermissionGranted.value)
+                assertEquals(true, viewModel.isMessagingSupported.value)
             } finally {
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)

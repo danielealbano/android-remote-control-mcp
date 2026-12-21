@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
@@ -74,6 +75,7 @@ fun ChannelSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val config by viewModel.eventChannelConfig.collectAsStateWithLifecycle()
+    val canReceiveSms by viewModel.canReceiveSms.collectAsStateWithLifecycle()
     val isCallsPermissionGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val isCallingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
     val endpointUrlInput by viewModel.endpointUrlInput.collectAsStateWithLifecycle()
@@ -89,7 +91,7 @@ fun ChannelSettingsScreen(
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    viewModel.refreshCallsPermission()
+                    viewModel.refreshPhonePermissions()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -273,6 +275,31 @@ fun ChannelSettingsScreen(
                             onClickLabel = stringResource(R.string.a11y_action_open),
                             onClick = onNavigateToCallsMonitor,
                         ),
+                )
+            }
+            item {
+                val label = stringResource(R.string.channel_sms_events)
+                ListItem(
+                    headlineContent = { Text(label) },
+                    supportingContent = {
+                        Column {
+                            if (!canReceiveSms) Text(stringResource(R.string.channel_sms_needs_permission))
+                            Text(stringResource(R.string.channel_sms_warning))
+                        }
+                    },
+                    leadingContent = { Icon(Icons.Default.Sms, contentDescription = null) },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(
+                                checked = config.smsEnabled,
+                                enabled = canReceiveSms,
+                                onCheckedChange = viewModel::updateSmsChannelEnabled,
+                                modifier = Modifier.semantics { contentDescription = label },
+                            )
+                            // Reserve the same space as the other sources' arrow and its gap.
+                            Spacer(Modifier.width(28.dp))
+                        }
+                    },
                 )
             }
             geofenceEventSourceItem(navController)

@@ -1364,7 +1364,7 @@
     <string name="about_update_found_spoken">Version %1$s is available</string>
 
     <!-- Settings tab: subtitle of the Event Channel entry -->
-    <string name="event_channel_subtitle">Notification, Wi-Fi and call event forwarding</string>
+    <string name="event_channel_subtitle">Notification, Wi-Fi, call and SMS event forwarding</string>
 
     <!-- Settings, Privacy Mode: hides personal data on screen from the AI provider, with an on-device detection model -->
     <!-- Settings tab: title of the Privacy Mode entry, and the title of that page -->
@@ -2050,4 +2050,33 @@
     <string name="channel_error_unreachable">Unreachable</string>
     <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint's health check answered with an error; %1$s is the HTTP status code -->
     <string name="channel_error_health_check">Health check failed: HTTP %1$s</string>
+
+    <!-- Settings, Permissions: one permission group for reading, sending and receiving carrier text messages -->
+    <string name="permission_sms">SMS</string>
+    <!-- Settings, Permissions: explains the combined SMS permission, including privacy and possible carrier costs -->
+    <string name="permission_sms_rationale">List, read and send SMS messages and forward incoming ones to the Event Channel. Messages can include verification codes, and sending can cost money.</string>
+    <!-- Settings, Event Channel: title of the switch for text message events -->
+    <string name="channel_sms_events">SMS Events</string>
+    <!-- Settings, Event Channel: privacy warning under SMS Events. An endpoint is the receiving server -->
+    <string name="channel_sms_warning">Forwards the sender and full message, which may contain verification codes. Use a trusted endpoint.</string>
+    <!-- Settings, Event Channel: the SMS Events switch is disabled until this permission is granted -->
+    <string name="channel_sms_needs_permission">Needs the SMS permission</string>
+    <!-- Server log: name of the Event Channel setting that was turned on or off -->
+    <string name="log_subject_sms_events">SMS events</string>
+    <!-- Settings, MCP Tools: category heading for carrier text messages -->
+    <string name="mcp_tools_category_sms">SMS</string>
+    <!-- Settings, MCP Tools: tool that lists message metadata without showing text -->
+    <string name="mcp_tool_list_sms">List SMS Messages</string>
+    <!-- Settings, MCP Tools: tool that shows one message without marking it as read -->
+    <string name="mcp_tool_peek_sms">Peek at an SMS Message</string>
+    <!-- Settings, MCP Tools: tool that sends one text message -->
+    <string name="mcp_tool_send_sms">Send SMS Message</string>
+    <!-- Settings, MCP Tools, Send SMS Message: whether the caller can pick a SIM account for sending -->
+    <string name="mcp_tool_param_sms_account">Choose SIM</string>
+    <!-- Tool call banner: the agent is listing text messages -->
+    <string name="tool_call_action_list_sms">Listing SMS messages</string>
+    <!-- Tool call banner for Peek at an SMS Message. Use the same verb as the tool label for previewing a message without marking it as read. -->
+    <string name="tool_call_action_peek_sms">Peeking at an SMS message</string>
+    <!-- Tool call banner: the agent is sending a text message -->
+    <string name="tool_call_action_send_sms">Sending an SMS message</string>
 </resources>

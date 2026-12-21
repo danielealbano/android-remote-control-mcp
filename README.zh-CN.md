@@ -44,7 +44,7 @@ Android Remote Control MCP（简称 ARC MCP）是一款直接在手机上运行 
 2. [设置手机](https://arc.danielealbano.me/getting-started/setup/)：开启应用的无障碍服务和免费隧道，授予您需要的可选权限，然后在“服务器”标签页上点按“启动”。
 3. 连接 AI 智能体：可以是[在线智能体](https://arc.danielealbano.me/getting-started/connect-online-agents/)，例如 Claude.ai、ChatGPT、Gemini 或 Kimi，只需添加手机并在手机上批准登录；也可以是[电脑上的智能体](https://arc.danielealbano.me/getting-started/connect-desktop-and-coding-agents/)，例如 Claude Code，使用地址和令牌连接。
 
-[文档](https://arc.danielealbano.me)涵盖使用指南、配置、安全模型以及全部 95 个工具的参考说明，其源文件位于 [docs/](docs/README.md)，GitHub 上也会显示相同的页面。
+[文档](https://arc.danielealbano.me)涵盖使用指南、配置、安全模型以及全部 98 个工具的参考说明，其源文件位于 [docs/](docs/README.md)，GitHub 上也会显示相同的页面。
 
 ## 功能
 
@@ -58,6 +58,7 @@ Android Remote Control MCP（简称 ARC MCP）是一款直接在手机上运行 
 | [通知](https://arc.danielealbano.me/tools/notifications/) | 读取通知，打开、关闭和延后通知，点按通知中的按钮并回复消息 |
 | [通讯录](https://arc.danielealbano.me/tools/contacts/) | 搜索、创建、修改和删除联系人及其群组 |
 | [通话](https://arc.danielealbano.me/tools/calls/) | 拨打、接听、拒接和挂断 SIM 卡通话，并搜索通话记录 |
+| [短信](https://arc.danielealbano.me/tools/sms/) | 列出、读取和发送短信 |
 | [日历](https://arc.danielealbano.me/tools/calendar/) | 搜索、创建、修改和删除活动（包括重复活动），回复邀请，并在手机上创建日历 |
 | [位置信息](https://arc.danielealbano.me/tools/location/) | 获取手机所在的位置，并在 Android 能够查询到时提供街道地址 |
 | [Shell](https://arc.danielealbano.me/tools/shell/) | 在前台或后台运行 Shell 命令，并在您允许时通过 Shizuku 或 `su` 运行提权命令 |
@@ -66,7 +67,7 @@ Android Remote Control MCP（简称 ARC MCP）是一款直接在手机上运行 
 
 | 功能 | 本项目 | [mobile-mcp] | [Android-MCP] | [android-mcp-server] | [adb-mcp] | [droidrun-mcp] |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
-| MCP 工具数量 | 95 | 21 | 11 | 5 | 10 | 11 |
+| MCP 工具数量 | 98 | 21 | 11 | 5 | 10 | 11 |
 | 在手机上运行（无需 ADB） | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |
 | 操作延迟 | 10-100 毫秒 | 1-4 秒 | 1-4 秒 | 1-4 秒 | 1-4 秒 | 1-4 秒 |
 | 可通过互联网使用 | :white_check_mark: | :x: | :x: | :x: | :x: | :x: |

@@ -658,7 +658,7 @@
     <string name="about_update_dev_build">Die Update-Suche ist für Entwicklungs-Builds deaktiviert</string>
     <string name="about_update_found">Version %1$s ist verfügbar – tippen, um das Release anzusehen</string>
     <string name="about_update_found_spoken">Version %1$s ist verfügbar</string>
-    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, Wi-Fi- und Anrufereignissen</string>
+    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, Wi-Fi-, Anruf- und SMS-Ereignissen</string>
     <string name="settings_privacy_title">Datenschutzmodus</string>
     <string name="settings_privacy_subtitle">Personenbezogene Daten vor KI-Anbietern verbergen</string>
     <string name="privacy_enable_label">Datenschutzmodus aktivieren</string>
@@ -1003,4 +1003,18 @@
     <string name="channel_error_unknown">Unbekannter Fehler</string>
     <string name="channel_error_unreachable">Nicht erreichbar</string>
     <string name="channel_error_health_check">Systemdiagnose fehlgeschlagen: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS auflisten, lesen und senden sowie eingehende SMS an den Event Channel weiterleiten. Nachrichten können Bestätigungscodes enthalten und das Senden kann Kosten verursachen.</string>
+    <string name="channel_sms_events">SMS-Ereignisse</string>
+    <string name="channel_sms_warning">Leitet Absender und vollständige Nachricht weiter, die Bestätigungscodes enthalten kann. Verwende einen vertrauenswürdigen Endpunkt.</string>
+    <string name="channel_sms_needs_permission">Erfordert die SMS-Berechtigung</string>
+    <string name="log_subject_sms_events">SMS-Ereignisse</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS auflisten</string>
+    <string name="mcp_tool_peek_sms">SMS ansehen</string>
+    <string name="mcp_tool_send_sms">SMS senden</string>
+    <string name="mcp_tool_param_sms_account">SIM wählen</string>
+    <string name="tool_call_action_list_sms">SMS werden aufgelistet</string>
+    <string name="tool_call_action_peek_sms">SMS wird angesehen</string>
+    <string name="tool_call_action_send_sms">SMS wird gesendet</string>
 </resources>

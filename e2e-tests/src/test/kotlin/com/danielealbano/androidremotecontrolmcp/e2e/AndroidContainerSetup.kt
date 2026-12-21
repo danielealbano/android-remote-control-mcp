@@ -307,6 +307,13 @@ object AndroidContainerSetup {
         println("[E2E Setup] Calls permissions granted")
     }
 
+    /** Grant the whole SMS permission group before the server decides which tools to expose. */
+    fun grantSmsPermissions() {
+        listOf("READ_SMS", "SEND_SMS", "RECEIVE_SMS").forEach {
+            execAdb("shell", "pm", "grant", APP_PACKAGE, "android.permission.$it")
+        }
+    }
+
     /**
      * Grant the calendar runtime permissions (READ_CALENDAR and WRITE_CALENDAR) via adb, which the calendar MCP tools
      * need both of to be registered.

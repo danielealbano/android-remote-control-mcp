@@ -45,6 +45,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNotificationT
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerScreenIntrospectionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSmsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
@@ -93,6 +94,7 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.CalendarToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.CallsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.SmsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
 import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
@@ -102,6 +104,7 @@ import com.danielealbano.androidremotecontrolmcp.services.screencapture.Screensh
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotRedactor
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInbox
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
@@ -419,28 +422,53 @@ object McpIntegrationTestHelper {
             perms,
         )
         registerShellTools(registrar, deps.shellToolContext, toolNamePrefix, perms)
+        registerPersonalDataTools(registrar, deps, toolNamePrefix, perms)
+    }
+
+    private fun registerPersonalDataTools(
+        registrar: LoggedToolRegistrar,
+        deps: MockDependencies,
+        toolNamePrefix: String,
+        perms: ToolPermissionsConfig,
+    ) {
+        val privacy = PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor())
         registerContactTools(
             registrar,
             ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
-            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            privacy,
             toolNamePrefix,
             perms,
         )
         registerCallTools(
             registrar,
             callsToolDeps(deps),
-            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            privacy,
+            toolNamePrefix,
+            perms,
+        )
+        registerSmsTools(
+            registrar,
+            smsToolDeps(deps),
+            privacy,
             toolNamePrefix,
             perms,
         )
         registerCalendarTools(
             registrar,
             CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
-            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            privacy,
             toolNamePrefix,
             perms,
         )
     }
+
+    fun smsToolDeps(deps: MockDependencies): SmsToolDeps =
+        SmsToolDeps(
+            deps.smsProvider,
+            deps.idempotencyStore,
+            deps.privacyModeManager,
+            CallPartyResolver(deps.contactsManager, deps.privacyModeManager, deps.privacyToolGate),
+        )
 
     /** The calls tools' deps over [deps]: a real [CallPartyResolver] over the mocked contacts and privacy wiring. */
     fun callsToolDeps(deps: MockDependencies): CallsToolDeps =
@@ -733,6 +761,7 @@ data class MockDependencies(
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
     val contactsManager: ContactsManager = mockk(),
     val callsManager: CallsManager = mockk(),
+    val smsProvider: SmsProvider = mockk(),
     val calendarManager: CalendarManager = mockk(),
     /** A real store, as the contacts tools' keyed writes and place_call run through it in production. */
     val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),

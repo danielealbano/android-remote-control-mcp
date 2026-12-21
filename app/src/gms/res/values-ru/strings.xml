@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">Пересылка событий уведомлений, Wi-Fi, звонков и геозон</string>
+    <string name="event_channel_subtitle">Пересылка событий уведомлений, Wi-Fi, звонков, SMS и геозон</string>
     <string name="permission_location_rationale">Определение местоположения по GPS и срабатывание геозон.</string>
     <string name="permission_background_location">Местоположение в фоне</string>
     <string name="permission_background_location_open_settings">Открыть настройки</string>

@@ -86,6 +86,10 @@ import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentI
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInboxImpl
 import com.danielealbano.androidremotecontrolmcp.services.shell.AppRestarter
 import com.danielealbano.androidremotecontrolmcp.services.shell.AppRestarterImpl
+import com.danielealbano.androidremotecontrolmcp.services.sms.AndroidSmsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProvider
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.star.StarPromptUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.services.storage.DownloadHttpClient
 import com.danielealbano.androidremotecontrolmcp.services.storage.DownloadHttpClientImpl
@@ -353,6 +357,14 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindCallsManager(impl: CallsManagerImpl): CallsManager
+
+    @Binds
+    @Singleton
+    abstract fun bindSmsPlatform(impl: AndroidSmsPlatform): SmsPlatform
+
+    @Binds
+    @Singleton
+    abstract fun bindSmsProvider(impl: SmsProviderImpl): SmsProvider
 
     @Binds
     @Singleton

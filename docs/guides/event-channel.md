@@ -23,9 +23,12 @@ The channel posts every event to `<endpoint>/event` and checks `<endpoint>/healt
 | Notifications | A notification posted or removed, for every app, only the apps you pick, or every app except those | The Notification Listener access |
 | WiFi | A network of your list discovered, lost, connected or disconnected | Precise location, with the Location setting of the phone on |
 | Calls | An incoming call ringing, a call started, ended or missed | The five Calls permissions, on a phone that can make calls |
+| SMS Events | One incoming SMS with the sender and full body, including any verification codes | SMS permission, enabled separately from the tools |
 | Geofence | Entering or leaving a zone with a name, a center and a radius | Precise and background location, in the GMS build only |
 
 Connected and disconnected events arrive at once, and the channel also sends a connected event when it starts with the phone already on a network of your list, while discovered and lost come from scans every 2 minutes, which Android throttles in the background, so they can arrive up to 30 minutes late. Android gives the scan results and the name of the connected network only to apps with precise location, which you grant in Settings, Permissions, Location, and only while the Location setting of the phone is on, and when the channel could not see that name, because it started at boot without background location, before you granted precise location or while the Location setting was off, it sends the connected event of the current network once you open the app.
+
+Incoming SMS is off by default. Only enable it for a trusted endpoint. The [SMS privacy rules](../tools/sms.md#incoming-events-and-privacy) apply after combining the message parts. If Privacy Mode is unavailable, the message is dropped.
 
 With Privacy Mode on, notification events are redacted like the results of the tools and dropped when Privacy Mode is unavailable, and call events handle every number as a phone number and the name of a contact by the display name rule of the contacts tools, leaving out a name that needs the model while the model is not ready, while WiFi and geofence events are sent unchanged.
 
@@ -61,6 +64,7 @@ Every event is a JSON object with a `type`, a `timestamp` in ISO 8601 and the `d
 | `notification` | `eventType`, `posted` or `removed`, and the fields of the notification, as above |
 | `wifi` | `ssid`, `eventType`, which is `discovered`, `lost`, `connected` or `disconnected`, and `bssid` |
 | `call` | `eventType`, which is `ringing`, `started`, `ended` or `missed`, `direction`, `number`, `accountId`, `simSlot` and `contact`, plus `callType` and `durationSeconds` for ended and missed calls |
+| `sms` | `eventType` is `received`. `number` and `body` are the sender and combined message. `accountId` and `simSlot` identify the SIM when available. With Contacts permission, `contact` can contain `contactId` and `displayName` as in call events. |
 | `geofence` | `zoneId`, `zoneName`, `address`, `transition`, which is `enter` or `exit`, `latitude`, `longitude` and `radiusMeters` |
 
 ## The Claude Code plugin

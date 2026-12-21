@@ -79,6 +79,7 @@ class McpToolRegistrationTest {
             ),
             ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
             McpIntegrationTestHelper.callsToolDeps(deps),
+            McpIntegrationTestHelper.smsToolDeps(deps),
             CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
             toolUsageRecorder,
             context = mockk(),

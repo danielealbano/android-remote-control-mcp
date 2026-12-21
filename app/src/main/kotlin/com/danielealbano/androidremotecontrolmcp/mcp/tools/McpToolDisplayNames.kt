@@ -363,6 +363,19 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
             ),
         ),
         ToolCategory(
+            R.string.mcp_tools_category_sms,
+            listOf(
+                ToolEntry("list_sms", R.string.mcp_tool_list_sms, R.string.tool_call_action_list_sms),
+                ToolEntry("peek_sms", R.string.mcp_tool_peek_sms, R.string.tool_call_action_peek_sms),
+                ToolEntry(
+                    "send_sms",
+                    R.string.mcp_tool_send_sms,
+                    R.string.tool_call_action_send_sms,
+                    listOf(ParamEntry("account_id", R.string.mcp_tool_param_sms_account)),
+                ),
+            ),
+        ),
+        ToolCategory(
             R.string.mcp_tools_category_calendar,
             listOf(
                 ToolEntry("list_calendars", R.string.mcp_tool_list_calendars, R.string.tool_call_action_list_calendars),

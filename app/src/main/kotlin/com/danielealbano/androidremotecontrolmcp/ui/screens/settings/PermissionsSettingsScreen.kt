@@ -65,6 +65,7 @@ fun PermissionsSettingsScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestContactsPermission: () -> Unit,
     onRequestCallsPermission: () -> Unit,
+    onRequestSmsPermission: () -> Unit,
     onRequestCalendarPermission: () -> Unit,
     onRequestAppListPermission: () -> Unit,
     modifier: Modifier = Modifier,
@@ -81,6 +82,7 @@ fun PermissionsSettingsScreen(
     val isLocationPermissionGranted by viewModel.isLocationPermissionGranted.collectAsStateWithLifecycle()
     val isContactsPermissionGranted by viewModel.isContactsPermissionGranted.collectAsStateWithLifecycle()
     val isCallsPermissionGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
+    val smsGranted by viewModel.isSmsPermissionGranted.collectAsStateWithLifecycle()
     val isCalendarPermissionGranted by viewModel.isCalendarPermissionGranted.collectAsStateWithLifecycle()
 
     // Refresh permissions on ON_RESUME
@@ -234,6 +236,17 @@ fun PermissionsSettingsScreen(
                     },
                 onAction = onRequestCallsPermission,
                 actionEnabled = !isCallsPermissionGranted,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            PermissionRow(
+                label = stringResource(R.string.permission_sms),
+                rationale = stringResource(R.string.permission_sms_rationale),
+                isEnabled = smsGranted,
+                buttonText = stringResource(if (smsGranted) R.string.permission_granted else R.string.permission_grant),
+                onAction = onRequestSmsPermission,
+                actionEnabled = !smsGranted,
             )
 
             Spacer(modifier = Modifier.height(8.dp))

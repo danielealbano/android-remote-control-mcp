@@ -51,6 +51,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
@@ -265,6 +266,7 @@ class McpServerService : Service() {
                         ),
                     contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                     calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
+                    sms = SmsPermissions.isGranted(this@McpServerService),
                     calendar = CalendarPermissions.isCalendarPermissionGranted(this@McpServerService),
                     appList = AppListPermissions.status(this@McpServerService).allowsListing,
                 )
@@ -273,6 +275,7 @@ class McpServerService : Service() {
                     config.toolPermissionsConfig,
                     grantedOptionalPermissions,
                     callingSupported = CallsPermissions.isCallingSupported(this@McpServerService),
+                    messagingSupported = SmsPermissions.isMessagingSupported(this@McpServerService),
                 )
             // A start the teardown stopped waiting for must not turn the indicator on after its release
             currentCoroutineContext().ensureActive()

@@ -658,7 +658,7 @@
     <string name="about_update_dev_build">डेवलपमेंट बिल्ड के लिए अपडेट की जांच बंद है</string>
     <string name="about_update_found">वर्शन %1$s उपलब्ध है — रिलीज़ देखने के लिए टैप करें</string>
     <string name="about_update_found_spoken">वर्शन %1$s उपलब्ध है</string>
-    <string name="event_channel_subtitle">नोटिफ़िकेशन, Wi-Fi और कॉल इवेंट फ़ॉरवर्ड करना</string>
+    <string name="event_channel_subtitle">नोटिफ़िकेशन, Wi-Fi, कॉल और SMS इवेंट फ़ॉरवर्ड करना</string>
     <string name="settings_privacy_title">निजता मोड</string>
     <string name="settings_privacy_subtitle">AI सेवा देने वाली कंपनियों से निजी डेटा छिपाएं</string>
     <string name="privacy_enable_label">निजता मोड चालू करें</string>
@@ -1003,4 +1003,18 @@
     <string name="channel_error_unknown">अज्ञात गड़बड़ी</string>
     <string name="channel_error_unreachable">पहुंच से बाहर</string>
     <string name="channel_error_health_check">हेल्थ चेक विफल रहा: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS संदेशों की सूची देखें, उन्हें पढ़ें और भेजें, और आने वाले संदेशों को इवेंट चैनल पर फ़ॉरवर्ड करें। संदेशों में वेरिफ़िकेशन कोड हो सकते हैं, और भेजने पर पैसे लग सकते हैं।</string>
+    <string name="channel_sms_events">SMS इवेंट</string>
+    <string name="channel_sms_warning">भेजने वाले का नंबर और पूरा संदेश फ़ॉरवर्ड करता है, जिसमें वेरिफ़िकेशन कोड हो सकते हैं। भरोसेमंद एंडपॉइंट का ही इस्तेमाल करें।</string>
+    <string name="channel_sms_needs_permission">SMS की अनुमति ज़रूरी है</string>
+    <string name="log_subject_sms_events">SMS इवेंट</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS संदेशों की सूची देखें</string>
+    <string name="mcp_tool_peek_sms">SMS संदेश झलक में देखें</string>
+    <string name="mcp_tool_send_sms">SMS संदेश भेजें</string>
+    <string name="mcp_tool_param_sms_account">SIM चुनें</string>
+    <string name="tool_call_action_list_sms">SMS संदेशों की सूची बना रहा है</string>
+    <string name="tool_call_action_peek_sms">SMS संदेश की झलक देखी जा रही है</string>
+    <string name="tool_call_action_send_sms">SMS संदेश भेज रहा है</string>
 </resources>

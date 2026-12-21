@@ -662,7 +662,7 @@
     <string name="about_update_dev_build">A busca por atualizações está desativada em versões de desenvolvimento</string>
     <string name="about_update_found">A versão %1$s está disponível — toque para ver o lançamento</string>
     <string name="about_update_found_spoken">A versão %1$s está disponível</string>
-    <string name="event_channel_subtitle">Encaminhamento de eventos de notificações, Wi-Fi e chamadas</string>
+    <string name="event_channel_subtitle">Encaminhamento de eventos de notificações, Wi-Fi, chamadas e SMS</string>
     <string name="settings_privacy_title">Modo de privacidade</string>
     <string name="settings_privacy_subtitle">Oculte dados pessoais dos provedores de IA</string>
     <string name="privacy_enable_label">Ativar Modo de privacidade</string>
@@ -1015,4 +1015,18 @@
     <string name="channel_error_unknown">Erro desconhecido</string>
     <string name="channel_error_unreachable">Inacessível</string>
     <string name="channel_error_health_check">Falha na verificação de integridade: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">Liste, leia e envie mensagens SMS e encaminhe as recebidas para o Canal de eventos. As mensagens podem conter códigos de verificação, e o envio pode gerar custos.</string>
+    <string name="channel_sms_events">Eventos de SMS</string>
+    <string name="channel_sms_warning">Encaminha o remetente e a mensagem completa, que pode conter códigos de verificação. Use um endpoint confiável.</string>
+    <string name="channel_sms_needs_permission">Requer a permissão de SMS</string>
+    <string name="log_subject_sms_events">Eventos de SMS</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Listar mensagens SMS</string>
+    <string name="mcp_tool_peek_sms">Espiar uma mensagem SMS</string>
+    <string name="mcp_tool_send_sms">Enviar mensagem SMS</string>
+    <string name="mcp_tool_param_sms_account">Escolher SIM</string>
+    <string name="tool_call_action_list_sms">Listando mensagens SMS</string>
+    <string name="tool_call_action_peek_sms">Espiando uma mensagem SMS</string>
+    <string name="tool_call_action_send_sms">Enviando uma mensagem SMS</string>
 </resources>
