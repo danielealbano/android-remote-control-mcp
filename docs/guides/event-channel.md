@@ -67,7 +67,7 @@ Every event is a JSON object with a `type`, a `timestamp` in ISO 8601 and the `d
 | `sms` | `eventType`, which is `received`, `number`, `body`, which is the whole text of the message, `accountId`, `simSlot` and `contact`, as described below |
 | `geofence` | `zoneId`, `zoneName`, `address`, `transition`, which is `enter` or `exit`, `latitude`, `longitude` and `radiusMeters` |
 
-In the call and SMS events `accountId` and `simSlot` are the SIM, or `null` when Android does not report it, and `contact` holds the `contactId` and the `displayName` of the contact with that number, or `null` when none matches or the Contacts permission is not granted.
+In the call and SMS events `number` is `null` when Android does not report it, as for a caller who hides it, `accountId` and `simSlot` are the SIM, or `null` when Android does not report it, and `contact` holds the `contactId` and the `displayName` of the contact with that number, or `null` when none matches or the Contacts permission is not granted.
 
 ## The Claude Code plugin
 
