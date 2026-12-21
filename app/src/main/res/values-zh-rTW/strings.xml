@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP 伺服器</string>
     <string name="notification_channel_mcp_server_description">MCP 伺服器執行時顯示的通知</string>
     <string name="notification_mcp_server_title">MCP 伺服器執行中</string>
+    <string name="notification_auto_stop_title">MCP 伺服器已停止</string>
+    <string name="notification_auto_stop_body">伺服器在你設定的時間（%1$s）內未被使用。輕觸即可開啟應用程式。</string>
     <string name="notification_event_channel_title">事件通道執行中</string>
     <string name="tab_server">伺服器</string>
     <string name="tab_settings">設定</string>
@@ -215,6 +217,15 @@
     <string name="config_token_show">顯示權杖</string>
     <string name="config_token_hide">隱藏權杖</string>
     <string name="config_auto_start_label">開機時自動啟動</string>
+    <string name="config_auto_stop_label">閒置後自動停止</string>
+    <string name="config_auto_stop_description">如果在這段時間內沒有執行任何工具呼叫或 Shell 指令，就停止 MCP 伺服器。</string>
+    <string name="auto_stop_off">關閉</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="other">%1$d 分鐘</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="other">%1$d 小時</item>
+    </plurals>
     <string name="config_hide_from_recents_label">從近期活動中隱藏</string>
     <string name="config_hide_from_recents_description">不在 Android 的近期使用應用程式總覽畫面中顯示這個應用程式。</string>
     <string name="config_tool_call_indicator_label">顯示工具呼叫指示器</string>
@@ -812,6 +823,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 通道 run 引數已變更：%1$s → %2$s</string>
     <string name="log_file_size_limit_changed">檔案大小上限已變更：%1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">下載逾時時間已變更：%1$s → %2$s 秒</string>
+    <string name="log_auto_stop_changed">「閒置後自動停止」設定已變更：%1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">橫幅等待時間已變更：%1$s → %2$s 秒</string>
     <string name="log_device_slug_changed">裝置代稱已變更：%1$s → %2$s</string>
     <string name="log_storage_location_added">已新增儲存位置：%1$s</string>
@@ -869,6 +881,7 @@
     <string name="privacy_reason_save_failed">無法儲存 %1$s</string>
     <string name="log_server_starting">伺服器啟動中</string>
     <string name="log_server_started">伺服器已在 %1$s:%2$s 啟動</string>
+    <string name="log_auto_stop">閒置後停止伺服器（上限：%1$s）</string>
     <string name="log_server_stopping">伺服器停止中</string>
     <string name="log_server_stopped">伺服器已停止</string>
     <string name="log_server_error">伺服器錯誤：%1$s</string>

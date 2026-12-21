@@ -15,7 +15,7 @@ The server and the tools use the permissions below, where normal permissions are
 | `QUERY_ALL_PACKAGES` | Normal | Listing the installed apps for the app tools |
 | `KILL_BACKGROUND_PROCESSES` | Normal | Stopping apps in the background with the app tools |
 | `com.android.alarm.permission.SET_ALARM` | Normal | Setting alarms and timers in the clock app with the intent tools |
-| `POST_NOTIFICATIONS` | Runtime | On Android 13 and later, the notifications of the foreground services, the OAuth approvals, the approvals of elevated shell commands, which are refused at once without it, and the alerts about app updates, Certificate Transparency and the status of the free tunnel |
+| `POST_NOTIFICATIONS` | Runtime | On Android 13 and later, the notifications of the foreground services, the OAuth approvals, the approvals of elevated shell commands, which are refused at once without it, and the alerts about app updates, Certificate Transparency, the status of the free tunnel and a server that stopped after inactivity |
 | `CAMERA` | Runtime | The camera tools |
 | `RECORD_AUDIO` | Runtime | The sound of the videos of the camera tools |
 | `ACCESS_FINE_LOCATION` | Runtime | The location tool |

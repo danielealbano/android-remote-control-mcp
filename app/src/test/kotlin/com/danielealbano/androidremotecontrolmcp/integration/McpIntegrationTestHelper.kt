@@ -14,6 +14,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.logAuthFailure
 import com.danielealbano.androidremotecontrolmcp.mcp.ClientIpSource
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
+import com.danielealbano.androidremotecontrolmcp.mcp.ServerActivity
 import com.danielealbano.androidremotecontrolmcp.mcp.effectiveBaseUrl
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpBasePlugins
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpStatelessTransport
@@ -110,6 +111,7 @@ import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocatio
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.testutil.readNodesOf
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import io.mockk.coEvery
@@ -528,6 +530,13 @@ object McpIntegrationTestHelper {
         return server
     }
 
+    /** The production `/mcp` endpoint serving [sdkServer], sharing with the tools the instances of [deps] it must. */
+    private fun Application.installTransport(
+        deps: MockDependencies,
+        sdkServer: Server,
+        publicUrlOverride: String = "",
+    ) = installMcpStatelessTransport(publicUrlOverride, deps.inFlightToolCalls, deps.serverActivity) { sdkServer }
+
     /**
      * Runs a test within a fully configured Ktor [testApplication] using the MCP SDK
      * [Client] with [StreamableHttpClientTransport].
@@ -554,7 +563,7 @@ object McpIntegrationTestHelper {
                     expectedToken = TEST_BEARER_TOKEN
                     onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
-                installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
+                installTransport(deps, sdkServer)
             }
 
             val httpClient =
@@ -612,7 +621,7 @@ object McpIntegrationTestHelper {
                     this.oauthEnabled = oauthEnabled
                     onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
-                installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
+                installTransport(deps, sdkServer)
             }
 
             testBlock(deps)
@@ -696,10 +705,7 @@ object McpIntegrationTestHelper {
                         ),
                     )
                 }
-                installMcpStatelessTransport(
-                    publicUrlOverride = publicUrlOverride,
-                    inFlightToolCalls = deps.inFlightToolCalls,
-                ) { sdkServer }
+                installTransport(deps, sdkServer, publicUrlOverride)
             }
 
             val httpClient =
@@ -757,6 +763,7 @@ data class MockDependencies(
     val serverLog: RecordingServerLogRepository = RecordingServerLogRepository(),
     /** The running tool calls, shared by the tool registration and the transport as in production. */
     val inFlightToolCalls: InFlightToolCalls = InFlightToolCalls(),
+    val serverActivity: ServerActivity = ServerActivity.NONE,
     val shellToolContext: ShellToolContext =
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
     val contactsManager: ContactsManager = mockk(),

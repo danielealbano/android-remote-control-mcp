@@ -560,6 +560,45 @@ class SettingsRepositoryImplTest {
     }
 
     @Nested
+    @DisplayName("auto-stop after inactivity")
+    inner class AutoStopAfterInactivity {
+        @Test
+        fun `is off by default and keeps any number of minutes`() =
+            testScope.runTest {
+                assertEquals(0, repository.getServerConfig().autoStopAfterInactivityMinutes)
+
+                for (minutes in listOf(30, 1, 5000, 0)) {
+                    repository.updateAutoStopAfterInactivityMinutes(minutes)
+                    assertEquals(minutes, repository.getServerConfig().autoStopAfterInactivityMinutes)
+                }
+            }
+
+        @Test
+        fun `a change is logged once, with both times as the user reads them`() =
+            testScope.runTest {
+                repository.updateAutoStopAfterInactivityMinutes(45)
+                repository.updateAutoStopAfterInactivityMinutes(60)
+
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)
+                runCurrent()
+
+                val log = serverLogRepository.ofType(ServerLogEntry.Type.SETTINGS).single()
+                assertEquals("Auto-stop after inactivity changed: Off → 1 hour", log.message)
+            }
+
+        @Test
+        fun `a negative number is refused and changes nothing`() =
+            testScope.runTest {
+                repository.updateAutoStopAfterInactivityMinutes(30)
+
+                assertTrue(repository.validateAutoStopAfterInactivityMinutes(-1).isFailure)
+                assertTrue(runCatching { repository.updateAutoStopAfterInactivityMinutes(-1) }.isFailure)
+
+                assertEquals(30, repository.getServerConfig().autoStopAfterInactivityMinutes)
+            }
+    }
+
+    @Nested
     @DisplayName("tool-call indicator wait")
     inner class ToolCallIndicatorWait {
         @Test

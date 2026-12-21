@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP সার্ভার</string>
     <string name="notification_channel_mcp_server_description">চালু থাকা MCP সার্ভারের বিজ্ঞপ্তি</string>
     <string name="notification_mcp_server_title">MCP সার্ভার চলছে</string>
+    <string name="notification_auto_stop_title">MCP সার্ভার বন্ধ হয়েছে</string>
+    <string name="notification_auto_stop_body">আপনার সেট করা সময় (%1$s) ধরে এটি ব্যবহার করা হয়নি। অ্যাপ খুলতে ট্যাপ করুন।</string>
     <string name="notification_event_channel_title">ইভেন্ট চ্যানেল চলছে</string>
     <string name="tab_server">সার্ভার</string>
     <string name="tab_settings">সেটিংস</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">টোকেন দেখান</string>
     <string name="config_token_hide">টোকেন লুকান</string>
     <string name="config_auto_start_label">বুট হলে নিজে থেকে চালু</string>
+    <string name="config_auto_stop_label">নিষ্ক্রিয় থাকলে অটো-স্টপ</string>
+    <string name="config_auto_stop_description">এতক্ষণ কোনও টুল কল বা শেল কমান্ড না চললে MCP সার্ভার বন্ধ করে দেয়।</string>
+    <string name="auto_stop_off">বন্ধ</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d মিনিট</item>
+        <item quantity="other">%1$d মিনিট</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d ঘণ্টা</item>
+        <item quantity="other">%1$d ঘণ্টা</item>
+    </plurals>
     <string name="config_hide_from_recents_label">সাম্প্রতিক থেকে লুকান</string>
     <string name="config_hide_from_recents_description">Android-এর সাম্প্রতিক অ্যাপের স্ক্রিন থেকে এই অ্যাপটি বাদ রাখুন।</string>
     <string name="config_tool_call_indicator_label">টুল কল নির্দেশক দেখান</string>
@@ -816,6 +829,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare টানেলের run আর্গুমেন্ট পরিবর্তন হয়েছে %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ফাইল সাইজের সীমা পরিবর্তন হয়েছে %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">ডাউনলোড টাইমআউট পরিবর্তন হয়েছে %1$s → %2$s সেকেন্ড</string>
+    <string name="log_auto_stop_changed">নিষ্ক্রিয় থাকলে অটো-স্টপ পরিবর্তন করা হয়েছে: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">ব্যানার অপেক্ষা বদলেছে: %1$s → %2$s সে.</string>
     <string name="log_device_slug_changed">ডিভাইস স্লাগ পরিবর্তন হয়েছে %1$s → %2$s</string>
     <string name="log_storage_location_added">স্টোরেজ লোকেশন যোগ করা হয়েছে: %1$s</string>
@@ -877,6 +891,7 @@
     <string name="privacy_reason_save_failed">%1$s সেভ করা যায়নি</string>
     <string name="log_server_starting">সার্ভার চালু হচ্ছে</string>
     <string name="log_server_started">সার্ভার %1$s:%2$s-এ চালু হয়েছে</string>
+    <string name="log_auto_stop">নিষ্ক্রিয়তার কারণে সার্ভার বন্ধ করা হচ্ছে (সীমা: %1$s)</string>
     <string name="log_server_stopping">সার্ভার বন্ধ হচ্ছে</string>
     <string name="log_server_stopped">সার্ভার বন্ধ হয়েছে</string>
     <string name="log_server_error">সার্ভারের ত্রুটি: %1$s</string>

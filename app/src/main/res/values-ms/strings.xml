@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">Pelayan MCP</string>
     <string name="notification_channel_mcp_server_description">Pemberitahuan untuk pelayan MCP yang sedang berjalan</string>
     <string name="notification_mcp_server_title">Pelayan MCP Berjalan</string>
+    <string name="notification_auto_stop_title">Pelayan MCP Dihentikan</string>
+    <string name="notification_auto_stop_body">Pelayan tidak digunakan selama masa yang anda tetapkan (%1$s). Ketik untuk membuka apl.</string>
     <string name="notification_event_channel_title">Saluran Peristiwa Berjalan</string>
     <string name="tab_server">Pelayan</string>
     <string name="tab_settings">Tetapan</string>
@@ -215,6 +217,15 @@
     <string name="config_token_show">Tunjukkan token</string>
     <string name="config_token_hide">Sembunyikan token</string>
     <string name="config_auto_start_label">Auto mula semasa but</string>
+    <string name="config_auto_stop_label">Henti auto selepas tidak aktif</string>
+    <string name="config_auto_stop_description">Menghentikan pelayan MCP apabila tiada panggilan alat atau perintah shell dijalankan selama tempoh ini.</string>
+    <string name="auto_stop_off">Mati</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="other">%1$d minit</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
     <string name="config_hide_from_recents_label">Sorok drpd terbaharu</string>
     <string name="config_hide_from_recents_description">Kecualikan apl daripada paparan apl terbaharu Android.</string>
     <string name="config_tool_call_indicator_label">Tunjukkan penunjuk panggilan alat</string>
@@ -812,6 +823,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Argumen run terowong Cloudflare ditukar %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Had saiz fail ditukar %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Tamat masa muat turun ditukar %1$s → %2$s s</string>
+    <string name="log_auto_stop_changed">Henti auto selepas tidak aktif diubah: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Tunggu sepanduk diubah: %1$s → %2$s s</string>
     <string name="log_device_slug_changed">Slug peranti ditukar %1$s → %2$s</string>
     <string name="log_storage_location_added">Lokasi storan ditambah: %1$s</string>
@@ -869,6 +881,7 @@
     <string name="privacy_reason_save_failed">%1$s tidak dapat disimpan</string>
     <string name="log_server_starting">Pelayan sedang dimulakan</string>
     <string name="log_server_started">Pelayan dimulakan pada %1$s:%2$s</string>
+    <string name="log_auto_stop">Menghentikan pelayan selepas tidak aktif (had: %1$s)</string>
     <string name="log_server_stopping">Pelayan sedang dihentikan</string>
     <string name="log_server_stopped">Pelayan dihentikan</string>
     <string name="log_server_error">Ralat pelayan: %1$s</string>

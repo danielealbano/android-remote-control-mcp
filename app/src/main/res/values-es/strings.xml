@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">Servidor MCP</string>
     <string name="notification_channel_mcp_server_description">Notificación del servidor MCP en ejecución</string>
     <string name="notification_mcp_server_title">Servidor MCP en ejecución</string>
+    <string name="notification_auto_stop_title">Servidor MCP detenido</string>
+    <string name="notification_auto_stop_body">No se ha usado durante el tiempo que has definido (%1$s). Toca para abrir la app.</string>
     <string name="notification_event_channel_title">Canal de eventos en ejecución</string>
     <string name="tab_server">Servidor</string>
     <string name="tab_settings">Ajustes</string>
@@ -215,6 +217,19 @@
     <string name="config_token_show">Mostrar token</string>
     <string name="config_token_hide">Ocultar token</string>
     <string name="config_auto_start_label">Iniciar al encender</string>
+    <string name="config_auto_stop_label">Detención automática por inactividad</string>
+    <string name="config_auto_stop_description">Detiene el servidor MCP cuando no se ejecuta ninguna llamada a herramienta ni ningún comando de shell durante este tiempo.</string>
+    <string name="auto_stop_off">Desactivada</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d de minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d de horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
     <string name="config_hide_from_recents_label">Ocultar de recientes</string>
     <string name="config_hide_from_recents_description">Excluye la aplicación de la vista de aplicaciones recientes de Android.</string>
     <string name="config_tool_call_indicator_label">Indicador de herramientas</string>
@@ -820,6 +835,7 @@
     <string name="log_cloudflare_tunnel_run_args_changed">Argumentos de run del túnel de Cloudflare cambiados %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Límite de tamaño de archivo cambiado %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Tiempo de espera de descarga cambiado %1$s → %2$s s</string>
+    <string name="log_auto_stop_changed">Detención automática por inactividad cambiada: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Espera del banner modificada: %1$s → %2$s s</string>
     <string name="log_device_slug_changed">Alias del dispositivo cambiado %1$s → %2$s</string>
     <string name="log_storage_location_added">Ubicación de almacenamiento añadida: %1$s</string>
@@ -885,6 +901,7 @@
     <string name="privacy_reason_save_failed">no se ha podido guardar %1$s</string>
     <string name="log_server_starting">Iniciando servidor</string>
     <string name="log_server_started">Servidor iniciado en %1$s:%2$s</string>
+    <string name="log_auto_stop">Deteniendo el servidor por inactividad (límite: %1$s)</string>
     <string name="log_server_stopping">Deteniendo servidor</string>
     <string name="log_server_stopped">Servidor detenido</string>
     <string name="log_server_error">Error del servidor: %1$s</string>

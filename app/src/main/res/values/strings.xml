@@ -12,6 +12,10 @@
     <string name="notification_channel_mcp_server_description">Notification for the running MCP server</string>
     <!-- Title of the notification shown while the MCP Server runs -->
     <string name="notification_mcp_server_title">MCP Server Running</string>
+    <!-- Title of the notification shown after the MCP Server stopped by itself because nobody used it -->
+    <string name="notification_auto_stop_title">MCP Server Stopped</string>
+    <!-- Text of the notification shown after the MCP Server stopped by itself because nobody used it; %1$s is the auto-stop time set by the user, such as "30 minutes" or "1 hour" -->
+    <string name="notification_auto_stop_body">It was not used for the time you set (%1$s). Tap to open the app.</string>
     <!-- Title of the notification shown while the Event Channel runs -->
     <string name="notification_event_channel_title">Event Channel Running</string>
 
@@ -460,6 +464,22 @@
     <string name="config_token_hide">Hide token</string>
     <!-- Settings, General: switch that starts the MCP Server when the phone turns on -->
     <string name="config_auto_start_label">Auto-start on boot</string>
+    <!-- Settings, General: slider that sets after how long without use the MCP Server stops by itself; the current time, or Off, shows next to it -->
+    <string name="config_auto_stop_label">Auto-stop after inactivity</string>
+    <!-- Settings, General: explains the auto-stop slider; tool calls and shell commands are what the AI agent runs on the phone -->
+    <string name="config_auto_stop_description">Stops the MCP server when no tool call or shell command runs for this long.</string>
+    <!-- The auto-stop time when the MCP Server never stops by itself: shown next to the slider of Settings, General, and as the old or new value in the server log -->
+    <string name="auto_stop_off">Off</string>
+    <!-- A duration on its own, never part of a sentence: the auto-stop time next to the slider of Settings, General, in the server log and in brackets in a notification; %1$d is the number of minutes -->
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <!-- A duration on its own, never part of a sentence: the auto-stop time next to the slider of Settings, General, in the server log and in brackets in a notification; %1$d is the number of hours -->
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
     <!-- Switch: hides the app from Android's recent apps screen -->
     <string name="config_hide_from_recents_label">Hide from recents</string>
     <!-- Settings, General: description under the switch that hides the app from the recent apps screen -->
@@ -1700,6 +1720,8 @@
     <string name="log_file_size_limit_changed">File size limit changed %1$s → %2$s MB</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; s is seconds -->
     <string name="log_download_timeout_changed">Download timeout changed %1$s → %2$s s</string>
+    <!-- Server log entry: the "Auto-stop after inactivity" setting changed; %1$s is the old time and %2$s the new one, each "Off" or a duration such as "30 minutes" -->
+    <string name="log_auto_stop_changed">Auto-stop after inactivity changed: %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the old banner wait and %2$s the new wait, in seconds -->
     <string name="log_tool_call_indicator_wait_changed">Banner wait changed: %1$s → %2$s s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
@@ -1810,6 +1832,8 @@
     <string name="log_server_starting">Server starting</string>
     <!-- Server log entry; %1$s:%2$s is the address and port the server listens on, inserted as is -->
     <string name="log_server_started">Server started on %1$s:%2$s</string>
+    <!-- Server log entry: the MCP Server stops by itself because nobody used it; %1$s is the auto-stop time set by the user, such as "30 minutes" or "1 hour" -->
+    <string name="log_auto_stop">Stopping the server after inactivity (limit: %1$s)</string>
     <!-- Server log entry -->
     <string name="log_server_stopping">Server stopping</string>
     <!-- Server log entry -->

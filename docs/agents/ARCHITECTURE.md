@@ -123,7 +123,7 @@ graph TB
      b. Reads `ServerConfig` from `SettingsRepository`, and refuses the start with `ServerStatus.Error` when `McpListenerRules` refuses its listener settings (Specific IP, tunnel local port), then empties the shell scratch folder and lets the shell process manager and the elevation approvals accept requests (`ShellLifecycle.onServerStart()`), and lets the keyed contacts and calendar writes, `place_call` and `send_sms` in again (`IdempotencyStore.onServerStart()`)
      c. Gets/creates SSL keystore from `CertificateManager` (only if HTTPS enabled)
      d. Creates `McpServer` with config, keystore, SDK `Server` (MCP Kotlin SDK) and the port of the Cloudflare/ngrok loopback listener when one is needed (`McpListenerRules.tunnelListenerPort`)
-     e. Starts Ktor: the main listener on the chosen address and port (HTTP by default, HTTPS if enabled) and the Cloudflare/ngrok loopback listener (plain HTTP on `127.0.0.1:<tunnel local port>`), each bind probed first so a taken port fails the start at once
+     e. Starts `InactivityTimer` when auto-stop is set, then Ktor: the main listener on the chosen address and port (HTTP by default, HTTPS if enabled) and the Cloudflare/ngrok loopback listener (plain HTTP on `127.0.0.1:<tunnel local port>`), each bind probed first so a taken port fails the start at once
      f. Updates `ServerStatus.Running` via companion-level StateFlow
      g. If tunnel enabled: starts `TunnelManager` with the same `ServerConfig` and the `McpServer` as `TunnelListenerHost` (free E2E tunnel: resumes the saved identity, renews a missing or expired certificate, or a saved chain the once-only check finds incomplete (both shown in the UI through `ArcTunnelRenewals`), opens the loopback TLS listener and the control stream; Cloudflare/ngrok: forward to `http://localhost:<tunnel local port>`)
      h. Tunnel status and URL logged to UI via `serverLogEvents` SharedFlow
@@ -136,9 +136,14 @@ graph TB
      a. Updates `ServerStatus.Stopping` via companion-level StateFlow, then cancels pending elevation approvals, whose tool calls end at once with the refusal that the server is stopping (the answer is lost if the server closes the connection first) (`ShellLifecycle.onServerStopping()`), and ends the keyed contacts and calendar writes and the `place_call` and `send_sms` calls that have not started their change: their calls answer that nothing was written, while a started change completes; new keys are refused until the next start, while a retry of a key already used still gets its result (`IdempotencyStore.onServerStopping()`)
      b. Stops tunnel (with 3s ANR-safe timeout) — tunnel stops BEFORE server
      c. Stops Ktor server gracefully (1s grace + 5s timeout), then kills every shell process and ends it, logging the elevated ones (`ShellLifecycle.onServerStop()`); shell commands and elevation approvals are refused until the next start
-     d. Cancels coroutine scope
-     e. Clears singleton instance
-     f. Updates `ServerStatus.Stopped` via companion-level StateFlow
+     d. Stops `InactivityTimer`, last because the end of the last tool call or command sets its alarm
+     e. Cancels coroutine scope
+     f. Clears singleton instance
+     g. Updates `ServerStatus.Stopped` via companion-level StateFlow
+
+2. **Nobody uses the server for the set time** (Auto-stop after inactivity) -> `InactivityTimer` calls back `McpServerService`
+   - Posted to the main thread, which logs the reason and posts the `InactivityStopNotifier` notification
+   - Then the same as `ACTION_STOP`: persists `server_running` false, so an app update does not restart the server, and `stopSelf()` leads to `onDestroy()` above; tool calls arriving meanwhile are refused
 
 ### McpNotificationListenerService Lifecycle
 
@@ -194,6 +199,7 @@ graph TB
 - `McpNotificationListenerService.instance`: `@Volatile` singleton
 - `McpServer.running`: `AtomicBoolean`
 - `InFlightToolCalls` (the running tool calls a `notifications/cancelled` can cancel): `synchronized`
+- `InactivityTimer` (the running tool calls and shell commands, the time of the last one and the pending alarm): `synchronized`; its callback runs outside the lock, once per server run
 - `IdempotencyStore` (the keyed contacts and calendar writes, `place_call` and `send_sms`): `synchronized` map, waiter counts and state changes; each entry's state (pending, started, cancelled) changes only by compare-and-set, under that lock
 - `ShellProcessTable`, `ShellProcess` and `ShellOutputBuffer`: `synchronized`
 - `ShizukuShellBackend`: `Mutex` around bind, spawn and release, and around `ShizukuHelperFailures`, which remembers that the helper did not start; connection callbacks act only for the current binding

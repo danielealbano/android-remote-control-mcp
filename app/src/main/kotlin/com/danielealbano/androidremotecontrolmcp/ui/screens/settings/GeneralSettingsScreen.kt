@@ -2,6 +2,7 @@
 
 package com.danielealbano.androidremotecontrolmcp.ui.screens.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,6 +54,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
+import com.danielealbano.androidremotecontrolmcp.utils.autoStopText
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -263,6 +268,14 @@ fun GeneralSettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            AutoStopSlider(
+                minutes = serverConfig.autoStopAfterInactivityMinutes,
+                onMinutesChanged = viewModel::updateAutoStopAfterInactivityMinutes,
+                enabled = isEnabled,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Hide from Recents Toggle
             Row(
                 modifier =
@@ -341,6 +354,59 @@ private fun ToolCallIndicatorWaitSlider(
     )
     Text(
         text = stringResource(R.string.config_tool_call_indicator_wait_description),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private const val MINUTES_PER_HOUR = 60
+private const val AUTO_STOP_MAX_HOURS = 24
+
+/** The auto-stop times the slider offers, in minutes: off, 5, 15, 30 and 45 minutes, and 1 to 24 hours. */
+internal val AUTO_STOP_CHOICES: List<Int> =
+    listOf(ServerConfig.AUTO_STOP_OFF, 5, 15, 30, 45) + (1..AUTO_STOP_MAX_HOURS).map { it * MINUTES_PER_HOUR }
+
+/**
+ * The slider position for [minutes]: its own, or for a number of minutes only adb can set the next longer choice, so
+ * a server that stops never shows as one that does not.
+ */
+internal fun autoStopPosition(minutes: Int): Int =
+    AUTO_STOP_CHOICES.indexOfFirst { it >= minutes }.takeIf { it >= 0 } ?: AUTO_STOP_CHOICES.lastIndex
+
+@Composable
+private fun AutoStopSlider(
+    minutes: Int,
+    onMinutesChanged: (Int) -> Unit,
+    enabled: Boolean,
+) {
+    // The value adb set is shown as it is, and saved again only once the slider moves
+    var pending by remember(minutes) { mutableStateOf<Int?>(null) }
+    val label = stringResource(R.string.config_auto_stop_label)
+    val value = autoStopText(pending ?: minutes).resolve()
+    // The gap keeps a long translated label, which wraps, apart from the value
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(text = value, style = MaterialTheme.typography.bodyLarge)
+    }
+    Slider(
+        value = autoStopPosition(pending ?: minutes).toFloat(),
+        onValueChange = { pending = AUTO_STOP_CHOICES[it.roundToInt()] },
+        onValueChangeFinished = {
+            val selected = pending
+            pending = null
+            if (enabled && selected != null && selected != minutes) onMinutesChanged(selected)
+        },
+        enabled = enabled,
+        valueRange = 0f..AUTO_STOP_CHOICES.lastIndex.toFloat(),
+        steps = AUTO_STOP_CHOICES.size - 2,
+        modifier =
+            Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                stateDescription = value
+            },
+    )
+    Text(
+        text = stringResource(R.string.config_auto_stop_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

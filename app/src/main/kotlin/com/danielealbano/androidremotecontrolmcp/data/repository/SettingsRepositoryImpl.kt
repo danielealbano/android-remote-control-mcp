@@ -130,6 +130,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         tunnelLocalPort = prefs[TUNNEL_LOCAL_PORT_KEY] ?: prefs[PORT_KEY] ?: ServerConfig.DEFAULT_PORT,
         bearerToken = prefs[BEARER_TOKEN_KEY] ?: "",
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
+        autoStopAfterInactivityMinutes = prefs[AUTO_STOP_MINUTES_KEY] ?: ServerConfig.AUTO_STOP_OFF,
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
         toolCallIndicatorWaitSeconds =
             prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] ?: ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
@@ -501,6 +502,11 @@ class SettingsRepositoryImpl
                 logToggle("auto_start", old, enabled, R.string.log_subject_auto_start)
             }
         }
+
+        override suspend fun updateAutoStopAfterInactivityMinutes(minutes: Int) =
+            dataStore.storeAutoStopMinutes(minutes, settingsChangeLogger)
+
+        override fun validateAutoStopAfterInactivityMinutes(minutes: Int): Result<Int> = validatedAutoStop(minutes)
 
         override suspend fun updateHideFromRecents(enabled: Boolean) {
             dataStore.edit { prefs ->

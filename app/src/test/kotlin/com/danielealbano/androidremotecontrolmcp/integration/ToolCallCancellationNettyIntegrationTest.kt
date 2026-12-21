@@ -5,6 +5,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpBasePlugins
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpStatelessTransport
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
+import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerActivity
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.connector
@@ -48,6 +49,7 @@ class ToolCallCancellationNettyIntegrationTest {
     private var server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
     private lateinit var sdk: Server
     private val serverLog = RecordingServerLogRepository()
+    private val activity = RecordingServerActivity()
 
     @AfterEach
     fun tearDown() {
@@ -88,7 +90,10 @@ class ToolCallCancellationNettyIntegrationTest {
                 },
             ) {
                 installMcpBasePlugins { bearerTokenEnabled = false }
-                installMcpStatelessTransport(inFlightToolCalls = inFlightToolCalls) { sdk }
+                installMcpStatelessTransport(
+                    inFlightToolCalls = inFlightToolCalls,
+                    serverActivity = activity,
+                ) { sdk }
             }.start(wait = false)
         server = engine
         return runBlocking {
@@ -125,6 +130,7 @@ class ToolCallCancellationNettyIntegrationTest {
         runBlocking { withTimeout(WAIT_MS) { started.await() } }
         // The running request's session, which must be gone once the request is cancelled
         assertEquals(1, sdk.sessions.size)
+        assertEquals(1, activity.open)
 
         slow.cancel()
 
@@ -139,6 +145,13 @@ class ToolCallCancellationNettyIntegrationTest {
     }
 
     private fun slowEntries() = serverLog.ofType(ServerLogEntry.Type.TOOL_CALL).filter { it.toolName == "slow" }
+
+    /** A call its client gave up on must not keep the server in use: it would never stop after inactivity. */
+    private fun assertNoUseLeft() {
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (activity.open > 0 && System.currentTimeMillis() < deadline) Thread.sleep(POLL_MS)
+        assertEquals(0, activity.open)
+    }
 
     /** Every request's session is closed once the request ends, a cancelled one included: none is left behind. */
     private fun assertNoSessionLeft() {
@@ -155,6 +168,7 @@ class ToolCallCancellationNettyIntegrationTest {
 
         assertTrue(cancelled.isCompleted)
         assertSlowLoggedAsCancelled()
+        assertNoUseLeft()
         assertNoSessionLeft()
     }
 
@@ -170,6 +184,7 @@ class ToolCallCancellationNettyIntegrationTest {
             assertTrue(response.body.string().contains("done"))
         }
         assertEquals(1, client.connectionPool.connectionCount())
+        assertNoUseLeft()
         assertNoSessionLeft()
     }
 

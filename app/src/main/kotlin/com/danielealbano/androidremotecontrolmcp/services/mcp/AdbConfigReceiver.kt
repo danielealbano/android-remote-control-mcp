@@ -49,6 +49,7 @@ import javax.inject.Inject
  *   --es binding_address "0.0.0.0" \
  *   --ei port 8080 \
  *   --ez auto_start_on_boot true \
+ *   --ei auto_stop_after_inactivity_minutes 30 \
  *   --ez hide_from_recents false \
  *   --ez tool_call_indicator_enabled true \
  *   --ei tool_call_indicator_wait_seconds 15 \

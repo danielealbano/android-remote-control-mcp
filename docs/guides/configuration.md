@@ -13,10 +13,17 @@ Every setting lives in the app, grouped by screen under Settings, and most of th
 | Public URL override | Empty, so detected from each request | A fixed public host for the OAuth metadata and the links |
 | HTTPS | Off | HTTPS with a self-signed certificate generated for a hostname you choose, or with a `.p12` or `.pfx` certificate you upload |
 | Auto-start on Boot | Off | Starts the server when the phone boots |
+| Auto-stop after inactivity | Off | Stops the server, tunnel included, once no tool call and no shell command has run for the time you set with the slider, from 5 to 45 minutes or from 1 to 24 hours, as described below, from the next start of the server |
 | Show tool-call indicator | On | Shows a banner at the top of the screen with what each tool call does, such as Taking a screenshot or Opening Calculator, and between calls a waiting banner for the time below, from the next start of the server |
 | Banner wait (seconds) | 15 | How long the waiting banner stays up after the last tool call ends, set with a slider from 0 to 60 seconds in steps of 5, where 0 hides the banner as soon as the call ends, from the next start of the server |
 | Device Slug | Empty | Adds an id to the tool names, so `pixel7` turns `android_tap` into `android_pixel7_tap` |
 | Tool Permissions | Everything on, except `android_wake_screen` | Turns single tools and parameters on and off, in Settings, MCP Tools |
+
+### Auto-stop after inactivity
+
+The time starts when the server starts, and starts again when the last tool call or shell command ends, so a tool call that is still running and a command left in the background both keep the server running, however long they take. Every tool call that passes the authentication counts, even one that fails, while connecting, listing the tools and opening file links do not. A server that stopped this way stays off, also after an update of the app, until you start it again from the app or [with adb](headless-setup.md#start-and-stop-the-server), and Auto-start on Boot starts it again when the phone boots, while the app writes the reason in the server log and shows a notification without sound. The [event channel](event-channel.md) is separate and keeps running.
+
+Exempt the app from battery optimization, as the card on the Server screen asks, so Android stops the server on time in deep sleep too: without the exemption it can wait until the phone wakes up, and a tool call that arrives in the meantime is refused and stops the server at once.
 
 ## Tunnel
 
