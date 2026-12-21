@@ -23,7 +23,7 @@ The channel posts every event to `<endpoint>/event` and checks `<endpoint>/healt
 | Notifications | A notification posted or removed, for every app, only the apps you pick, or every app except those | The Notification Listener access |
 | WiFi | A network of your list discovered, lost, connected or disconnected | Precise location, with the Location setting of the phone on |
 | Calls | An incoming call ringing, a call started, ended or missed | The five Calls permissions, on a phone that can make calls |
-| SMS | A message received, with its sender and its whole text, verification codes included | The SMS permission, on a device that can receive SMS |
+| SMS | A message received, with its sender and its whole text | The SMS permission, on a device that can receive SMS |
 | Geofence | Entering or leaving a zone with a name, a center and a radius | Precise and background location, in the GMS build only |
 
 Connected and disconnected events arrive at once, and the channel also sends a connected event when it starts with the phone already on a network of your list, while discovered and lost come from scans every 2 minutes, which Android throttles in the background, so they can arrive up to 30 minutes late. Android gives the scan results and the name of the connected network only to apps with precise location, which you grant in Settings, Permissions, Location, and only while the Location setting of the phone is on, and when the channel could not see that name, because it started at boot without background location, before you granted precise location or while the Location setting was off, it sends the connected event of the current network once you open the app.

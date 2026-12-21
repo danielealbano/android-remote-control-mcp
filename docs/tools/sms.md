@@ -8,11 +8,11 @@ The Event Channel can also send every incoming message to an endpoint as it arri
 
 ## `android_list_sms`
 
-Lists the messages, newest first, and returns `messages`, each with `id`, `number`, `date` in ISO 8601 and UTC, `mailbox`, `read`, `account_id` and `delivery`, followed by `has_more`, while the text of a message comes only from `android_peek_sms`. The `number` and the `account_id` are `null` when Android did not store them, and `mailbox` is `other` for a message in none of the mailboxes below.
+Lists the messages, newest first, and returns `messages`, each with `id`, `number`, `date` in ISO 8601 and UTC, `mailbox`, `read`, `account_id` and `delivery`, followed by `has_more`, while the text of a message comes only from `android_peek_sms`. The `number` is the sender of a received message and the recipient of a sent one, it and the `account_id` are `null` when Android did not store them, and `mailbox` is `other` for a message in none of the mailboxes below.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `number` | string | | A number in any format, local or international, with spaces or dashes, not blank, where a local number is read with the country of the phone, or the name of an alphanumeric sender, which has to match exactly |
+| `number` | string | | The other side of the message, its sender or its recipient, as a number in any format, local or international, with spaces or dashes, not blank, where a local number is read with the country of the phone, or as the name of an alphanumeric sender, which has to match exactly |
 | `mailbox` | string | | One of `inbox`, `sent`, `draft`, `outbox`, `failed` and `queued`, and without it all of them |
 | `unread_only` | boolean | `false` | Returns only the unread messages |
 | `from` | string | | An ISO 8601 date and time with an offset, included |
@@ -50,7 +50,7 @@ Sends a message to a number, which Android receives exactly as given, and a long
 | `delivery_report` | boolean | `false` | Asks the carrier for a delivery report, which some carriers charge for and others do not support |
 
 ```json
-{"number":"+15555550100","body":"See you at 10","confirm":true,"idempotency_key":"5f0c1f8e-appointment"}
+{ "number": "+15555550100", "body": "See you at 10", "confirm": true, "idempotency_key": "5f0c1f8e-appointment" }
 ```
 
 The result has `status`, the number of `parts` and the `id` of the message, or `null` when Android did not report it.
@@ -81,7 +81,7 @@ After `pending`, the message is found with `android_list_sms` by its number, in 
 
 ## Privacy Mode
 
-With Privacy Mode on, every `number` is handled as a phone number and the `display_name` of a contact by its source, as in the [contacts tools](contacts.md#privacy-mode), the `body` goes through detection, which can leave a verification code readable, and ids, dates, mailboxes and states are returned unchanged, while when the model is needed and not available the tool returns an error and no data. A filter by `number` finds the same messages as with Privacy Mode off, so it can confirm a number that is hidden, and a placeholder seen in this session becomes its real value in every argument, so a hidden number works both in the `number` of `android_list_sms` and in a message to send, while one that does not resolve refuses the call.
+With Privacy Mode on, every `number` is handled as a phone number and the `display_name` of a contact by its source, as in the [contacts tools](contacts.md#privacy-mode), the `body` goes through detection, which can leave a verification code readable, and ids, dates, mailboxes and states are returned unchanged, while when the model is needed and not available the tool returns an error and no data. A filter by `number` finds the same messages as with Privacy Mode off, so it can confirm a number that is hidden, and a placeholder seen in this session becomes its real value in every argument, so a hidden number works both in the `number` of `android_list_sms` and in a message to send, while one that does not resolve refuses the call with Privacy Mode on and is taken as given with it off.
 
 ## Security
 
