@@ -122,10 +122,10 @@ allprojects {
                 }
 
                 group == "org.apache.httpcomponents.client5" && name == "httpclient5" -> {
-                    useVersion("5.6.3")
+                    useVersion("5.6.4")
                     because(
-                        "CVE-2026-64607; ktor-server-test-host -> ktor-client-apache5 pulls vulnerable httpclient5 < 5.6.3 " +
-                            "(test only; 5.6.3 depends on the already-forced httpcore5 5.4.3)",
+                        "CVE-2026-71290, CVE-2026-64607; ktor-server-test-host -> ktor-client-apache5 pulls vulnerable " +
+                            "httpclient5 < 5.6.4 (test only; 5.6.4 depends on the already-forced httpcore5 5.4.3)",
                     )
                 }
 
