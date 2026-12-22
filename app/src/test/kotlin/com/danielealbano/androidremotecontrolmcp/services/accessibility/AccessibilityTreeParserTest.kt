@@ -308,14 +308,16 @@ class AccessibilityTreeParserTest {
     @Nested
     @DisplayName("isNodeVisible")
     inner class IsNodeVisible {
+        private val nonEmptyBounds = BoundsData(0, 0, 100, 50)
+
         @Test
-        @DisplayName("returns true for visible node")
+        @DisplayName("returns true for visible node with non-empty bounds")
         fun returnsTrueForVisibleNode() {
             // Arrange
             val node = createMockNode(visibleToUser = true)
 
             // Act & Assert
-            assertTrue(parser.isNodeVisible(node))
+            assertTrue(parser.isNodeVisible(node, nonEmptyBounds))
         }
 
         @Test
@@ -325,7 +327,60 @@ class AccessibilityTreeParserTest {
             val node = createMockNode(visibleToUser = false)
 
             // Act & Assert
-            assertFalse(parser.isNodeVisible(node))
+            assertFalse(parser.isNodeVisible(node, nonEmptyBounds))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with zero height bounds")
+        fun returnsFalseForZeroHeightBounds() {
+            val node = createMockNode(visibleToUser = true)
+
+            assertFalse(parser.isNodeVisible(node, BoundsData(149, 319, 1072, 319)))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with zero width bounds")
+        fun returnsFalseForZeroWidthBounds() {
+            val node = createMockNode(visibleToUser = true)
+
+            assertFalse(parser.isNodeVisible(node, BoundsData(1200, 319, 1200, 500)))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with inverted bounds")
+        fun returnsFalseForInvertedBounds() {
+            val node = createMockNode(visibleToUser = true)
+
+            assertFalse(parser.isNodeVisible(node, BoundsData(100, 50, 10, 20)))
+        }
+
+        @Test
+        @DisplayName("marks clamped zero-height parent not visible while keeping visible descendants")
+        fun marksZeroHeightParentNotVisibleButKeepsDescendants() {
+            val visibleChild =
+                createMockNode(
+                    text = "Visible child",
+                    boundsLeft = 10,
+                    boundsTop = 400,
+                    boundsRight = 200,
+                    boundsBottom = 460,
+                    visibleToUser = true,
+                )
+            val clampedParent =
+                createMockNode(
+                    boundsLeft = 149,
+                    boundsTop = 319,
+                    boundsRight = 1072,
+                    boundsBottom = 319,
+                    visibleToUser = true,
+                    childCount = 1,
+                    children = listOf(visibleChild),
+                )
+
+            val parsed = parser.parseTree(clampedParent)
+
+            assertFalse(parsed.visible)
+            assertTrue(parsed.children.single().visible)
         }
     }
 

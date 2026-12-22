@@ -100,7 +100,7 @@ class AccessibilityTreeParser
             val hintText = node.hintText?.toString()?.takeIf { it.isNotEmpty() }
             val labeledByText = readLabeledByText(node)
             val enabled = node.isEnabled
-            val visible = isNodeVisible(node)
+            val visible = isNodeVisible(node, bounds)
 
             // Chromium (Chrome + Android System WebView) populates these extras on every web node.
             // They are absent on native/Compose nodes, so webRole/targetUrl stay null there.
@@ -220,9 +220,12 @@ class AccessibilityTreeParser
         }
 
         /**
-         * Checks whether [node] is visible to the user.
+         * Checks whether [node] is visible to the user with non-empty screen [bounds].
          */
-        fun isNodeVisible(node: AccessibilityNodeInfo): Boolean = node.isVisibleToUser
+        fun isNodeVisible(
+            node: AccessibilityNodeInfo,
+            bounds: BoundsData,
+        ): Boolean = node.isVisibleToUser && bounds.right > bounds.left && bounds.bottom > bounds.top
 
         /**
          * Resolves the text of the node's first label association through
