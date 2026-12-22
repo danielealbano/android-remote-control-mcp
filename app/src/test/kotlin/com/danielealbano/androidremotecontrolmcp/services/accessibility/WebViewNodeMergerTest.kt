@@ -447,6 +447,166 @@ class WebViewNodeMergerTest {
         assertEquals(listOf("Save"), kept.actions)
     }
 
+    @Nested
+    @DisplayName("visibility boundaries")
+    inner class VisibilityBoundaryTests {
+        private val screen = ScreenInfo(width = 1080, height = 2400, densityDpi = 420, orientation = "portrait")
+        private val formatter = CompactTreeFormatter()
+
+        @Test
+        @DisplayName("isolates offscreen top and bottom plain text from visible rootWebArea")
+        fun isolatesOffscreenTextFromVisibleRoot() {
+            val tree =
+                node(
+                    "webroot",
+                    webRole = "rootWebArea",
+                    children =
+                        listOf(
+                            node("top", webRole = "heading", text = "Offscreen Top Heading")
+                                .copy(visible = false, bounds = BoundsData(0, 300, 1080, 300)),
+                            node("mid", webRole = "staticText", text = "Visible Progress: 4 / 4")
+                                .copy(visible = true, bounds = BoundsData(0, 800, 1080, 900)),
+                            node("bot", webRole = "staticText", text = "1 / 2")
+                                .copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400)),
+                        ),
+                ).copy(className = "android.webkit.WebView", visible = true, bounds = BoundsData(0, 300, 1080, 2400))
+
+            val merged = merger.merge(result(tree))
+            val root = merged.windows[0].tree
+
+            assertEquals("Visible Progress: 4 / 4", root.text)
+            assertEquals(2, root.children.size)
+            assertEquals("top", root.children[0].id)
+            assertFalse(root.children[0].visible)
+            assertEquals(BoundsData(0, 300, 1080, 300), root.children[0].bounds)
+            assertEquals("# Offscreen Top Heading", root.children[0].text)
+            assertEquals("bot", root.children[1].id)
+            assertFalse(root.children[1].visible)
+            assertEquals("1 / 2", root.children[1].text)
+
+            val withoutOffscreen =
+                formatter.formatMultiWindow(merged, screen, ScreenStateFormatOptions(includeOffscreen = false))
+            assertTrue(withoutOffscreen.contains("Visible Progress: 4 / 4"))
+            assertFalse(withoutOffscreen.contains("Offscreen Top Heading"))
+            assertFalse(withoutOffscreen.contains("1 / 2"))
+
+            val withOffscreen =
+                formatter.formatMultiWindow(merged, screen, ScreenStateFormatOptions(includeOffscreen = true))
+            assertTrue(withOffscreen.contains("Offscreen Top Heading"))
+            assertTrue(withOffscreen.contains("1 / 2"))
+            assertTrue(withOffscreen.contains("\toff,ena"))
+        }
+
+        @Test
+        @DisplayName("does not fold offscreen focusable div into partly visible region")
+        fun isolatesOffscreenFocusableDivFromVisibleRegion() {
+            val region =
+                node(
+                    "region",
+                    webRole = "region",
+                    children =
+                        listOf(
+                            node("vis", webRole = "staticText", text = "Region Visible Part")
+                                .copy(visible = true, bounds = BoundsData(20, 800, 500, 900)),
+                            node("focusable_off", webRole = "genericContainer", text = "Region Offscreen Focusable")
+                                .copy(focusable = true, visible = false, bounds = BoundsData(20, 2400, 500, 2400)),
+                        ),
+                ).copy(visible = true, bounds = BoundsData(0, 700, 1080, 2400))
+
+            val merged = merger.merge(result(webArea(region)))
+            val mergedRegion = flatten(merged.windows[0].tree).single { it.id == "region" }
+
+            assertEquals("Region Visible Part", mergedRegion.text)
+            val offChild = mergedRegion.children.single()
+            assertEquals("focusable_off", offChild.id)
+            assertFalse(offChild.visible)
+            assertEquals("Region Offscreen Focusable", offChild.text)
+
+            val formatted =
+                formatter.formatMultiWindow(merged, screen, ScreenStateFormatOptions(includeOffscreen = false))
+            assertTrue(formatted.contains("Region Visible Part"))
+            assertFalse(formatted.contains("Region Offscreen Focusable"))
+        }
+
+        @Test
+        @DisplayName("collapses contiguous offscreen plain siblings and separates non-contiguous runs")
+        fun collapsesContiguousOffscreenRuns() {
+            val web =
+                webArea(
+                    node("off1", webRole = "heading", text = "Top One")
+                        .copy(visible = false, bounds = BoundsData(0, 100, 100, 100)),
+                    node("off2", webRole = "staticText", text = "Top Two")
+                        .copy(visible = false, bounds = BoundsData(0, 100, 200, 100)),
+                    clickable(node("btn", webRole = "button", text = "Middle Action"))
+                        .copy(visible = true, bounds = BoundsData(0, 800, 300, 900)),
+                    node("off3", webRole = "staticText", text = "Bottom One")
+                        .copy(visible = false, bounds = BoundsData(0, 2400, 100, 2400)),
+                )
+
+            val mergedRoot = mergedWeb(web)
+            assertNull(mergedRoot.text)
+            assertEquals(listOf("off1", "btn", "off3"), mergedRoot.children.map { it.id })
+            assertEquals("# Top One Top Two", mergedRoot.children[0].text)
+            assertFalse(mergedRoot.children[0].visible)
+            assertEquals(BoundsData(0, 100, 100, 100), mergedRoot.children[0].bounds)
+            assertEquals("Middle Action", mergedRoot.children[1].text)
+            assertTrue(mergedRoot.children[1].visible)
+            assertEquals("Bottom One", mergedRoot.children[2].text)
+            assertFalse(mergedRoot.children[2].visible)
+        }
+
+        @Test
+        @DisplayName("drops empty visible block whose only text is offscreen")
+        fun dropsEmptyVisibleBlockWithOnlyOffscreenChild() {
+            val article =
+                node(
+                    "article",
+                    webRole = "article",
+                    children =
+                        listOf(
+                            node("off_p", webRole = "staticText", text = "Hidden Article Text")
+                                .copy(visible = false, bounds = BoundsData(0, 2400, 400, 2400)),
+                        ),
+                ).copy(visible = true)
+
+            val mergedRoot = mergedWeb(webArea(article))
+            assertNull(mergedRoot.text)
+            val kept = mergedRoot.children.single()
+            assertEquals("off_p", kept.id)
+            assertFalse(kept.visible)
+            assertEquals("Hidden Article Text", kept.text)
+        }
+
+        @Test
+        @DisplayName("does not bury visible plain descendant inside an offscreen block")
+        fun doesNotBuryVisibleTextInsideOffscreenBlock() {
+            val offBlock =
+                node(
+                    "off_block",
+                    webRole = "region",
+                    text = "Offscreen Header",
+                    children =
+                        listOf(
+                            node("vis_fixed", webRole = "staticText", text = "Pinned Visible Text")
+                                .copy(visible = true, bounds = BoundsData(0, 100, 400, 180)),
+                        ),
+                ).copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400))
+
+            val merged = merger.merge(result(webArea(offBlock)))
+            val mergedOffBlock = flatten(merged.windows[0].tree).single { it.id == "off_block" }
+            assertEquals("Offscreen Header", mergedOffBlock.text)
+            val visChild = mergedOffBlock.children.single()
+            assertEquals("vis_fixed", visChild.id)
+            assertTrue(visChild.visible)
+            assertEquals("Pinned Visible Text", visChild.text)
+
+            val withoutOffscreen =
+                formatter.formatMultiWindow(merged, screen, ScreenStateFormatOptions(includeOffscreen = false))
+            assertTrue(withoutOffscreen.contains("Pinned Visible Text"))
+            assertFalse(withoutOffscreen.contains("Offscreen Header"))
+        }
+    }
+
     // ── small-tree helpers ───────────────────────────────────────────────────
 
     /** Wraps [children] under a rootWebArea web entry, itself under a native host. */
