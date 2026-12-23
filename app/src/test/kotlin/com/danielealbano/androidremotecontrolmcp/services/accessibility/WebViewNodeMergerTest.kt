@@ -605,6 +605,190 @@ class WebViewNodeMergerTest {
             assertTrue(withoutOffscreen.contains("Pinned Visible Text"))
             assertFalse(withoutOffscreen.contains("Offscreen Header"))
         }
+
+        @Test
+        @DisplayName("keeps visible plain siblings inside an offscreen parent separate with original bounds")
+        fun keepsVisibleSiblingsSeparateUnderOffscreenParent() {
+            val fixed1 =
+                node("fixed_1", webRole = "paragraph", text = "Fixed Line 1")
+                    .copy(visible = true, bounds = BoundsData(0, 100, 1080, 160))
+            val fixed2 =
+                node("fixed_2", webRole = "paragraph", text = "Fixed Line 2")
+                    .copy(visible = true, bounds = BoundsData(0, 200, 1080, 260))
+            val fixed3 =
+                node("fixed_3", webRole = "paragraph", text = "Fixed Line 3")
+                    .copy(visible = true, bounds = BoundsData(0, 300, 1080, 360))
+            val offParent =
+                node("off_div", webRole = "genericContainer", children = listOf(fixed1, fixed2, fixed3))
+                    .copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400))
+
+            val mergedRoot = mergedWeb(webArea(offParent))
+
+            assertEquals(listOf("fixed_1", "fixed_2", "fixed_3"), mergedRoot.children.map { it.id })
+            assertEquals(BoundsData(0, 100, 1080, 160), mergedRoot.children[0].bounds)
+            assertEquals(BoundsData(0, 200, 1080, 260), mergedRoot.children[1].bounds)
+            assertEquals(BoundsData(0, 300, 1080, 360), mergedRoot.children[2].bounds)
+            assertTrue(mergedRoot.children.all { it.visible })
+        }
+
+        @Test
+        @DisplayName("skips redundant offscreen child text already covered by visible anchor name")
+        fun skipsRedundantOffscreenChildUnderVisibleAnchor() {
+            val web =
+                webArea(
+                    clickable(
+                        node(
+                            "link",
+                            webRole = "link",
+                            desc = "Buy now",
+                            children =
+                                listOf(
+                                    node("dup_off", webRole = "staticText", text = "Buy now")
+                                        .copy(visible = false, bounds = BoundsData(0, 2400, 200, 2400)),
+                                ),
+                        ).copy(visible = true),
+                    ),
+                )
+
+            val anchor = mergedWeb(web).children.single()
+
+            assertEquals("link", anchor.id)
+            assertEquals("Buy now", anchor.text)
+            assertTrue(anchor.children.isEmpty(), "redundant offscreen text should not create an off child")
+        }
+
+        @Test
+        @DisplayName("keeps non-redundant offscreen child under visible anchor as off row")
+        fun keepsNonRedundantOffscreenChildUnderVisibleAnchor() {
+            val web =
+                webArea(
+                    clickable(
+                        node(
+                            "link",
+                            webRole = "link",
+                            desc = "Buy now",
+                            children =
+                                listOf(
+                                    node("dup_off", webRole = "staticText", text = "Buy now")
+                                        .copy(visible = false, bounds = BoundsData(0, 2400, 200, 2400)),
+                                    node("extra_off", webRole = "staticText", text = "Limited offer")
+                                        .copy(visible = false, bounds = BoundsData(0, 2400, 400, 2400)),
+                                ),
+                        ).copy(visible = true),
+                    ),
+                )
+
+            val anchor = mergedWeb(web).children.single()
+
+            assertEquals("Buy now", anchor.text)
+            val offChild = anchor.children.single()
+            assertEquals("extra_off", offChild.id)
+            assertFalse(offChild.visible)
+            assertEquals("Limited offer", offChild.text)
+        }
+
+        @Test
+        @DisplayName("keeps offscreen plain node with both text and kept descendants as wrapper node")
+        fun keepsOffscreenPlainNodeWithTextAndKeptDescendants() {
+            val offLink =
+                clickable(node("off_link", webRole = "link", desc = "Hidden link"))
+                    .copy(visible = false, bounds = BoundsData(0, 2400, 300, 2400))
+            val offContainer =
+                node(
+                    "off_container",
+                    webRole = "genericContainer",
+                    children =
+                        listOf(
+                            node("off_text", webRole = "staticText", text = "Offscreen caption")
+                                .copy(visible = false, bounds = BoundsData(0, 2400, 400, 2400)),
+                            offLink,
+                        ),
+                ).copy(visible = false, bounds = BoundsData(0, 2400, 500, 2400))
+
+            val mergedRoot = mergedWeb(webArea(offContainer))
+
+            val wrapper = mergedRoot.children.single()
+            assertEquals("off_container", wrapper.id)
+            assertFalse(wrapper.visible)
+            assertEquals("Offscreen caption", wrapper.text)
+            assertEquals(listOf("off_link"), wrapper.children.map { it.id })
+        }
+
+        @Test
+        @DisplayName("keeps visible plain children separate when rootWebArea is offscreen")
+        fun keepsVisibleChildrenSeparateUnderOffscreenWebRoot() {
+            val tree =
+                node(
+                    "webroot",
+                    webRole = "rootWebArea",
+                    children =
+                        listOf(
+                            node("off_h", webRole = "heading", text = "Offscreen Root Heading")
+                                .copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400)),
+                            node("vis_1", webRole = "paragraph", text = "Sticky Bar")
+                                .copy(visible = true, bounds = BoundsData(0, 0, 1080, 100)),
+                            node("vis_2", webRole = "paragraph", text = "Floating Badge")
+                                .copy(visible = true, bounds = BoundsData(900, 2000, 1050, 2100)),
+                        ),
+                ).copy(className = "android.webkit.WebView", visible = false, bounds = BoundsData(0, 2400, 1080, 2400))
+
+            val merged = merger.merge(result(tree))
+            val root = merged.windows[0].tree
+
+            assertFalse(root.visible)
+            assertEquals("# Offscreen Root Heading", root.text)
+            assertEquals(listOf("vis_1", "vis_2"), root.children.map { it.id })
+            assertTrue(root.children.all { it.visible })
+            assertEquals(BoundsData(0, 0, 1080, 100), root.children[0].bounds)
+            assertEquals(BoundsData(900, 2000, 1050, 2100), root.children[1].bounds)
+
+            val withoutOffscreen =
+                formatter.formatMultiWindow(merged, screen, ScreenStateFormatOptions(includeOffscreen = false))
+            assertFalse(withoutOffscreen.contains("Offscreen Root Heading"))
+            assertTrue(withoutOffscreen.contains("Sticky Bar"))
+            assertTrue(withoutOffscreen.contains("Floating Badge"))
+        }
+
+        @Test
+        @DisplayName("preserves fixture invariants and unique ids under mixed visibility")
+        fun preservesFixtureInvariantsWithMixedVisibility() {
+            var index = 0
+
+            fun toggleWebVisibility(n: AccessibilityNodeData): AccessibilityNodeData {
+                val updatedVisible =
+                    if (n.webRole != null && n.webRole != "rootWebArea") {
+                        index++ % 2 == 0
+                    } else {
+                        n.visible
+                    }
+                return n.copy(
+                    visible = updatedVisible,
+                    children = n.children.map(::toggleWebVisibility),
+                )
+            }
+
+            val mixedInput = toggleWebVisibility(loadFixture())
+            val mixedResult = merger.merge(result(mixedInput))
+            val mixedOutput = mixedResult.windows[0].tree
+            val flatOut = flatten(mixedOutput)
+
+            val lost = requiredTokens(mixedInput) - emittedTokens(mixedOutput)
+            assertTrue(lost.isEmpty(), "content tokens dropped in mixed-visibility merge: $lost")
+
+            val interactiveIn =
+                flatten(mixedInput)
+                    .filter { it.clickable || it.longClickable || it.editable || it.scrollable }
+                    .map { it.id }
+                    .toSet()
+            val idsOut = flatOut.map { it.id }
+            assertTrue(idsOut.containsAll(interactiveIn), "missing interactive ids: ${interactiveIn - idsOut.toSet()}")
+            assertEquals(idsOut.size, idsOut.toSet().size, "duplicate node ids in output: $idsOut")
+
+            val withoutOffscreen =
+                formatter.formatMultiWindow(mixedResult, screen, ScreenStateFormatOptions(includeOffscreen = false))
+            assertFalse(withoutOffscreen.contains("\toff,"), "offscreen rows leaked into includeOffscreen=false output")
+            assertFalse(withoutOffscreen.endsWith("\toff"), "offscreen flag leaked into includeOffscreen=false output")
+        }
     }
 
     // ── small-tree helpers ───────────────────────────────────────────────────
