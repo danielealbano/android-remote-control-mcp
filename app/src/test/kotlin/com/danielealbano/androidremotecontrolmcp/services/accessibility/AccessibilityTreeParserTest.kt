@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
 import android.graphics.Rect
+import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import io.mockk.every
@@ -423,6 +424,82 @@ class AccessibilityTreeParserTest {
             } finally {
                 unmockkStatic(Log::class)
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("Chromium offscreen extra")
+    inner class ChromiumOffscreenExtra {
+        private fun mockExtrasWithOffscreen(value: Boolean?): Bundle {
+            val extras = mockk<Bundle>(relaxed = true)
+            if (value == null) {
+                every { extras.getBoolean("AccessibilityNodeInfo.offscreen", false) } returns false
+            } else {
+                every { extras.getBoolean("AccessibilityNodeInfo.offscreen", false) } returns value
+            }
+            return extras
+        }
+
+        @Test
+        @DisplayName("marks node not visible when offscreen extra is true")
+        fun marksNodeNotVisibleWhenOffscreenExtraIsTrue() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+            every { node.extras } returns mockExtrasWithOffscreen(true)
+
+            // Act
+            val isVisible = parser.isNodeVisible(node, BoundsData(0, 0, 100, 50))
+            val parsed = parser.parseTree(node)
+
+            // Assert
+            assertFalse(isVisible)
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("keeps node visible when offscreen extra is false")
+        fun keepsNodeVisibleWhenOffscreenExtraIsFalse() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+            every { node.extras } returns mockExtrasWithOffscreen(false)
+
+            // Act
+            val isVisible = parser.isNodeVisible(node, BoundsData(0, 0, 100, 50))
+            val parsed = parser.parseTree(node)
+
+            // Assert
+            assertTrue(isVisible)
+            assertTrue(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("keeps existing behavior when offscreen extra is missing")
+        fun keepsExistingBehaviorWhenOffscreenExtraIsMissing() {
+            // Arrange
+            val nodeWithEmptyExtras = createMockNode(visibleToUser = true)
+            every { nodeWithEmptyExtras.extras } returns mockExtrasWithOffscreen(null)
+            val nodeWithNullExtras = createMockNode(visibleToUser = true)
+            every { nodeWithNullExtras.extras } returns null
+
+            // Act & Assert
+            assertTrue(parser.isNodeVisible(nodeWithEmptyExtras, BoundsData(0, 0, 100, 50)))
+            assertTrue(parser.parseTree(nodeWithEmptyExtras).visible)
+            assertTrue(parser.isNodeVisible(nodeWithNullExtras, BoundsData(0, 0, 100, 50)))
+            assertTrue(parser.parseTree(nodeWithNullExtras).visible)
+        }
+
+        @Test
+        @DisplayName("returns false when isVisibleToUser is false regardless of offscreen extra")
+        fun returnsFalseWhenIsVisibleToUserIsFalse() {
+            // Arrange
+            val nodeWithFalseExtra = createMockNode(visibleToUser = false)
+            every { nodeWithFalseExtra.extras } returns mockExtrasWithOffscreen(false)
+            val nodeWithMissingExtra = createMockNode(visibleToUser = false)
+            every { nodeWithMissingExtra.extras } returns mockExtrasWithOffscreen(null)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(nodeWithFalseExtra, BoundsData(0, 0, 100, 50)))
+            assertFalse(parser.isNodeVisible(nodeWithMissingExtra, BoundsData(0, 0, 100, 50)))
         }
     }
 
