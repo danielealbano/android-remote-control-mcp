@@ -64,6 +64,11 @@ class AccessibilityTreeParser
          * @param nodeMap Optional output map for caching real node references. When non-null, the node
          *   is stored as a [CachedNode] and child nodes are not recycled. When null, nodes are recycled
          *   after data extraction per the original behavior.
+         * @param scrollClip The screen area the node's ancestors leave visible: the root's bounds,
+         *   narrowed by the bounds of every scrollable ancestor, and back to [rootBounds] below a web node
+         *   drawn outside them (see [childScrollClip]). Null for the root, which uses its own bounds. See
+         *   [isNodeVisible].
+         * @param rootBounds The bounds of the root of the parse. Null for the root, which uses its own bounds.
          * @return The parsed node as [AccessibilityNodeData].
          */
         @Suppress("LongParameterList", "LongMethod")
@@ -74,6 +79,8 @@ class AccessibilityTreeParser
             parentId: String,
             recycleNode: Boolean = true,
             nodeMap: MutableMap<String, CachedNode>? = null,
+            scrollClip: BoundsData? = null,
+            rootBounds: BoundsData? = null,
         ): AccessibilityNodeData {
             val rect = Rect()
             node.getBoundsInScreen(rect)
@@ -100,7 +107,9 @@ class AccessibilityTreeParser
             val hintText = node.hintText?.toString()?.takeIf { it.isNotEmpty() }
             val labeledByText = readLabeledByText(node)
             val enabled = node.isEnabled
-            val visible = isNodeVisible(node, bounds)
+            val clip = scrollClip ?: bounds
+            val root = rootBounds ?: bounds
+            val visible = isNodeVisible(node, bounds, clip)
 
             // Chromium (Chrome + Android System WebView) populates these extras on every web node.
             // They are absent on native/Compose nodes, so webRole/targetUrl stay null there.
@@ -151,6 +160,8 @@ class AccessibilityTreeParser
                 return leafNode
             }
 
+            val onScreenWebNode = visible && webRole != null
+            val childClip = childScrollClip(bounds, clip, root, scrollable, onScreenWebNode)
             val children = mutableListOf<AccessibilityNodeData>()
             val childCount = node.childCount
             for (i in 0 until childCount) {
@@ -175,6 +186,8 @@ class AccessibilityTreeParser
                             parentId = nodeId,
                             recycleNode = nodeMap == null,
                             nodeMap = nodeMap,
+                            scrollClip = childClip,
+                            rootBounds = root,
                         ),
                     )
                 }
@@ -220,22 +233,69 @@ class AccessibilityTreeParser
         }
 
         /**
-         * Checks whether [node] is visible to the user with non-empty screen [bounds].
+         * Checks whether [node] is on screen: visible to the user, with non-empty screen [bounds],
+         * and not marked off screen by Chromium.
          *
-         * Also treats a node as not visible when Chromium sets the
-         * `AccessibilityNodeInfo.offscreen` bundle extra to `true` (e.g. web items scrolled out of
-         * an inner `overflow: auto` container or zero-height clipped containers, while leaving
-         * `position: fixed` elements on screen). When the extra is absent (on-screen web nodes,
-         * older Chromium builds, and native/Compose nodes), falls back to [AccessibilityNodeInfo.isVisibleToUser].
+         * Chromium sets the [EXTRA_KEY_OFFSCREEN] extra on web nodes hidden by a box that clips its
+         * content, such as items scrolled out of an `overflow: auto` container or the hidden lines of
+         * an `overflow: hidden` one. They still report [AccessibilityNodeInfo.isVisibleToUser], with
+         * bounds that can lie inside the screen. Chromium also sets it on the zero-size native input
+         * that a styled checkbox, radio button or switch hides inside its label: that input is on
+         * screen, with bounds inside its label's box. So the extra makes a node off screen, unless the node
+         * has one of the [HIDDEN_INPUT_ROLES] and its [bounds] overlap [scrollClip], the screen area its
+         * scrollable ancestors leave visible (see [parseNode]). Nodes without the extra (native and
+         * Compose nodes, `position: fixed` web elements) depend on the other two checks only.
          */
         fun isNodeVisible(
             node: AccessibilityNodeInfo,
             bounds: BoundsData,
-        ): Boolean =
-            node.isVisibleToUser &&
-                node.extras?.getBoolean(EXTRA_KEY_OFFSCREEN, false) != true &&
+            scrollClip: BoundsData,
+        ): Boolean {
+            val extras = node.extras
+            val flaggedOffscreen = extras?.getBoolean(EXTRA_KEY_OFFSCREEN, false) == true
+            return node.isVisibleToUser &&
                 bounds.right > bounds.left &&
-                bounds.bottom > bounds.top
+                bounds.bottom > bounds.top &&
+                (
+                    !flaggedOffscreen ||
+                        (extras.getString(EXTRA_KEY_CHROME_ROLE) in HIDDEN_INPUT_ROLES && overlaps(bounds, scrollClip))
+                )
+        }
+
+        /**
+         * The scroll area the children of a node with [bounds] and scroll area [clip] inherit. A web
+         * node on screen that lies fully outside [clip] is drawn outside its scrolling ancestors, as a
+         * `position: fixed` element is, so its children start again from [rootBounds]. A [scrollable]
+         * node then narrows the area to its own [bounds].
+         */
+        private fun childScrollClip(
+            bounds: BoundsData,
+            clip: BoundsData,
+            rootBounds: BoundsData,
+            scrollable: Boolean,
+            onScreenWebNode: Boolean,
+        ): BoundsData {
+            val inherited = if (onScreenWebNode && !overlaps(bounds, clip)) rootBounds else clip
+            return if (scrollable) intersect(inherited, bounds) else inherited
+        }
+
+        /** Whether [a] and [b] share a non-empty area; never when either is empty or inverted. */
+        private fun overlaps(
+            a: BoundsData,
+            b: BoundsData,
+        ): Boolean = maxOf(a.left, b.left) < minOf(a.right, b.right) && maxOf(a.top, b.top) < minOf(a.bottom, b.bottom)
+
+        /** The area shared by [a] and [b]; empty (right <= left or bottom <= top) when they do not overlap. */
+        private fun intersect(
+            a: BoundsData,
+            b: BoundsData,
+        ): BoundsData =
+            BoundsData(
+                left = maxOf(a.left, b.left),
+                top = maxOf(a.top, b.top),
+                right = minOf(a.right, b.right),
+                bottom = minOf(a.bottom, b.bottom),
+            )
 
         /**
          * Resolves the text of the node's first label association through
@@ -291,12 +351,16 @@ class AccessibilityTreeParser
             private const val EXTRA_KEY_TARGET_URL = "AccessibilityNodeInfo.targetUrl"
 
             /**
-             * `getExtras()` boolean key set to `true` by Chromium on web nodes scrolled or clipped
-             * off screen (including items scrolled out of an inner `overflow: auto` box and
-             * zero-height containers, while keeping `position: fixed` elements on screen). Absent
-             * on on-screen nodes, older Chromium versions, and native/Compose nodes.
+             * `getExtras()` boolean key Chromium sets to `true` on web nodes it reports off screen; see
+             * [isNodeVisible].
              */
             private const val EXTRA_KEY_OFFSCREEN = "AccessibilityNodeInfo.offscreen"
+
+            /**
+             * Chromium roles of the controls a page often draws itself around a hidden zero-size
+             * native input, which Chromium marks off screen while it is on screen; see [isNodeVisible].
+             */
+            private val HIDDEN_INPUT_ROLES = setOf("checkBox", "radioButton", "switch")
 
             /**
              * Extra data key added by Compose's AccessibilityNodeProvider to every
