@@ -308,14 +308,16 @@ class AccessibilityTreeParserTest {
     @Nested
     @DisplayName("isNodeVisible")
     inner class IsNodeVisible {
+        private val nonEmptyBounds = BoundsData(0, 0, 100, 50)
+
         @Test
-        @DisplayName("returns true for visible node")
+        @DisplayName("returns true for visible node with non-empty bounds")
         fun returnsTrueForVisibleNode() {
             // Arrange
             val node = createMockNode(visibleToUser = true)
 
             // Act & Assert
-            assertTrue(parser.isNodeVisible(node))
+            assertTrue(parser.isNodeVisible(node, nonEmptyBounds))
         }
 
         @Test
@@ -325,7 +327,102 @@ class AccessibilityTreeParserTest {
             val node = createMockNode(visibleToUser = false)
 
             // Act & Assert
-            assertFalse(parser.isNodeVisible(node))
+            assertFalse(parser.isNodeVisible(node, nonEmptyBounds))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with zero height bounds")
+        fun returnsFalseForZeroHeightBounds() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(node, BoundsData(149, 319, 1072, 319)))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with zero width bounds")
+        fun returnsFalseForZeroWidthBounds() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(node, BoundsData(1200, 319, 1200, 500)))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with inverted bounds")
+        fun returnsFalseForInvertedBounds() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(node, BoundsData(100, 50, 10, 20)))
+        }
+
+        @Test
+        @DisplayName("marks clamped zero-height parent not visible while keeping visible descendants")
+        fun marksZeroHeightParentNotVisibleButKeepsDescendants() {
+            // Arrange
+            val visibleChild =
+                createMockNode(
+                    text = "Visible child",
+                    boundsLeft = 10,
+                    boundsTop = 400,
+                    boundsRight = 200,
+                    boundsBottom = 460,
+                    visibleToUser = true,
+                )
+            val clampedParent =
+                createMockNode(
+                    boundsLeft = 149,
+                    boundsTop = 319,
+                    boundsRight = 1072,
+                    boundsBottom = 319,
+                    visibleToUser = true,
+                    childCount = 1,
+                    children = listOf(visibleChild),
+                )
+
+            // Act
+            val parsed = parser.parseTree(clampedParent)
+
+            // Assert
+            assertFalse(parsed.visible)
+            assertTrue(parsed.children.single().visible)
+        }
+
+        @Test
+        @DisplayName("marks leaf returned at MAX_TREE_DEPTH with zero-area bounds as not visible")
+        fun marksMaxDepthLeafWithZeroAreaBoundsNotVisible() {
+            // Arrange
+            mockkStatic(Log::class)
+            every { Log.w(any(), any<String>()) } returns 0
+            try {
+                val node =
+                    createMockNode(
+                        visibleToUser = true,
+                        boundsLeft = 149,
+                        boundsTop = 319,
+                        boundsRight = 1072,
+                        boundsBottom = 319,
+                    )
+
+                // Act
+                val result =
+                    parser.parseNode(
+                        node = node,
+                        depth = AccessibilityTreeParser.MAX_TREE_DEPTH,
+                        index = 0,
+                        parentId = "root",
+                        recycleNode = false,
+                    )
+
+                // Assert
+                assertFalse(result.visible)
+            } finally {
+                unmockkStatic(Log::class)
+            }
         }
     }
 
