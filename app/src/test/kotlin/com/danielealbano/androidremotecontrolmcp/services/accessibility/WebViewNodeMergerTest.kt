@@ -27,6 +27,9 @@ class WebViewNodeMergerTest {
             .map { it.value }
             .toSet()
 
+    // Glyphs the merger adds as markdown (`# `, `- `, `![alt](url)`, `[text](url)`), not taken from any node.
+    private val markdownGlyphs = setOf("#", "-", "!", "[", "]", "(", ")")
+
     private val baseNode =
         AccessibilityNodeData(id = "n", bounds = BoundsData(0, 0, 1, 1), enabled = true, visible = true)
 
@@ -628,6 +631,7 @@ class WebViewNodeMergerTest {
             assertEquals(BoundsData(0, 100, 1080, 160), mergedRoot.children[0].bounds)
             assertEquals(BoundsData(0, 200, 1080, 260), mergedRoot.children[1].bounds)
             assertEquals(BoundsData(0, 300, 1080, 360), mergedRoot.children[2].bounds)
+            assertEquals(listOf("Fixed Line 1", "Fixed Line 2", "Fixed Line 3"), mergedRoot.children.map { it.text })
             assertTrue(mergedRoot.children.all { it.visible })
         }
 
@@ -784,10 +788,235 @@ class WebViewNodeMergerTest {
             assertTrue(idsOut.containsAll(interactiveIn), "missing interactive ids: ${interactiveIn - idsOut.toSet()}")
             assertEquals(idsOut.size, idsOut.toSet().size, "duplicate node ids in output: $idsOut")
 
-            val withoutOffscreen =
-                formatter.formatMultiWindow(mixedResult, screen, ScreenStateFormatOptions(includeOffscreen = false))
-            assertFalse(withoutOffscreen.contains("\toff,"), "offscreen rows leaked into includeOffscreen=false output")
-            assertFalse(withoutOffscreen.endsWith("\toff"), "offscreen flag leaked into includeOffscreen=false output")
+            val onTokens = HashSet<String>()
+            val offTokens = HashSet<String>()
+            for (n in flatten(mixedInput)) {
+                val target = if (n.visible) onTokens else offTokens
+                target.addAll(tokens(n.text))
+                target.addAll(tokens(n.contentDescription))
+                if (n.webRole == "image" || n.webRole == "link") target.addAll(tokens(n.targetUrl))
+            }
+            for (n in flatOut) {
+                val rowTokens = tokens(n.text) + tokens(n.contentDescription) - markdownGlyphs
+                val leaked = rowTokens - if (n.visible) onTokens else offTokens
+                assertTrue(
+                    leaked.isEmpty(),
+                    "${n.id} (visible=${n.visible}) holds text of the other visibility: $leaked",
+                )
+            }
+        }
+
+        @Test
+        @DisplayName("keeps visible text drawn outside its row's box as its own row")
+        fun keepsTextOutsideRowBoxAsOwnRow() {
+            // Arrange
+            val banner =
+                node("banner", webRole = "genericContainer", text = "Call Jane Doe")
+                    .copy(bounds = BoundsData(32, 160, 688, 260))
+            val row =
+                node("row_1", webRole = "staticText", text = "Row one")
+                    .copy(bounds = BoundsData(32, 1100, 688, 1200))
+            val scroller =
+                node("scroller", webRole = "genericContainer", children = listOf(banner, row))
+                    .copy(scrollable = true, bounds = BoundsData(32, 1064, 688, 1504))
+            val tree =
+                node("webroot", webRole = "rootWebArea", children = listOf(scroller))
+                    .copy(bounds = BoundsData(0, 0, 1080, 2400))
+
+            // Act
+            val mergedScroller = flatten(mergedTree(tree)).single { it.id == "scroller" }
+
+            // Assert
+            assertEquals("Row one", mergedScroller.text)
+            val bannerRow = mergedScroller.children.single()
+            assertEquals("banner", bannerRow.id)
+            assertEquals("Call Jane Doe", bannerRow.text)
+            assertEquals(BoundsData(32, 160, 688, 260), bannerRow.bounds)
+            assertTrue(bannerRow.visible)
+        }
+
+        @Test
+        @DisplayName("keeps visible text drawn apart from its row's box as its own row even when the row holds it")
+        fun keepsTextApartFromRowBoxAsOwnRowWhenRowHoldsIt() {
+            // Arrange
+            val banner =
+                node("banner", webRole = "staticText", text = "Jane Doe")
+                    .copy(bounds = BoundsData(32, 160, 688, 260))
+            val row =
+                node("row_1", webRole = "staticText", text = "Row one Jane Doe")
+                    .copy(bounds = BoundsData(32, 1100, 688, 1200))
+            val scroller =
+                node("scroller", webRole = "genericContainer", children = listOf(banner, row))
+                    .copy(scrollable = true, bounds = BoundsData(32, 1064, 688, 1504))
+
+            // Act
+            val mergedScroller = flatten(mergedWeb(webArea(scroller))).single { it.id == "scroller" }
+
+            // Assert
+            assertEquals("Row one Jane Doe", mergedScroller.text)
+            val bannerRow = mergedScroller.children.single()
+            assertEquals("banner", bannerRow.id)
+            assertEquals("Jane Doe", bannerRow.text)
+            assertEquals(BoundsData(32, 160, 688, 260), bannerRow.bounds)
+        }
+
+        @Test
+        @DisplayName("keeps visible text that spills past its row's edge as its own row")
+        fun keepsTextSpillingPastRowEdgeAsOwnRow() {
+            // Arrange
+            val label =
+                node("label", webRole = "staticText", text = "Spilled label")
+                    .copy(bounds = BoundsData(402, 626, 614, 666))
+            val toolbar =
+                node("toolbar", webRole = "region", text = "Tools", children = listOf(label))
+                    .copy(bounds = BoundsData(0, 580, 448, 670))
+
+            // Act
+            val mergedToolbar = flatten(mergedWeb(webArea(toolbar))).single { it.id == "toolbar" }
+
+            // Assert
+            assertEquals("Tools", mergedToolbar.text)
+            val labelRow = mergedToolbar.children.single()
+            assertEquals("label", labelRow.id)
+            assertEquals("Spilled label", labelRow.text)
+            assertEquals(BoundsData(402, 626, 614, 666), labelRow.bounds)
+            assertTrue(labelRow.visible)
+        }
+
+        @Test
+        @DisplayName("drops visible text outside its row's box that the row already holds, ending an offscreen run")
+        fun dropsTextOutsideRowBoxHeldByRow() {
+            // Arrange
+            val link =
+                clickable(
+                    node(
+                        "link",
+                        webRole = "link",
+                        desc = "Download PDF",
+                        children =
+                            listOf(
+                                node("off_above", webRole = "staticText", text = "Earlier offscreen")
+                                    .copy(visible = false, bounds = BoundsData(360, 192, 448, 192)),
+                                node("label", webRole = "staticText", text = "Download PDF")
+                                    .copy(bounds = BoundsData(402, 626, 614, 666)),
+                                node("off_below", webRole = "staticText", text = "Later offscreen")
+                                    .copy(visible = false, bounds = BoundsData(360, 1504, 448, 1504)),
+                            ),
+                    ),
+                ).copy(bounds = BoundsData(360, 580, 448, 670))
+
+            // Act
+            val anchor = mergedWeb(webArea(link)).children.single()
+
+            // Assert
+            assertEquals("link", anchor.id)
+            assertEquals("Download PDF", anchor.text)
+            assertEquals(listOf("off_above", "off_below"), anchor.children.map { it.id })
+            assertTrue(anchor.children.none { it.visible })
+        }
+
+        @Test
+        @DisplayName("keeps visible text outside a visible wrapper under an offscreen parent as its own row")
+        fun keepsTextOutsideVisibleWrapperUnderOffscreenParentAsOwnRow() {
+            // Arrange
+            val line2 =
+                node("line_2", webRole = "staticText", text = "Fixed Line 2")
+                    .copy(bounds = BoundsData(0, 200, 1080, 260))
+            val wrapper =
+                node("wrapper", webRole = "paragraph", text = "Fixed Line 1", children = listOf(line2))
+                    .copy(bounds = BoundsData(0, 100, 1080, 160))
+            val offParent =
+                node("off_div", webRole = "genericContainer", children = listOf(wrapper))
+                    .copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400))
+
+            // Act
+            val flatOut = flatten(mergedWeb(webArea(offParent)))
+
+            // Assert
+            val wrapperRow = flatOut.single { it.id == "wrapper" }
+            assertEquals("Fixed Line 1", wrapperRow.text)
+            assertEquals(BoundsData(0, 100, 1080, 160), wrapperRow.bounds)
+            val line2Row = flatOut.single { it.id == "line_2" }
+            assertEquals("Fixed Line 2", line2Row.text)
+            assertEquals(BoundsData(0, 200, 1080, 260), line2Row.bounds)
+            assertTrue(line2Row.visible)
+        }
+
+        @Test
+        @DisplayName("folds offscreen text into an offscreen parent wherever its bounds lie")
+        fun foldsOffscreenTextIntoOffscreenParentIgnoringBounds() {
+            // Arrange
+            val offBlock =
+                node(
+                    "off_block",
+                    webRole = "region",
+                    text = "Offscreen Header",
+                    children =
+                        listOf(
+                            node("off_body", webRole = "staticText", text = "Offscreen Body")
+                                .copy(visible = false, bounds = BoundsData(0, 0, 1080, 0)),
+                        ),
+                ).copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400))
+
+            // Act
+            val mergedOffBlock = flatten(mergedWeb(webArea(offBlock))).single { it.id == "off_block" }
+
+            // Assert
+            assertEquals("Offscreen Header Offscreen Body", mergedOffBlock.text)
+            assertTrue(mergedOffBlock.children.isEmpty())
+        }
+
+        @Test
+        @DisplayName("ends an offscreen run at a visible child that adds no content")
+        fun endsOffscreenRunAtVisibleEmptyChild() {
+            // Arrange
+            val web =
+                webArea(
+                    node("above", webRole = "staticText", text = "Above the screen")
+                        .copy(visible = false, bounds = BoundsData(0, 0, 1080, 0)),
+                    node("img", webRole = "image"),
+                    node("below", webRole = "staticText", text = "Below the screen")
+                        .copy(visible = false, bounds = BoundsData(0, 2400, 1080, 2400)),
+                )
+
+            // Act
+            val mergedRoot = mergedWeb(web)
+
+            // Assert
+            assertEquals(listOf("above", "below"), mergedRoot.children.map { it.id })
+            assertEquals("Above the screen", mergedRoot.children[0].text)
+            assertEquals("Below the screen", mergedRoot.children[1].text)
+            assertTrue(mergedRoot.children.none { it.visible })
+        }
+
+        @Test
+        @DisplayName("skips offscreen text already held by the parent's folded text, whatever the child order")
+        fun skipsOffscreenTextHeldByFoldedText() {
+            // Arrange
+            val web =
+                webArea(
+                    clickable(
+                        node(
+                            "link",
+                            webRole = "link",
+                            desc = "Buy",
+                            children =
+                                listOf(
+                                    node("dup_off", webRole = "staticText", text = "Buy now")
+                                        .copy(visible = false, bounds = BoundsData(0, 2400, 200, 2400)),
+                                    node("now", webRole = "staticText", text = "now"),
+                                ),
+                        ),
+                    ),
+                )
+
+            // Act
+            val anchor = mergedWeb(web).children.single()
+
+            // Assert
+            assertEquals("link", anchor.id)
+            assertEquals("Buy now", anchor.text)
+            assertTrue(anchor.children.isEmpty(), "offscreen text held by the anchor's text should not get a row")
         }
     }
 
