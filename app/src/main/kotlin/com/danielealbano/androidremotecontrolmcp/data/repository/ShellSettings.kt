@@ -22,6 +22,12 @@ interface ShellSettings {
         value: Int,
     ): Result<Int>
 
+    /** Switches [limit] to unlimited (true) or back to its stored finite value (false). */
+    suspend fun updateShellLimitUnlimited(
+        limit: ShellLimit,
+        unlimited: Boolean,
+    ): Result<Unit>
+
     suspend fun syncShizukuProvider()
 
     /** The version code of the Shizuku app with which Shizuku did not start the shell helper, or null. */

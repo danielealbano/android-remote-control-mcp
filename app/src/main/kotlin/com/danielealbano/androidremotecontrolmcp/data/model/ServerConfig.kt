@@ -19,6 +19,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *   server stops by itself (0, the default, never stops it).
  * @property toolCallIndicatorEnabled Whether to show an on-device overlay during MCP tool calls.
  * @property toolCallIndicatorWaitSeconds Seconds to keep the waiting indicator after the last tool call.
+ * @property toolCallIndicatorWaitUnlimited Whether the indicator stays until the next call instead of for
+ *   [toolCallIndicatorWaitSeconds].
  * @property httpsEnabled Whether HTTPS is enabled (disabled by default).
  * @property certificateSource The source of the HTTPS certificate.
  * @property certificateHostname The hostname for auto-generated certificates.
@@ -38,12 +40,14 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property arcTunnelEdgeOverride Debug/E2E only: `host:port` the tunnel client dials instead of DNS (empty = none).
  * @property arcTunnelTrustedCaPem Debug/E2E only: PEM CA bundle trusted for the tunnel service (empty = system CAs).
  * @property fileSizeLimitMb File size limit for file operations (in MB).
+ * @property fileSizeLimitUnlimited Whether file operations and downloads have no size limit.
  * @property allowHttpDownloads Whether HTTP (non-HTTPS) downloads are allowed.
  * @property allowUnverifiedHttpsCerts Whether unverified HTTPS certs are accepted for downloads.
  * @property blockLocalNetworkDownloads Whether `download_from_url` refuses to connect to local network addresses
  *   (loopback, unspecified, private LAN, link-local, CGNAT and IPv6 unique-local, including their
  *   IPv4-mapped / IPv4-compatible IPv6 forms). Off by default.
  * @property downloadTimeoutSeconds Download timeout in seconds.
+ * @property downloadTimeoutUnlimited Whether downloads have no connect or read timeout.
  * @property deviceSlug Optional device identifier slug for tool name prefix
  *   (letters, digits, underscores; max 20 chars).
  * @property oauthEnabled Whether the self-contained OAuth 2.1 authorization server is enabled
@@ -54,6 +58,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property publicUrlOverride Optional public base URL that pins the host used for OAuth metadata and
  *   share links (empty = auto-detect from the request).
  * @property hideFromRecents Whether to exclude the app from Android's Recent Apps / Overview screen.
+ * @property limits The values of the Limits settings; a limit absent from [LimitsConfig.values] keeps its own
+ *   default and a limit mapped to null is unlimited.
  */
 data class ServerConfig(
     val port: Int = DEFAULT_PORT,
@@ -65,6 +71,7 @@ data class ServerConfig(
     val autoStopAfterInactivityMinutes: Int = AUTO_STOP_OFF,
     val toolCallIndicatorEnabled: Boolean = true,
     val toolCallIndicatorWaitSeconds: Int = DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
+    val toolCallIndicatorWaitUnlimited: Boolean = false,
     val httpsEnabled: Boolean = false,
     val certificateSource: CertificateSource = CertificateSource.AUTO_GENERATED,
     val certificateHostname: String = DEFAULT_CERTIFICATE_HOSTNAME,
@@ -82,10 +89,12 @@ data class ServerConfig(
     val arcTunnelEdgeOverride: String = "",
     val arcTunnelTrustedCaPem: String = "",
     val fileSizeLimitMb: Int = DEFAULT_FILE_SIZE_LIMIT_MB,
+    val fileSizeLimitUnlimited: Boolean = false,
     val allowHttpDownloads: Boolean = false,
     val allowUnverifiedHttpsCerts: Boolean = false,
     val blockLocalNetworkDownloads: Boolean = false,
     val downloadTimeoutSeconds: Int = DEFAULT_DOWNLOAD_TIMEOUT_SECONDS,
+    val downloadTimeoutUnlimited: Boolean = false,
     val deviceSlug: String = "",
     val oauthEnabled: Boolean = true,
     val bearerTokenEnabled: Boolean = true,
@@ -94,10 +103,23 @@ data class ServerConfig(
     val privacyModeConfig: PrivacyModeConfig = PrivacyModeConfig(),
     val hideFromRecents: Boolean = false,
     val shellConfig: ShellConfig = ShellConfig(),
+    val limits: LimitsConfig = LimitsConfig(),
 ) {
     /** The address the main listener binds to. */
     val bindHost: String
         get() = if (bindingAddress == BindingAddress.SPECIFIC) specificBindAddress.trim() else bindingAddress.address
+
+    /** The file size limit in MB, or null when unlimited. */
+    val fileSizeLimit: Int?
+        get() = if (fileSizeLimitUnlimited) null else fileSizeLimitMb
+
+    /** The download timeout in seconds, or null when unlimited. */
+    val downloadTimeout: Int?
+        get() = if (downloadTimeoutUnlimited) null else downloadTimeoutSeconds
+
+    /** The tool-call indicator wait in seconds, or null when the indicator stays until the next call. */
+    val toolCallIndicatorWait: Int?
+        get() = if (toolCallIndicatorWaitUnlimited) null else toolCallIndicatorWaitSeconds
 
     companion object {
         /** Default server port. */
@@ -131,9 +153,6 @@ data class ServerConfig(
         /** Minimum file size limit in megabytes. */
         const val MIN_FILE_SIZE_LIMIT_MB = 1
 
-        /** Maximum file size limit in megabytes. */
-        const val MAX_FILE_SIZE_LIMIT_MB = 500
-
         /** The auto-stop time that never stops the server. */
         const val AUTO_STOP_OFF = 0
 
@@ -151,9 +170,6 @@ data class ServerConfig(
 
         /** Minimum download timeout in seconds. */
         const val MIN_DOWNLOAD_TIMEOUT_SECONDS = 10
-
-        /** Maximum download timeout in seconds. */
-        const val MAX_DOWNLOAD_TIMEOUT_SECONDS = 300
 
         /** Maximum length for device slug. */
         const val MAX_DEVICE_SLUG_LENGTH = 20

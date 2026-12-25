@@ -9,9 +9,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_CAP_KIB
-import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_CAP_MIB
-import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_LIMITS
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellPatternKind
@@ -32,10 +29,18 @@ internal val SHELL_SHIZUKU_HELPER_FAILED_VERSION_KEY = longPreferencesKey("shell
 
 private val SHELL_PATTERNS_SERIALIZER = ListSerializer(String.serializer())
 
-private const val OVER_MEMORY_CAP_MESSAGE =
-    "Running plus kept processes times the output kept per process must not exceed $SHELL_OUTPUT_MEMORY_CAP_MIB MiB"
+private const val UNLIMITED_LOG_VALUE = "unlimited"
 
 internal fun shellLimitKey(limit: ShellLimit): Preferences.Key<Int> = intPreferencesKey(limit.key)
+
+internal fun shellLimitUnlimitedKey(limit: ShellLimit): Preferences.Key<Boolean> {
+    val key = limit.unlimitedKey
+    return booleanPreferencesKey(key)
+}
+
+internal fun logValue(value: Int?): String = value?.toString() ?: UNLIMITED_LOG_VALUE
+
+internal fun logText(value: String): Any = if (value == UNLIMITED_LOG_VALUE) uiText(R.string.limit_unlimited) else value
 
 internal fun parseShellPatternsOrNull(json: String): List<String>? =
     runCatching { Json.decodeFromString(SHELL_PATTERNS_SERIALIZER, json) }.getOrNull()
@@ -56,26 +61,8 @@ internal fun mapShellConfig(prefs: Preferences): ShellConfig =
             ShellLimit.entries
                 .mapNotNull { limit -> prefs[shellLimitKey(limit)]?.takeIf(limit::isValid)?.let { limit to it } }
                 .toMap(),
+        unlimitedLimits = ShellLimit.entries.filter { prefs[shellLimitUnlimitedKey(it)] == true }.toSet(),
     )
-
-internal fun crossLimitError(
-    current: ShellConfig,
-    limit: ShellLimit,
-    value: Int,
-): String? {
-    val defaultMinutes = current.limit(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES)
-    val maxMinutes = current.limit(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES)
-    val exceedsMax = limit == ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES && value > maxMinutes
-    val belowDefault = limit == ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES && value < defaultMinutes
-    val overMemory =
-        limit in SHELL_OUTPUT_MEMORY_LIMITS && current.outputMemoryKib(limit, value) > SHELL_OUTPUT_MEMORY_CAP_KIB
-    return when {
-        exceedsMax -> "Must not exceed the maximum background timeout ($maxMinutes)"
-        belowDefault -> "Must not be below the default background timeout ($defaultMinutes)"
-        overMemory -> OVER_MEMORY_CAP_MESSAGE
-        else -> null
-    }
-}
 
 class ShellSettingsImpl
     @Inject
@@ -162,26 +149,19 @@ class ShellSettingsImpl
             value: Int,
         ): Result<Int> {
             if (!limit.isValid(value)) {
-                return Result.failure(IllegalArgumentException("Must be between ${limit.min} and ${limit.max}"))
+                return Result.failure(IllegalArgumentException("Must be at least ${limit.min}"))
             }
             var result = Result.success(value)
-            dataStore.edit { prefs -> result = applyLimit(prefs, limit, value) }
+            dataStore.edit { prefs -> result = applyShellLimit(prefs, limit, value, settingsChangeLogger) }
             return result
         }
 
-        private fun applyLimit(
-            prefs: MutablePreferences,
+        override suspend fun updateShellLimitUnlimited(
             limit: ShellLimit,
-            value: Int,
-        ): Result<Int> {
-            val current = mapShellConfig(prefs)
-            val error = crossLimitError(current, limit, value)
-            if (error != null) return Result.failure(IllegalArgumentException(error))
-            val old = current.limit(limit)
-            prefs[shellLimitKey(limit)] = value
-            settingsChangeLogger.submit(limit.key, old.toString(), value.toString()) { o, n ->
-                uiText(R.string.log_shell_setting_changed, limit.key, o, n)
-            }
-            return Result.success(value)
+            unlimited: Boolean,
+        ): Result<Unit> {
+            var result = Result.success(Unit)
+            dataStore.edit { prefs -> result = applyShellLimitUnlimited(prefs, limit, unlimited, settingsChangeLogger) }
+            return result
         }
     }

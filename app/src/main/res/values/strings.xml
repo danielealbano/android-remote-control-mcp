@@ -1103,13 +1103,13 @@
     <!-- Error under the file size limit field of Settings, Storage, when it is empty -->
     <string name="storage_file_size_limit_required">File size limit is required</string>
     <!-- Error under the file size limit field of Settings, Storage; %1$d and %2$d are the limits in MB, currently 1 and 500 -->
-    <string name="storage_file_size_limit_error">File size limit must be between %1$d and %2$d MB</string>
+    <string name="storage_file_size_limit_error">File size limit must be at least %1$d MB</string>
     <!-- Settings, Storage: label of the field for how long a download may take, in seconds -->
     <string name="storage_download_timeout_label">Download Timeout (seconds)</string>
     <!-- Error under the download timeout field of Settings, Storage, when it is empty -->
     <string name="storage_download_timeout_required">Download timeout is required</string>
     <!-- Error under the download timeout field of Settings, Storage; %1$d and %2$d are the limits in seconds, currently 10 and 300 -->
-    <string name="storage_download_timeout_error">Download timeout must be between %1$d and %2$d seconds</string>
+    <string name="storage_download_timeout_error">Download timeout must be at least %1$d seconds</string>
     <!-- Error under the file size limit or the download timeout field of Settings, Storage -->
     <string name="storage_error_not_a_number">Must be a number</string>
     <!-- Message at the bottom of Settings, Storage when a change fails; %1$s is an error message, in English -->
@@ -1561,7 +1561,7 @@
     <!-- Settings, Shell: limits of shell commands, elevated commands (Shizuku, su), blocklist and allowlist -->
     <string name="shell_limits_title">Limits</string>
     <!-- MiB is the unit mebibyte -->
-    <string name="shell_limits_memory_note">The app keeps the output of every running process and every kept finished process in memory: up to the output kept per process for each, and at most 64 MiB in all.</string>
+    <string name="shell_limits_memory_note">The app keeps the output of every running process and every kept finished process in memory: up to the output kept per process for each, and at most the output memory cap in all.</string>
     <!-- Settings, Shell: label of the field for how many shell commands may run at once -->
     <string name="shell_limit_max_running_processes">Maximum running processes</string>
     <!-- Settings, Shell: label of the field for how many finished shell commands are kept, so the AI agent can still read their result -->
@@ -1578,12 +1578,12 @@
     <string name="shell_limit_output_per_call_kib">Output per call (KiB)</string>
     <!-- KiB is the unit kibibyte -->
     <string name="shell_limit_output_buffer_kib">Output kept per process (KiB)</string>
+    <!-- Settings, Shell: label of the field for the total memory the kept shell output may take; MiB is the unit mebibyte -->
+    <string name="shell_limit_output_memory_cap_mib">Output memory cap (MiB)</string>
     <!-- Error under a number field that is empty -->
     <string name="shell_limit_error_required">Required</string>
     <!-- Settings, Shell: error under a limit field holding something other than a whole number -->
     <string name="shell_limit_error_not_a_number">Must be a number</string>
-    <!-- Error under a number field of Settings, Shell, Limits; %1$d and %2$d are the lowest and highest values the field accepts -->
-    <string name="shell_limit_error_out_of_range">Must be between %1$d and %2$d</string>
     <!-- Settings, Shell: error when the default background timeout is above the maximum one -->
     <string name="shell_limit_error_above_max">Must not exceed the maximum background timeout</string>
     <!-- Settings, Shell: error when the maximum background timeout is below the default one -->
@@ -2116,4 +2116,77 @@
     <string name="tool_call_action_peek_sms">Peeking at an SMS message</string>
     <!-- Tool call banner: the agent is sending a text message -->
     <string name="tool_call_action_send_sms">Sending an SMS message</string>
+
+    <!-- Settings, Limits: title of the screen that lists the limits the tools use by default -->
+    <string name="settings_limits_title">Limits</string>
+    <!-- Settings, Limits: subtitle on the settings index row -->
+    <string name="settings_limits_subtitle">Tool limits, sizes and timeouts</string>
+    <!-- Settings, Limits: description at the top of the screen; Unlimited is the switch label beside each limit -->
+    <string name="limits_description">Each limit caps what the tools accept or return. Switch a limit to Unlimited to remove its cap. Changes take effect when the MCP server next starts.</string>
+    <!-- Label of the switch that lifts a limit; shown on every screen with a limit setting and in the server log when a limit is switched on -->
+    <string name="limit_unlimited">Unlimited</string>
+    <!-- Error under a limit number field; %1$d is the lowest value the field accepts -->
+    <string name="limit_error_out_of_range">Must be at least %1$d</string>
+    <!-- Server log entry; %1$s is the setting key inserted as is, %2$s the old value and %3$s the new one, each a number or the Unlimited string -->
+    <string name="log_limit_changed">Limit %1$s changed from %2$s to %3$s</string>
+    <!-- Settings, Limits: label of the field for the most rows or lines a list or read call returns (list_files, read_file, contacts, calendar events, call log, SMS list) -->
+    <string name="limit_label_page_size">Page size limit (rows)</string>
+    <!-- Settings, Limits: label of the field for how far after from a calendar event search may start, in days -->
+    <string name="limit_label_calendar_search_window_days">Calendar search window limit (days)</string>
+    <!-- Settings, Limits: label of the field for the longest SMS body, in characters -->
+    <string name="limit_label_sms_body_chars">SMS body length limit (characters)</string>
+    <!-- Settings, Limits: label of the field for the longest an SMS send call may wait for the carrier, in seconds -->
+    <string name="limit_label_sms_wait_seconds">SMS send wait limit (seconds)</string>
+    <!-- Settings, Limits: label of the field for how long a notification may be snoozed, in days -->
+    <string name="limit_label_notification_snooze_days">Notification snooze limit (days)</string>
+    <!-- Settings, Limits: label of the field for the longest notification reply text, in characters -->
+    <string name="limit_label_notification_reply_chars">Notification reply length limit (characters)</string>
+    <!-- Settings, Limits: label of the field for the longest text a type tool may enter, in characters -->
+    <string name="limit_label_text_input_chars">Text input length limit (characters)</string>
+    <!-- Settings, Limits: label of the field for the longest search text, in characters -->
+    <string name="limit_label_text_search_chars">Text search length limit (characters)</string>
+    <!-- Settings, Limits: label of the field for the longest delay between characters the type tools accept, in milliseconds -->
+    <string name="limit_label_typing_speed_ms">Typing delay limit (milliseconds)</string>
+    <!-- Settings, Limits: label of the field for the longest a gesture may take, in seconds -->
+    <string name="limit_label_gesture_duration_seconds">Gesture duration limit (seconds)</string>
+    <!-- Settings, Limits: label of the field for the most paths a custom gesture may have -->
+    <string name="limit_label_gesture_paths">Custom gesture path limit</string>
+    <!-- Settings, Limits: label of the field for the most points one path of a custom gesture may have -->
+    <string name="limit_label_gesture_points_per_path">Custom gesture points per path limit</string>
+    <!-- Settings, Limits: label of the field for the largest random variance of a scroll gesture, in percent -->
+    <string name="limit_label_scroll_variance_percent">Scroll variance limit (percent)</string>
+    <!-- Settings, Limits: label of the field for the most scrolls scroll_to_node may make -->
+    <string name="limit_label_scroll_to_node_attempts">Scroll-to-node attempt limit</string>
+    <!-- Settings, Limits: label of the field for the longest the wait tools may wait, in seconds -->
+    <string name="limit_label_wait_timeout_seconds">Wait timeout limit (seconds)</string>
+    <!-- Settings, Limits: label of the field for the most node ids a node screenshot call may take -->
+    <string name="limit_label_node_screenshot_ids">Node screenshot count limit</string>
+    <!-- Settings, Limits: label of the field for the largest screenshot side, in pixels -->
+    <string name="limit_label_screenshot_pixels">Screenshot size limit (pixels)</string>
+    <!-- Settings, Limits: label of the field for the longest a video recording may be, in seconds -->
+    <string name="limit_label_camera_video_seconds">Video duration limit (seconds)</string>
+    <!-- Settings, Limits: label of the field for the widest inline photo, in pixels -->
+    <string name="limit_label_camera_inline_width">Inline photo width limit (pixels)</string>
+    <!-- Settings, Limits: label of the field for the highest inline photo, in pixels -->
+    <string name="limit_label_camera_inline_height">Inline photo height limit (pixels)</string>
+    <!-- Settings, Limits: label of the field for the largest shell command, workdir and environment together once quoted for the shell, in bytes -->
+    <string name="limit_label_shell_script_bytes">Shell script size limit (bytes)</string>
+    <!-- Settings, Limits: label of the field for the longest justification of an elevated shell command, in characters -->
+    <string name="limit_label_shell_justification_chars">Shell justification length limit (characters)</string>
+    <!-- Settings, Limits: label of the field for how many share links may exist at once -->
+    <string name="limit_label_share_link_count">Share link count limit</string>
+    <!-- Settings, Limits: label of the field for the total size of all share links together; MB is megabytes -->
+    <string name="limit_label_share_link_total_mb">Share link total size limit (MB)</string>
+    <!-- Settings, Limits: label of the field for how long a share link stays alive, in minutes -->
+    <string name="limit_label_share_link_ttl_minutes">Share link lifetime limit (minutes)</string>
+    <!-- Settings, Limits: label of the field for how many shared content items the inbox keeps -->
+    <string name="limit_label_shared_inbox_items">Shared content item limit</string>
+    <!-- Settings, Limits: label of the field for the total size of the shared content inbox; MB is megabytes -->
+    <string name="limit_label_shared_inbox_total_mb">Shared content total size limit (MB)</string>
+    <!-- Settings, Limits: label of the field for the largest item the shared content inbox accepts; MB is megabytes -->
+    <string name="limit_label_shared_inbox_file_mb">Shared content file size limit (MB)</string>
+    <!-- Settings, Limits: label of the field for how long a shared content item stays in the inbox, in minutes -->
+    <string name="limit_label_shared_inbox_ttl_minutes">Shared content lifetime limit (minutes)</string>
+    <!-- Settings, Limits: label of the field for how long a fresh location fix may take, in seconds -->
+    <string name="limit_label_location_fresh_fix_seconds">Fresh location fix timeout (seconds)</string>
 </resources>

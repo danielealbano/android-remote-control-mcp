@@ -41,7 +41,6 @@ data class SmsRequest(
 ) {
     companion object {
         const val DEFAULT_WAIT_SECONDS = 10
-        const val MAX_WAIT_SECONDS = 60
     }
 }
 

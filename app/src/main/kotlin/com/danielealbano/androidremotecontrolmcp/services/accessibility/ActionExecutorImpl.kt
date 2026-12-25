@@ -339,9 +339,8 @@ class ActionExecutorImpl
             amount: ScrollAmount,
             variancePercent: Float,
         ): Result<Unit> {
-            require(variancePercent in 0f..ActionExecutor.MAX_SCROLL_VARIANCE_PERCENT) {
-                "variancePercent must be between 0 and ${ActionExecutor.MAX_SCROLL_VARIANCE_PERCENT}, " +
-                    "got: $variancePercent"
+            require(variancePercent >= 0f) {
+                "variancePercent must be 0 or more, got: $variancePercent"
             }
 
             val service =
