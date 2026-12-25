@@ -15,7 +15,7 @@ Debug builds add their suffix to the application id while the class names stay t
 Normal permissions are granted at install and need no command, runtime permissions are granted with `pm grant`, and the special accesses, the accessibility service and the notification listener, are turned on with `settings put secure` and `cmd notification`, although the special accesses and some runtime permissions need a privileged shell, such as an emulator or a phone that allows `pm grant` and `settings put secure` from adb, so on a standard production phone you grant those in the app, under Settings, Permissions, while emulators and phones that allow it take the commands below as they are.
 
 ```bash
-# Notifications (Android 13+)
+# Notifications (Android 13+; on Android 12 and below notifications need no runtime permission)
 adb shell pm grant <app-id> android.permission.POST_NOTIFICATIONS
 
 # Camera and microphone
@@ -46,7 +46,8 @@ adb shell pm grant <app-id> android.permission.RECEIVE_SMS
 adb shell pm grant <app-id> android.permission.READ_CALENDAR
 adb shell pm grant <app-id> android.permission.WRITE_CALENDAR
 
-# Media read access (Android 13+), which shows all files in the built-in storage locations
+# Media read access: Android 13+ has one permission per media type; Android 12 and below use READ_EXTERNAL_STORAGE
+adb shell pm grant <app-id> android.permission.READ_EXTERNAL_STORAGE
 adb shell pm grant <app-id> android.permission.READ_MEDIA_IMAGES
 adb shell pm grant <app-id> android.permission.READ_MEDIA_VIDEO
 adb shell pm grant <app-id> android.permission.READ_MEDIA_AUDIO
