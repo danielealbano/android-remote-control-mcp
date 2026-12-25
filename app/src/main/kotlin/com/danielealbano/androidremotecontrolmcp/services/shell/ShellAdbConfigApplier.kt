@@ -23,6 +23,7 @@ class ShellAdbConfigApplier(
             applyPatterns(EXTRA_ALLOWLIST, it, settings::updateShellAllowlist)
         }
         applyLimits(intent)
+        applyLimitUnlimited(intent)
     }
 
     private suspend fun applyLimits(intent: Intent) {
@@ -33,6 +34,17 @@ class ShellAdbConfigApplier(
         val retry = requested.filterNot { (limit, value) -> settings.updateShellLimit(limit, value).isSuccess }
         retry.forEach { (limit, value) -> applyLimit(limit, value) }
         (requested.keys - retry.keys).forEach { Log.i(TAG, "${it.key} updated to ${requested.getValue(it)}") }
+    }
+
+    private suspend fun applyLimitUnlimited(intent: Intent) {
+        ShellLimit.entries.forEach { limit ->
+            if (!intent.hasExtra(limit.unlimitedKey)) return@forEach
+            val unlimited = intent.getBooleanExtra(limit.unlimitedKey, false)
+            settings.updateShellLimitUnlimited(limit, unlimited).fold(
+                onSuccess = { Log.i(TAG, "${limit.unlimitedKey} updated to $unlimited") },
+                onFailure = { Log.w(TAG, "Ignoring invalid ${limit.unlimitedKey} $unlimited: ${it.message}") },
+            )
+        }
     }
 
     private suspend fun applyPatterns(

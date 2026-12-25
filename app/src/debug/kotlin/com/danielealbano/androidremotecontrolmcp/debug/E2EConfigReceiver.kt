@@ -226,9 +226,7 @@ class E2EConfigReceiver : BroadcastReceiver() {
 
     private suspend fun applyDownloadSettings(intent: Intent) {
         val downloadTimeout = intent.getIntExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS, -1)
-        if (downloadTimeout in
-            ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS..ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS
-        ) {
+        if (downloadTimeout >= ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS) {
             settingsRepository.updateDownloadTimeout(downloadTimeout)
             Log.i(TAG, "Download timeout updated to $downloadTimeout s")
         }
