@@ -366,7 +366,7 @@ class WaitForNodeTool
  * and other virtual node providers.
  *
  * Child nodes obtained via [AccessibilityNodeInfo.getChild] are NOT recycled.
- * On API 33+ (this project's minSdk) [AccessibilityNodeInfo.recycle] is a no-op.
+ * From API 33 [AccessibilityNodeInfo.recycle] is a no-op.
  * This matches the pattern used by [TreeFingerprint.populateFingerprintFromRaw].
  *
  * @param findBy The search criteria type.
@@ -448,7 +448,7 @@ private fun rawNodeExistsLocked(
  * child nodes before reading their properties.
  *
  * Child nodes obtained via [AccessibilityNodeInfo.getChild] are NOT recycled —
- * [AccessibilityNodeInfo.recycle] is a no-op on API 33+ (this project's minSdk).
+ * [AccessibilityNodeInfo.recycle] is a no-op from API 33.
  */
 @Suppress("ReturnCount")
 private fun rawNodeMatchesRecursive(
