@@ -5,13 +5,13 @@ package com.danielealbano.androidremotecontrolmcp.services.sharing
  * the `get_shared_content` MCP tool.
  *
  * IN-MEMORY ONLY (no disk, no persistence across process death): blobs are held as [ByteArray]s in RAM.
- * At most [MAX_ITEMS] items and [MAX_TOTAL_BYTES] total; each item ≤ [MAX_FILE_BYTES] (larger ones are
- * rejected); items expire after [TTL_MS].
+ * At most the shared content item limit items and the total size limit in all; each item ≤ the file size limit
+ * (larger ones are rejected); items expire after the shared content lifetime limit.
  */
 interface SharedContentInbox {
     /**
-     * Adds [item]. Returns false when `sizeBytes > MAX_FILE_BYTES`. Otherwise evicts the oldest items
-     * to honor [MAX_ITEMS] / [MAX_TOTAL_BYTES], inserts, and returns true.
+     * Adds [item]. Returns false when `sizeBytes` exceeds the shared content file size limit. Otherwise evicts
+     * the oldest items to honor the item and total size limits, inserts, and returns true.
      */
     suspend fun add(item: SharedItem): Boolean
 
@@ -22,10 +22,8 @@ interface SharedContentInbox {
     suspend fun purgeExpired()
 
     companion object {
-        const val MAX_ITEMS = 5
-        const val MAX_TOTAL_BYTES = 50L * 1024 * 1024
-        const val MAX_FILE_BYTES = 10L * 1024 * 1024
-        const val TTL_MS = 60L * 60L * 1000L
+        const val BYTES_PER_MB = 1024L * 1024L
+        const val MILLIS_PER_MINUTE = 60_000L
     }
 }
 

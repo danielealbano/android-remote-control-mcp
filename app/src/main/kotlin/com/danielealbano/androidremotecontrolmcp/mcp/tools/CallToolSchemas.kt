@@ -86,7 +86,7 @@ internal object CallToolSchemas {
                     }
                     property("from", "string", "Only calls from this ISO-8601 date-time with offset (inclusive)")
                     property("to", "string", "Only calls before this ISO-8601 date-time with offset (exclusive)")
-                    property("limit", "integer", "Calls per page, 1 to 200 (default 50)")
+                    property("limit", "integer", "Calls per page, up to the page size limit in the app (default 50)")
                     property("offset", "integer", "Calls to skip, from 0 (default 0)")
                 },
             required = emptyList(),

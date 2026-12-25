@@ -63,7 +63,7 @@ interface ElevationApprovalCoordinator {
     suspend fun request(
         command: String,
         justification: String,
-        timeoutMs: Long,
+        timeoutMs: Long?,
     ): ElevationVerdict
 
     fun resolve(
@@ -94,7 +94,7 @@ class ElevationApprovalCoordinatorImpl
         override suspend fun request(
             command: String,
             justification: String,
-            timeoutMs: Long,
+            timeoutMs: Long?,
         ): ElevationVerdict {
             if (!accepting) return ElevationVerdict.CANCELLED
             val request = PendingElevation(nextId.getAndIncrement(), command, justification)
@@ -104,13 +104,23 @@ class ElevationApprovalCoordinatorImpl
             mutablePending.update { it + request }
             return try {
                 notifier.post(request)
-                withTimeoutOrNull(timeoutMs) { answer.await() } ?: ElevationVerdict.TIMED_OUT
+                awaitAnswer(answer, timeoutMs)
             } finally {
                 answers.remove(request.id)
                 mutablePending.update { list -> list.filterNot { it.id == request.id } }
                 notifier.cancel(request.id)
             }
         }
+
+        private suspend fun awaitAnswer(
+            answer: CompletableDeferred<ElevationVerdict>,
+            timeoutMs: Long?,
+        ): ElevationVerdict =
+            if (timeoutMs == null) {
+                answer.await()
+            } else {
+                withTimeoutOrNull(timeoutMs) { answer.await() } ?: ElevationVerdict.TIMED_OUT
+            }
 
         override fun resolve(
             id: Int,

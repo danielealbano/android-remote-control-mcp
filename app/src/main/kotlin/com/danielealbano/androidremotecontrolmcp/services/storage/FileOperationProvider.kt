@@ -89,7 +89,7 @@ interface FileOperationProvider {
      * @param locationId The authorized storage location identifier.
      * @param path Relative path within the location (empty string for root).
      * @param offset Number of entries to skip (0-based).
-     * @param limit Maximum number of entries to return (capped at [MAX_LIST_ENTRIES]).
+     * @param limit Maximum number of entries to return (capped at the page size limit in Settings, Limits).
      * @return [FileListResult] with file entries and pagination info.
      */
     suspend fun listFiles(
@@ -105,7 +105,7 @@ interface FileOperationProvider {
      * @param locationId The authorized storage location identifier.
      * @param path Relative path to the file.
      * @param offset 1-based line number to start reading from.
-     * @param limit Maximum number of lines to return (capped at [MAX_READ_LINES]).
+     * @param limit Maximum number of lines to return (capped at the page size limit in Settings, Limits).
      * @return [FileReadResult] with content and pagination info.
      */
     suspend fun readFile(
@@ -117,17 +117,17 @@ interface FileOperationProvider {
 
     /**
      * Reads an EXISTING file's raw bytes from an authorized location. Does NOT create the file.
-     * Fails if the file is absent or its size exceeds [maxBytes].
+     * Fails if the file is absent or its size exceeds [maxBytes] (any size when null).
      *
      * @param locationId The authorized storage location identifier.
      * @param path Relative path to the file.
-     * @param maxBytes Maximum allowed file size in bytes.
+     * @param maxBytes Maximum allowed file size in bytes, or null for no limit.
      * @return [FileBytesResult] with bytes, MIME type, display name, and size.
      */
     suspend fun readFileBytes(
         locationId: String,
         path: String,
-        maxBytes: Long,
+        maxBytes: Long?,
     ): FileBytesResult
 
     /**
@@ -234,16 +234,4 @@ interface FileOperationProvider {
         path: String,
         mimeType: String,
     ): Uri
-
-    companion object {
-        /** Maximum entries returned by list_files. */
-        const val MAX_LIST_ENTRIES = 200
-
-        /** Maximum lines returned by read_file. */
-        const val MAX_READ_LINES = 200
-
-        // File size limit constants are defined in ServerConfig
-        // (DEFAULT_FILE_SIZE_LIMIT_MB, MIN_FILE_SIZE_LIMIT_MB, MAX_FILE_SIZE_LIMIT_MB).
-        // Use ServerConfig constants — do NOT duplicate them here.
-    }
 }

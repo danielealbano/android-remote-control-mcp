@@ -1,5 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.services.sharing
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -14,7 +17,9 @@ import javax.inject.Singleton
 @Singleton
 class EphemeralFileLinkServiceImpl
     @Inject
-    constructor() : EphemeralFileLinkService {
+    constructor(
+        private val settingsRepository: SettingsRepository,
+    ) : EphemeralFileLinkService {
         /** Test seam for the clock; defaults to the wall clock. */
         internal var clockMs: () -> Long = { System.currentTimeMillis() }
 
@@ -27,20 +32,20 @@ class EphemeralFileLinkServiceImpl
             fileName: String,
         ): String =
             mutex.withLock {
-                require(bytes.size <= EphemeralFileLinkService.MAX_TOTAL_BYTES) {
-                    "Blob (${bytes.size} bytes) exceeds the in-memory link budget of " +
-                        "${EphemeralFileLinkService.MAX_TOTAL_BYTES} bytes."
+                val limits = settingsRepository.getServerConfig().limits
+                val maxLinks = limits.limit(Limit.SHARE_LINK_COUNT)
+                val maxTotalBytes = limits.limit(Limit.SHARE_LINK_TOTAL_MB)?.toLong()?.times(BYTES_PER_MB)
+                val ttlMs = limits.limit(Limit.SHARE_LINK_TTL_MINUTES)?.toLong()?.times(MILLIS_PER_MINUTE)
+                if (maxTotalBytes != null) {
+                    require(bytes.size <= maxTotalBytes) {
+                        "Blob (${bytes.size} bytes) exceeds the in-memory link budget of $maxTotalBytes bytes."
+                    }
                 }
                 purgeExpiredLocked()
                 val token = CapabilityToken.generate()
                 // Evict oldest (FIFO) until the new blob fits within both the count and byte budgets.
-                // Terminates: the new blob alone is ≤ MAX_TOTAL_BYTES, so evicting to empty always admits it.
-                while (entries.isNotEmpty() &&
-                    (
-                        entries.size >= EphemeralFileLinkService.MAX_LINKS ||
-                            currentTotalBytesLocked() + bytes.size > EphemeralFileLinkService.MAX_TOTAL_BYTES
-                    )
-                ) {
+                // Terminates: the new blob alone is ≤ maxTotalBytes, so evicting to empty always admits it.
+                while (entries.isNotEmpty() && overBudget(maxLinks, maxTotalBytes, bytes.size)) {
                     entries.remove(
                         entries.entries
                             .iterator()
@@ -54,7 +59,7 @@ class EphemeralFileLinkServiceImpl
                         bytes = bytes,
                         mimeType = mimeType,
                         fileName = fileName,
-                        expiresAtMs = clockMs() + EphemeralFileLinkService.TTL_MS,
+                        expiresAtMs = ttlMs?.let { clockMs() + it } ?: Long.MAX_VALUE,
                     )
                 token
             }
@@ -72,6 +77,16 @@ class EphemeralFileLinkServiceImpl
 
         private fun currentTotalBytesLocked(): Long = entries.values.sumOf { it.bytes.size.toLong() }
 
+        private fun overBudget(
+            maxLinks: Int?,
+            maxTotalBytes: Long?,
+            incomingBytes: Int,
+        ): Boolean {
+            val overCount = maxLinks != null && entries.size >= maxLinks
+            val overBytes = maxTotalBytes != null && currentTotalBytesLocked() + incomingBytes > maxTotalBytes
+            return overCount || overBytes
+        }
+
         private fun purgeExpiredLocked() {
             val now = clockMs()
             val iterator = entries.entries.iterator()
@@ -80,5 +95,10 @@ class EphemeralFileLinkServiceImpl
                     iterator.remove()
                 }
             }
+        }
+
+        private companion object {
+            const val BYTES_PER_MB = 1024L * 1024L
+            const val MILLIS_PER_MINUTE = 60_000L
         }
     }

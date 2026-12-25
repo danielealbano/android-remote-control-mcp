@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinStorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.FileInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.MediaCollection
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
@@ -49,7 +50,7 @@ class MediaStoreFileOperationsImpl
                 val builtin = resolveBuiltin(locationId)
                 BuiltinStorageLocation.validatePath(path)
                 val targetRelativePath = buildRelativePathForListing(builtin, path)
-                val cappedLimit = limit.coerceAtMost(FileOperationProvider.MAX_LIST_ENTRIES)
+                val cappedLimit = pageLimit(limit)
 
                 // Query files in the target directory and children (for directory synthesis)
                 val projection =
@@ -204,7 +205,7 @@ class MediaStoreFileOperationsImpl
                 val uri = findFileOrThrow(builtin, path)
                 checkFileSizeByUri(uri)
 
-                val cappedLimit = limit.coerceAtMost(FileOperationProvider.MAX_READ_LINES)
+                val cappedLimit = pageLimit(limit)
                 val bufferedLines = mutableListOf<String>()
                 var totalLines = 0
 
@@ -239,7 +240,7 @@ class MediaStoreFileOperationsImpl
         override suspend fun readFileBytes(
             locationId: String,
             path: String,
-            maxBytes: Long,
+            maxBytes: Long?,
         ): FileBytesResult =
             withContext(ioDispatcher) {
                 val builtin = resolveBuiltin(locationId)
@@ -267,8 +268,8 @@ class MediaStoreFileOperationsImpl
 
             val config = settingsRepository.getServerConfig()
             val contentBytes = content.toByteArray(Charsets.UTF_8)
-            val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
-            if (contentBytes.size.toLong() > limitBytes) {
+            val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB }
+            if (limitBytes != null && contentBytes.size.toLong() > limitBytes) {
                 throw McpToolException.ActionFailed(
                     "Content size exceeds the configured file size limit of ${config.fileSizeLimitMb} MB.",
                 )
@@ -317,8 +318,8 @@ class MediaStoreFileOperationsImpl
 
             val existingSize = queryFileSize(uri)
             val newContentBytes = content.toByteArray(Charsets.UTF_8)
-            val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
-            if (existingSize + newContentBytes.size.toLong() > limitBytes) {
+            val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB }
+            if (limitBytes != null && existingSize + newContentBytes.size.toLong() > limitBytes) {
                 throw McpToolException.ActionFailed(
                     "Appending would exceed the configured file size limit of ${config.fileSizeLimitMb} MB.",
                 )
@@ -672,9 +673,17 @@ class MediaStoreFileOperationsImpl
             return 0L
         }
 
+        /** [limit] capped by the page size limit, or [limit] itself when that limit is unlimited. */
+        private suspend fun pageLimit(limit: Int): Int =
+            settingsRepository
+                .getServerConfig()
+                .limits
+                .limit(Limit.PAGE_SIZE)
+                ?.let { limit.coerceAtMost(it) } ?: limit
+
         private suspend fun checkFileSizeByUri(uri: Uri) {
             val config = settingsRepository.getServerConfig()
-            val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
+            val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB } ?: return
             val fileSize = queryFileSize(uri)
             if (fileSize > limitBytes) {
                 throw McpToolException.ActionFailed(

@@ -154,7 +154,7 @@ internal object CalendarToolSchemas {
                         put("description", "Only these calendars")
                     }
                     property("include_hidden_calendars", "boolean", "Also search hidden calendars")
-                    property("limit", "integer", "Events per page, 1 to 200 (default 50)")
+                    property("limit", "integer", "Events per page, up to the page size limit in the app (default 50)")
                     property("offset", "integer", "Events to skip, from 0 (default 0)")
                 },
             required = emptyList(),

@@ -127,7 +127,8 @@ class DownloadHttpClientImpl
         }
 
         internal fun buildClient(config: ServerConfig): OkHttpClient {
-            val timeoutSeconds = config.downloadTimeoutSeconds.toLong()
+            // OkHttp treats 0 as no timeout, which is what an unlimited download timeout means
+            val timeoutSeconds = config.downloadTimeout?.toLong() ?: 0L
             return OkHttpClient
                 .Builder()
                 .connectTimeout(timeoutSeconds, TimeUnit.SECONDS)

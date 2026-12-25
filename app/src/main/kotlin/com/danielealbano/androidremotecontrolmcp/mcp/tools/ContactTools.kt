@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IDEMPOTENCY_KEY_ARGUMENT
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
@@ -47,6 +49,7 @@ internal class ContactToolContext(
     val contacts: ContactsToolDeps,
     val privacy: PrivacyToolDeps,
     val prefix: String,
+    val limits: LimitsConfig = LimitsConfig(),
 ) {
     val manager: ContactsManager get() = contacts.contactsManager
 
@@ -195,8 +198,9 @@ fun registerContactTools(
     privacy: PrivacyToolDeps,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
-    val context = ContactToolContext(contacts, privacy, toolNamePrefix)
+    val context = ContactToolContext(contacts, privacy, toolNamePrefix, limits)
     (contactReadTools(context) + contactWriteTools(context) + contactGroupTools(context))
         .filter { perms.isToolEnabled(it.name) }
         .forEach { tool ->

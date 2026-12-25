@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.LocationData
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -29,7 +31,8 @@ import kotlin.coroutines.resumeWithException
 class LocationProviderImpl
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        @param:ApplicationContext private val context: Context,
+        private val settingsRepository: SettingsRepository,
     ) : LocationProvider {
         private val fusedLocationClient: FusedLocationProviderClient =
             LocationServices.getFusedLocationProviderClient(context)
@@ -65,10 +68,10 @@ class LocationProviderImpl
                         getLastKnownLocation()
                     }
                 } catch (e: TimeoutCancellationException) {
+                    val timeoutMs = freshFixTimeoutMs()
                     return Result.failure(
                         IllegalStateException(
-                            "Timed out waiting for fresh GPS fix " +
-                                "(${LocationProvider.FRESH_FIX_TIMEOUT_MS}ms)",
+                            "Timed out waiting for fresh GPS fix ($timeoutMs ms)",
                             e,
                         ),
                     )
@@ -103,43 +106,59 @@ class LocationProviderImpl
         @SuppressLint("MissingPermission")
         private suspend fun getLastKnownLocation(): Location? = fusedLocationClient.lastLocation.await()
 
-        @SuppressLint("MissingPermission")
-        private suspend fun requestFreshLocation(): Location =
-            withTimeout(LocationProvider.FRESH_FIX_TIMEOUT_MS) {
-                suspendCancellableCoroutine { cont ->
-                    val request =
-                        LocationRequest
-                            .Builder(Priority.PRIORITY_HIGH_ACCURACY, 0L)
-                            .setMaxUpdates(1)
-                            .build()
+        private suspend fun freshFixTimeoutMs(): Long? =
+            settingsRepository
+                .getServerConfig()
+                .limits
+                .limit(Limit.LOCATION_FRESH_FIX_SECONDS)
+                ?.toLong()
+                ?.times(MILLIS_PER_SECOND)
 
-                    val callback =
-                        object : LocationCallback() {
-                            override fun onLocationResult(result: LocationResult) {
-                                fusedLocationClient.removeLocationUpdates(this)
-                                val loc = result.lastLocation
-                                if (loc != null) {
-                                    cont.resume(loc)
-                                } else {
-                                    cont.resumeWithException(
-                                        IllegalStateException("Location result was null"),
-                                    )
-                                }
+        @SuppressLint("MissingPermission")
+        private suspend fun requestFreshLocation(): Location {
+            val timeoutMs = freshFixTimeoutMs()
+            return if (timeoutMs == null) {
+                awaitFreshLocation()
+            } else {
+                withTimeout(timeoutMs) { awaitFreshLocation() }
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        private suspend fun awaitFreshLocation(): Location =
+            suspendCancellableCoroutine { cont ->
+                val request =
+                    LocationRequest
+                        .Builder(Priority.PRIORITY_HIGH_ACCURACY, 0L)
+                        .setMaxUpdates(1)
+                        .build()
+
+                val callback =
+                    object : LocationCallback() {
+                        override fun onLocationResult(result: LocationResult) {
+                            fusedLocationClient.removeLocationUpdates(this)
+                            val loc = result.lastLocation
+                            if (loc != null) {
+                                cont.resume(loc)
+                            } else {
+                                cont.resumeWithException(
+                                    IllegalStateException("Location result was null"),
+                                )
                             }
                         }
-
-                    // Main looper is the standard GMS pattern for location callbacks.
-                    // The callback is lightweight (only resumes a coroutine), so no
-                    // main-thread performance concern.
-                    fusedLocationClient.requestLocationUpdates(
-                        request,
-                        callback,
-                        Looper.getMainLooper(),
-                    )
-
-                    cont.invokeOnCancellation {
-                        fusedLocationClient.removeLocationUpdates(callback)
                     }
+
+                // Main looper is the standard GMS pattern for location callbacks.
+                // The callback is lightweight (only resumes a coroutine), so no
+                // main-thread performance concern.
+                fusedLocationClient.requestLocationUpdates(
+                    request,
+                    callback,
+                    Looper.getMainLooper(),
+                )
+
+                cont.invokeOnCancellation {
+                    fusedLocationClient.removeLocationUpdates(callback)
                 }
             }
 
@@ -152,5 +171,6 @@ class LocationProviderImpl
 
         companion object {
             private const val TAG = "MCP:LocationProvider"
+            private const val MILLIS_PER_SECOND = 1000L
         }
     }

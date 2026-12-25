@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -31,6 +33,8 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
+
+private const val MILLIS_PER_SECOND = 1000L
 
 /**
  * MCP tool: get_clipboard
@@ -205,9 +209,10 @@ class WaitForNodeTool
         private val nodeCache: AccessibilityNodeCache,
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress(
-            "CyclomaticComplexity",
+            "CyclomaticComplexMethod",
             "LongMethod",
             "ThrowsCount",
             "InstanceOfCheckForException",
@@ -239,10 +244,10 @@ class WaitForNodeTool
             val timeout =
                 arguments["timeout"]?.jsonPrimitive?.longOrNull
                     ?: throw McpToolException.InvalidParams("Missing required parameter 'timeout'")
-            if (timeout <= 0 || timeout > MAX_TIMEOUT_MS) {
-                throw McpToolException.InvalidParams(
-                    "Timeout must be between 1 and $MAX_TIMEOUT_MS ms, got: $timeout",
-                )
+            val maxTimeoutMs = limits.limit(Limit.WAIT_TIMEOUT_SECONDS)?.toLong()?.times(MILLIS_PER_SECOND)
+            if (timeout <= 0 || (maxTimeoutMs != null && timeout > maxTimeoutMs)) {
+                val range = maxTimeoutMs?.let { "between 1 and $it" } ?: "1 or more"
+                throw McpToolException.InvalidParams("Timeout must be $range ms, got: $timeout")
             }
 
             // Poll loop
@@ -340,7 +345,10 @@ class WaitForNodeTool
                                 }
                                 putJsonObject("timeout") {
                                     put("type", "integer")
-                                    put("description", "Timeout in milliseconds (1-30000)")
+                                    put(
+                                        "description",
+                                        "Timeout in milliseconds, from 1 up to the wait timeout limit in the app",
+                                    )
                                 }
                             },
                         required = listOf("by", "value", "timeout"),
@@ -352,13 +360,13 @@ class WaitForNodeTool
             private const val TAG = "MCP:WaitForNodeTool"
             const val TOOL_NAME = "wait_for_node"
             private const val POLL_INTERVAL_MS = 150L
-            private const val MAX_TIMEOUT_MS = 30000L
         }
     }
 
 /**
  * Lightweight raw-node search that walks [AccessibilityNodeInfo] trees directly
- * without creating intermediate [com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData]
+ * without creating intermediate
+ * [com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData]
  * objects or populating [AccessibilityNodeCache]. Returns true on first match (early exit).
  *
  * Refreshes root nodes and virtual/Compose child nodes using the same logic as
@@ -510,11 +518,12 @@ class WaitForIdleTool
     @Inject
     constructor(
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         private val treeFingerprint = TreeFingerprint()
 
         @Suppress(
-            "CyclomaticComplexity",
+            "CyclomaticComplexMethod",
             "NestedBlockDepth",
             "ThrowsCount",
             "InstanceOfCheckForException",
@@ -524,10 +533,10 @@ class WaitForIdleTool
             val timeout =
                 arguments?.get("timeout")?.jsonPrimitive?.longOrNull
                     ?: throw McpToolException.InvalidParams("Missing required parameter 'timeout'")
-            if (timeout <= 0 || timeout > MAX_TIMEOUT_MS) {
-                throw McpToolException.InvalidParams(
-                    "Timeout must be between 1 and $MAX_TIMEOUT_MS ms, got: $timeout",
-                )
+            val maxTimeoutMs = limits.limit(Limit.WAIT_TIMEOUT_SECONDS)?.toLong()?.times(MILLIS_PER_SECOND)
+            if (timeout <= 0 || (maxTimeoutMs != null && timeout > maxTimeoutMs)) {
+                val range = maxTimeoutMs?.let { "between 1 and $it" } ?: "1 or more"
+                throw McpToolException.InvalidParams("Timeout must be $range ms, got: $timeout")
             }
 
             val matchPercentage =
@@ -671,7 +680,10 @@ class WaitForIdleTool
                             buildJsonObject {
                                 putJsonObject("timeout") {
                                     put("type", "integer")
-                                    put("description", "Timeout in milliseconds (1-30000)")
+                                    put(
+                                        "description",
+                                        "Timeout in milliseconds, from 1 up to the wait timeout limit in the app",
+                                    )
                                 }
                                 putJsonObject("match_percentage") {
                                     put("type", "integer")
@@ -692,7 +704,6 @@ class WaitForIdleTool
             private const val TAG = "MCP:WaitForIdleTool"
             const val TOOL_NAME = "wait_for_idle"
             private const val IDLE_CHECK_INTERVAL_MS = 250L
-            private const val MAX_TIMEOUT_MS = 30000L
             private const val DEFAULT_MATCH_PERCENTAGE = 100
 
             /** Number of consecutive checks meeting the similarity threshold required to consider UI idle. */
@@ -829,6 +840,7 @@ fun registerUtilityTools(
     substitutor: PlaceholderSubstitutor,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     if (perms.isToolEnabled(GetClipboardTool.TOOL_NAME)) {
         GetClipboardTool(accessibilityServiceProvider, privacyToolGate).register(registrar, toolNamePrefix)
@@ -844,10 +856,11 @@ fun registerUtilityTools(
             nodeCache,
             privacyToolGate,
             substitutor,
+            limits,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(WaitForIdleTool.TOOL_NAME)) {
-        WaitForIdleTool(accessibilityServiceProvider)
+        WaitForIdleTool(accessibilityServiceProvider, limits)
             .register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(GetNodeDetailsTool.TOOL_NAME)) {

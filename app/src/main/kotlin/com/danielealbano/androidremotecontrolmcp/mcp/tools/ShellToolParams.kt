@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -16,13 +18,11 @@ internal data class ShellRunParams(
 )
 
 internal object ShellToolParams {
-    const val MAX_SCRIPT_BYTES = 100_000
-    const val MAX_JUSTIFICATION_CHARS = 1_000
-
     fun run(
         arguments: JsonObject?,
         config: ShellConfig,
         background: Boolean,
+        limits: LimitsConfig = LimitsConfig(),
     ): ShellRunParams {
         val elevated = McpToolUtils.optionalBoolean(arguments, "elevated", false)
         val launch =
@@ -32,8 +32,9 @@ internal object ShellToolParams {
                 envs = envs(arguments),
                 timeoutMinutes = timeoutMinutes(arguments, config, background),
             )
-        checkScriptSize(launch)
-        return ShellRunParams(launch, elevated, justification(arguments, elevated))
+        checkScriptSize(launch, limits.limit(Limit.SHELL_SCRIPT_BYTES))
+        val maxJustification = limits.limit(Limit.SHELL_JUSTIFICATION_CHARS)
+        return ShellRunParams(launch, elevated, justification(arguments, elevated, maxJustification))
     }
 
     fun waitSeconds(
@@ -42,8 +43,9 @@ internal object ShellToolParams {
     ): Int {
         val max = config.limit(ShellLimit.FOREGROUND_WAIT_SECONDS)
         val value = McpToolUtils.optionalInt(arguments, "wait_seconds", 0)
-        if (value !in 0..max) {
-            throw McpToolException.InvalidParams("Parameter 'wait_seconds' must be between 0 and $max, got: $value")
+        if (value < 0 || (max != null && value > max)) {
+            val range = max?.let { "between 0 and $it" } ?: "at least 0"
+            throw McpToolException.InvalidParams("Parameter 'wait_seconds' must be $range, got: $value")
         }
         return value
     }
@@ -72,14 +74,15 @@ internal object ShellToolParams {
     private fun justification(
         arguments: JsonObject?,
         elevated: Boolean,
+        maxChars: Int?,
     ): String {
         val value = McpToolUtils.optionalString(arguments, "justification", "").trim()
         if (elevated && value.isEmpty()) {
             throw McpToolException.InvalidParams("Parameter 'justification' is required when 'elevated' is true")
         }
-        if (value.length > MAX_JUSTIFICATION_CHARS) {
+        if (maxChars != null && value.length > maxChars) {
             throw McpToolException.InvalidParams(
-                "Parameter 'justification' must be at most $MAX_JUSTIFICATION_CHARS characters, got: ${value.length}",
+                "Parameter 'justification' must be at most $maxChars characters, got: ${value.length}",
             )
         }
         return value
@@ -111,28 +114,40 @@ internal object ShellToolParams {
         arguments: JsonObject?,
         config: ShellConfig,
         background: Boolean,
-    ): Int {
+    ): Int? {
         val max = config.limit(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES)
         val default = config.backgroundTimeoutDefaultMinutes
-        val value = if (background) McpToolUtils.optionalInt(arguments, "timeout_minutes", default) else default
-        if (value !in 1..max) {
+        val job = background
+        val value =
+            if (job && arguments?.containsKey("timeout_minutes") == true) {
+                McpToolUtils.requireInt(arguments, "timeout_minutes")
+            } else {
+                default
+            }
+        val outOfRange = value != null && (value < 1 || (max != null && value > max))
+        if (outOfRange) {
+            val range = max?.let { "between 1 and $it" } ?: "at least 1"
             throw McpToolException.InvalidParams(
-                "Parameter 'timeout_minutes' must be between 1 and $max, got: $value",
+                "Parameter 'timeout_minutes' must be $range, got: $value",
             )
         }
         return value
     }
 
-    private fun checkScriptSize(launch: ShellLaunch) {
+    private fun checkScriptSize(
+        launch: ShellLaunch,
+        maxBytes: Int?,
+    ) {
+        if (maxBytes == null) return
         val bytes =
             ShellScriptBuilder()
                 .build(launch.command, launch.workdir, launch.envs)
                 .toByteArray(Charsets.UTF_8)
                 .size
-        if (bytes > MAX_SCRIPT_BYTES) {
+        if (bytes > maxBytes) {
             throw McpToolException.InvalidParams(
                 "Parameters 'command', 'workdir' and 'envs' are too long together: $bytes bytes once quoted for " +
-                    "the shell, the limit is $MAX_SCRIPT_BYTES",
+                    "the shell, the limit is $maxBytes",
             )
         }
     }

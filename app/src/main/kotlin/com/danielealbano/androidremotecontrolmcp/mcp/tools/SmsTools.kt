@@ -2,6 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.provider.Telephony.Sms
 import com.danielealbano.androidremotecontrolmcp.data.model.CallParty
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IDEMPOTENCY_KEY_ARGUMENT
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
@@ -38,6 +40,7 @@ internal class SmsTools(
     private val privacy: PrivacyToolDeps,
     private val accountEnabled: Boolean,
     private val prefix: String,
+    private val limits: LimitsConfig = LimitsConfig(),
 ) {
     private suspend fun strict(args: JsonObject?): JsonObject =
         StrictArguments.substitute(
@@ -50,7 +53,10 @@ internal class SmsTools(
         val reader = ContactArgumentReader(strict(arguments))
         val limit = reader.optionalInt("limit", SMS_DEFAULT_LIMIT)
         val offset = reader.optionalInt("offset", 0)
-        if (limit !in 1..SMS_MAX_LIMIT) ContactArgumentReader.invalid("limit", "must be 1 to $SMS_MAX_LIMIT")
+        val maxLimit = limits.limit(Limit.PAGE_SIZE)
+        if (limit < 1 || (maxLimit != null && limit > maxLimit)) {
+            ContactArgumentReader.invalid("limit", maxLimit?.let { "must be 1 to $it" } ?: "must be 1 or more")
+        }
         if (offset !in 0..(Int.MAX_VALUE - limit)) ContactArgumentReader.invalid("offset", "out of range")
         val includeContact = reader.optionalBoolean("include_contact") ?: false
         val rows = sms.provider.query(smsFilter(reader), limit, offset)
@@ -119,18 +125,36 @@ internal class SmsTools(
         }
         val number = reader.requireString("number")
         if (number.isBlank()) ContactArgumentReader.invalid("number", "must not be blank")
-        val body = reader.requireString("body")
-        if (body.isBlank() || body.length > SMS_MAX_BODY) {
-            ContactArgumentReader.invalid("body", "expected 1 to $SMS_MAX_BODY non-blank characters")
-        }
-        val wait = reader.optionalInt("wait_seconds", SmsRequest.DEFAULT_WAIT_SECONDS)
-        if (wait !in 0..SmsRequest.MAX_WAIT_SECONDS) ContactArgumentReader.invalid("wait_seconds", "expected 0 to 60")
+        val body = smsBody(reader)
+        val wait = smsWait(reader)
         if ("subscription_id" in values) ContactArgumentReader.invalid("subscription_id", "use account_id")
         if ("account_id" in values && !accountEnabled) {
             throw McpToolException.PermissionDenied("account_id is disabled or lacks the Calls permission")
         }
         val account = if ("account_id" in values) reader.requireId("account_id") else null
         return SmsRequest(number, body, account, wait, reader.optionalBoolean("delivery_report") ?: false)
+    }
+
+    private fun smsBody(reader: ContactArgumentReader): String {
+        val body = reader.requireString("body")
+        val maxBody = limits.limit(Limit.SMS_BODY_CHARS)
+        val tooLong = maxBody != null && body.length > maxBody
+        if (body.isBlank() || tooLong) {
+            val expected = maxBody?.let { "expected 1 to $it non-blank characters" } ?: "expected non-blank text"
+            ContactArgumentReader.invalid("body", expected)
+        }
+        return body
+    }
+
+    private fun smsWait(reader: ContactArgumentReader): Int {
+        val wait = reader.optionalInt("wait_seconds", SmsRequest.DEFAULT_WAIT_SECONDS)
+        val maxWait = limits.limit(Limit.SMS_WAIT_SECONDS)
+        val tooLong = maxWait != null && wait > maxWait
+        if (wait < 0 || tooLong) {
+            val expected = maxWait?.let { "expected 0 to $it" } ?: "expected 0 or more"
+            ContactArgumentReader.invalid("wait_seconds", expected)
+        }
+        return wait
     }
 }
 
@@ -212,9 +236,10 @@ fun registerSmsTools(
     privacy: PrivacyToolDeps,
     prefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     val accountEnabled = perms.isParamEnabled("send_sms", "account_id")
-    val tools = SmsTools(sms, privacy, accountEnabled, prefix)
+    val tools = SmsTools(sms, privacy, accountEnabled, prefix, limits)
     if (perms.isToolEnabled("list_sms")) {
         registrar.addTool(
             "list_sms",

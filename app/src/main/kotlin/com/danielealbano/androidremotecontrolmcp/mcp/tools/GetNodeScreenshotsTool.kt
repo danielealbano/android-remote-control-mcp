@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
@@ -19,6 +21,7 @@ import kotlinx.serialization.json.putJsonObject
  */
 class GetNodeScreenshotsTool(
     private val deps: NodeScreenshotDeps,
+    private val limits: LimitsConfig = LimitsConfig(),
 ) {
     private class Request(
         val nodeIds: List<String>,
@@ -45,11 +48,20 @@ class GetNodeScreenshotsTool(
         val nodeIds = McpToolUtils.requireNodeIds(arguments)
         val seen = HashSet<String>()
         val duplicate = nodeIds.firstOrNull { !seen.add(it) }
+        val maxIds = limits.limit(Limit.NODE_SCREENSHOT_IDS)
         val error =
             when {
-                nodeIds.size > MAX_NODE_IDS -> "Parameter 'node_ids' must have at most $MAX_NODE_IDS node ids"
-                duplicate != null -> "Parameter 'node_ids' must not contain duplicates: '$duplicate'"
-                else -> null
+                maxIds != null && nodeIds.size > maxIds -> {
+                    "Parameter 'node_ids' must have at most $maxIds node ids"
+                }
+
+                duplicate != null -> {
+                    "Parameter 'node_ids' must not contain duplicates: '$duplicate'"
+                }
+
+                else -> {
+                    null
+                }
             }
         if (error != null) throw McpToolException.InvalidParams(error)
         return Request(nodeIds, McpToolUtils.optionalBoolean(arguments, PARAM_ALLOW_SCROLL, false))
@@ -63,7 +75,7 @@ class GetNodeScreenshotsTool(
             toolName = TOOL_NAME,
             name = "$toolNamePrefix$TOOL_NAME",
             description =
-                "Screenshots of the given nodes, one JPEG per node (max 700 px). With allow_scroll=false (default) " +
+                "Screenshots of the given nodes, one JPEG per node. With allow_scroll=false (default) " +
                     "nothing moves: nodes not on screen get no image and partly visible nodes are captured as shown " +
                     "and marked partial. With allow_scroll=true the app is scrolled so each node is captured whole " +
                     "(a node longer than the screen comes in up to 3 overlapping parts); scrolling changes node ids, " +
@@ -80,7 +92,8 @@ class GetNodeScreenshotsTool(
                                 }
                                 put(
                                     "description",
-                                    "Node ids from ${toolNamePrefix}get_screen_state (1 to $MAX_NODE_IDS)",
+                                    "Node ids from ${toolNamePrefix}get_screen_state " +
+                                        "(up to the node screenshot count limit in the app)",
                                 )
                             }
                             putJsonObject(PARAM_ALLOW_SCROLL) {
@@ -102,6 +115,5 @@ class GetNodeScreenshotsTool(
         private const val TAG = "MCP:GetNodeScreenshotsTool"
         const val TOOL_NAME = "get_node_screenshots"
         internal const val PARAM_ALLOW_SCROLL = "allow_scroll"
-        internal const val MAX_NODE_IDS = 100
     }
 }

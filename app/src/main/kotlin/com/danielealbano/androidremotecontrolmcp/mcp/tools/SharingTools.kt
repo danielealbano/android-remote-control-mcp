@@ -2,6 +2,8 @@
 
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.mcp.currentRequestBaseUrl
@@ -37,6 +39,7 @@ class GetSharedContentHandler(
     private val linkService: EphemeralFileLinkService,
     private val baseUrlProvider: () -> String,
     private val privacyToolGate: PrivacyToolGate,
+    private val limits: LimitsConfig = LimitsConfig(),
 ) {
     suspend fun execute(): CallToolResult {
         val items = inbox.drainAll()
@@ -95,8 +98,9 @@ class GetSharedContentHandler(
                 content +=
                     TextContent(
                         text =
-                            "File '$name' ${item.mimeType} (${item.sizeBytes} bytes) at $url (expires 1h). " +
-                                "You can web_fetch text/PDF URLs to read them; other types are download-only.",
+                            "File '$name' ${item.mimeType} (${item.sizeBytes} bytes) at $url " +
+                                "${expiryClause(limits)}. You can web_fetch text/PDF URLs to read them; other types " +
+                                "are download-only.",
                     )
             }
 
@@ -130,14 +134,14 @@ class GetSharedContentHandler(
                 TextContent(
                     text =
                         "Image '$name' (${item.sizeBytes} bytes). Original (full-res) at $url " +
-                            "(expires 1h). Only share this URL with the user if they ask for the original.",
+                            "${expiryClause(limits)}. Only share this URL with the user if they ask for the original.",
                 )
         } else {
             content +=
                 TextContent(
                     text =
                         "Image '$name' ${item.mimeType} (${item.sizeBytes} bytes) could not be decoded; " +
-                            "download it at $url (expires 1h).",
+                            "download it at $url ${expiryClause(limits)}.",
                 )
         }
     }
@@ -178,7 +182,8 @@ class GetSharedContentHandler(
 class ShareFileViaWebHandler(
     private val fileOperationProvider: FileOperationProvider,
     private val linkService: EphemeralFileLinkService,
-    private val fileSizeLimitMb: Int,
+    private val fileSizeLimitMb: Int?,
+    private val limits: LimitsConfig,
     private val baseUrlProvider: () -> String,
     private val privacyToolGate: PrivacyToolGate,
 ) {
@@ -194,7 +199,7 @@ class ShareFileViaWebHandler(
         val displayName = privacyToolGate.text(result.fileName, "file name")
         val message =
             "File '$displayName' ${result.mimeType} (${result.sizeBytes} bytes) at $url " +
-                "(expires 1h). web_fetch can read text/PDF; other types are download-only."
+                "${expiryClause(limits)}. web_fetch can read text/PDF; other types are download-only."
         return McpToolUtils.untrustedTextResult(message)
     }
 
@@ -203,9 +208,13 @@ class ShareFileViaWebHandler(
         locationId: String,
         path: String,
     ) = try {
-        // The served bytes live in RAM in the link registry, so the effective cap is the smaller of the
-        // configured file-size limit and the registry's total in-memory budget.
-        val maxBytes = minOf(fileSizeLimitMb.toLong() * BYTES_PER_MB, EphemeralFileLinkService.MAX_TOTAL_BYTES)
+        // The served bytes live in RAM in the link registry, so the effective cap is the smallest of the
+        // configured file-size limit and the registry's total in-memory budget, when either is set.
+        val maxBytes =
+            listOfNotNull(
+                fileSizeLimitMb?.toLong()?.times(BYTES_PER_MB),
+                limits.limit(Limit.SHARE_LINK_TOTAL_MB)?.toLong()?.times(BYTES_PER_MB),
+            ).minOrNull()
         fileOperationProvider.readFileBytes(locationId, path, maxBytes)
     } catch (e: McpToolException) {
         throw e
@@ -225,10 +234,10 @@ class ShareFileViaWebHandler(
             toolName = TOOL_NAME,
             name = "$toolNamePrefix$TOOL_NAME",
             description =
-                "Exposes a device file (location_id + path) as a temporary fetch URL (expires 1h, " +
-                    "multiple fetches allowed). Use to let the agent read a device PDF/text via web_fetch, " +
-                    "or to give the user a download link. The file is served from memory, so it is limited to " +
-                    "64 MB or the configured file-size limit, whichever is smaller.",
+                "Exposes a device file (location_id + path) as a temporary fetch URL (multiple fetches allowed). " +
+                    "Use to let the agent read a device PDF/text via web_fetch, or to give the user a download " +
+                    "link. The file is served from memory, so it is limited by the share link total size limit " +
+                    "and the file-size limit in the app.",
             inputSchema =
                 ToolSchema(
                     properties =
@@ -257,6 +266,18 @@ class ShareFileViaWebHandler(
 // Registration
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** The note after a share link URL: its lifetime from the Limits settings, or that it never expires. */
+private fun expiryClause(limits: LimitsConfig): String {
+    val minutes = limits.limit(Limit.SHARE_LINK_TTL_MINUTES) ?: return "(never expires)"
+    return if (minutes % MINUTES_PER_HOUR == 0) {
+        "(expires ${minutes / MINUTES_PER_HOUR}h)"
+    } else {
+        "(expires $minutes min)"
+    }
+}
+
+private const val MINUTES_PER_HOUR = 60
+
 /**
  * Registers the sharing tools. The capability-link plumbing is shared by both tools.
  */
@@ -266,14 +287,15 @@ fun registerSharingTools(
     inbox: SharedContentInbox,
     linkService: EphemeralFileLinkService,
     fileOperationProvider: FileOperationProvider,
-    fileSizeLimitMb: Int,
+    fileSizeLimitMb: Int?,
     baseUrlProvider: () -> String,
     privacyToolGate: PrivacyToolGate,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     if (perms.isToolEnabled(GetSharedContentHandler.TOOL_NAME)) {
-        GetSharedContentHandler(inbox, linkService, baseUrlProvider, privacyToolGate)
+        GetSharedContentHandler(inbox, linkService, baseUrlProvider, privacyToolGate, limits)
             .register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(ShareFileViaWebHandler.TOOL_NAME)) {
@@ -281,6 +303,7 @@ fun registerSharingTools(
             fileOperationProvider,
             linkService,
             fileSizeLimitMb,
+            limits,
             baseUrlProvider,
             privacyToolGate,
         ).register(registrar, toolNamePrefix)

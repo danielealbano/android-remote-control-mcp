@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.mcp
 
 import android.content.Context
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
@@ -84,13 +85,20 @@ class McpToolRegistration
                     inFlightToolCalls,
                     toolUsageRecorder,
                 )
-            registerAccessibilityToolBundle(registrar, toolNamePrefix, perms)
+            registerAccessibilityToolBundle(registrar, toolNamePrefix, perms, config.limits)
             val d = device
             registerFileTools(registrar, d.storageLocationProvider, d.fileOperationProvider, toolNamePrefix, perms)
             registerAppManagementTools(registrar, d.appManager, privacy.privacyToolGate, toolNamePrefix, perms) {
                 AppListPermissions.status(context).allowsListing
             }
-            registerCameraTools(registrar, d.cameraProvider, d.fileOperationProvider, toolNamePrefix, perms)
+            registerCameraTools(
+                registrar,
+                d.cameraProvider,
+                d.fileOperationProvider,
+                toolNamePrefix,
+                perms,
+                config.limits,
+            )
             registerIntentTools(registrar, d.intentDispatcher, toolNamePrefix, perms)
             registerNotificationTools(
                 registrar,
@@ -99,9 +107,10 @@ class McpToolRegistration
                 privacy.placeholderSubstitutor,
                 toolNamePrefix,
                 perms,
+                config.limits,
             )
             registerLocationTools(registrar, d.locationProvider, privacy.privacyToolGate, toolNamePrefix, perms)
-            registerSharingBundle(registrar, toolNamePrefix, perms, config.fileSizeLimitMb, currentBaseUrl)
+            registerSharingBundle(registrar, toolNamePrefix, perms, config.fileSizeLimit, currentBaseUrl, config.limits)
             registerShellTools(
                 registrar,
                 ShellToolContext(
@@ -113,19 +122,20 @@ class McpToolRegistration
                 toolNamePrefix,
                 perms,
             )
-            registerContactTools(registrar, contacts, privacy, toolNamePrefix, perms)
-            registerCallTools(registrar, calls, privacy, toolNamePrefix, perms)
-            registerSmsTools(registrar, sms, privacy, toolNamePrefix, perms)
-            registerCalendarTools(registrar, calendar, privacy, toolNamePrefix, perms)
+            registerContactTools(registrar, contacts, privacy, toolNamePrefix, perms, config.limits)
+            registerCallTools(registrar, calls, privacy, toolNamePrefix, perms, config.limits)
+            registerSmsTools(registrar, sms, privacy, toolNamePrefix, perms, config.limits)
+            registerCalendarTools(registrar, calendar, privacy, toolNamePrefix, perms, config.limits)
         }
 
         private fun registerAccessibilityToolBundle(
             registrar: LoggedToolRegistrar,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
+            limits: LimitsConfig,
         ) {
             val a = accessibility
-            registerScreenTools(registrar, toolNamePrefix, perms)
+            registerScreenTools(registrar, toolNamePrefix, perms, limits)
             registerSystemActionTools(
                 registrar,
                 a.actionExecutor,
@@ -134,8 +144,8 @@ class McpToolRegistration
                 toolNamePrefix,
                 perms,
             )
-            registerTouchActionTools(registrar, a.actionExecutor, toolNamePrefix, perms)
-            registerGestureTools(registrar, a.actionExecutor, toolNamePrefix, perms)
+            registerTouchActionTools(registrar, a.actionExecutor, toolNamePrefix, perms, limits)
+            registerGestureTools(registrar, a.actionExecutor, toolNamePrefix, perms, limits)
             registerNodeActionTools(
                 registrar,
                 a.treeParser,
@@ -148,6 +158,7 @@ class McpToolRegistration
                 screen.webViewNodeMerger,
                 toolNamePrefix,
                 perms,
+                limits,
             )
             registerTextInputTools(
                 registrar,
@@ -161,6 +172,7 @@ class McpToolRegistration
                 privacy.placeholderSubstitutor,
                 toolNamePrefix,
                 perms,
+                limits,
             )
             registerUtilityTools(
                 registrar,
@@ -172,6 +184,7 @@ class McpToolRegistration
                 privacy.placeholderSubstitutor,
                 toolNamePrefix,
                 perms,
+                limits,
             )
         }
 
@@ -179,6 +192,7 @@ class McpToolRegistration
             registrar: LoggedToolRegistrar,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
+            limits: LimitsConfig,
         ) {
             registerScreenIntrospectionTools(
                 registrar,
@@ -197,6 +211,7 @@ class McpToolRegistration
                 screen.nodeImageCropper,
                 toolNamePrefix,
                 perms,
+                limits,
             )
         }
 
@@ -204,8 +219,9 @@ class McpToolRegistration
             registrar: LoggedToolRegistrar,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
-            fileSizeLimitMb: Int,
+            fileSizeLimitMb: Int?,
             currentBaseUrl: () -> String,
+            limits: LimitsConfig,
         ) {
             registerSharingTools(
                 registrar,
@@ -217,6 +233,7 @@ class McpToolRegistration
                 privacy.privacyToolGate,
                 toolNamePrefix,
                 perms,
+                limits,
             )
         }
     }

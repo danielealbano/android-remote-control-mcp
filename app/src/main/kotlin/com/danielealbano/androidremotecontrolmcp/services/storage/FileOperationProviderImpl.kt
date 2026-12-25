@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinStorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.FileInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -72,7 +73,7 @@ class FileOperationProviderImpl
 
                 val children = directory.listFiles()
                 val totalCount = children.size
-                val cappedLimit = limit.coerceAtMost(FileOperationProvider.MAX_LIST_ENTRIES)
+                val cappedLimit = pageLimit(limit)
 
                 val paginatedChildren =
                     children
@@ -119,7 +120,7 @@ class FileOperationProviderImpl
 
                 checkFileSize(documentFile)
 
-                val cappedLimit = limit.coerceAtMost(FileOperationProvider.MAX_READ_LINES)
+                val cappedLimit = pageLimit(limit)
                 val bufferedLines = mutableListOf<String>()
                 var totalLines = 0
                 val startLine = offset
@@ -163,7 +164,7 @@ class FileOperationProviderImpl
         override suspend fun readFileBytes(
             locationId: String,
             path: String,
-            maxBytes: Long,
+            maxBytes: Long?,
         ): FileBytesResult {
             if (BuiltinStorageLocation.isBuiltinId(locationId)) {
                 return mediaStoreFileOperations.readFileBytes(locationId, path, maxBytes)
@@ -199,9 +200,9 @@ class FileOperationProviderImpl
                 BuiltinStorageLocation.validatePath(path)
                 val config = settingsRepository.getServerConfig()
                 val contentBytes = content.toByteArray(Charsets.UTF_8)
-                val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
+                val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB }
 
-                if (contentBytes.size.toLong() > limitBytes) {
+                if (limitBytes != null && contentBytes.size.toLong() > limitBytes) {
                     throw McpToolException.ActionFailed(
                         "Content size exceeds the configured file size limit of ${config.fileSizeLimitMb} MB.",
                     )
@@ -242,7 +243,7 @@ class FileOperationProviderImpl
 
                 val existingSize = documentFile.length()
                 val newContentBytes = content.toByteArray(Charsets.UTF_8)
-                checkAppendSizeLimit(existingSize, newContentBytes.size, config.fileSizeLimitMb)
+                checkAppendSizeLimit(existingSize, newContentBytes.size, config.fileSizeLimit)
 
                 try {
                     context.contentResolver.openOutputStream(documentFile.uri, "wa")?.use { outputStream ->
@@ -347,7 +348,7 @@ class FileOperationProviderImpl
                     )
                 }
 
-                val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
+                val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB }
 
                 try {
                     downloadHttpClient.download(parsedUrl, config) { response ->
@@ -360,7 +361,7 @@ class FileOperationProviderImpl
 
                         // Pre-check Content-Length header
                         val contentLength = response.contentLength
-                        if (contentLength > 0 && contentLength > limitBytes) {
+                        if (limitBytes != null && contentLength > 0 && contentLength > limitBytes) {
                             throw McpToolException.ActionFailed(
                                 "Server reports file size of $contentLength bytes, which exceeds the " +
                                     "configured limit of ${config.fileSizeLimitMb} MB.",
@@ -382,7 +383,7 @@ class FileOperationProviderImpl
                                         // A cancelled download stops here (a blocked read fails instead)
                                         currentCoroutineContext().ensureActive()
                                         totalBytesWritten += bytesRead
-                                        if (totalBytesWritten > limitBytes) {
+                                        if (limitBytes != null && totalBytesWritten > limitBytes) {
                                             // Clean up partial file
                                             outputStream.close()
                                             documentFile.delete()
@@ -548,18 +549,26 @@ class FileOperationProviderImpl
             return documentFile
         }
 
+        /** [limit] capped by the page size limit, or [limit] itself when that limit is unlimited. */
+        private suspend fun pageLimit(limit: Int): Int =
+            settingsRepository
+                .getServerConfig()
+                .limits
+                .limit(Limit.PAGE_SIZE)
+                ?.let { limit.coerceAtMost(it) } ?: limit
+
         /**
          * Verifies that appending [addBytes] bytes to a file currently [existingSize] bytes long
-         * stays within the configured [fileSizeLimitMb] limit.
+         * stays within the configured [fileSizeLimitMb] limit, when that limit is set.
          *
          * @throws McpToolException.ActionFailed if the resulting size would exceed the limit.
          */
         private fun checkAppendSizeLimit(
             existingSize: Long,
             addBytes: Int,
-            fileSizeLimitMb: Int,
+            fileSizeLimitMb: Int?,
         ) {
-            val limitBytes = fileSizeLimitMb.toLong() * BYTES_PER_MB
+            val limitBytes = fileSizeLimitMb?.let { it.toLong() * BYTES_PER_MB } ?: return
             if (existingSize + addBytes.toLong() > limitBytes) {
                 throw McpToolException.ActionFailed(
                     "Appending this content would exceed the configured file size limit of " +
@@ -702,7 +711,7 @@ class FileOperationProviderImpl
          */
         private suspend fun checkFileSize(documentFile: DocumentFile) {
             val config = settingsRepository.getServerConfig()
-            val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
+            val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB } ?: return
             val fileSize = documentFile.length()
 
             if (fileSize > limitBytes) {

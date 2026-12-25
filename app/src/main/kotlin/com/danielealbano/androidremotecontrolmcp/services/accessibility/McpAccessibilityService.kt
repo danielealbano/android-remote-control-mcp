@@ -440,7 +440,7 @@ class McpAccessibilityService : AccessibilityService() {
         /** Turns the tool-call indicator on or off for the running MCP server ([ToolCallIndicatorController]). */
         fun setToolCallIndicatorEnabled(
             enabled: Boolean,
-            waitSeconds: Int,
+            waitSeconds: Int?,
         ) = toolCallIndicator.setEnabled(enabled, waitSeconds)
 
         fun showToolCallIndicator(

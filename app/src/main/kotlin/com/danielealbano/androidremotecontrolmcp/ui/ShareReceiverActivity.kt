@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentClassifier
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInbox
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedItem
@@ -35,6 +37,9 @@ import javax.inject.Inject
 class ShareReceiverActivity : ComponentActivity() {
     @Inject
     lateinit var inbox: SharedContentInbox
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +83,7 @@ class ShareReceiverActivity : ComponentActivity() {
                     bytes = null,
                     sizeBytes = text.toByteArray().size.toLong(),
                     createdAtMs = now,
-                    expiresAtMs = now + SharedContentInbox.TTL_MS,
+                    expiresAtMs = expiryOf(now),
                 ),
             )
             return
@@ -94,10 +99,10 @@ class ShareReceiverActivity : ComponentActivity() {
     }
 
     /**
-     * Reads [uri] fully into memory, enforcing [SharedContentInbox.MAX_FILE_BYTES] during the read.
+     * Reads [uri] fully into memory, enforcing the shared content file size limit during the read.
      * Returns the built [SharedItem], or null when the stream cannot be opened, exceeds the cap, or fails.
      */
-    private fun readToInbox(uri: Uri): SharedItem? {
+    private suspend fun readToInbox(uri: Uri): SharedItem? {
         val mimeType = contentResolver.getType(uri) ?: intent.type ?: "application/octet-stream"
         val displayName = queryDisplayName(uri)
         val bytes = readUriCapped(uri) ?: return null
@@ -111,15 +116,28 @@ class ShareReceiverActivity : ComponentActivity() {
             bytes = bytes,
             sizeBytes = bytes.size.toLong(),
             createdAtMs = now,
-            expiresAtMs = now + SharedContentInbox.TTL_MS,
+            expiresAtMs = expiryOf(now),
         )
     }
 
+    /** When an item shared at [now] expires: after the shared content lifetime limit, or never when unlimited. */
+    private suspend fun expiryOf(now: Long): Long {
+        val ttlMinutes = settingsRepository.getServerConfig().limits.limit(Limit.SHARED_INBOX_TTL_MINUTES)
+        return ttlMinutes?.let { now + it.toLong() * SharedContentInbox.MILLIS_PER_MINUTE } ?: Long.MAX_VALUE
+    }
+
     /** Reads [uri] into a [ByteArray], or null if it cannot be opened, exceeds the cap, or fails to read. */
-    private fun readUriCapped(uri: Uri): ByteArray? =
+    private suspend fun readUriCapped(uri: Uri): ByteArray? =
         try {
+            val maxFileBytes =
+                settingsRepository
+                    .getServerConfig()
+                    .limits
+                    .limit(Limit.SHARED_INBOX_FILE_MB)
+                    ?.toLong()
+                    ?.times(SharedContentInbox.BYTES_PER_MB)
             contentResolver.openInputStream(uri)?.use { source ->
-                readWithinCap(source, SharedContentInbox.MAX_FILE_BYTES)
+                readWithinCap(source, maxFileBytes)
             }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to read shared stream", e)

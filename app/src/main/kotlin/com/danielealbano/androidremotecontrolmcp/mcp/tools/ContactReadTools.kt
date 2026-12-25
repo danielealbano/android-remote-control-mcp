@@ -1,12 +1,12 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.Base64
 
 private const val DEFAULT_LIMIT = 50
-private const val MAX_LIMIT = 200
 
 /** `list_contact_accounts`, `search_contacts` and `get_contact`: their results are device content (R11). */
 internal fun contactReadTools(context: ContactToolContext): List<ContactTool> =
@@ -29,7 +29,10 @@ private fun searchTool(context: ContactToolContext) =
         val reader = context.strict(arguments)
         val query = reader.optionalString("query")
         val limit = reader.optionalInt("limit", DEFAULT_LIMIT)
-        if (limit !in 1..MAX_LIMIT) ContactArgumentReader.invalid("limit", "must be 1 to $MAX_LIMIT")
+        val maxLimit = context.limits.limit(Limit.PAGE_SIZE)
+        if (limit < 1 || (maxLimit != null && limit > maxLimit)) {
+            ContactArgumentReader.invalid("limit", maxLimit?.let { "must be 1 to $it" } ?: "must be 1 or more")
+        }
         val offset = reader.optionalInt("offset", 0)
         if (offset < 0) ContactArgumentReader.invalid("offset", "must be 0 or more")
         val page = context.unwrap(context.manager.search(query, limit, offset), ContactToolKind.READ_CONTACTS)

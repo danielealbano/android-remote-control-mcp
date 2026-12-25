@@ -52,10 +52,12 @@ internal object CalendarToolDescriptions {
             CONTACT_CLEAR_TEXT_SENTENCE
 
     fun search(): String =
-        "Finds the event occurrences from 'from' (default now) to 'to' (default 7 days later, at most 366 days " +
-            "after 'from'), ISO-8601 date-times with offset, whose title, description, location or guests match " +
+        "Finds the event occurrences from 'from' (default now) to 'to' (default 7 days later, at most the " +
+            "calendar search window limit later), ISO-8601 date-times with offset, whose title, description, " +
+            "location or guests match " +
             "'query' (missing or blank: every event). 'calendar_ids' limits the calendars; hidden calendars only " +
-            "with 'include_hidden_calendars': true. Sorted by start; 'limit' 1 to 200 (default 50), 'offset' from " +
+            "with 'include_hidden_calendars': true. Sorted by start; 'limit' 1 up to the page size limit set in the " +
+            "app (default 50), 'offset' from " +
             "0. Returns events (event_id, occurrence_id, calendar_id, title, location, all_day, start and end, or " +
             "start_date and end_date (inclusive) for an all-day event, repeating and status), total, offset and " +
             "has_more. occurrence_id names one occurrence of a repeating event; it is null for a single event."

@@ -27,7 +27,7 @@ interface MediaStoreFileOperations {
     suspend fun readFileBytes(
         locationId: String,
         path: String,
-        maxBytes: Long,
+        maxBytes: Long?,
     ): FileBytesResult
 
     suspend fun writeFile(

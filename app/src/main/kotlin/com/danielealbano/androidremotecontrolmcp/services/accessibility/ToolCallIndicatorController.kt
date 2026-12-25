@@ -21,7 +21,7 @@ internal class ToolCallIndicatorController(
 
     private class Configuration(
         val enabled: Boolean,
-        val waitMillis: Long,
+        val waitMillis: Long?,
     )
 
     private class Connection(
@@ -32,9 +32,9 @@ internal class ToolCallIndicatorController(
 
     fun setEnabled(
         enabled: Boolean,
-        waitSeconds: Int,
+        waitSeconds: Int?,
     ) {
-        configuration = Configuration(enabled, waitSeconds * MILLIS_PER_SECOND)
+        configuration = Configuration(enabled, waitSeconds?.times(MILLIS_PER_SECOND))
         post {
             cancelHide()
             activeLabel = false
@@ -74,9 +74,10 @@ internal class ToolCallIndicatorController(
         settings: Configuration,
     ) {
         current.window.showWaiting(current.waitingText)
+        val waitMillis = settings.waitMillis ?: return
         val generation = hideGeneration
         cancelPendingHide =
-            scheduleHide(settings.waitMillis) {
+            scheduleHide(waitMillis) {
                 if (generation == hideGeneration && connection === current && configuration === settings) {
                     cancelPendingHide = null
                     current.window.hide()

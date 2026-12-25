@@ -10,9 +10,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-internal const val SMS_MAX_LIMIT = 200
 internal const val SMS_DEFAULT_LIMIT = 50
-internal const val SMS_MAX_BODY = 1600
 
 private fun JsonObjectBuilder.property(
     name: String,
@@ -52,9 +50,12 @@ internal object SmsToolSchemas {
                     property("from", "string", "Inclusive ISO 8601 date and time with offset")
                     property("to", "string", "Exclusive ISO 8601 date and time with offset")
                     property("offset", "integer", "Rows to skip, default 0") { put("minimum", 0) }
-                    property("limit", "integer", "Page size, default $SMS_DEFAULT_LIMIT") {
+                    property(
+                        "limit",
+                        "integer",
+                        "Page size, default $SMS_DEFAULT_LIMIT, up to the page size limit in the app",
+                    ) {
                         put("minimum", 1)
-                        put("maximum", SMS_MAX_LIMIT)
                         put("default", SMS_DEFAULT_LIMIT)
                     }
                 },
@@ -78,9 +79,13 @@ internal object SmsToolSchemas {
         properties =
             buildJsonObject {
                 property("number", "string", "Recipient number, passed to Android as given")
-                property("body", "string", "Message to send. Long SMS can incur multiple charges.") {
+                property(
+                    "body",
+                    "string",
+                    "Message to send, up to the SMS body length limit in the app (default 1600 characters). " +
+                        "Long SMS can incur multiple charges.",
+                ) {
                     put("minLength", 1)
-                    put("maxLength", SMS_MAX_BODY)
                 }
                 if (accountEnabled) {
                     val accounts = "$prefix${CallToolNames.LIST_ACCOUNTS}"
@@ -88,9 +93,12 @@ internal object SmsToolSchemas {
                         put("minimum", 1)
                     }
                 }
-                property("wait_seconds", "integer", "Wait for sending, 0 returns pending immediately") {
+                property(
+                    "wait_seconds",
+                    "integer",
+                    "Wait for sending, 0 returns pending immediately; up to the SMS send wait limit in the app",
+                ) {
                     put("minimum", 0)
-                    put("maximum", SmsRequest.MAX_WAIT_SECONDS)
                     put("default", SmsRequest.DEFAULT_WAIT_SECONDS)
                 }
                 property("delivery_report", "boolean", "Request a carrier delivery report. Charges may apply.") {

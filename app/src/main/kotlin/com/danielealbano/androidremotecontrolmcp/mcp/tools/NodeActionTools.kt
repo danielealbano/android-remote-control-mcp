@@ -4,6 +4,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.util.Log
 import android.view.accessibility.AccessibilityWindowInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -513,7 +515,7 @@ class TapNodeTool
  * MCP tool: scroll_to_node
  *
  * Scrolls the nearest scrollable container of the specified node in the given direction until the node is
- * visible, up to [MAX_SCROLL_ATTEMPTS] scrolls; stops early when the container does not scroll any further.
+ * visible, up to the scroll-to-node attempt limit scrolls; stops early when the container does not scroll any further.
  *
  * Node ids hash the node's bounds, so the ids of the target and of its container change as soon as they move.
  * After each scroll the container is located again by its place in its window, and the target is found again:
@@ -532,6 +534,7 @@ class ScrollToNodeTool
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
         private val nodeCache: AccessibilityNodeCache,
         private val targetResolver: NodeTargetResolver,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         /** What identifies a node given by id once it has moved: its id does not, these attributes do. */
         private data class NodeIdentity(
@@ -653,7 +656,10 @@ class ScrollToNodeTool
             initial: MultiWindowResult,
         ): CallToolResult {
             var result = initial
-            for (attempt in 1..MAX_SCROLL_ATTEMPTS) {
+            val maxAttempts = limits.limit(Limit.SCROLL_TO_NODE_ATTEMPTS)
+            var attempt = 0
+            while (maxAttempts == null || attempt < maxAttempts) {
+                attempt++
                 scrollContainer(tracked, direction, result.windows, scrollsDone = attempt - 1)
 
                 // Small delay to let UI settle after scroll
@@ -690,7 +696,7 @@ class ScrollToNodeTool
             }
 
             throw McpToolException.ActionFailed(
-                "Node '${tracked.originalNodeId}' not visible after $MAX_SCROLL_ATTEMPTS scroll attempts",
+                "Node '${tracked.originalNodeId}' not visible after $attempt scroll attempts",
             )
         }
 
@@ -903,8 +909,9 @@ class ScrollToNodeTool
                 name = "$toolNamePrefix$TOOL_NAME",
                 description =
                     "Scroll the nearest scrollable container of the specified node in the given direction until " +
-                        "the node is visible (up to $MAX_SCROLL_ATTEMPTS scrolls; stops early when the container " +
-                        "does not scroll any further). Target by node ID or by a selector (by + value, the single " +
+                        "the node is visible (up to the scroll-to-node attempt limit in the app; stops early when " +
+                        "the container does not scroll any further). Target by node ID or by a selector (by + value, " +
+                        "the single " +
                         "matching node on or off screen). Node IDs change when a node moves: the result names the " +
                         "node's current ID.",
                 inputSchema =
@@ -925,7 +932,6 @@ class ScrollToNodeTool
         companion object {
             private const val TAG = "MCP:ScrollToNodeTool"
             const val TOOL_NAME = "scroll_to_node"
-            private const val MAX_SCROLL_ATTEMPTS = 5
             private const val SCROLL_SETTLE_DELAY_MS = 300L
         }
     }
@@ -1270,6 +1276,7 @@ fun registerNodeActionTools(
     webViewNodeMerger: WebViewNodeMerger,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     val targetResolver = NodeTargetResolver(elementFinder, privacyToolGate, substitutor)
     if (perms.isToolEnabled(FindNodesTool.TOOL_NAME)) {
@@ -1306,6 +1313,7 @@ fun registerNodeActionTools(
             accessibilityServiceProvider,
             nodeCache,
             targetResolver,
+            limits,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(ScrollNodeTool.TOOL_NAME)) {

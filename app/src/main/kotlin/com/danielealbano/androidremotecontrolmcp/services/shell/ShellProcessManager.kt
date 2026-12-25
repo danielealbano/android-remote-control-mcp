@@ -39,15 +39,15 @@ interface ShellProcessManager {
     suspend fun startAndAwait(
         launch: ShellLaunch,
         config: ShellConfig,
-        waitMs: Long,
-        maxBytes: Int,
+        waitMs: Long?,
+        maxBytes: Int?,
     ): ShellProcessPage
 
     suspend fun page(
         id: Int,
         offset: Long,
         waitMs: Long,
-        maxBytes: Int,
+        maxBytes: Int?,
     ): ShellProcessPage
 
     suspend fun killAndAwait(
@@ -113,14 +113,18 @@ class ShellProcessManagerImpl internal constructor(
     override suspend fun startAndAwait(
         launch: ShellLaunch,
         config: ShellConfig,
-        waitMs: Long,
-        maxBytes: Int,
+        waitMs: Long?,
+        maxBytes: Int?,
     ): ShellProcessPage {
         val startedAt = timeSource.markNow()
         val process = start(launch, config)
-        val remainingMs = waitMs - startedAt.elapsedNow().inWholeMilliseconds
         try {
-            if (remainingMs > 0) withTimeoutOrNull(remainingMs) { process.awaitEnd() }
+            if (waitMs == null) {
+                process.awaitEnd()
+            } else {
+                val remainingMs = waitMs - startedAt.elapsedNow().inWholeMilliseconds
+                if (remainingMs > 0) withTimeoutOrNull(remainingMs) { process.awaitEnd() }
+            }
         } catch (e: CancellationException) {
             process.stop(ShellProcessState.KILLED)
             throw e
@@ -132,7 +136,7 @@ class ShellProcessManagerImpl internal constructor(
         id: Int,
         offset: Long,
         waitMs: Long,
-        maxBytes: Int,
+        maxBytes: Int?,
     ): ShellProcessPage {
         val process = table.get(id)
         val total = process.buffer.totalBytes()
@@ -210,11 +214,13 @@ class ShellProcessManagerImpl internal constructor(
             runCatching { process.backend.spawn(process.id, script) }.getOrElse { throw failStart(process, it) }
         process.attach(spawned)
         if (!accepting) process.stop(ShellProcessState.KILLED)
-        process.timeoutJob =
-            scope.launch {
-                delay(launch.timeoutMinutes * MILLIS_PER_MINUTE)
-                process.stop(ShellProcessState.TIMED_OUT)
-            }
+        launch.timeoutMinutes?.let { minutes ->
+            process.timeoutJob =
+                scope.launch {
+                    delay(minutes * MILLIS_PER_MINUTE)
+                    process.stop(ShellProcessState.TIMED_OUT)
+                }
+        }
         watcher.watch(process, spawned)
     }
 
@@ -237,10 +243,10 @@ class ShellProcessManagerImpl internal constructor(
     private fun pageOf(
         process: ShellProcess,
         offset: Long,
-        maxBytes: Int,
+        maxBytes: Int?,
     ): ShellProcessPage {
         val snapshot = process.snapshot()
-        val chunk = process.buffer.read(offset, maxBytes, snapshot.state == ShellProcessState.RUNNING)
+        val chunk = process.buffer.read(offset, maxBytes ?: Int.MAX_VALUE, snapshot.state == ShellProcessState.RUNNING)
         return ShellProcessPage(snapshot, chunk)
     }
 }

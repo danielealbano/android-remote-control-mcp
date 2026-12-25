@@ -21,7 +21,7 @@ internal class ShellProcessTable {
         onRegistered: (ShellProcess) -> Unit,
     ): ShellProcess {
         val maxRunning = config.limit(ShellLimit.MAX_RUNNING_PROCESSES)
-        if (processes.values.count { it.isRunning } >= maxRunning) {
+        if (maxRunning != null && processes.values.count { it.isRunning } >= maxRunning) {
             throw ShellStartRefusedException(
                 McpToolException.ActionFailed(
                     "$maxRunning shell processes are already running (the limit); wait for one to end or stop one " +
@@ -35,7 +35,7 @@ internal class ShellProcessTable {
                 id = nextId++,
                 launch = launch,
                 backend = backend,
-                buffer = ShellOutputBuffer(config.limit(ShellLimit.OUTPUT_BUFFER_KIB) * BYTES_PER_KIB),
+                buffer = ShellOutputBuffer(bufferCapacityBytes(config)),
                 startedAtMs = nowMs,
             )
         processes[process.id] = process
@@ -55,11 +55,18 @@ internal class ShellProcessTable {
     fun all(): List<ShellProcess> = processes.values.toList()
 
     @Synchronized
-    fun trimFinished(maxFinished: Int) {
+    fun trimFinished(maxFinished: Int?) {
+        if (maxFinished == null) return
         val finished = processes.values.filter { !it.isRunning }.sortedBy { it.snapshot().endedAtMs ?: 0L }
         finished.take(maxOf(0, finished.size - maxFinished)).forEach { processes.remove(it.id) }
     }
 
     @Synchronized
     fun clear(): List<ShellProcess> = processes.values.toList().also { processes.clear() }
+
+    private fun bufferCapacityBytes(config: ShellConfig): Int =
+        config
+            .limit(ShellLimit.OUTPUT_BUFFER_KIB)
+            ?.let { minOf(it.toLong() * BYTES_PER_KIB, Int.MAX_VALUE.toLong()).toInt() }
+            ?: Int.MAX_VALUE
 }

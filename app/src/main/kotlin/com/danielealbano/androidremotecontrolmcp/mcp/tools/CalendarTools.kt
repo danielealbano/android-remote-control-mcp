@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IDEMPOTENCY_KEY_ARGUMENT
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
@@ -50,6 +51,7 @@ internal class CalendarToolContext(
     val calendar: CalendarToolDeps,
     val privacy: PrivacyToolDeps,
     val prefix: String,
+    val limits: LimitsConfig = LimitsConfig(),
 ) {
     val manager: CalendarManager get() = calendar.calendarManager
 
@@ -208,8 +210,9 @@ fun registerCalendarTools(
     privacy: PrivacyToolDeps,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
-    val context = CalendarToolContext(calendar, privacy, toolNamePrefix)
+    val context = CalendarToolContext(calendar, privacy, toolNamePrefix, limits)
     (calendarReadTools(context) + calendarWriteTools(context) + calendarEventWriteTools(context))
         .filter { perms.isToolEnabled(it.name) }
         .forEach { tool ->

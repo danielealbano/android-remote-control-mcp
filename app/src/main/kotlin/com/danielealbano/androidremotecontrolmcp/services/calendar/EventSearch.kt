@@ -14,7 +14,7 @@ import java.time.ZoneId
 
 private const val MS_PER_DAY = 86_400_000L
 private const val DEFAULT_WINDOW_DAYS = 7L
-private const val MAX_WINDOW_DAYS = 366L
+private const val DEFAULT_MAX_WINDOW_DAYS = 366L
 
 private val OCCURRENCE_COLUMNS =
     listOf(
@@ -34,19 +34,22 @@ private val OCCURRENCE_COLUMNS =
     )
 
 /**
- * R13: the search window, `from` defaulting to [nowMs] and `to` to `from` + 7 days; `to` must be after `from` and at
- * most 366 days later.
+ * R13: the search window, `from` defaulting to [nowMs] and `to` to `from` + 7 days (or the limit, when that is
+ * shorter); `to` must be after `from` and at most [maxWindowDays] days later, or any distance when [maxWindowDays] is
+ * null (unlimited).
  */
 internal fun searchWindowOf(
     fromMs: Long?,
     toMs: Long?,
     nowMs: Long,
+    maxWindowDays: Long? = DEFAULT_MAX_WINDOW_DAYS,
 ): Pair<Long, Long> {
     val from = fromMs ?: nowMs
-    val to = toMs ?: (from + DEFAULT_WINDOW_DAYS * MS_PER_DAY)
+    val defaultDays = minOf(DEFAULT_WINDOW_DAYS, maxWindowDays ?: DEFAULT_WINDOW_DAYS)
+    val to = toMs ?: (from + defaultDays * MS_PER_DAY)
     if (to <= from) calendarInvalid("to", "must be after from")
-    if (to - from > MAX_WINDOW_DAYS * MS_PER_DAY) {
-        calendarInvalid("to", "must be at most $MAX_WINDOW_DAYS days after from")
+    if (maxWindowDays != null && to - from > maxWindowDays * MS_PER_DAY) {
+        calendarInvalid("to", "must be at most $maxWindowDays days after from")
     }
     return from to to
 }

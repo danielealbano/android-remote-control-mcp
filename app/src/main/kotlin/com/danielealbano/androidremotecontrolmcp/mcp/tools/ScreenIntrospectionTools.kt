@@ -4,6 +4,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
@@ -70,6 +72,7 @@ class GetScreenStateHandler
         private val webViewNodeMerger: WebViewNodeMerger,
         private val privacyToolGate: PrivacyToolGate,
         private val screenshotRedactor: ScreenshotRedactor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Volatile private var includeScreenshotEnabled: Boolean = true
 
@@ -214,10 +217,11 @@ class GetScreenStateHandler
                 )
             }
 
+            val maxSide = limits.limit(Limit.SCREENSHOT_PIXELS)
             val bitmapResult =
                 screenCaptureProvider.captureScreenshotBitmap(
-                    maxWidth = SCREENSHOT_MAX_SIZE,
-                    maxHeight = SCREENSHOT_MAX_SIZE,
+                    maxWidth = maxSide,
+                    maxHeight = maxSide,
                 )
             val resizedBitmap =
                 bitmapResult.getOrElse { exception ->
@@ -329,7 +333,6 @@ class GetScreenStateHandler
 
         companion object {
             const val TOOL_NAME = "get_screen_state"
-            internal const val SCREENSHOT_MAX_SIZE = 700
             private const val TAG = "MCP:ScreenIntrospection"
             internal const val CURSOR_RADIX = 36
             internal const val PARAM_ANNOTATE = "annotate"
@@ -383,6 +386,7 @@ fun registerScreenIntrospectionTools(
     nodeImageCropper: NodeImageCropper,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     if (perms.isToolEnabled(GetScreenStateHandler.TOOL_NAME)) {
         GetScreenStateHandler(
@@ -397,6 +401,7 @@ fun registerScreenIntrospectionTools(
             webViewNodeMerger,
             privacyToolGate,
             screenshotRedactor,
+            limits,
         ).register(
             registrar,
             toolNamePrefix,
@@ -416,6 +421,7 @@ fun registerScreenIntrospectionTools(
                 webViewNodeMerger,
                 privacyToolGate,
             ),
+            limits,
         ).register(registrar, toolNamePrefix)
     }
 }
