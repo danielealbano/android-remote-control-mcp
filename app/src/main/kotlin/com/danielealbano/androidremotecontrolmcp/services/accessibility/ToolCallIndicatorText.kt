@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.OpenAppHandler
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.SCREEN_STATE_SCREENSHOT_INDICATOR
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.toolActionTextRes
+import com.danielealbano.androidremotecontrolmcp.utils.getApplicationInfoCompat
 
 /** The banner shows the tool's action, never its arguments. Only open_app may show an installed app's own label. */
 internal fun toolCallIndicatorText(
@@ -47,7 +48,7 @@ internal fun installedAppLabel(
 ): String? {
     val label =
         runCatching {
-            val info = packageManager.getApplicationInfo(packageId, PackageManager.ApplicationInfoFlags.of(0))
+            val info = packageManager.getApplicationInfoCompat(packageId, 0)
             packageManager.getApplicationLabel(info).toString()
         }.getOrNull().orEmpty()
 

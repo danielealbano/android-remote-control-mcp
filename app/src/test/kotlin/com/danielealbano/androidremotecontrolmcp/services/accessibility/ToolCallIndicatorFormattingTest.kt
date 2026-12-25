@@ -45,7 +45,7 @@ class ToolCallIndicatorFormattingTest {
     @Test
     fun `opening an installed app may show its PackageManager label but not the package id`() {
         every {
-            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+            packageManager.getApplicationInfo(APP_PACKAGE, 0)
         } returns appInfo
         every { packageManager.getApplicationLabel(appInfo) } returns " \u202eCalculator\r\nFree  "
         every {
@@ -61,7 +61,7 @@ class ToolCallIndicatorFormattingTest {
     @Test
     fun `a missing or hidden app only shows the original generic opening action`() {
         every {
-            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+            packageManager.getApplicationInfo(APP_PACKAGE, 0)
         } throws PackageManager.NameNotFoundException()
 
         assertEquals("Opening an app", toolCallIndicatorText("open_app", resources, APP_PACKAGE, packageManager))
@@ -70,7 +70,7 @@ class ToolCallIndicatorFormattingTest {
     @Test
     fun `the overlay never prints a package id returned as the fallback label`() {
         every {
-            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+            packageManager.getApplicationInfo(APP_PACKAGE, 0)
         } returns appInfo
         every { packageManager.getApplicationLabel(appInfo) } returns APP_PACKAGE
 
@@ -80,7 +80,7 @@ class ToolCallIndicatorFormattingTest {
     @Test
     fun `an app label loses its format characters but keeps the joiners its script needs`() {
         every {
-            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+            packageManager.getApplicationInfo(APP_PACKAGE, 0)
         } returns appInfo
         val label = "\u200fEvil\u200b App\ufeff\u200e\u2060 \u0915\u094d\u200d\u0937\u200c\u093e"
         every { packageManager.getApplicationLabel(appInfo) } returns label
@@ -96,7 +96,7 @@ class ToolCallIndicatorFormattingTest {
     @Test
     fun `an app label is cut to 48 characters only after its format characters are dropped`() {
         every {
-            packageManager.getApplicationInfo(APP_PACKAGE, PackageManager.ApplicationInfoFlags.of(0))
+            packageManager.getApplicationInfo(APP_PACKAGE, 0)
         } returns appInfo
         val fits = "a".repeat(48)
         every { packageManager.getApplicationLabel(appInfo) } returns "\u200b" + fits + "\u200f\ufeff"

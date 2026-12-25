@@ -98,10 +98,7 @@ class NotificationProviderImplTest {
 
         val appInfo = mockk<ApplicationInfo>()
         every {
-            mockPackageManager.getApplicationInfo(
-                packageName,
-                PackageManager.ApplicationInfoFlags.of(0),
-            )
+            mockPackageManager.getApplicationInfo(packageName, 0)
         } returns appInfo
         every { mockPackageManager.getApplicationLabel(appInfo) } returns "Test App"
 
@@ -816,10 +813,7 @@ class NotificationProviderImplTest {
                     }
 
                 every {
-                    mockPackageManager.getApplicationInfo(
-                        "com.unknown.app",
-                        PackageManager.ApplicationInfoFlags.of(0),
-                    )
+                    mockPackageManager.getApplicationInfo("com.unknown.app", 0)
                 } throws PackageManager.NameNotFoundException()
 
                 val sbn =

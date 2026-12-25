@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.ui
 
 import android.Manifest
 import android.net.ConnectivityManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -132,10 +133,13 @@ class MainActivity : ComponentActivity() {
     // for server status, which is collected in MainViewModel via viewModelScope.
 
     /**
-     * Requests the POST_NOTIFICATIONS runtime permission.
+     * Requests the POST_NOTIFICATIONS runtime permission on Android 13 and later; on Android 12 and below
+     * notifications need no runtime permission.
      */
     private fun requestNotificationPermission() {
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     /**

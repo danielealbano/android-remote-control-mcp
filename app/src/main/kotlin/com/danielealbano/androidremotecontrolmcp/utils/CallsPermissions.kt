@@ -3,6 +3,8 @@ package com.danielealbano.androidremotecontrolmcp.utils
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 
 /** The checks behind the Calls tools and the call events, next to [PermissionUtils]. */
@@ -27,13 +29,22 @@ object CallsPermissions {
         CALLS_PERMISSIONS.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
     /**
-     * Checks whether the device can place calls (`FEATURE_TELEPHONY_CALLING`).
+     * Checks whether the device can place calls: `FEATURE_TELEPHONY_CALLING` on Android 13 and later,
+     * where the feature exists, and `TelephonyManager.isVoiceCapable()` below it, since the feature
+     * was added in API 33 and `hasSystemFeature` reports it absent on Android 12.
      *
      * @param context Application context.
+     * @param sdkInt The API level to check for; tests pass it so both branches run on the JVM.
      * @return `true` on a device with calling, `false` otherwise.
      */
-    fun isCallingSupported(context: Context): Boolean {
-        val packageManager = context.packageManager
-        return packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
-    }
+    @Suppress("DEPRECATION")
+    fun isCallingSupported(
+        context: Context,
+        sdkInt: Int = Build.VERSION.SDK_INT,
+    ): Boolean =
+        if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+        } else {
+            (context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.isVoiceCapable == true
+        }
 }

@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.services.channel.listeners
 
 import android.Manifest
 import android.content.Context
+import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.data.model.CallContact
 import com.danielealbano.androidremotecontrolmcp.data.model.CallParty
 import com.danielealbano.androidremotecontrolmcp.data.model.EventChannelConfig
@@ -112,12 +113,13 @@ class SmsEventListenerTest {
                 listener.stop()
             }
             verify(exactly = 2) {
-                context.registerReceiver(
+                ContextCompat.registerReceiver(
+                    context,
                     listener,
                     any(),
                     Manifest.permission.BROADCAST_SMS,
                     null,
-                    Context.RECEIVER_EXPORTED,
+                    ContextCompat.RECEIVER_EXPORTED,
                 )
                 context.unregisterReceiver(listener)
             }

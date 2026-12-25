@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -32,12 +33,18 @@ class UpdateNotifierImpl
         override fun notifyUpdateAvailable(
             versionName: String,
             releaseUrl: String,
+        ) = notifyUpdateAvailable(versionName, releaseUrl, Build.VERSION.SDK_INT)
+
+        /** Version-parameterized form so tests run both SDK branches on the JVM. */
+        internal fun notifyUpdateAvailable(
+            versionName: String,
+            releaseUrl: String,
+            sdkInt: Int,
         ) {
             // Silent no-op if the runtime notification permission is not granted (Android 13+).
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
+            if (sdkInt >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
             ) {
                 return
             }

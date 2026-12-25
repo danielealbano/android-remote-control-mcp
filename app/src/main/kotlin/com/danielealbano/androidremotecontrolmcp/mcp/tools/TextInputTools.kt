@@ -129,6 +129,10 @@ internal suspend fun typeCharByChar(
     typingSpeedVariance: Int,
     typeInputController: TypeInputController,
 ) {
+    if (typeInputController.commitsTextInOneStep) {
+        commitWholeText(text, typeInputController)
+        return
+    }
     val effectiveVariance = typingSpeedVariance.coerceIn(0, typingSpeed)
     val codePointCount = text.codePointCount(0, text.length)
     var codePointIndex = 0
@@ -168,6 +172,39 @@ internal suspend fun typeCharByChar(
             delay(computeInterCharDelay(effectiveDelay, effectiveVariance))
         }
     }
+}
+
+/**
+ * Applies [text] in one commit through a controller whose [TypeInputController.commitsTextInOneStep]
+ * is true (the Android 12 node path, where every commit is one whole-field `ACTION_SET_TEXT`, so a
+ * character loop would just rewrite the field once per character): commits the text once, then reads
+ * it back to confirm it landed. [typingSpeed] and [typingSpeedVariance] do not apply.
+ *
+ * @throws McpToolException.ActionFailed if commitText fails, verification IC is lost, or the text
+ *   is not in the field after [COMMIT_MAX_RETRIES] read-back attempts.
+ */
+@Suppress("ThrowsCount")
+private suspend fun commitWholeText(
+    text: String,
+    typeInputController: TypeInputController,
+) {
+    if (!typeInputController.commitText(text, 1)) {
+        throw McpToolException.ActionFailed(
+            "Input connection lost during typing. commitText returned false.",
+        )
+    }
+    for (attempt in 0..COMMIT_MAX_RETRIES) {
+        val surrounding =
+            typeInputController.getSurroundingText(text.length, 0, 0)
+                ?: throw McpToolException.ActionFailed(
+                    "Input connection lost during verification.",
+                )
+        if (surrounding.text.toString().endsWith(text)) return
+        delay(COMMIT_VERIFY_RETRY_DELAY_MS)
+    }
+    throw McpToolException.ActionFailed(
+        "Text not applied to the field after $COMMIT_MAX_RETRIES retries.",
+    )
 }
 
 /**

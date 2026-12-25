@@ -24,8 +24,7 @@ class IntentDenialExplainerTest {
     fun setUp() {
         every { context.packageManager } returns packageManager
         every { context.packageName } returns APP
-        // PackageInfoFlags.of() is a stub returning null in JVM unit tests, so the flags matcher accepts null
-        every { packageManager.getPackageInfo(APP, any<PackageManager.PackageInfoFlags>()) } returns
+        every { packageManager.getPackageInfo(APP, PackageManager.GET_PERMISSIONS) } returns
             PackageInfo().apply { requestedPermissions = arrayOf(DECLARED_NORMAL, DECLARED_RUNTIME) }
         every { packageManager.getPermissionInfo(any(), 0) } throws PackageManager.NameNotFoundException()
         permission(ALARM, PermissionInfo.PROTECTION_NORMAL)
