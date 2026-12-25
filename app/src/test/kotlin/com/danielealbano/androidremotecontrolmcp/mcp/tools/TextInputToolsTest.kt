@@ -158,6 +158,7 @@ class TextInputToolsTest {
         // The type tools' usual target holds input focus, in a plain (non-password) editor.
         focusInputOn("node_edit")
         every { mockTypeInputController.isPasswordInput() } returns false
+        every { mockTypeInputController.commitsTextInOneStep } returns false
     }
 
     /** Every tree read parses to [tree] and returns the [readNodes] of the nodes in it as its node references. */
@@ -189,6 +190,39 @@ class TextInputToolsTest {
     @Nested
     @DisplayName("SharedUtilities")
     inner class SharedUtilitiesTests {
+        @Test
+        fun `typeCharByChar commits the whole text once when the controller applies it in one step`() =
+            runTest {
+                val oneStep = mockk<TypeInputController>()
+                every { oneStep.commitsTextInOneStep } returns true
+                every { oneStep.commitText("A😀B", 1) } returns true
+                var reads = 0
+                every { oneStep.getSurroundingText(any(), any(), any()) } answers {
+                    reads++
+                    createMockSurroundingText("x" + "A😀B")
+                }
+
+                typeCharByChar("A\uD83D\uDE00B", 10, 0, oneStep)
+
+                verify(exactly = 1) { oneStep.commitText("A\uD83D\uDE00B", 1) }
+                assertTrue(reads == 1)
+            }
+
+        @Test
+        fun `typeCharByChar fails when the one-step controller reports the text did not land`() =
+            runTest {
+                val oneStep = mockk<TypeInputController>()
+                every { oneStep.commitsTextInOneStep } returns true
+                every { oneStep.commitText(any(), any()) } returns true
+                every { oneStep.getSurroundingText(any(), any(), any()) } returns createMockSurroundingText("unchanged")
+
+                val error =
+                    assertThrows<McpToolException.ActionFailed> {
+                        typeCharByChar("AB", 10, 0, oneStep)
+                    }
+                assertTrue(error.message!!.contains("Text not applied"))
+            }
+
         @Test
         fun `typeCharByChar iterates by code points not chars`() =
             runTest {
