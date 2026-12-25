@@ -9,6 +9,8 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeData
@@ -325,6 +327,61 @@ class UtilityToolsTest {
                     }
 
                 assertThrows<McpToolException.InvalidParams> { tool.execute(params) }
+            }
+
+        @Test
+        fun `timeout follows the wait timeout limit and can be unlimited`() =
+            runTest {
+                val limited =
+                    WaitForNodeTool(
+                        mockTreeParser,
+                        mockElementFinder,
+                        mockAccessibilityServiceProvider,
+                        mockNodeCache,
+                        PrivacyToolTestDoubles.passthroughGate(),
+                        PrivacyToolTestDoubles.identitySubstitutor(),
+                        LimitsConfig(values = mapOf(Limit.WAIT_TIMEOUT_SECONDS to 1)),
+                    )
+                val refused =
+                    assertThrows<McpToolException.InvalidParams> {
+                        limited.execute(
+                            buildJsonObject {
+                                put("by", "text")
+                                put("value", "test")
+                                put("timeout", 1001)
+                            },
+                        )
+                    }
+                assertTrue(refused.message!!.contains("between 1 and 1000"))
+
+                mockkStatic(SystemClock::class)
+                try {
+                    var clockMs = 0L
+                    every { SystemClock.elapsedRealtime() } answers {
+                        val current = clockMs
+                        clockMs += 200L
+                        current
+                    }
+                    val unlimited =
+                        WaitForNodeTool(
+                            mockTreeParser,
+                            mockElementFinder,
+                            mockAccessibilityServiceProvider,
+                            mockNodeCache,
+                            PrivacyToolTestDoubles.passthroughGate(),
+                            PrivacyToolTestDoubles.identitySubstitutor(),
+                            LimitsConfig(unlimited = setOf(Limit.WAIT_TIMEOUT_SECONDS)),
+                        )
+                    unlimited.execute(
+                        buildJsonObject {
+                            put("by", "text")
+                            put("value", "Missing")
+                            put("timeout", 50_000)
+                        },
+                    )
+                } finally {
+                    unmockkStatic(SystemClock::class)
+                }
             }
 
         @Test

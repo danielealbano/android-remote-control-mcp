@@ -7,6 +7,9 @@ import android.location.Location
 import android.location.LocationManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -39,7 +42,9 @@ class FossLocationProviderImplTest {
         every { ContextCompat.checkSelfPermission(any(), any()) } returns PackageManager.PERMISSION_GRANTED
 
         every { context.getSystemService(Context.LOCATION_SERVICE) } returns locationManager
-        provider = FossLocationProviderImpl(context)
+        val settingsRepository = mockk<SettingsRepository>()
+        coEvery { settingsRepository.getServerConfig() } returns ServerConfig()
+        provider = FossLocationProviderImpl(context, settingsRepository)
     }
 
     @AfterEach

@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermission
 import com.danielealbano.androidremotecontrolmcp.data.model.OptionalToolPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
@@ -43,7 +45,10 @@ class SmsToolsTest {
     private val gate = PrivacyToolTestDoubles.passthroughGate()
     private val store = PseudonymStore()
 
-    private fun TestScope.tools(enabled: Boolean = false): SmsTools {
+    private fun TestScope.tools(
+        enabled: Boolean = false,
+        limits: LimitsConfig = LimitsConfig(),
+    ): SmsTools {
         val mode = mockk<PrivacyModeManager> { coEvery { currentConfig() } returns PrivacyModeConfig(enabled) }
         return SmsTools(
             SmsToolDeps(provider, IdempotencyStore(StandardTestDispatcher(testScheduler)), mode, mockk()),
@@ -54,6 +59,7 @@ class SmsToolsTest {
             ),
             accountEnabled = true,
             prefix = "android_",
+            limits = limits,
         )
     }
 
@@ -256,4 +262,62 @@ class SmsToolsTest {
         assertEquals("pending", smsDelivery(32))
         assertEquals("failed", smsDelivery(64))
     }
+
+    @Test
+    fun `page size, body length and wait follow their limits and can be unlimited`() =
+        runTest {
+            val small =
+                tools(
+                    limits =
+                        LimitsConfig(
+                            values =
+                                mapOf(
+                                    Limit.PAGE_SIZE to 10,
+                                    Limit.SMS_BODY_CHARS to 5,
+                                    Limit.SMS_WAIT_SECONDS to 10,
+                                ),
+                        ),
+                )
+            coEvery { provider.query(any(), any(), any()) } returns emptyList()
+            small.list(buildJsonObject { put("limit", 10) })
+            coVerify { provider.query(any(), 10, 0) }
+            assertEquals(
+                "limit: must be 1 to 10",
+                assertInstanceOf(
+                    McpToolException.InvalidParams::class.java,
+                    runCatching { small.list(buildJsonObject { put("limit", 11) }) }.exceptionOrNull(),
+                ).message,
+            )
+            val tooLong = sendArgs(body = "123456")
+            assertEquals(
+                "body: expected 1 to 5 non-blank characters",
+                assertInstanceOf(
+                    McpToolException.InvalidParams::class.java,
+                    runCatching { small.send(tooLong) }.exceptionOrNull(),
+                ).message,
+            )
+            val tooLongWait =
+                sendArgs().let { JsonObject(it + ("wait_seconds" to kotlinx.serialization.json.JsonPrimitive(11))) }
+            assertEquals(
+                "wait_seconds: expected 0 to 10",
+                assertInstanceOf(
+                    McpToolException.InvalidParams::class.java,
+                    runCatching { small.send(tooLongWait) }.exceptionOrNull(),
+                ).message,
+            )
+
+            val unlimitedTools =
+                tools(
+                    limits =
+                        LimitsConfig(
+                            unlimited =
+                                setOf(Limit.PAGE_SIZE, Limit.SMS_BODY_CHARS, Limit.SMS_WAIT_SECONDS),
+                        ),
+                )
+            coEvery { provider.query(any(), any(), any()) } returns emptyList()
+            coEvery { provider.send(any(), any()) } returns SmsSendResult("sent", 1)
+            unlimitedTools.list(buildJsonObject { put("limit", 100_000) })
+            coVerify { provider.query(any(), 100_000, 0) }
+            unlimitedTools.send(sendArgs(body = "x".repeat(500)))
+        }
 }

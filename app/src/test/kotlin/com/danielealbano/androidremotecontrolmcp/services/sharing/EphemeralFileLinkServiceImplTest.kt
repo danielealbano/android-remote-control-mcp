@@ -1,5 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.services.sharing
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,7 +18,11 @@ import org.junit.jupiter.api.assertThrows
 
 @DisplayName("EphemeralFileLinkServiceImpl")
 class EphemeralFileLinkServiceImplTest {
-    private fun newService(): EphemeralFileLinkServiceImpl = EphemeralFileLinkServiceImpl()
+    private fun newService(limits: LimitsConfig = LimitsConfig()): EphemeralFileLinkServiceImpl {
+        val settings = mockk<SettingsRepository>()
+        coEvery { settings.getServerConfig() } returns ServerConfig(limits = limits)
+        return EphemeralFileLinkServiceImpl(settings)
+    }
 
     @Test
     @DisplayName("register returns a 64-hex token held in memory, and resolve finds it")
@@ -48,7 +58,7 @@ class EphemeralFileLinkServiceImplTest {
             service.clockMs = { now }
             val token = service.register(byteArrayOf(1), "text/plain", "b.bin")
 
-            now += EphemeralFileLinkService.TTL_MS + 1
+            now += TTL_MS + 1
             assertNull(service.resolve(token), "expired link must not resolve")
         }
 
@@ -58,7 +68,7 @@ class EphemeralFileLinkServiceImplTest {
         runTest {
             val service = newService()
             val firstToken = service.register(byteArrayOf(0), "text/plain", "first.bin")
-            repeat(EphemeralFileLinkService.MAX_LINKS) { i ->
+            repeat(MAX_LINKS) { i ->
                 service.register(byteArrayOf(i.toByte()), "text/plain", "f$i.bin")
             }
 
@@ -70,7 +80,7 @@ class EphemeralFileLinkServiceImplTest {
     fun rejectsBlobLargerThanBudget() =
         runTest {
             val service = newService()
-            val oversized = ByteArray((EphemeralFileLinkService.MAX_TOTAL_BYTES + 1).toInt())
+            val oversized = ByteArray((MAX_TOTAL_BYTES + 1).toInt())
             assertThrows<IllegalArgumentException> {
                 service.register(oversized, "application/octet-stream", "big.bin")
             }
@@ -89,4 +99,37 @@ class EphemeralFileLinkServiceImplTest {
             assertNull(service.resolve(firstToken), "oldest link evicted to honor the byte budget")
             assertNotNull(service.resolve(secondToken), "newest link must remain")
         }
+
+    @Test
+    @DisplayName("an unlimited lifetime keeps a link past the default hour")
+    fun unlimitedLifetime() =
+        runTest {
+            val service = newService(LimitsConfig(unlimited = setOf(Limit.SHARE_LINK_TTL_MINUTES)))
+            var now = 1_000L
+            service.clockMs = { now }
+            val token = service.register(byteArrayOf(1), "text/plain", "b.bin")
+
+            now += TTL_MS * 100
+            assertNotNull(service.resolve(token), "a link with an unlimited lifetime must not expire")
+        }
+
+    @Test
+    @DisplayName("unlimited count and size keep every link")
+    fun unlimitedCountAndSize() =
+        runTest {
+            val service =
+                newService(
+                    LimitsConfig(unlimited = setOf(Limit.SHARE_LINK_COUNT, Limit.SHARE_LINK_TOTAL_MB)),
+                )
+            val firstToken = service.register(byteArrayOf(0), "text/plain", "first.bin")
+            repeat(MAX_LINKS) { i -> service.register(byteArrayOf(i.toByte()), "text/plain", "f$i.bin") }
+
+            assertNotNull(service.resolve(firstToken), "no link is evicted when count and size are unlimited")
+        }
+
+    private companion object {
+        const val MAX_LINKS = 20
+        const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
+        const val TTL_MS = 60L * 60L * 1000L
+    }
 }

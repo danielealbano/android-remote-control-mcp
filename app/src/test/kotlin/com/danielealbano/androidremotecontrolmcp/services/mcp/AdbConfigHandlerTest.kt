@@ -7,6 +7,7 @@ import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
@@ -73,7 +74,7 @@ class AdbConfigHandlerTest {
         }
         every { settingsRepository.validateFileSizeLimit(any()) } answers {
             val limit = firstArg<Int>()
-            if (limit in ServerConfig.MIN_FILE_SIZE_LIMIT_MB..ServerConfig.MAX_FILE_SIZE_LIMIT_MB) {
+            if (limit >= ServerConfig.MIN_FILE_SIZE_LIMIT_MB) {
                 Result.success(limit)
             } else {
                 Result.failure(IllegalArgumentException("File size limit out of range"))
@@ -81,12 +82,14 @@ class AdbConfigHandlerTest {
         }
         every { settingsRepository.validateDownloadTimeout(any()) } answers {
             val seconds = firstArg<Int>()
-            if (seconds in ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS..ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS) {
+            if (seconds >= ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS) {
                 Result.success(seconds)
             } else {
                 Result.failure(IllegalArgumentException("Timeout out of range"))
             }
         }
+        coEvery { settingsRepository.updateLimit(any(), any()) } returns Result.success(1)
+        coEvery { settingsRepository.updateLimitUnlimited(any(), any()) } returns Unit
         every { settingsRepository.validateCertificateHostname(any()) } answers {
             val hostname = firstArg<String>()
             if (hostname.isNotBlank()) Result.success(hostname) else Result.failure(IllegalArgumentException("Blank"))
@@ -795,10 +798,84 @@ class AdbConfigHandlerTest {
             runTest {
                 val intent =
                     createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        int(AdbConfigHandler.EXTRA_FILE_SIZE_LIMIT_MB, 9999)
+                        int(AdbConfigHandler.EXTRA_FILE_SIZE_LIMIT_MB, 0)
                     }
                 handler.handle(context, intent)
                 coVerify(exactly = 0) { settingsRepository.updateFileSizeLimit(any()) }
+            }
+
+        @Test
+        @DisplayName("file_size_limit_unlimited is applied")
+        fun fileSizeLimitUnlimited() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(AdbConfigHandler.EXTRA_FILE_SIZE_LIMIT_UNLIMITED, true)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateFileSizeLimitUnlimited(true) }
+            }
+
+        @Test
+        @DisplayName("download_timeout_unlimited is applied")
+        fun downloadTimeoutUnlimited() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(AdbConfigHandler.EXTRA_DOWNLOAD_TIMEOUT_UNLIMITED, true)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateDownloadTimeoutUnlimited(true) }
+            }
+
+        @Test
+        @DisplayName("a limit value is applied")
+        fun limitValue() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(Limit.PAGE_SIZE.key, 300)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateLimit(Limit.PAGE_SIZE, 300) }
+            }
+
+        @Test
+        @DisplayName("a limit can be switched to unlimited")
+        fun limitUnlimited() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(Limit.PAGE_SIZE.unlimitedKey, true)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateLimitUnlimited(Limit.PAGE_SIZE, true) }
+            }
+
+        @Test
+        @DisplayName("an invalid limit value is reported and ignored")
+        fun invalidLimitValue() =
+            runTest {
+                coEvery { settingsRepository.updateLimit(Limit.PAGE_SIZE, 0) } returns
+                    Result.failure(IllegalArgumentException("Must be at least 1"))
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        int(Limit.PAGE_SIZE.key, 0)
+                    }
+                handler.handle(context, intent)
+                verify { Log.w(any(), "Ignoring invalid page_size_limit 0: Must be at least 1") }
+            }
+
+        @Test
+        @DisplayName("tool_call_indicator_wait_unlimited is applied")
+        fun toolCallIndicatorWaitUnlimited() =
+            runTest {
+                val intent =
+                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                        boolean(AdbConfigHandler.EXTRA_TOOL_CALL_INDICATOR_WAIT_UNLIMITED, true)
+                    }
+                handler.handle(context, intent)
+                coVerify { settingsRepository.updateToolCallIndicatorWaitUnlimited(true) }
             }
 
         @Test

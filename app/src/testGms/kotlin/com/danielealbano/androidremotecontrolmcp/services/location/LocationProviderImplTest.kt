@@ -8,6 +8,10 @@ import android.location.Geocoder
 import android.location.Location
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -18,6 +22,7 @@ import com.google.android.gms.tasks.OnCanceledListener
 import com.google.android.gms.tasks.OnFailureListener
 import com.google.android.gms.tasks.OnSuccessListener
 import com.google.android.gms.tasks.Task
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
@@ -29,6 +34,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -45,6 +51,7 @@ class LocationProviderImplTest {
     private lateinit var mockFusedClient: FusedLocationProviderClient
     private lateinit var mockGoogleApiAvailability: GoogleApiAvailability
     private lateinit var provider: LocationProviderImpl
+    private lateinit var settingsRepository: SettingsRepository
 
     @BeforeEach
     fun setUp() {
@@ -72,7 +79,10 @@ class LocationProviderImplTest {
         mockkStatic(Looper::class)
         every { Looper.getMainLooper() } returns mockk(relaxed = true)
 
-        provider = LocationProviderImpl(mockContext)
+        settingsRepository = mockk<SettingsRepository>()
+        coEvery { settingsRepository.getServerConfig() } returns ServerConfig()
+
+        provider = LocationProviderImpl(mockContext, settingsRepository)
     }
 
     @AfterEach
@@ -355,6 +365,27 @@ class LocationProviderImplTest {
 
             assertTrue(result.isFailure)
             assertTrue(result.exceptionOrNull()!!.message!!.contains("Timed out"))
+        }
+
+    @Test
+    fun `getLocation freshFix timeout follows the fresh location fix timeout and can be unlimited`() =
+        runTest {
+            setupPlayServicesAvailable()
+            setupPermissionGranted()
+            every {
+                mockFusedClient.requestLocationUpdates(any(), any<LocationCallback>(), any<Looper>())
+            } returns mockk(relaxed = true)
+
+            coEvery { settingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(values = mapOf(Limit.LOCATION_FRESH_FIX_SECONDS to 1)))
+            val limited = provider.getLocation(true)
+            assertTrue(limited.isFailure)
+            assertTrue(limited.exceptionOrNull()!!.message!!.contains("(1000 ms)"), limited.exceptionOrNull()!!.message)
+
+            coEvery { settingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(unlimited = setOf(Limit.LOCATION_FRESH_FIX_SECONDS)))
+            val never = withTimeoutOrNull(500) { provider.getLocation(true) }
+            assertNull(never, "an unlimited fresh fix timeout never gives up")
         }
 
     @Test

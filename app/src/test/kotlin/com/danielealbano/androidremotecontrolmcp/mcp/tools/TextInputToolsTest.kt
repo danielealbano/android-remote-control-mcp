@@ -2512,4 +2512,24 @@ class TextInputToolsTest {
                 }
             }
     }
+
+    @Test
+    fun `text length limit can be changed and can be unlimited`() {
+        validateTextLength("x".repeat(10), maxLength = 10)
+        val exception =
+            assertThrows<McpToolException.InvalidParams> {
+                validateTextLength("x".repeat(11), maxLength = 10)
+            }
+        assertTrue(exception.message!!.contains("10"))
+        validateTextLength("x".repeat(50_000), maxLength = null)
+    }
+
+    @Test
+    fun `typing delay limit can be changed and can be unlimited`() {
+        val arguments = buildJsonObject { put("typing_speed", 6000) }
+        assertThrows<McpToolException.InvalidParams> { extractTypingParams(arguments) }
+        assertThrows<McpToolException.InvalidParams> { extractTypingParams(arguments, maxTypingSpeedMs = 5500) }
+        assertEquals(6000, extractTypingParams(arguments, maxTypingSpeedMs = 6000).first)
+        assertEquals(6000, extractTypingParams(arguments, maxTypingSpeedMs = null).first)
+    }
 }

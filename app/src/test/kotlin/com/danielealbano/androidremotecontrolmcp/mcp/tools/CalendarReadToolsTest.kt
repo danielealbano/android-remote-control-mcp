@@ -8,6 +8,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.CalendarReminder
 import com.danielealbano.androidremotecontrolmcp.data.model.CalendarSearchFilter
 import com.danielealbano.androidremotecontrolmcp.data.model.CalendarSearchPage
 import com.danielealbano.androidremotecontrolmcp.data.model.EventTime
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.calendar.CalendarError
 import io.mockk.coEvery
@@ -263,4 +265,49 @@ class CalendarReadToolsTest {
                 ),
             reminders = listOf(CalendarReminder(41, 0, 0), CalendarReminder(42, 10, 3)),
         )
+
+    @Test
+    fun `search limit and window follow their limits and can be unlimited`() =
+        runTest {
+            val small =
+                CalendarToolFixture(
+                    this,
+                    limits =
+                        LimitsConfig(
+                            values = mapOf(Limit.PAGE_SIZE to 10, Limit.CALENDAR_SEARCH_WINDOW_DAYS to 2),
+                        ),
+                )
+            coEvery { small.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
+            small.call(
+                CalendarToolNames.SEARCH,
+                calendarArgs("limit" to 10, "from" to "2026-12-08T00:00Z", "to" to "2026-12-10T00:00Z"),
+            )
+            coVerify { small.manager.search(any(), eq(10), any()) }
+            assertEquals(
+                "limit: must be 1 to 10",
+                small.invalid(CalendarToolNames.SEARCH, calendarArgs("limit" to 11)),
+            )
+            assertEquals(
+                "to: must be at most 2 days after from",
+                small.invalid(
+                    CalendarToolNames.SEARCH,
+                    calendarArgs("from" to "2026-12-08T00:00Z", "to" to "2026-12-11T00:00Z"),
+                ),
+            )
+
+            val unlimited =
+                CalendarToolFixture(
+                    this,
+                    limits =
+                        LimitsConfig(
+                            unlimited = setOf(Limit.PAGE_SIZE, Limit.CALENDAR_SEARCH_WINDOW_DAYS),
+                        ),
+                )
+            coEvery { unlimited.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
+            unlimited.call(
+                CalendarToolNames.SEARCH,
+                calendarArgs("limit" to 100_000, "from" to "2026-12-08T00:00Z", "to" to "2036-12-08T00:00Z"),
+            )
+            coVerify { unlimited.manager.search(any(), eq(100_000), any()) }
+        }
 }

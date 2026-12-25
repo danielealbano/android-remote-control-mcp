@@ -3,6 +3,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
@@ -228,8 +230,8 @@ class ScreenIntrospectionToolsTest {
                 val mockAnnotatedBitmap = mockk<Bitmap>(relaxed = true)
                 coEvery {
                     mockScreenCaptureProvider.captureScreenshotBitmap(
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
+                        700,
+                        700,
                     )
                 } returns Result.success(mockBitmap)
                 every {
@@ -295,8 +297,8 @@ class ScreenIntrospectionToolsTest {
 
                 coVerify(exactly = 1) {
                     mockScreenCaptureProvider.captureScreenshotBitmap(
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
-                        GetScreenStateHandler.SCREENSHOT_MAX_SIZE,
+                        700,
+                        700,
                     )
                 }
             }
@@ -893,4 +895,54 @@ class ScreenIntrospectionToolsTest {
     private companion object {
         const val MIXED_LEAF_COUNT = 300
     }
+
+    @Test
+    fun `screenshot size follows the screenshot size limit and can be unlimited`() =
+        runTest {
+            setupReadyService()
+            every { mockScreenCaptureProvider.isScreenCaptureAvailable() } returns true
+            val mockBitmap = mockk<Bitmap>(relaxed = true)
+            val mockAnnotatedBitmap = mockk<Bitmap>(relaxed = true)
+            every { mockScreenshotAnnotator.annotate(any(), any(), any(), any()) } returns mockAnnotatedBitmap
+            every { mockScreenshotEncoder.bitmapToScreenshotData(any(), any()) } returns
+                ScreenshotData(data = "base64data", width = 700, height = 500)
+            coEvery { mockScreenCaptureProvider.captureScreenshotBitmap(120, 120) } returns Result.success(mockBitmap)
+            coEvery { mockScreenCaptureProvider.captureScreenshotBitmap(null, null) } returns Result.success(mockBitmap)
+
+            val small =
+                GetScreenStateHandler(
+                    mockTreeParser,
+                    mockAccessibilityServiceProvider,
+                    mockScreenCaptureProvider,
+                    mockCompactTreeFormatter,
+                    mockScreenshotAnnotator,
+                    mockScreenshotEncoder,
+                    mockNodeCache,
+                    ScreenStateSnapshotCacheImpl(),
+                    WebViewNodeMerger(),
+                    PrivacyToolTestDoubles.passthroughGate(),
+                    PrivacyToolTestDoubles.screenshotRedactor(),
+                    LimitsConfig(values = mapOf(Limit.SCREENSHOT_PIXELS to 120)),
+                )
+            small.execute(buildJsonObject { put("include_screenshot", true) })
+            coVerify(exactly = 1) { mockScreenCaptureProvider.captureScreenshotBitmap(120, 120) }
+
+            val unlimited =
+                GetScreenStateHandler(
+                    mockTreeParser,
+                    mockAccessibilityServiceProvider,
+                    mockScreenCaptureProvider,
+                    mockCompactTreeFormatter,
+                    mockScreenshotAnnotator,
+                    mockScreenshotEncoder,
+                    mockNodeCache,
+                    ScreenStateSnapshotCacheImpl(),
+                    WebViewNodeMerger(),
+                    PrivacyToolTestDoubles.passthroughGate(),
+                    PrivacyToolTestDoubles.screenshotRedactor(),
+                    LimitsConfig(unlimited = setOf(Limit.SCREENSHOT_PIXELS)),
+                )
+            unlimited.execute(buildJsonObject { put("include_screenshot", true) })
+            coVerify(exactly = 1) { mockScreenCaptureProvider.captureScreenshotBitmap(null, null) }
+        }
 }

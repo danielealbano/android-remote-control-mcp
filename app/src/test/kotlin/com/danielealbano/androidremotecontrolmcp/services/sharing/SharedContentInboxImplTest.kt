@@ -1,5 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.services.sharing
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -9,7 +15,11 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("SharedContentInboxImpl")
 class SharedContentInboxImplTest {
-    private fun newInbox(): SharedContentInboxImpl = SharedContentInboxImpl()
+    private fun newInbox(limits: LimitsConfig = LimitsConfig()): SharedContentInboxImpl {
+        val settings = mockk<SettingsRepository>()
+        coEvery { settings.getServerConfig() } returns ServerConfig(limits = limits)
+        return SharedContentInboxImpl(settings)
+    }
 
     private fun textItem(
         id: String,
@@ -64,7 +74,7 @@ class SharedContentInboxImplTest {
     fun rejectsFileOver10Mb() =
         runTest {
             val inbox = newInbox()
-            assertFalse(inbox.add(blobItem("big", SharedContentInbox.MAX_FILE_BYTES + 1)))
+            assertFalse(inbox.add(blobItem("big", MAX_FILE_BYTES + 1)))
             assertTrue(inbox.drainAll().isEmpty())
         }
 
@@ -77,7 +87,7 @@ class SharedContentInboxImplTest {
             repeat(5) { i -> assertTrue(inbox.add(blobItem("${i + 1}", 1L))) }
 
             val drained = inbox.drainAll()
-            assertEquals(SharedContentInbox.MAX_ITEMS, drained.size)
+            assertEquals(MAX_ITEMS, drained.size)
             assertEquals(listOf("1", "2", "3", "4", "5"), drained.map { it.id })
         }
 
@@ -87,14 +97,14 @@ class SharedContentInboxImplTest {
         runTest {
             val inbox = newInbox()
             // Five 10MB items fill exactly 50MB; a sixth forces eviction of the eldest.
-            repeat(6) { i -> assertTrue(inbox.add(blobItem("$i", SharedContentInbox.MAX_FILE_BYTES))) }
+            repeat(6) { i -> assertTrue(inbox.add(blobItem("$i", MAX_FILE_BYTES))) }
 
             val drained = inbox.drainAll()
             assertTrue(
-                drained.sumOf { it.sizeBytes } <= SharedContentInbox.MAX_TOTAL_BYTES,
+                drained.sumOf { it.sizeBytes } <= MAX_TOTAL_BYTES,
                 "retained total must not exceed the 50MB bound",
             )
-            assertTrue(drained.size <= SharedContentInbox.MAX_ITEMS)
+            assertTrue(drained.size <= MAX_ITEMS)
             assertFalse(drained.any { it.id == "0" }, "eldest item must be evicted")
         }
 
@@ -110,4 +120,33 @@ class SharedContentInboxImplTest {
             val drained = inbox.drainAll()
             assertEquals(listOf("live"), drained.map { it.id }, "expired item must be excluded")
         }
+
+    @Test
+    @DisplayName("unlimited limits keep every item and accept any size")
+    fun unlimitedKeepsEverything() =
+        runTest {
+            val inbox =
+                newInbox(
+                    LimitsConfig(
+                        unlimited =
+                            setOf(
+                                Limit.SHARED_INBOX_ITEMS,
+                                Limit.SHARED_INBOX_TOTAL_MB,
+                                Limit.SHARED_INBOX_FILE_MB,
+                            ),
+                    ),
+                )
+            assertTrue(inbox.add(blobItem("big", MAX_FILE_BYTES + 1)))
+            repeat(MAX_ITEMS + 2) { i -> assertTrue(inbox.add(blobItem("$i", MAX_FILE_BYTES))) }
+
+            val drained = inbox.drainAll()
+            assertEquals(MAX_ITEMS + 3, drained.size)
+            assertTrue(drained.any { it.id == "big" })
+        }
+
+    private companion object {
+        const val MAX_ITEMS = 5
+        const val MAX_TOTAL_BYTES = 50L * 1024 * 1024
+        const val MAX_FILE_BYTES = 10L * 1024 * 1024
+    }
 }
