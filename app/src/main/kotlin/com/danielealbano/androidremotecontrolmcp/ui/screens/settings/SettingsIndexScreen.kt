@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -117,6 +118,12 @@ private val SETTINGS_INDEX_ENTRIES =
             titleRes = R.string.settings_storage_title,
             subtitleRes = R.string.settings_storage_subtitle,
             route = SettingsRoute.Storage.route,
+        ),
+        SettingsIndexEntry(
+            icon = Icons.Default.Speed,
+            titleRes = R.string.settings_limits_title,
+            subtitleRes = R.string.settings_limits_subtitle,
+            route = SettingsRoute.Limits.route,
         ),
         SettingsIndexEntry(
             icon = Icons.Default.CellTower,

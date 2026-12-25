@@ -8,7 +8,9 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.LocationData
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -28,7 +30,8 @@ import kotlin.coroutines.resumeWithException
 class FossLocationProviderImpl
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        @param:ApplicationContext private val context: Context,
+        private val settingsRepository: SettingsRepository,
     ) : LocationProvider {
         private val locationManager: LocationManager =
             context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -56,10 +59,10 @@ class FossLocationProviderImpl
                         getLastKnownLocation()
                     }
                 } catch (e: TimeoutCancellationException) {
+                    val timeoutMs = freshFixTimeoutMs()
                     return Result.failure(
                         IllegalStateException(
-                            "Timed out waiting for fresh GPS fix " +
-                                "(${LocationProvider.FRESH_FIX_TIMEOUT_MS}ms)",
+                            "Timed out waiting for fresh GPS fix ($timeoutMs ms)",
                             e,
                         ),
                     )
@@ -105,31 +108,52 @@ class FossLocationProviderImpl
                 .mapNotNull { locationManager.getLastKnownLocation(it) }
                 .maxByOrNull { it.time }
 
+        private suspend fun freshFixTimeoutMs(): Long? =
+            settingsRepository
+                .getServerConfig()
+                .limits
+                .limit(Limit.LOCATION_FRESH_FIX_SECONDS)
+                ?.toLong()
+                ?.times(MILLIS_PER_SECOND)
+
         @SuppressLint("MissingPermission")
-        private suspend fun requestFreshLocation(): Location =
-            withTimeout(LocationProvider.FRESH_FIX_TIMEOUT_MS) {
-                val provider =
-                    candidateProviders().firstOrNull { locationManager.isProviderEnabled(it) }
-                        ?: throw IllegalStateException("No enabled location provider available")
-                suspendCancellableCoroutine { cont ->
-                    val cancellationSignal = CancellationSignal()
-                    val consumer =
-                        Consumer<Location?> { loc ->
-                            if (loc != null) {
-                                cont.resume(loc)
-                            } else {
-                                cont.resumeWithException(
-                                    IllegalStateException("Location result was null"),
-                                )
-                            }
-                        }
-                    locationManager.getCurrentLocation(
-                        provider,
-                        cancellationSignal,
-                        context.mainExecutor,
-                        consumer,
-                    )
-                    cont.invokeOnCancellation { cancellationSignal.cancel() }
-                }
+        private suspend fun requestFreshLocation(): Location {
+            val timeoutMs = freshFixTimeoutMs()
+            return if (timeoutMs == null) {
+                awaitFreshLocation()
+            } else {
+                withTimeout(timeoutMs) { awaitFreshLocation() }
             }
+        }
+
+        @SuppressLint("MissingPermission")
+        private suspend fun awaitFreshLocation(): Location {
+            val provider =
+                candidateProviders().firstOrNull { locationManager.isProviderEnabled(it) }
+                    ?: throw IllegalStateException("No enabled location provider available")
+            return suspendCancellableCoroutine { cont ->
+                val cancellationSignal = CancellationSignal()
+                val consumer =
+                    Consumer<Location?> { loc ->
+                        if (loc != null) {
+                            cont.resume(loc)
+                        } else {
+                            cont.resumeWithException(
+                                IllegalStateException("Location result was null"),
+                            )
+                        }
+                    }
+                locationManager.getCurrentLocation(
+                    provider,
+                    cancellationSignal,
+                    context.mainExecutor,
+                    consumer,
+                )
+                cont.invokeOnCancellation { cancellationSignal.cancel() }
+            }
+        }
+
+        private companion object {
+            const val MILLIS_PER_SECOND = 1000L
+        }
     }

@@ -63,9 +63,9 @@ internal class MediaStoreDownloader(
             )
         }
 
-        val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
+        val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB }
         val contentLength = response.contentLength
-        if (contentLength > 0 && contentLength > limitBytes) {
+        if (limitBytes != null && contentLength > 0 && contentLength > limitBytes) {
             throw McpToolException.ActionFailed(
                 "Server reports file size of $contentLength bytes, exceeds limit of " +
                     "${config.fileSizeLimitMb} MB.",
@@ -78,7 +78,7 @@ internal class MediaStoreDownloader(
         insertUri: Uri,
         config: ServerConfig,
     ): Long {
-        val limitBytes = config.fileSizeLimitMb.toLong() * BYTES_PER_MB
+        val limitBytes = config.fileSizeLimit?.let { it.toLong() * BYTES_PER_MB }
         var totalBytesWritten = 0L
         context.contentResolver.openOutputStream(insertUri, "wt")?.use { outputStream ->
             response.body.use { inputStream ->
@@ -88,7 +88,7 @@ internal class MediaStoreDownloader(
                     // A cancelled download stops here (a blocked read fails instead)
                     currentCoroutineContext().ensureActive()
                     totalBytesWritten += bytesRead
-                    if (totalBytesWritten > limitBytes) {
+                    if (limitBytes != null && totalBytesWritten > limitBytes) {
                         throw McpToolException.ActionFailed(
                             "Download exceeds the configured file size limit of " +
                                 "${config.fileSizeLimitMb} MB.",

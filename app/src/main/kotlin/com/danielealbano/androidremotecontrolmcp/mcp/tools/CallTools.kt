@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IDEMPOTENCY_KEY_ARGUMENT
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -28,6 +29,7 @@ internal class CallToolContext(
     val calls: CallsToolDeps,
     val privacy: PrivacyToolDeps,
     val prefix: String,
+    val limits: LimitsConfig = LimitsConfig(),
 ) {
     val manager: CallsManager get() = calls.callsManager
 
@@ -143,8 +145,9 @@ fun registerCallTools(
     privacy: PrivacyToolDeps,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
-    val context = CallToolContext(calls, privacy, toolNamePrefix)
+    val context = CallToolContext(calls, privacy, toolNamePrefix, limits)
     (callReadTools(context) + callActionTools(context))
         .filter { perms.isToolEnabled(it.name) }
         .forEach { tool ->

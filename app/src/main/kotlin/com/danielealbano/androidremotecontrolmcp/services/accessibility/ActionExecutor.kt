@@ -187,7 +187,6 @@ interface ActionExecutor {
         internal const val DEFAULT_SWIPE_DURATION_MS = 300L
         internal const val DEFAULT_GESTURE_DURATION_MS = 300L
         internal const val DEFAULT_SCROLL_VARIANCE_PERCENT = 0.05f
-        internal const val MAX_SCROLL_VARIANCE_PERCENT = 0.20f
 
         /** How long the finger of [dragAndHold] moves; measured on a real phone. */
         internal const val DRAG_MOVE_MS = 600L

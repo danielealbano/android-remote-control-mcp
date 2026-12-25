@@ -6,6 +6,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ContactGroup
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactPhoto
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchPage
 import com.danielealbano.androidremotecontrolmcp.data.model.ContactSearchRow
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsError
 import io.mockk.coEvery
@@ -67,6 +69,29 @@ class ContactReadToolsTest {
             coEvery { privacyOn.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
             privacyOn.call(ContactToolNames.SEARCH, buildJsonObject { put("query", "ann") })
             coVerify { privacyOn.manager.search("ann", 50, 0) }
+        }
+
+    @Test
+    fun `search limit follows the page size limit and can be unlimited`() =
+        runTest {
+            val small = ContactToolFixture(this, limits = LimitsConfig(values = mapOf(Limit.PAGE_SIZE to 10)))
+            coEvery { small.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
+            small.call(ContactToolNames.SEARCH, buildJsonObject { put("limit", 10) })
+            coVerify { small.manager.search(null, 10, 0) }
+            val error = small.failure(ContactToolNames.SEARCH, buildJsonObject { put("limit", 11) })
+            assertEquals(
+                "limit: must be 1 to 10",
+                assertInstanceOf(McpToolException.InvalidParams::class.java, error).message,
+            )
+
+            val unlimited =
+                ContactToolFixture(
+                    this,
+                    limits = LimitsConfig(unlimited = setOf(Limit.PAGE_SIZE)),
+                )
+            coEvery { unlimited.manager.search(any(), any(), any()) } returns Result.success(emptyPage)
+            unlimited.call(ContactToolNames.SEARCH, buildJsonObject { put("limit", 100_000) })
+            coVerify { unlimited.manager.search(null, 100_000, 0) }
         }
 
     @Test

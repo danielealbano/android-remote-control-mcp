@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -280,6 +282,7 @@ class NotificationSnoozeHandler
     @Inject
     constructor(
         private val notificationProvider: NotificationProvider,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress("ThrowsCount")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
@@ -296,9 +299,11 @@ class NotificationSnoozeHandler
                     "Parameter 'duration_ms' must be positive, got: $durationMs",
                 )
             }
-            if (durationMs > MAX_SNOOZE_DURATION_MS) {
+            val maxDays = limits.limit(Limit.NOTIFICATION_SNOOZE_DAYS)
+            val maxMs = maxDays?.let { it.toLong() * MILLIS_PER_DAY }
+            if (maxMs != null && durationMs > maxMs) {
                 throw McpToolException.InvalidParams(
-                    "Parameter 'duration_ms' must not exceed $MAX_SNOOZE_DURATION_MS (7 days), got: $durationMs",
+                    "Parameter 'duration_ms' must not exceed $maxMs ($maxDays days), got: $durationMs",
                 )
             }
             Logger.d(TAG, "Executing notification_snooze for id: $notificationId, duration: ${durationMs}ms")
@@ -329,7 +334,8 @@ class NotificationSnoozeHandler
                                     put("type", "integer")
                                     put(
                                         "description",
-                                        "Snooze duration in milliseconds (must be positive, max 604800000 = 7 days)",
+                                        "Snooze duration in milliseconds (must be positive; up to the notification " +
+                                            "snooze limit in the app)",
                                     )
                                 }
                             },
@@ -341,7 +347,7 @@ class NotificationSnoozeHandler
         companion object {
             const val TOOL_NAME = "notification_snooze"
             private const val TAG = "MCP:NotificationSnoozeHandler"
-            private const val MAX_SNOOZE_DURATION_MS = 604_800_000L
+            private const val MILLIS_PER_DAY = 86_400_000L
         }
     }
 
@@ -406,6 +412,7 @@ class NotificationReplyHandler
     constructor(
         private val notificationProvider: NotificationProvider,
         private val substitutor: PlaceholderSubstitutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress("ThrowsCount")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
@@ -420,10 +427,9 @@ class NotificationReplyHandler
             if (text.isEmpty()) {
                 throw McpToolException.InvalidParams("Parameter 'text' must not be empty")
             }
-            if (text.length > MAX_REPLY_TEXT_LENGTH) {
-                throw McpToolException.InvalidParams(
-                    "Parameter 'text' must not exceed $MAX_REPLY_TEXT_LENGTH characters",
-                )
+            val maxChars = limits.limit(Limit.NOTIFICATION_REPLY_CHARS)
+            if (maxChars != null && text.length > maxChars) {
+                throw McpToolException.InvalidParams("Parameter 'text' must not exceed $maxChars characters")
             }
             Logger.d(TAG, "Executing notification_reply for id: $actionId")
             val result = notificationProvider.replyToAction(actionId, text)
@@ -465,7 +471,6 @@ class NotificationReplyHandler
         companion object {
             const val TOOL_NAME = "notification_reply"
             private const val TAG = "MCP:NotificationReplyHandler"
-            private const val MAX_REPLY_TEXT_LENGTH = 10_000
         }
     }
 
@@ -481,6 +486,7 @@ fun registerNotificationTools(
     substitutor: PlaceholderSubstitutor,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     if (perms.isToolEnabled(NotificationListHandler.TOOL_NAME)) {
         NotificationListHandler(notificationProvider, privacyToolGate).register(registrar, toolNamePrefix)
@@ -492,12 +498,12 @@ fun registerNotificationTools(
         NotificationDismissHandler(notificationProvider).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(NotificationSnoozeHandler.TOOL_NAME)) {
-        NotificationSnoozeHandler(notificationProvider).register(registrar, toolNamePrefix)
+        NotificationSnoozeHandler(notificationProvider, limits).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(NotificationActionHandler.TOOL_NAME)) {
         NotificationActionHandler(notificationProvider).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(NotificationReplyHandler.TOOL_NAME)) {
-        NotificationReplyHandler(notificationProvider, substitutor).register(registrar, toolNamePrefix)
+        NotificationReplyHandler(notificationProvider, substitutor, limits).register(registrar, toolNamePrefix)
     }
 }

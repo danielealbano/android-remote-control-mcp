@@ -7,6 +7,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -82,6 +84,7 @@ class FileOperationProviderTest {
         mockkStatic(DocumentFile::class)
 
         every { mockContext.contentResolver } returns mockContentResolver
+        coEvery { mockSettingsRepository.getServerConfig() } returns ServerConfig()
 
         provider =
             FileOperationProviderImpl(
@@ -235,7 +238,7 @@ class FileOperationProviderTest {
             }
 
         @Test
-        fun `listFiles caps limit at MAX_LIST_ENTRIES`() =
+        fun `listFiles caps limit at the page size limit`() =
             runTest {
                 // Arrange
                 setupAuthorizedLocation("loc1")
@@ -257,11 +260,11 @@ class FileOperationProviderTest {
                         }.toTypedArray()
                 every { mockDir.listFiles() } returns children
 
-                // Act — request limit far above MAX_LIST_ENTRIES
+                // Act — request limit far above the page size limit
                 val result = provider.listFiles("loc1", "", 0, REQUESTED_LIMIT_ABOVE_MAX)
 
                 // Assert — capped at 200
-                assertEquals(FileOperationProvider.MAX_LIST_ENTRIES, result.files.size)
+                assertEquals(200, result.files.size)
                 assertEquals(LIST_ENTRIES_ABOVE_MAX, result.totalCount)
                 assertTrue(result.hasMore)
             }
@@ -306,7 +309,7 @@ class FileOperationProviderTest {
             }
 
         @Test
-        fun `readFile caps limit at MAX_READ_LINES`() =
+        fun `readFile caps limit at the page size limit`() =
             runTest {
                 // Arrange
                 setupAuthorizedLocation("loc1")
@@ -326,12 +329,12 @@ class FileOperationProviderTest {
                 every { mockContentResolver.openInputStream(mockFileUri) } returns
                     ByteArrayInputStream(content.toByteArray(Charsets.UTF_8))
 
-                // Act — request limit far above MAX_READ_LINES
+                // Act — request limit far above the page size limit
                 val result = provider.readFile("loc1", "big.txt", 1, REQUESTED_LIMIT_ABOVE_MAX)
 
                 // Assert — capped at 200 lines
                 assertEquals(
-                    FileOperationProvider.MAX_READ_LINES,
+                    200,
                     result.content.split("\n").size,
                 )
                 assertEquals(LINES_ABOVE_MAX, result.totalLines)
@@ -1738,6 +1741,66 @@ class FileOperationProviderTest {
                 assertTrue(exception.message!!.contains("control"))
             }
     }
+
+    @Test
+    fun `listFiles and readFile apply the page size limit and allow unlimited`() =
+        runTest {
+            setupAuthorizedLocation("loc1")
+            val mockDir = mockk<DocumentFile>()
+            setupRootDocument(mockDir)
+            every { mockDir.isDirectory } returns true
+            val children =
+                (1..250)
+                    .map { i ->
+                        mockk<DocumentFile> {
+                            every { name } returns "file_%03d.txt".format(i)
+                            every { isDirectory } returns false
+                            every { isFile } returns true
+                            every { length() } returns 100L
+                            every { lastModified() } returns 1000L
+                            every { type } returns "text/plain"
+                        }
+                    }.toTypedArray()
+            every { mockDir.listFiles() } returns children
+
+            coEvery { mockSettingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(values = mapOf(Limit.PAGE_SIZE to 100)))
+            assertEquals(100, provider.listFiles("loc1", "", 0, 250).files.size)
+
+            coEvery { mockSettingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(unlimited = setOf(Limit.PAGE_SIZE)))
+            assertEquals(250, provider.listFiles("loc1", "", 0, 250).files.size)
+
+            val mockFile = mockk<DocumentFile>()
+            val readFileUri = mockk<Uri>()
+            every { mockDir.findFile("big.txt") } returns mockFile
+            every { mockFile.isFile } returns true
+            every { mockFile.length() } returns 10_000L
+            every { mockFile.uri } returns readFileUri
+            every { mockContentResolver.openInputStream(readFileUri) } answers {
+                ByteArrayInputStream((1..250).joinToString("\n") { "line$it" }.toByteArray(Charsets.UTF_8))
+            }
+            coEvery { mockSettingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(values = mapOf(Limit.PAGE_SIZE to 100)))
+            assertEquals(
+                100,
+                provider
+                    .readFile("loc1", "big.txt", 1, 250)
+                    .content
+                    .split("\n")
+                    .size,
+            )
+            coEvery { mockSettingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(unlimited = setOf(Limit.PAGE_SIZE)))
+            assertEquals(
+                250,
+                provider
+                    .readFile("loc1", "big.txt", 1, 250)
+                    .content
+                    .split("\n")
+                    .size,
+            )
+        }
 
     companion object {
         private const val BYTES_PER_MB = 1024 * 1024

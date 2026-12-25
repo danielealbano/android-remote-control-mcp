@@ -68,6 +68,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
+import com.danielealbano.androidremotecontrolmcp.ui.components.UnlimitedSwitchRow
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 
@@ -265,7 +266,13 @@ fun StorageSettingsScreen(
                     supportingText = fileSizeLimitError?.let { { Text(it.resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    enabled = !serverConfig.fileSizeLimitUnlimited,
                     modifier = Modifier.fillMaxWidth(),
+                )
+
+                UnlimitedSwitchRow(
+                    checked = serverConfig.fileSizeLimitUnlimited,
+                    onCheckedChange = viewModel::updateFileSizeLimitUnlimited,
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -278,7 +285,13 @@ fun StorageSettingsScreen(
                     supportingText = downloadTimeoutError?.let { { Text(it.resolve()) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    enabled = !serverConfig.downloadTimeoutUnlimited,
                     modifier = Modifier.fillMaxWidth(),
+                )
+
+                UnlimitedSwitchRow(
+                    checked = serverConfig.downloadTimeoutUnlimited,
+                    onCheckedChange = viewModel::updateDownloadTimeoutUnlimited,
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))

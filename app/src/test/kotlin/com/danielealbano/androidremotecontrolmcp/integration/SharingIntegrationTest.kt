@@ -3,7 +3,10 @@ package com.danielealbano.androidremotecontrolmcp.integration
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.mcp.auth.McpAuthPlugin
@@ -300,7 +303,7 @@ class SharingIntegrationTest {
 
             runSharingApp(inbox, linkService, SharingTestConfig(fileOperationProvider = fop)) { client, httpClient ->
                 val tokens = mutableListOf<String>()
-                repeat(EphemeralFileLinkService.MAX_LINKS + 1) { i ->
+                repeat(20 + 1) { i ->
                     val result =
                         client.callTool(
                             name = "share_file_via_web",
@@ -391,9 +394,14 @@ class SharingIntegrationTest {
     // Helpers
     // ─────────────────────────────────────────────────────────────────────────
 
-    private fun newInbox(): SharedContentInboxImpl = SharedContentInboxImpl()
+    private fun newInbox(): SharedContentInboxImpl = SharedContentInboxImpl(settingsRepository())
 
-    private fun newLinkService(): EphemeralFileLinkServiceImpl = EphemeralFileLinkServiceImpl()
+    private fun newLinkService(): EphemeralFileLinkServiceImpl = EphemeralFileLinkServiceImpl(settingsRepository())
+
+    private fun settingsRepository(): SettingsRepository =
+        mockk<SettingsRepository>().also { settings ->
+            coEvery { settings.getServerConfig() } returns ServerConfig()
+        }
 
     private fun textItem(text: String): SharedItem =
         SharedItem(

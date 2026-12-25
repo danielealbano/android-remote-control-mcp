@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScrollAmount
@@ -796,4 +798,64 @@ class TouchActionToolsTest {
                 }
             }
     }
+
+    @Test
+    @DisplayName("duration and scroll variance follow the Limits settings and can be unlimited")
+    fun touchLimits() =
+        runTest {
+            coEvery { actionExecutor.longPress(any(), any(), any()) } returns Result.success(Unit)
+            coEvery { actionExecutor.scroll(any(), any(), any()) } returns Result.success(Unit)
+            val small =
+                LimitsConfig(values = mapOf(Limit.GESTURE_DURATION_SECONDS to 1, Limit.SCROLL_VARIANCE_PERCENT to 5))
+            val press = LongPressTool(actionExecutor, small)
+            press.execute(
+                buildJsonObject {
+                    put("x", 10)
+                    put("y", 10)
+                    put("duration", 1000)
+                },
+            )
+            val tooLong =
+                assertThrows<McpToolException.InvalidParams> {
+                    press.execute(
+                        buildJsonObject {
+                            put("x", 10)
+                            put("y", 10)
+                            put("duration", 1001)
+                        },
+                    )
+                }
+            assertTrue(tooLong.message!!.contains("between 1 and 1000"))
+            val scroll = ScrollTool(actionExecutor, small)
+            scroll.execute(
+                buildJsonObject {
+                    put("direction", "down")
+                    put("variance", 5)
+                },
+            )
+            assertThrows<McpToolException.InvalidParams> {
+                scroll.execute(
+                    buildJsonObject {
+                        put("direction", "down")
+                        put("variance", 6)
+                    },
+                )
+            }
+
+            val unlimited =
+                LimitsConfig(unlimited = setOf(Limit.GESTURE_DURATION_SECONDS, Limit.SCROLL_VARIANCE_PERCENT))
+            LongPressTool(actionExecutor, unlimited).execute(
+                buildJsonObject {
+                    put("x", 10)
+                    put("y", 10)
+                    put("duration", 10_000_000)
+                },
+            )
+            ScrollTool(actionExecutor, unlimited).execute(
+                buildJsonObject {
+                    put("direction", "down")
+                    put("variance", 90)
+                },
+            )
+        }
 }

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_CROSS_LIMITS
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
@@ -186,31 +187,61 @@ class ShellSettingsImplTest {
 
     @ParameterizedTest
     @EnumSource(ShellLimit::class)
-    fun `every limit accepts min and max and refuses outside`(limit: ShellLimit) =
+    fun `every limit accepts min and a large value and refuses below min`(limit: ShellLimit) =
         testScope.runTest {
-            val first =
-                when (limit) {
-                    ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES -> mapOf(BACKGROUND_MAX to 1440)
-                    ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES -> mapOf(BACKGROUND_DEFAULT to 1)
-                    in MINIMUMS.keys -> MINIMUMS.filterKeys { it != limit }
-                    else -> emptyMap()
-                }
-            first.forEach { (other, value) -> settings.updateShellLimit(other, value).getOrThrow() }
+            prepareFor(limit)
 
             assertTrue(settings.updateShellLimit(limit, limit.min).isSuccess)
-            assertTrue(settings.updateShellLimit(limit, limit.max).isSuccess)
-            assertEquals(limit.max, config().limit(limit))
+            assertTrue(settings.updateShellLimit(limit, 100_000).isSuccess)
+            assertEquals(100_000, config().limit(limit))
 
             val below = settings.updateShellLimit(limit, limit.min - 1)
-            val above = settings.updateShellLimit(limit, limit.max + 1)
 
-            assertEquals("Must be between ${limit.min} and ${limit.max}", below.exceptionOrNull()?.message)
-            assertEquals("Must be between ${limit.min} and ${limit.max}", above.exceptionOrNull()?.message)
-            assertEquals(limit.max, config().limit(limit))
+            assertEquals("Must be at least ${limit.min}", below.exceptionOrNull()?.message)
+            assertEquals(100_000, config().limit(limit))
         }
 
+    @ParameterizedTest
+    @EnumSource(ShellLimit::class)
+    fun `every limit can be switched to unlimited and back to its stored value`(limit: ShellLimit) =
+        testScope.runTest {
+            prepareFor(limit)
+            settings.updateShellLimit(limit, limit.min).getOrThrow()
+
+            assertTrue(settings.updateShellLimitUnlimited(limit, true).isSuccess)
+            assertEquals(null, config().limit(limit))
+
+            assertTrue(settings.updateShellLimitUnlimited(limit, false).isSuccess)
+            assertEquals(limit.min, config().limit(limit))
+        }
+
+    /** Puts the limits that the cross-limit checks compare with [limit] out of the way. */
+    private suspend fun prepareFor(limit: ShellLimit) {
+        when (limit) {
+            ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES -> {
+                settings.updateShellLimitUnlimited(BACKGROUND_MAX, true).getOrThrow()
+            }
+
+            ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES -> {
+                settings.updateShellLimit(BACKGROUND_DEFAULT, 1).getOrThrow()
+            }
+
+            ShellLimit.OUTPUT_MEMORY_CAP_MIB -> {
+                MINIMUMS.forEach { (other, value) -> settings.updateShellLimit(other, value).getOrThrow() }
+            }
+
+            in SHELL_OUTPUT_CROSS_LIMITS -> {
+                settings.updateShellLimitUnlimited(ShellLimit.OUTPUT_MEMORY_CAP_MIB, true).getOrThrow()
+            }
+
+            else -> {
+                Unit
+            }
+        }
+    }
+
     @Test
-    fun `output memory over 64 MiB is refused`() =
+    fun `output memory over the cap is refused`() =
         testScope.runTest {
             assertTrue(settings.updateShellLimit(ShellLimit.OUTPUT_BUFFER_KIB, 1365).isSuccess)
 
@@ -235,9 +266,34 @@ class ShellSettingsImplTest {
         }
 
     @Test
+    fun `the output memory cap can be raised and switched to unlimited`() =
+        testScope.runTest {
+            assertEquals(
+                MEMORY_CAP_MESSAGE,
+                settings.updateShellLimit(ShellLimit.OUTPUT_BUFFER_KIB, 1366).exceptionOrNull()?.message,
+            )
+            assertTrue(settings.updateShellLimit(ShellLimit.OUTPUT_MEMORY_CAP_MIB, 128).isSuccess)
+            assertTrue(settings.updateShellLimit(ShellLimit.OUTPUT_BUFFER_KIB, 1366).isSuccess)
+
+            assertTrue(settings.updateShellLimitUnlimited(ShellLimit.OUTPUT_MEMORY_CAP_MIB, true).isSuccess)
+            assertTrue(settings.updateShellLimit(ShellLimit.OUTPUT_BUFFER_KIB, 100_000).isSuccess)
+        }
+
+    @Test
+    fun `an unlimited factor lifts the memory check`() =
+        testScope.runTest {
+            assertTrue(settings.updateShellLimitUnlimited(ShellLimit.OUTPUT_BUFFER_KIB, true).isSuccess)
+
+            assertTrue(settings.updateShellLimit(ShellLimit.MAX_RUNNING_PROCESSES, 1000).isSuccess)
+            assertEquals(null, config().limit(ShellLimit.OUTPUT_BUFFER_KIB))
+            assertEquals(1000, config().limit(ShellLimit.MAX_RUNNING_PROCESSES))
+        }
+
+    @Test
     fun `outputMemoryKib uses the new value`() {
         assertEquals(98_304L, ShellConfig().outputMemoryKib(ShellLimit.OUTPUT_BUFFER_KIB, 2048))
         assertEquals(16_384L, ShellConfig().outputMemoryKib(ShellLimit.MAX_FINISHED_PROCESSES, 0))
+        assertEquals(null, ShellConfig().outputMemoryKib(ShellLimit.OUTPUT_BUFFER_KIB, null))
     }
 
     @Test
@@ -261,11 +317,47 @@ class ShellSettingsImplTest {
         }
 
     @Test
+    fun `a finite max refuses an unlimited default`() =
+        testScope.runTest {
+            val result = settings.updateShellLimitUnlimited(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES, true)
+
+            assertEquals("Must not exceed the maximum background timeout (120)", result.exceptionOrNull()?.message)
+            assertEquals(30, config().limit(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES))
+        }
+
+    @Test
+    fun `an unlimited max allows an unlimited default and refuses a finite max`() =
+        testScope.runTest {
+            assertTrue(settings.updateShellLimitUnlimited(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES, true).isSuccess)
+            assertTrue(
+                settings.updateShellLimitUnlimited(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES, true).isSuccess,
+            )
+            assertEquals(null, config().backgroundTimeoutDefaultMinutes)
+
+            val result = settings.updateShellLimit(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES, 60)
+
+            assertEquals("Must not be below the default background timeout", result.exceptionOrNull()?.message)
+            assertEquals(null, config().limit(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES))
+        }
+
+    @Test
     fun `out-of-range stored limit falls back to the default`() =
         testScope.runTest {
             dataStore.edit { it[intPreferencesKey("shell_max_running_processes")] = 0 }
 
             assertEquals(16, config().limit(ShellLimit.MAX_RUNNING_PROCESSES))
+        }
+
+    @Test
+    fun `switching a limit to unlimited is logged with the word unlimited`() =
+        testScope.runTest {
+            settings.updateShellLimitUnlimited(ShellLimit.OUTPUT_PER_CALL_KIB, true).getOrThrow()
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("Shell setting shell_output_per_call_kib changed from 64 to Unlimited"),
+                log.ofType(ServerLogEntry.Type.SETTINGS).map { it.message },
+            )
         }
 
     @Test

@@ -3,6 +3,8 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
@@ -282,9 +284,8 @@ class TakeCameraPhotoHandler
                 description =
                     "Captures a photo from the specified camera and returns it as a " +
                         "base64-encoded JPEG image. Default resolution is 720p (closest " +
-                        "available match). Maximum resolution is capped at 1920x1080 to " +
-                        "prevent excessively large responses. Use save_camera_photo for " +
-                        "higher resolutions.",
+                        "available match). Maximum resolution is capped by the inline photo limits in the app. " +
+                        "Use save_camera_photo for higher resolutions.",
                 inputSchema =
                     ToolSchema(
                         properties =
@@ -298,7 +299,7 @@ class TakeCameraPhotoHandler
                                     put(
                                         "description",
                                         "Resolution as WIDTHxHEIGHT (e.g., '1280x720'). " +
-                                            "Default: 720p closest match. Max: 1920x1080.",
+                                            "Default: 720p closest match. Max: the inline photo limits in the app.",
                                     )
                                 }
                                 putJsonObject("quality") {
@@ -460,6 +461,7 @@ class SaveCameraVideoHandler
     constructor(
         private val cameraProvider: CameraProvider,
         private val fileOperationProvider: FileOperationProvider,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Volatile private var audioParamEnabled: Boolean = true
 
@@ -483,7 +485,7 @@ class SaveCameraVideoHandler
                     CameraProvider.DEFAULT_FLASH_MODE,
                 )
 
-            validateDuration(duration)
+            validateDuration(duration, limits.limit(Limit.CAMERA_VIDEO_SECONDS))
             validateFlashMode(flashMode)
 
             Log.d(
@@ -532,7 +534,8 @@ class SaveCameraVideoHandler
                 name = "$toolNamePrefix$TOOL_NAME",
                 description =
                     "Records a video from the specified camera and saves it to a storage " +
-                        "location. Maximum duration is 30 seconds. Includes audio by default. " +
+                        "location. Maximum duration is the video duration limit in the app (default 30 seconds). " +
+                        "Includes audio by default. " +
                         "Requires write permission on the storage location. Returns a " +
                         "thumbnail of the first frame. Default resolution is 720p " +
                         "(closest available match).",
@@ -556,7 +559,7 @@ class SaveCameraVideoHandler
                                     put("type", "integer")
                                     put(
                                         "description",
-                                        "Recording duration in seconds (1-30).",
+                                        "Recording duration in seconds, up to the video duration limit in the app.",
                                     )
                                 }
                                 putJsonObject("resolution") {
@@ -671,11 +674,14 @@ private fun validateFlashMode(flashMode: String) {
     }
 }
 
-private fun validateDuration(duration: Int) {
-    if (duration < 1 || duration > CameraProvider.MAX_VIDEO_DURATION_SECONDS) {
+private fun validateDuration(
+    duration: Int,
+    maxDuration: Int?,
+) {
+    if (duration < 1 || (maxDuration != null && duration > maxDuration)) {
+        val range = maxDuration?.let { "between 1 and $it" } ?: "1 or more"
         throw McpToolException.InvalidParams(
-            "Parameter 'duration' must be between 1 and " +
-                "${CameraProvider.MAX_VIDEO_DURATION_SECONDS} seconds, got: $duration",
+            "Parameter 'duration' must be $range seconds, got: $duration",
         )
     }
 }
@@ -695,6 +701,7 @@ fun registerCameraTools(
     fileOperationProvider: FileOperationProvider,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     if (perms.isToolEnabled(ListCamerasHandler.TOOL_NAME)) {
         ListCamerasHandler(cameraProvider).register(registrar, toolNamePrefix)
@@ -712,7 +719,7 @@ fun registerCameraTools(
         SaveCameraPhotoHandler(cameraProvider, fileOperationProvider).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(SaveCameraVideoHandler.TOOL_NAME)) {
-        SaveCameraVideoHandler(cameraProvider, fileOperationProvider).register(
+        SaveCameraVideoHandler(cameraProvider, fileOperationProvider, limits).register(
             registrar,
             toolNamePrefix,
             audioParamEnabled = perms.isParamEnabled(SaveCameraVideoHandler.TOOL_NAME, "audio"),

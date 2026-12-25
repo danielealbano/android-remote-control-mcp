@@ -3,6 +3,8 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
@@ -18,6 +20,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
+
+private const val MILLIS_PER_SECOND = 1000L
 
 // ─────────────────────────────────────────────────────────────────────────────
 // tap
@@ -97,6 +101,7 @@ class LongPressTool
     @Inject
     constructor(
         private val actionExecutor: ActionExecutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val x = McpToolUtils.requireFloat(arguments, "x")
@@ -104,7 +109,11 @@ class LongPressTool
             val duration = McpToolUtils.optionalLong(arguments, "duration", DEFAULT_DURATION_MS)
             McpToolUtils.validateNonNegative(x, "x")
             McpToolUtils.validateNonNegative(y, "y")
-            McpToolUtils.validatePositiveRange(duration, "duration", McpToolUtils.MAX_DURATION_MS)
+            McpToolUtils.validatePositiveRange(
+                duration,
+                "duration",
+                limits.limit(Limit.GESTURE_DURATION_SECONDS)?.toLong()?.times(MILLIS_PER_SECOND),
+            )
 
             Log.d(TAG, "Executing long press at ($x, $y) for ${duration}ms")
             val result = actionExecutor.longPress(x, y, duration)
@@ -235,6 +244,7 @@ class SwipeTool
     @Inject
     constructor(
         private val actionExecutor: ActionExecutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val x1 = McpToolUtils.requireFloat(arguments, "x1")
@@ -246,7 +256,11 @@ class SwipeTool
             McpToolUtils.validateNonNegative(y1, "y1")
             McpToolUtils.validateNonNegative(x2, "x2")
             McpToolUtils.validateNonNegative(y2, "y2")
-            McpToolUtils.validatePositiveRange(duration, "duration", McpToolUtils.MAX_DURATION_MS)
+            McpToolUtils.validatePositiveRange(
+                duration,
+                "duration",
+                limits.limit(Limit.GESTURE_DURATION_SECONDS)?.toLong()?.times(MILLIS_PER_SECOND),
+            )
 
             Log.d(TAG, "Executing swipe from ($x1, $y1) to ($x2, $y2) over ${duration}ms")
             val result = actionExecutor.swipe(x1, y1, x2, y2, duration)
@@ -321,6 +335,7 @@ class ScrollTool
     @Inject
     constructor(
         private val actionExecutor: ActionExecutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress("ThrowsCount")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
@@ -356,12 +371,7 @@ class ScrollTool
                     )
                 }
 
-            McpToolUtils.validateNonNegative(variance, "variance")
-            if (variance > MAX_VARIANCE) {
-                throw McpToolException.InvalidParams(
-                    "Parameter 'variance' must be between 0 and ${MAX_VARIANCE.toInt()}, got: $variance",
-                )
-            }
+            validateVariance(variance)
 
             val variancePercent = variance / PERCENT_DIVISOR
 
@@ -371,6 +381,16 @@ class ScrollTool
                 result,
                 "Scroll ${directionStr.lowercase()} (${amountStr.lowercase()}) executed",
             )
+        }
+
+        private fun validateVariance(variance: Float) {
+            McpToolUtils.validateNonNegative(variance, "variance")
+            val maxVariance = limits.limit(Limit.SCROLL_VARIANCE_PERCENT)?.toFloat()
+            if (maxVariance != null && variance > maxVariance) {
+                throw McpToolException.InvalidParams(
+                    "Parameter 'variance' must be between 0 and ${maxVariance.toInt()}, got: $variance",
+                )
+            }
         }
 
         fun register(
@@ -416,12 +436,11 @@ class ScrollTool
                                     put("type", "number")
                                     put(
                                         "description",
-                                        "Random variance percentage (0-${MAX_VARIANCE.toInt()}). " +
+                                        "Random variance percentage (0 up to the scroll variance limit in the app). " +
                                             "Applied as ±variance% to scroll distance and center point.",
                                     )
                                     put("default", DEFAULT_VARIANCE.toInt())
                                     put("minimum", 0)
-                                    put("maximum", MAX_VARIANCE.toInt())
                                 }
                             },
                         required = listOf("direction"),
@@ -434,7 +453,6 @@ class ScrollTool
             private const val TAG = "MCP:ScrollTool"
             private const val PERCENT_DIVISOR = 100f
             private val DEFAULT_VARIANCE = ActionExecutor.DEFAULT_SCROLL_VARIANCE_PERCENT * PERCENT_DIVISOR
-            private val MAX_VARIANCE = ActionExecutor.MAX_SCROLL_VARIANCE_PERCENT * PERCENT_DIVISOR
         }
     }
 
@@ -450,10 +468,15 @@ fun registerTouchActionTools(
     actionExecutor: ActionExecutor,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     if (perms.isToolEnabled(TapTool.TOOL_NAME)) TapTool(actionExecutor).register(registrar, toolNamePrefix)
-    if (perms.isToolEnabled(LongPressTool.TOOL_NAME)) LongPressTool(actionExecutor).register(registrar, toolNamePrefix)
+    if (perms.isToolEnabled(LongPressTool.TOOL_NAME)) {
+        LongPressTool(actionExecutor, limits).register(registrar, toolNamePrefix)
+    }
     if (perms.isToolEnabled(DoubleTapTool.TOOL_NAME)) DoubleTapTool(actionExecutor).register(registrar, toolNamePrefix)
-    if (perms.isToolEnabled(SwipeTool.TOOL_NAME)) SwipeTool(actionExecutor).register(registrar, toolNamePrefix)
-    if (perms.isToolEnabled(ScrollTool.TOOL_NAME)) ScrollTool(actionExecutor).register(registrar, toolNamePrefix)
+    if (perms.isToolEnabled(SwipeTool.TOOL_NAME)) SwipeTool(actionExecutor, limits).register(registrar, toolNamePrefix)
+    if (perms.isToolEnabled(ScrollTool.TOOL_NAME)) {
+        ScrollTool(actionExecutor, limits).register(registrar, toolNamePrefix)
+    }
 }

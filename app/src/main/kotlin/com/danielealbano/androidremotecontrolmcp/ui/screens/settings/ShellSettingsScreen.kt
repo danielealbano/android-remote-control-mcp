@@ -31,11 +31,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
-import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_CAP_MIB
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellPatternKind
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
+import com.danielealbano.androidremotecontrolmcp.ui.components.UnlimitedSwitchRow
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ShellLimitField
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ShellLimitInputError
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ShellSettingsViewModel
@@ -93,7 +93,14 @@ fun ShellSettingsScreen(
                 onRemove = { viewModel.removePattern(ShellPatternKind.BLOCKLIST, it) },
             )
             Spacer(Modifier.height(24.dp))
-            ShellLimitsSection(fields = fields, onChange = viewModel::updateLimit)
+            ShellLimitsSection(
+                fields = fields,
+                memoryCapMib =
+                    config.limit(ShellLimit.OUTPUT_MEMORY_CAP_MIB)
+                        ?: ShellLimit.OUTPUT_MEMORY_CAP_MIB.defaultValue,
+                onChange = viewModel::updateLimit,
+                onChangeUnlimited = viewModel::updateLimitUnlimited,
+            )
         }
     }
 }
@@ -101,7 +108,9 @@ fun ShellSettingsScreen(
 @Composable
 private fun ShellLimitsSection(
     fields: Map<ShellLimit, ShellLimitField>,
+    memoryCapMib: Int,
     onChange: (ShellLimit, String) -> Unit,
+    onChangeUnlimited: (ShellLimit, Boolean) -> Unit,
 ) {
     Text(stringResource(R.string.shell_limits_title), style = MaterialTheme.typography.titleMedium)
     Text(
@@ -117,10 +126,15 @@ private fun ShellLimitsSection(
             onValueChange = { onChange(limit, it) },
             label = { Text(stringResource(limitLabel(limit))) },
             isError = field.error != null,
-            supportingText = field.error?.let { error -> { Text(limitErrorText(limit, error)) } },
+            supportingText = field.error?.let { error -> { Text(limitErrorText(limit, error, memoryCapMib)) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
+            enabled = !field.unlimited,
             modifier = Modifier.fillMaxWidth(),
+        )
+        UnlimitedSwitchRow(
+            checked = field.unlimited,
+            onCheckedChange = { onChangeUnlimited(limit, it) },
         )
     }
 }
@@ -136,21 +150,37 @@ private fun limitLabel(limit: ShellLimit): Int =
         ShellLimit.FOREGROUND_WAIT_SECONDS -> R.string.shell_limit_foreground_wait_seconds
         ShellLimit.OUTPUT_PER_CALL_KIB -> R.string.shell_limit_output_per_call_kib
         ShellLimit.OUTPUT_BUFFER_KIB -> R.string.shell_limit_output_buffer_kib
+        ShellLimit.OUTPUT_MEMORY_CAP_MIB -> R.string.shell_limit_output_memory_cap_mib
     }
 
 @Composable
 private fun limitErrorText(
     limit: ShellLimit,
     error: ShellLimitInputError,
-): String {
-    val outOfRange = R.string.shell_limit_error_out_of_range
-    val overMemory = R.string.shell_limit_error_over_memory_cap
-    return when (error) {
-        ShellLimitInputError.REQUIRED -> stringResource(R.string.shell_limit_error_required)
-        ShellLimitInputError.NOT_A_NUMBER -> stringResource(R.string.shell_limit_error_not_a_number)
-        ShellLimitInputError.OUT_OF_RANGE -> stringResource(outOfRange, limit.min, limit.max)
-        ShellLimitInputError.ABOVE_MAX -> stringResource(R.string.shell_limit_error_above_max)
-        ShellLimitInputError.BELOW_DEFAULT -> stringResource(R.string.shell_limit_error_below_default)
-        ShellLimitInputError.OVER_MEMORY_CAP -> stringResource(overMemory, SHELL_OUTPUT_MEMORY_CAP_MIB)
+    memoryCapMib: Int,
+): String =
+    when (error) {
+        ShellLimitInputError.REQUIRED -> {
+            stringResource(R.string.shell_limit_error_required)
+        }
+
+        ShellLimitInputError.NOT_A_NUMBER -> {
+            stringResource(R.string.shell_limit_error_not_a_number)
+        }
+
+        ShellLimitInputError.OUT_OF_RANGE -> {
+            stringResource(R.string.limit_error_out_of_range, limit.min)
+        }
+
+        ShellLimitInputError.ABOVE_MAX -> {
+            stringResource(R.string.shell_limit_error_above_max)
+        }
+
+        ShellLimitInputError.BELOW_DEFAULT -> {
+            stringResource(R.string.shell_limit_error_below_default)
+        }
+
+        ShellLimitInputError.OVER_MEMORY_CAP -> {
+            stringResource(R.string.shell_limit_error_over_memory_cap, memoryCapMib)
+        }
     }
-}

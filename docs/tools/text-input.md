@@ -8,7 +8,7 @@ The four `android_type_*` tools take their target as a `node_id` or a selector, 
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `typing_speed` | integer | `250` | Delay between two characters in milliseconds, from 10 to 5000 |
+| `typing_speed` | integer | `250` | Delay between two characters in milliseconds, from 10 up to the typing delay limit in Settings, Limits (5000 by default) |
 | `typing_speed_variance` | integer | `50` | Random change of that delay in milliseconds, kept between 0 and `typing_speed` |
 
 A typing tool types into, and reads back, the field that has input focus, so after the click it waits up to 500 milliseconds for the focus to be on the target or on an editable field inside it, as with a wrapper that hands the focus to an inner field, it gives the focus to that field when it is not there yet, and it fails without typing anything when another field keeps the focus. It then waits for the input connection of the field to answer and reads the whole field, in pieces of 10000 characters when it is longer, so positions are right on fields of any length, Compose text fields included, even though those do not report where their text starts.
@@ -17,11 +17,11 @@ The content returned is read through the input connection of the focused field, 
 
 ## `android_type_append_text`
 
-Types text at the end of a field, and since one call takes at most 2000 characters, longer text is typed with several calls, each one going on from where the cursor is.
+Types text at the end of a field, and since one call takes at most the text input length limit in Settings, Limits (2000 characters by default), longer text is typed with several calls, each one going on from where the cursor is.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `text` | string | | The text to type, from 1 to 2000 characters |
+| `text` | string | | The text to type, from 1 to the text input length limit in Settings, Limits (2000 characters by default) |
 
 ```json
 { "node_id": "node_abc123", "text": "Hello World" }
@@ -39,7 +39,7 @@ Types text at a position of a field, given as `offset`, the number of characters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `text` | string | | The text to type, from 1 to 2000 characters |
+| `text` | string | | The text to type, from 1 to the text input length limit in Settings, Limits (2000 characters by default) |
 | `offset` | integer | | Where to type, from 0 to the length of the current text |
 
 ```json
@@ -58,8 +58,8 @@ Finds the first occurrence of `search` in a field, selects it and deletes it by 
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `search` | string | | The text to find, up to 10000 characters |
-| `new_text` | string | | The text to type instead, up to 2000 characters, and possibly empty |
+| `search` | string | | The text to find, up to the text search length limit in Settings, Limits (10000 characters by default) |
+| `new_text` | string | | The text to type instead, up to the text input length limit in Settings, Limits (2000 characters by default), and possibly empty |
 
 ```json
 { "node_id": "node_abc123", "search": "World", "new_text": "Android" }
@@ -97,7 +97,7 @@ Presses one of the keys `ENTER`, `BACK`, `DEL`, `HOME`, `TAB` or `SPACE` and ret
 
 | Error | When |
 |---|---|
-| Invalid params | The target is missing, doubled or incomplete, `text` or `search` is empty or too long, `new_text` is too long, `offset` is missing, negative or past the end of the text, `typing_speed` is outside 10 to 5000, `typing_speed_variance` is negative, or `key` is missing or unknown |
+| Invalid params | The target is missing, doubled or incomplete, `text` or `search` is empty or too long, `new_text` is too long, `offset` is missing, negative or past the end of the text, `typing_speed` is outside 10 to its limit, `typing_speed_variance` is negative, or `key` is missing or unknown |
 | Permission denied | The accessibility service is not enabled |
 | Node not found | No node has the id, no node on screen matches the selector, `search` is not in the field, or for `android_press_key` no field has the focus when the key needs one |
 | Ambiguous selector | More than one node on screen matches the selector |

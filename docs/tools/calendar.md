@@ -56,11 +56,11 @@ Finds the occurrences of events in a time window, where a timed occurrence is fo
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `from` | string | Now | An ISO 8601 date-time with an offset |
-| `to` | string | `from` plus 7 days | An ISO 8601 date-time with an offset, after `from` and at most 366 days later |
+| `to` | string | `from` plus 7 days | An ISO 8601 date-time with an offset, after `from` and at most the calendar search window limit in Settings, Limits (366 days by default) later |
 | `query` | string | | Text to find in titles, descriptions, locations and the names and e-mail addresses of guests, trimmed, where a blank query finds every event and any other needs a letter or a digit |
 | `calendar_ids` | array of integers | | Only these calendars |
 | `include_hidden_calendars` | boolean | `false` | Also searches the calendars that are not visible |
-| `limit` | integer | `50` | Occurrences per page, from 1 to 200 |
+| `limit` | integer | `50` | Occurrences per page, from 1 up to the page size limit in Settings, Limits (200 by default) |
 | `offset` | integer | `0` | Occurrences to skip |
 
 It returns `events`, each with `event_id`, `occurrence_id`, which is `null` for a single event, `calendar_id`, `title`, `location`, `all_day`, the times, `repeating`, true for a repeating event or a changed occurrence, and `status`, which is `tentative`, `confirmed` or `null`, followed by `total`, `offset` and `has_more`.

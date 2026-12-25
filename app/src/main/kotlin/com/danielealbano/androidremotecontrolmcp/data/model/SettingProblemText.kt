@@ -25,6 +25,7 @@ internal val SETTING_PROBLEM_TEXT: Map<SettingProblem.Reason, Int> =
         SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE to R.string.storage_download_timeout_error,
         SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE to
             R.string.validation_tool_call_indicator_wait_range,
+        SettingProblem.Reason.LIMIT_OUT_OF_RANGE to R.string.limit_error_out_of_range,
         SettingProblem.Reason.DEVICE_SLUG_TOO_LONG to R.string.device_slug_error_too_long,
         SettingProblem.Reason.DEVICE_SLUG_INVALID to R.string.device_slug_error_invalid,
         SettingProblem.Reason.ENDPOINT_URL_EMPTY to R.string.channel_endpoint_url_error_empty,

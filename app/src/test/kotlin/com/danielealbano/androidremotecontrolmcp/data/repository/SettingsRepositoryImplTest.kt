@@ -14,6 +14,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
@@ -796,19 +797,14 @@ class SettingsRepositoryImplTest {
                     repository.validateFileSizeLimit(0) to
                         SettingProblem(
                             SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE,
-                            "File size limit must be between ${ServerConfig.MIN_FILE_SIZE_LIMIT_MB} and " +
-                                "${ServerConfig.MAX_FILE_SIZE_LIMIT_MB} MB",
-                            listOf(ServerConfig.MIN_FILE_SIZE_LIMIT_MB, ServerConfig.MAX_FILE_SIZE_LIMIT_MB),
+                            "File size limit must be at least ${ServerConfig.MIN_FILE_SIZE_LIMIT_MB} MB",
+                            listOf(ServerConfig.MIN_FILE_SIZE_LIMIT_MB),
                         ),
                     repository.validateDownloadTimeout(0) to
                         SettingProblem(
                             SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
-                            "Download timeout must be between ${ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS} and " +
-                                "${ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS} seconds",
-                            listOf(
-                                ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS,
-                                ServerConfig.MAX_DOWNLOAD_TIMEOUT_SECONDS,
-                            ),
+                            "Download timeout must be at least ${ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS} seconds",
+                            listOf(ServerConfig.MIN_DOWNLOAD_TIMEOUT_SECONDS),
                         ),
                     repository.validateDeviceSlug("a".repeat(ServerConfig.MAX_DEVICE_SLUG_LENGTH + 1)) to
                         SettingProblem(
@@ -2255,6 +2251,140 @@ class SettingsRepositoryImplTest {
                 assertFalse(repository.privacyModeCardDismissed.first())
                 repository.updatePrivacyModeCardDismissed(true)
                 assertTrue(repository.privacyModeCardDismissed.first())
+            }
+    }
+
+    @Nested
+    @DisplayName("Limits")
+    inner class LimitsTests {
+        @Test
+        fun `every limit defaults to its value and is not unlimited`() =
+            testScope.runTest {
+                val limits = repository.getServerConfig().limits
+                Limit.entries.forEach { limit ->
+                    assertEquals(limit.defaultValue, limits.limit(limit), limit.key)
+                    assertFalse(limits.isUnlimited(limit), limit.key)
+                }
+            }
+
+        @Test
+        fun `updateLimit stores a finite value`() =
+            testScope.runTest {
+                assertEquals(Result.success(300), repository.updateLimit(Limit.PAGE_SIZE, 300))
+
+                val limits = repository.getServerConfig().limits
+                assertEquals(300, limits.limit(Limit.PAGE_SIZE))
+                assertFalse(limits.isUnlimited(Limit.PAGE_SIZE))
+            }
+
+        @Test
+        fun `updateLimit accepts a value above the old ceiling`() =
+            testScope.runTest {
+                assertEquals(Result.success(999_999), repository.updateLimit(Limit.SMS_BODY_CHARS, 999_999))
+                assertEquals(999_999, repository.getServerConfig().limits.limit(Limit.SMS_BODY_CHARS))
+            }
+
+        @Test
+        fun `updateLimit refuses a value below the minimum with a translated problem`() =
+            testScope.runTest {
+                val result = repository.updateLimit(Limit.PAGE_SIZE, 0)
+
+                val problem = (result.exceptionOrNull() as InvalidSettingException).problem
+                assertEquals(SettingProblem.Reason.LIMIT_OUT_OF_RANGE, problem.reason)
+                assertEquals("Must be at least 1", problem.message)
+                assertEquals(listOf(1), problem.args)
+                assertEquals(Limit.PAGE_SIZE.defaultValue, repository.getServerConfig().limits.limit(Limit.PAGE_SIZE))
+            }
+
+        @Test
+        fun `updateLimitUnlimited switches the limit and keeps its stored value`() =
+            testScope.runTest {
+                repository.updateLimit(Limit.PAGE_SIZE, 300).getOrThrow()
+
+                repository.updateLimitUnlimited(Limit.PAGE_SIZE, true)
+                assertTrue(repository.getServerConfig().limits.isUnlimited(Limit.PAGE_SIZE))
+                assertEquals(null, repository.getServerConfig().limits.limit(Limit.PAGE_SIZE))
+
+                repository.updateLimitUnlimited(Limit.PAGE_SIZE, false)
+                assertFalse(repository.getServerConfig().limits.isUnlimited(Limit.PAGE_SIZE))
+                assertEquals(300, repository.getServerConfig().limits.limit(Limit.PAGE_SIZE))
+            }
+
+        @Test
+        fun `updateLimit clears the unlimited switch`() =
+            testScope.runTest {
+                repository.updateLimitUnlimited(Limit.PAGE_SIZE, true)
+
+                repository.updateLimit(Limit.PAGE_SIZE, 150).getOrThrow()
+
+                assertEquals(150, repository.getServerConfig().limits.limit(Limit.PAGE_SIZE))
+                assertFalse(repository.getServerConfig().limits.isUnlimited(Limit.PAGE_SIZE))
+            }
+
+        @Test
+        fun `a stored limit below the minimum falls back to its default`() =
+            testScope.runTest {
+                dataStore.edit { it[intPreferencesKey(Limit.PAGE_SIZE.key)] = 0 }
+
+                assertEquals(Limit.PAGE_SIZE.defaultValue, repository.getServerConfig().limits.limit(Limit.PAGE_SIZE))
+            }
+
+        @Test
+        fun `limit changes are logged including unlimited`() =
+            testScope.runTest {
+                repository.updateLimit(Limit.PAGE_SIZE, 300).getOrThrow()
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS + 1)
+                runCurrent()
+                repository.updateLimitUnlimited(Limit.PAGE_SIZE, true)
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS + 1)
+                runCurrent()
+
+                val messages = serverLogRepository.entries.map { it.message }
+                assertEquals(
+                    listOf(
+                        "Limit page_size_limit changed from 200 to 300",
+                        "Limit page_size_limit changed from 300 to Unlimited",
+                    ),
+                    messages,
+                )
+            }
+
+        @Test
+        fun `file size limit and download timeout store unlimited switches`() =
+            testScope.runTest {
+                repository.updateFileSizeLimitUnlimited(true)
+                repository.updateDownloadTimeoutUnlimited(true)
+                repository.updateToolCallIndicatorWaitUnlimited(true)
+
+                val config = repository.getServerConfig()
+                assertTrue(config.fileSizeLimitUnlimited)
+                assertEquals(null, config.fileSizeLimit)
+                assertTrue(config.downloadTimeoutUnlimited)
+                assertEquals(null, config.downloadTimeout)
+                assertTrue(config.toolCallIndicatorWaitUnlimited)
+                assertEquals(null, config.toolCallIndicatorWait)
+
+                repository.updateFileSizeLimitUnlimited(false)
+                repository.updateDownloadTimeoutUnlimited(false)
+                repository.updateToolCallIndicatorWaitUnlimited(false)
+
+                val finite = repository.getServerConfig()
+                assertFalse(finite.fileSizeLimitUnlimited)
+                assertEquals(ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB, finite.fileSizeLimit)
+                assertFalse(finite.downloadTimeoutUnlimited)
+                assertEquals(ServerConfig.DEFAULT_DOWNLOAD_TIMEOUT_SECONDS, finite.downloadTimeout)
+                assertFalse(finite.toolCallIndicatorWaitUnlimited)
+                assertEquals(
+                    ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
+                    finite.toolCallIndicatorWait,
+                )
+            }
+
+        @Test
+        fun `file size limit and download timeout accept values above the old ceilings`() =
+            testScope.runTest {
+                assertEquals(Result.success(501), repository.validateFileSizeLimit(501))
+                assertEquals(Result.success(301), repository.validateDownloadTimeout(301))
             }
     }
 }

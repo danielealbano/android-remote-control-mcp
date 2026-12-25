@@ -20,6 +20,8 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
 
+private const val DEFAULT_PAGE_SIZE = 200
+
 // ─────────────────────────────────────────────────────────────────────────────
 // list_storage_locations
 // ─────────────────────────────────────────────────────────────────────────────
@@ -131,7 +133,7 @@ class ListFilesHandler
                 val locationId = McpToolUtils.requireString(arguments, "location_id")
                 val path = McpToolUtils.optionalString(arguments, "path", "")
                 val offset = McpToolUtils.optionalInt(arguments, "offset", 0)
-                val limit = McpToolUtils.optionalInt(arguments, "limit", FileOperationProvider.MAX_LIST_ENTRIES)
+                val limit = McpToolUtils.optionalInt(arguments, "limit", DEFAULT_PAGE_SIZE)
 
                 val result = fileOperationProvider.listFiles(locationId, path, offset, limit)
 
@@ -208,9 +210,9 @@ class ListFilesHandler
                                     put(
                                         "description",
                                         "Maximum number of entries to return " +
-                                            "(max ${FileOperationProvider.MAX_LIST_ENTRIES})",
+                                            "(up to the page size limit in the app)",
                                     )
-                                    put("default", FileOperationProvider.MAX_LIST_ENTRIES)
+                                    put("default", DEFAULT_PAGE_SIZE)
                                 }
                             },
                         required = listOf("location_id"),
@@ -249,7 +251,7 @@ class ReadFileHandler
                 val locationId = McpToolUtils.requireString(arguments, "location_id")
                 val path = McpToolUtils.requireString(arguments, "path")
                 val offset = McpToolUtils.optionalInt(arguments, "offset", 1)
-                val limit = McpToolUtils.optionalInt(arguments, "limit", FileOperationProvider.MAX_READ_LINES)
+                val limit = McpToolUtils.optionalInt(arguments, "limit", DEFAULT_PAGE_SIZE)
 
                 val result = fileOperationProvider.readFile(locationId, path, offset, limit)
 
@@ -288,8 +290,8 @@ class ReadFileHandler
                 name = "$toolNamePrefix$TOOL_NAME",
                 description =
                     "Reads a text file from an authorized storage location with line-based pagination. " +
-                        "Returns content with line numbers. Maximum ${FileOperationProvider.MAX_READ_LINES} " +
-                        "lines per call.",
+                        "Returns content with line numbers. Maximum lines per call is the page size limit " +
+                        "in the app.",
                 inputSchema =
                     ToolSchema(
                         properties =
@@ -312,9 +314,9 @@ class ReadFileHandler
                                     put(
                                         "description",
                                         "Maximum number of lines to return " +
-                                            "(max ${FileOperationProvider.MAX_READ_LINES})",
+                                            "(up to the page size limit in the app)",
                                     )
-                                    put("default", FileOperationProvider.MAX_READ_LINES)
+                                    put("default", DEFAULT_PAGE_SIZE)
                                 }
                             },
                         required = listOf("location_id", "path"),

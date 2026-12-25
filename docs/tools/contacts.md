@@ -61,7 +61,7 @@ Finds contacts and returns them sorted by name, a page at a time, with `contact_
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `query` | string | | The text to find, where missing, empty or blank lists everyone |
-| `limit` | integer | `50` | Contacts per page, from 1 to 200 |
+| `limit` | integer | `50` | Contacts per page, from 1 up to the page size limit in Settings, Limits (200 by default) |
 | `offset` | integer | `0` | Contacts to skip |
 
 The search index of the provider matches names, nicknames, email addresses, phone numbers, organizations, addresses, notes and IM handles, and a query shaped like a phone number, made only of `+`, digits, spaces, parentheses, dots and dashes with at least 3 digits, also goes through the phone lookup, while the query reaches the provider only through its filter URIs, so `%`, `_` and `'` are plain text. Only the contacts the Contacts app shows are found, and Privacy Mode changes the values returned and never which contacts are found, so a search can confirm a value that Privacy Mode hides, such as an address in a note.

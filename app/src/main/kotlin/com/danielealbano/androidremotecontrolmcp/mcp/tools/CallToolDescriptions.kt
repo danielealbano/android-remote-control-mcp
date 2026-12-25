@@ -61,7 +61,8 @@ internal object CallToolDescriptions {
     fun searchLog(): String =
         "Searches the call log, newest first: 'number' (any format of it matches), 'types' (any of incoming, " +
             "outgoing, missed, rejected, blocked, answered_elsewhere), 'from' (inclusive) and 'to' (exclusive) as " +
-            "ISO-8601 date-times with offset, 'limit' 1 to 200 (default 50) and 'offset' from 0. Returns calls " +
+            "ISO-8601 date-times with offset, 'limit' 1 up to the page size limit set in the app (default 50) and " +
+            "'offset' from 0. Returns calls " +
             "(call_id, number (null when hidden), type, date, duration_seconds, account_id, sim_slot, contact), " +
             "offset and has_more. Voicemail entries are not available. $CONTACT_CLEAR_TEXT_SENTENCE"
 }

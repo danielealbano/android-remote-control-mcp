@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 internal class CalendarToolFixture(
     scope: TestScope,
     privacyEnabled: Boolean = false,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     val manager = mockk<CalendarManager>()
     val pseudonyms = PseudonymStore()
@@ -43,7 +45,7 @@ internal class CalendarToolFixture(
             ScreenshotRedactor(),
         )
     private val context =
-        CalendarToolContext(CalendarToolDeps(manager, store, privacyModeManager), privacy, PREFIX)
+        CalendarToolContext(CalendarToolDeps(manager, store, privacyModeManager), privacy, PREFIX, limits)
     private val tools = calendarReadTools(context) + calendarWriteTools(context) + calendarEventWriteTools(context)
 
     suspend fun call(

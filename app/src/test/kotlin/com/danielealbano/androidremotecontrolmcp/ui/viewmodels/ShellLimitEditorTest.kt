@@ -18,13 +18,21 @@ class ShellLimitEditorTest {
     private val defaultLimit = ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES
     private val maxLimit = ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES
     private val stores = mutableListOf<Pair<ShellLimit, Int>>()
+    private val unlimitedStores = mutableListOf<Pair<ShellLimit, Boolean>>()
     private var answer: suspend (ShellLimit, Int, Int) -> Boolean = { _, _, _ -> true }
+    private var unlimitedAnswer: suspend (ShellLimit, Boolean) -> Boolean = { _, _ -> true }
 
     private val editor =
-        ShellLimitEditor { limit, value ->
-            stores += limit to value
-            answer(limit, value, stores.count { it == limit to value })
-        }
+        ShellLimitEditor(
+            store = { limit, value ->
+                stores += limit to value
+                answer(limit, value, stores.count { it == limit to value })
+            },
+            storeUnlimited = { limit, unlimited ->
+                unlimitedStores += limit to unlimited
+                unlimitedAnswer(limit, unlimited)
+            },
+        )
 
     private fun error(limit: ShellLimit): ShellLimitInputError? = editor.fields.value[limit]?.error
 
@@ -39,6 +47,7 @@ class ShellLimitEditorTest {
         ShellLimit.entries.forEach { limit ->
             assertEquals(config.limit(limit).toString(), text(limit))
             assertNull(error(limit))
+            assertEquals(false, editor.fields.value[limit]?.unlimited)
         }
     }
 
@@ -50,7 +59,7 @@ class ShellLimitEditorTest {
         assertEquals(ShellLimitInputError.REQUIRED, error(limit))
         assertNull(editor.edit(limit, "abc"))
         assertEquals(ShellLimitInputError.NOT_A_NUMBER, error(limit))
-        assertNull(editor.edit(limit, "65"))
+        assertNull(editor.edit(limit, "0"))
         assertEquals(ShellLimitInputError.OUT_OF_RANGE, error(limit))
     }
 
@@ -160,8 +169,8 @@ class ShellLimitEditorTest {
                 )
 
             memoryLimits.forEach { limit ->
-                editor.edit(limit, limit.max.toString())
-                editor.save(limit, limit.max)
+                editor.edit(limit, "100000")
+                editor.save(limit, 100_000)
             }
 
             memoryLimits.forEach { assertEquals(ShellLimitInputError.OVER_MEMORY_CAP, error(it), it.key) }
@@ -190,4 +199,45 @@ class ShellLimitEditorTest {
             )
             assertNull(error(ShellLimit.OUTPUT_BUFFER_KIB))
         }
+
+    @Test
+    fun `load marks the unlimited limits`() {
+        editor.load(ShellConfig(unlimitedLimits = setOf(ShellLimit.OUTPUT_BUFFER_KIB)))
+
+        assertEquals(true, editor.fields.value[ShellLimit.OUTPUT_BUFFER_KIB]?.unlimited)
+        assertEquals(false, editor.fields.value[ShellLimit.MAX_RUNNING_PROCESSES]?.unlimited)
+    }
+
+    @Test
+    fun `switching a limit to unlimited stores the switch and marks the field`() =
+        runTest {
+            editor.load(ShellConfig())
+
+            editor.setUnlimited(ShellLimit.OUTPUT_BUFFER_KIB, true)
+
+            assertEquals(listOf(ShellLimit.OUTPUT_BUFFER_KIB to true), unlimitedStores)
+            assertEquals(true, editor.fields.value[ShellLimit.OUTPUT_BUFFER_KIB]?.unlimited)
+            assertNull(error(ShellLimit.OUTPUT_BUFFER_KIB))
+        }
+
+    @Test
+    fun `a refused unlimited switch shows the refusal error`() =
+        runTest {
+            unlimitedAnswer = { _, _ -> false }
+            editor.load(ShellConfig())
+
+            editor.setUnlimited(ShellLimit.OUTPUT_BUFFER_KIB, true)
+
+            assertEquals(false, editor.fields.value[ShellLimit.OUTPUT_BUFFER_KIB]?.unlimited)
+            assertEquals(ShellLimitInputError.OVER_MEMORY_CAP, error(ShellLimit.OUTPUT_BUFFER_KIB))
+        }
+
+    @Test
+    fun `editing a value clears the unlimited mark`() {
+        editor.load(ShellConfig(unlimitedLimits = setOf(ShellLimit.OUTPUT_BUFFER_KIB)))
+
+        editor.edit(ShellLimit.OUTPUT_BUFFER_KIB, "2048")
+
+        assertEquals(false, editor.fields.value[ShellLimit.OUTPUT_BUFFER_KIB]?.unlimited)
+    }
 }

@@ -29,9 +29,11 @@ import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.data.model.CameraInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.PhotoResolution
 import com.danielealbano.androidremotecontrolmcp.data.model.ScreenshotData
 import com.danielealbano.androidremotecontrolmcp.data.model.VideoResolution
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotEncoder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -67,6 +69,7 @@ class CameraProviderImpl
     constructor(
         @param:ApplicationContext private val context: Context,
         private val screenshotEncoder: ScreenshotEncoder,
+        private val settingsRepository: SettingsRepository,
     ) : CameraProvider {
         private val cameraMutex = Mutex()
         private val mainExecutor: Executor = ContextCompat.getMainExecutor(context)
@@ -195,8 +198,11 @@ class CameraProviderImpl
         ): ScreenshotData {
             requireCameraPermission()
 
-            val cappedWidth = width?.coerceAtMost(CameraProvider.MAX_INLINE_PHOTO_WIDTH)
-            val cappedHeight = height?.coerceAtMost(CameraProvider.MAX_INLINE_PHOTO_HEIGHT)
+            val limits = settingsRepository.getServerConfig().limits
+            val cappedWidth =
+                width?.let { w -> limits.limit(Limit.CAMERA_INLINE_WIDTH)?.let { w.coerceAtMost(it) } ?: w }
+            val cappedHeight =
+                height?.let { h -> limits.limit(Limit.CAMERA_INLINE_HEIGHT)?.let { h.coerceAtMost(it) } ?: h }
 
             return withTimeout(CameraProvider.PHOTO_OPERATION_TIMEOUT_MS) {
                 cameraMutex.withLock {
@@ -335,7 +341,7 @@ class CameraProviderImpl
             flashMode: String,
         ): VideoRecordingResult {
             requireCameraPermission()
-            validateVideoParams(audio, durationSeconds)
+            validateVideoParams(audio, durationSeconds, settingsRepository.getServerConfig().limits)
 
             val timeoutMs =
                 CameraProvider.VIDEO_OPERATION_BASE_TIMEOUT_MS +
@@ -487,16 +493,18 @@ class CameraProviderImpl
         private fun validateVideoParams(
             audio: Boolean,
             durationSeconds: Int,
+            limits: com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig,
         ) {
             if (audio && !isMicrophonePermissionGranted()) {
                 throw McpToolException.PermissionDenied(
                     "RECORD_AUDIO permission not granted. Required for video recording with audio.",
                 )
             }
-            if (durationSeconds < 1 || durationSeconds > CameraProvider.MAX_VIDEO_DURATION_SECONDS) {
+            val maxDuration = limits.limit(Limit.CAMERA_VIDEO_SECONDS)
+            if (durationSeconds < 1 || (maxDuration != null && durationSeconds > maxDuration)) {
+                val range = maxDuration?.let { "between 1 and $it" } ?: "1 or more"
                 throw McpToolException.InvalidParams(
-                    "Duration must be between 1 and ${CameraProvider.MAX_VIDEO_DURATION_SECONDS} " +
-                        "seconds, got: $durationSeconds",
+                    "Duration must be $range seconds, got: $durationSeconds",
                 )
             }
         }

@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.GesturePoint
@@ -9,6 +11,8 @@ import io.mockk.mockk
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -844,4 +848,93 @@ class GestureToolsTest {
                 assertTrue(exception.message!!.contains("100"))
             }
     }
+
+    @Test
+    @DisplayName("gesture limits follow the Limits settings and can be unlimited")
+    fun gestureLimits() =
+        runTest {
+            val small =
+                LimitsConfig(
+                    values =
+                        mapOf(
+                            Limit.GESTURE_DURATION_SECONDS to 1,
+                            Limit.GESTURE_PATHS to 1,
+                            Limit.GESTURE_POINTS_PER_PATH to 2,
+                        ),
+                )
+            coEvery { actionExecutor.pinch(any(), any(), any(), any()) } returns Result.success(Unit)
+            coEvery { actionExecutor.customGesture(any()) } returns Result.success(Unit)
+            assertGestureLimitsRefused(small)
+            assertGestureLimitsUnlimited()
+        }
+
+    private suspend fun assertGestureLimitsRefused(small: LimitsConfig) {
+        val pinch = PinchTool(actionExecutor, small)
+        pinch.execute(pinchArgs(1000))
+        val durationError = assertThrows<McpToolException.InvalidParams> { pinch.execute(pinchArgs(1001)) }
+        assertTrue(durationError.message!!.contains("between 1 and 1000"))
+        val gesture = CustomGestureTool(actionExecutor, small)
+        gesture.execute(buildJsonObject { put("paths", buildJsonArray { add(pathOf(2)) }) })
+        assertThrows<McpToolException.InvalidParams> {
+            gesture.execute(
+                buildJsonObject {
+                    put(
+                        "paths",
+                        buildJsonArray {
+                            add(pathOf(2))
+                            add(pathOf(2))
+                        },
+                    )
+                },
+            )
+        }
+        assertThrows<McpToolException.InvalidParams> {
+            gesture.execute(buildJsonObject { put("paths", buildJsonArray { add(pathOf(3)) }) })
+        }
+    }
+
+    private suspend fun assertGestureLimitsUnlimited() {
+        val unlimited =
+            LimitsConfig(
+                unlimited =
+                    setOf(
+                        Limit.GESTURE_DURATION_SECONDS,
+                        Limit.GESTURE_PATHS,
+                        Limit.GESTURE_POINTS_PER_PATH,
+                    ),
+            )
+        PinchTool(actionExecutor, unlimited).execute(pinchArgs(10_000_000))
+        CustomGestureTool(actionExecutor, unlimited).execute(
+            buildJsonObject {
+                put(
+                    "paths",
+                    buildJsonArray {
+                        add(pathOf(3))
+                        add(pathOf(3))
+                    },
+                )
+            },
+        )
+    }
+
+    private fun pinchArgs(duration: Int): JsonObject =
+        buildJsonObject {
+            put("center_x", 100)
+            put("center_y", 100)
+            put("scale", 2.0)
+            put("duration", duration)
+        }
+
+    private fun pathOf(points: Int): JsonArray =
+        buildJsonArray {
+            for (i in 0 until points) {
+                add(
+                    buildJsonObject {
+                        put("x", i + 1)
+                        put("y", i + 1)
+                        put("time", i * 10)
+                    },
+                )
+            }
+        }
 }

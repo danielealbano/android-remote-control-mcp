@@ -2,7 +2,7 @@
 
 These two tools connect the Android share sheet with the client, since the app is a share target, so what you share to it from any app waits in an inbox that `android_get_shared_content` empties, while `android_share_file_via_web` goes the other way and turns a file of the phone into a temporary link that the client or you can download.
 
-Both tools can return temporary links served by the MCP server itself, each with a random token of its own, valid for 1 hour and for any number of downloads, and since the server keeps the files of these links in memory, all of them together can take at most 64 MB.
+Both tools can return temporary links served by the MCP server itself, each with a random token of its own, valid for the share link lifetime limit in Settings, Limits (1 hour by default) and for any number of downloads, and since the server keeps the files of these links in memory, all of them together can take at most the share link total size limit (64 MB by default), with at most the share link count limit (20 by default) live links at once. The inbox keeps at most the shared content item limit (5 by default), up to the shared content total size limit (50 MB by default) and the shared content file size limit (10 MB by default) per item, and each item stays for the shared content lifetime limit (1 hour by default).
 
 ## `android_get_shared_content`
 
@@ -36,7 +36,7 @@ Turns a file of a storage location into a temporary link, so a client can read a
 File 'report.pdf' application/pdf (204800 bytes) at https://device.example.com/s/<token> (expires 1h). web_fetch can read text/PDF; other types are download-only.
 ```
 
-The file is served from memory, so it can be at most 64 MB or the file size limit, whichever is smaller, and the call fails with invalid params when `location_id` or `path` is missing or not a string, and with an action failed error when the file does not exist, the location is not authorized or the file is too large.
+The file is served from memory, so it can be at most the share link total size limit or the file size limit, whichever is smaller (or only the one that is not unlimited), and the call fails with invalid params when `location_id` or `path` is missing or not a string, and with an action failed error when the file does not exist, the location is not authorized or the file is too large.
 
 ## Security
 

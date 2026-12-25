@@ -2,13 +2,13 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.data.model.CallLogFilter
 import com.danielealbano.androidremotecontrolmcp.data.model.CallType
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
 private const val DEFAULT_LIMIT = 50
-private const val MAX_LIMIT = 200
 
 private val TYPES_BY_NAME: Map<String, CallType> =
     CallType.entries.filter { it.key in SEARCHABLE_CALL_TYPES }.associateBy { it.key }
@@ -44,7 +44,10 @@ private fun searchLogTool(context: CallToolContext) =
         val reader = ContactArgumentReader(values)
         val filter = filterOf(values, reader)
         val limit = reader.optionalInt("limit", DEFAULT_LIMIT)
-        if (limit !in 1..MAX_LIMIT) ContactArgumentReader.invalid("limit", "must be 1 to $MAX_LIMIT")
+        val maxLimit = context.limits.limit(Limit.PAGE_SIZE)
+        if (limit < 1 || (maxLimit != null && limit > maxLimit)) {
+            ContactArgumentReader.invalid("limit", maxLimit?.let { "must be 1 to $it" } ?: "must be 1 or more")
+        }
         val offset = reader.optionalInt("offset", 0)
         if (offset < 0) ContactArgumentReader.invalid("offset", "must be 0 or more")
         val page = context.unwrap(context.manager.searchCallLog(filter, limit, offset))

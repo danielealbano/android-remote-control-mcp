@@ -10,8 +10,13 @@ import android.hardware.camera2.CameraManager
 import android.net.Uri
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.core.content.ContextCompat
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotEncoder
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
@@ -76,6 +81,9 @@ class CameraProviderImplTest {
     @MockK
     private lateinit var mockContentResolver: ContentResolver
 
+    @MockK
+    private lateinit var mockSettingsRepository: SettingsRepository
+
     private lateinit var cameraProvider: CameraProviderImpl
 
     @BeforeEach
@@ -92,7 +100,9 @@ class CameraProviderImplTest {
         every { ContextCompat.getMainExecutor(mockContext) } returns
             java.util.concurrent.Executor { it.run() }
 
-        cameraProvider = CameraProviderImpl(mockContext, mockScreenshotEncoder)
+        coEvery { mockSettingsRepository.getServerConfig() } returns ServerConfig()
+
+        cameraProvider = CameraProviderImpl(mockContext, mockScreenshotEncoder, mockSettingsRepository)
     }
 
     @AfterEach
@@ -396,4 +406,25 @@ class CameraProviderImplTest {
             ContextCompat.checkSelfPermission(mockContext, Manifest.permission.RECORD_AUDIO)
         } returns PackageManager.PERMISSION_GRANTED
     }
+
+    @Test
+    fun `saveVideo duration limit follows the video duration limit`() =
+        runTest {
+            setupCameraPermissionGranted()
+            setupMicrophonePermissionGranted()
+            coEvery { mockSettingsRepository.getServerConfig() } returns
+                ServerConfig(limits = LimitsConfig(values = mapOf(Limit.CAMERA_VIDEO_SECONDS to 5)))
+            val mockUri = mockk<Uri>()
+
+            val exception =
+                assertThrows<McpToolException.InvalidParams> {
+                    cameraProvider.saveVideo("0", mockUri, 6)
+                }
+            assertTrue(exception.message!!.contains("Duration must be between 1 and 5"))
+
+            coEvery { mockSettingsRepository.getServerConfig() } returns ServerConfig()
+            assertThrows<McpToolException.InvalidParams> {
+                cameraProvider.saveVideo("0", mockUri, 31)
+            }
+        }
 }

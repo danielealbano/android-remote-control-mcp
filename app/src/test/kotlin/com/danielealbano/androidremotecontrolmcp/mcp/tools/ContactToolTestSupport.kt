@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -29,6 +30,7 @@ internal const val PREFIX = "android_"
 internal class ContactToolFixture(
     scope: TestScope,
     privacyEnabled: Boolean = false,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     val manager = mockk<ContactsManager>()
     val pseudonyms = PseudonymStore()
@@ -42,7 +44,8 @@ internal class ContactToolFixture(
             PlaceholderSubstitutor(pseudonyms),
             ScreenshotRedactor(),
         )
-    private val context = ContactToolContext(ContactsToolDeps(manager, store, privacyModeManager), privacy, PREFIX)
+    private val context =
+        ContactToolContext(ContactsToolDeps(manager, store, privacyModeManager), privacy, PREFIX, limits)
     private val tools = contactReadTools(context) + contactWriteTools(context) + contactGroupTools(context)
 
     suspend fun call(

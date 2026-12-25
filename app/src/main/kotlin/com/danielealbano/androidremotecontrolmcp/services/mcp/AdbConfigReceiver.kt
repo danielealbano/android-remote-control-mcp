@@ -41,7 +41,12 @@ import javax.inject.Inject
  *
  * **Usage** (from adb):
  * ```
- * # Configure settings (all extras are optional — only provided ones are updated)
+ * # Configure settings (all extras are optional — only provided ones are updated).
+ * # Every Limits setting has two extras: its key with --ei sets a finite value, and
+ * # <key>_unlimited with --ez switches it to unlimited. The limits accept the same form:
+ * # file_size_limit_mb/file_size_limit_unlimited, download_timeout_seconds/download_timeout_unlimited,
+ * # tool_call_indicator_wait_seconds/tool_call_indicator_wait_unlimited, and every shell limit
+ * # (see ShellAdbConfigApplier).
  * adb shell am broadcast \
  *   -a com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE \
  *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver \
@@ -53,6 +58,7 @@ import javax.inject.Inject
  *   --ez hide_from_recents false \
  *   --ez tool_call_indicator_enabled true \
  *   --ei tool_call_indicator_wait_seconds 15 \
+ *   --ez tool_call_indicator_wait_unlimited false \
  *   --ez https_enabled false \
  *   --es certificate_source "AUTO_GENERATED" \
  *   --es certificate_hostname "android-mcp.local" \
@@ -66,10 +72,14 @@ import javax.inject.Inject
  *   --ez arc_tunnel_status_check_enabled true \
  *   --ez arc_tunnel_enroll true \
  *   --ei file_size_limit_mb 50 \
+ *   --ez file_size_limit_unlimited false \
  *   --ez allow_http_downloads false \
  *   --ez allow_unverified_https_certs false \
  *   --ez block_local_network_downloads false \
  *   --ei download_timeout_seconds 60 \
+ *   --ez download_timeout_unlimited false \
+ *   --ei page_size_limit 200 \
+ *   --ez page_size_limit_unlimited false \
  *   --es device_slug "my_pixel"
  *
  * # Start the MCP server

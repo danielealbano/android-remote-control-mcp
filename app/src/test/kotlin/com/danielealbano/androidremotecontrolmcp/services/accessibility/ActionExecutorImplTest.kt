@@ -826,15 +826,11 @@ class ActionExecutorImplTest {
             }
 
         @Test
-        @DisplayName("scroll with variancePercent exceeding max throws IllegalArgumentException")
-        fun scrollWithVariancePercentExceedingMaxThrows() =
+        @DisplayName("scroll with a variancePercent above the old 20 percent cap is accepted")
+        fun scrollWithVariancePercentAboveOldCapIsAccepted() =
             runTest {
-                assertThrows<IllegalArgumentException> {
-                    spyExecutor.scroll(
-                        ScrollDirection.DOWN,
-                        variancePercent = ActionExecutor.MAX_SCROLL_VARIANCE_PERCENT + 0.01f,
-                    )
-                }
+                val result = spyExecutor.scroll(ScrollDirection.DOWN, variancePercent = 0.5f)
+                assertTrue(result.isSuccess)
             }
     }
 

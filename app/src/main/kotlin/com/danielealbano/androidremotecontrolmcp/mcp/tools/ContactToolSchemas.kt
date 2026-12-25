@@ -69,7 +69,7 @@ internal object ContactToolSchemas {
             properties =
                 buildJsonObject {
                     property("query", "string", "Text to find; missing or blank lists everyone")
-                    property("limit", "integer", "Contacts per page, 1 to 200 (default 50)")
+                    property("limit", "integer", "Contacts per page, up to the page size limit in the app (default 50)")
                     property("offset", "integer", "Contacts to skip, from 0 (default 0)")
                 },
             required = emptyList(),

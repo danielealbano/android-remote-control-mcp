@@ -144,6 +144,7 @@ adb shell am broadcast \
   --ei auto_stop_after_inactivity_minutes 30 \
   --ez tool_call_indicator_enabled true \
   --ei tool_call_indicator_wait_seconds 15 \
+  --ez tool_call_indicator_wait_unlimited false \
   --ez hide_from_recents false \
   --ez https_enabled false \
   --es certificate_source "AUTO_GENERATED" \
@@ -161,10 +162,14 @@ adb shell am broadcast \
   --es ngrok_domain "your-domain.ngrok-free.app" \
   --ei tunnel_local_port 61200 \
   --ei file_size_limit_mb 50 \
+  --ez file_size_limit_unlimited false \
   --ez allow_http_downloads false \
   --ez allow_unverified_https_certs false \
   --ez block_local_network_downloads false \
   --ei download_timeout_seconds 60 \
+  --ez download_timeout_unlimited false \
+  --ei page_size_limit 200 \
+  --ez page_size_limit_unlimited false \
   --es device_slug "pixel8" \
   --es tool_permissions '{"disabledTools":["tap"],"disabledParams":{"get_screen_state":["include_screenshot"]}}'
 ```
@@ -183,6 +188,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `auto_stop_after_inactivity_minutes` | int | The minutes without a tool call or a running shell command after which the server [stops by itself](configuration.md#auto-stop-after-inactivity), any whole number and not only the choices of the slider, where 0 turns it off |
 | `tool_call_indicator_enabled` | boolean | Shows the tool-call banner |
 | `tool_call_indicator_wait_seconds` | int | How long the waiting banner stays up after the last tool call, from 0 to 60 seconds, any whole number and not only the steps of the slider |
+| `tool_call_indicator_wait_unlimited` | boolean | Keeps the waiting banner up until the next call instead |
 | `hide_from_recents` | boolean | Leaves the app out of the recent apps screen |
 | `https_enabled` | boolean | Turns HTTPS on |
 | `certificate_source` | string | `AUTO_GENERATED` or `CUSTOM` |
@@ -200,11 +206,13 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `ngrok_authtoken` | string | The ngrok authentication token |
 | `ngrok_domain` | string | An ngrok custom domain, optional |
 | `tunnel_local_port` | int | The port Cloudflare and ngrok forward to on the phone, from 1 to 65535 |
-| `file_size_limit_mb` | int | The file size limit, from 1 to 500 |
+| `file_size_limit_mb` | int | The file size limit, from 1 MB up |
+| `file_size_limit_unlimited` | boolean | Removes the file size limit |
 | `allow_http_downloads` | boolean | Allows plain HTTP downloads |
 | `allow_unverified_https_certs` | boolean | Allows HTTPS certificates that cannot be verified for downloads |
 | `block_local_network_downloads` | boolean | Refuses downloads from the phone, the local network and VPN addresses |
-| `download_timeout_seconds` | int | The download timeout, from 10 to 300 |
+| `download_timeout_seconds` | int | The download timeout, the wait for a connection or for the next data, from 10 seconds up |
+| `download_timeout_unlimited` | boolean | Removes the download timeout |
 | `device_slug` | string | The id added to the tool names |
 | `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, and that includes `wake_screen`, which is off by default: a `disabledTools` list that does not name it turns it on, so name it to keep it off, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video`, `fresh_fix` of `get_location` and `account_id` of `send_sms` |
 | `storage_location_id` | string | An existing storage location, from `android_list_storage_locations` or Settings, Storage, required by the two extras below, where unknown ids are ignored |
@@ -214,16 +222,20 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `shell_auto_allow_elevation` | boolean | Runs every elevated command without asking |
 | `shell_blocklist` | string, JSON | The blocklist as a JSON array of patterns, such as `["*reboot*"]`, where `[]` empties it and invalid JSON is ignored |
 | `shell_allowlist` | string, JSON | The allowlist as a JSON array of patterns, with the same rules |
-| `shell_max_running_processes` | int | From 1 to 64 |
-| `shell_max_finished_processes` | int | From 0 to 256 |
-| `shell_background_timeout_default_minutes` | int | From 1 up to the maximum |
-| `shell_background_timeout_max_minutes` | int | From 1 to 1440 and not below the default, where both can be sent in one broadcast |
-| `shell_approval_timeout_seconds` | int | From 10 to 85 |
-| `shell_foreground_wait_seconds` | int | From 10 to 90 |
-| `shell_output_per_call_kib` | int | From 4 to 256 |
-| `shell_output_buffer_kib` | int | From 64 to 16384, where the limits of one broadcast can come in any order |
+| `shell_max_running_processes` | int | From 1 up |
+| `shell_max_finished_processes` | int | From 0 up |
+| `shell_background_timeout_default_minutes` | int | From 1 minute up to the maximum |
+| `shell_background_timeout_max_minutes` | int | From 1 minute up and not below the default, where both can be sent in one broadcast |
+| `shell_approval_timeout_seconds` | int | From 10 seconds up |
+| `shell_foreground_wait_seconds` | int | From 10 seconds up |
+| `shell_output_per_call_kib` | int | From 4 KiB up |
+| `shell_output_buffer_kib` | int | From 64 KiB up, where the limits of one broadcast can come in any order |
+| `shell_output_memory_cap_mib` | int | From 1 MiB up, the most memory the kept output of all processes may take |
+| `<shell limit key>_unlimited` | boolean | Every shell limit above has its `_unlimited` boolean extra, such as `shell_output_buffer_kib_unlimited`, which removes that cap |
+| `<limit key>` | int | Any Limits setting from [Configuration](configuration.md#limits), such as `page_size_limit`, from its lowest accepted value up |
+| `<limit key>_unlimited` | boolean | Every Limits setting has its `_unlimited` boolean extra, such as `page_size_limit_unlimited`, which removes that cap |
 
-The process counts and the output kept per process are held to the 64 MiB budget of the [shell settings](configuration.md#shell), as they are in the app.
+The process counts and the output kept per process are held to the output memory cap of the [shell settings](configuration.md#shell), 64 MiB by default, as they are in the app, unless one of them or the cap itself is sent with its `_unlimited` extra.
 
 ## Start and stop the server
 

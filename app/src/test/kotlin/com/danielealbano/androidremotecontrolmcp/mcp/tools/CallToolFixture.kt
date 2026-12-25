@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.data.model.CallParty
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -26,6 +27,7 @@ import kotlinx.serialization.json.JsonObject
 internal class CallToolFixture(
     scope: TestScope,
     privacyEnabled: Boolean = false,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     val manager = mockk<CallsManager>()
     val resolver =
@@ -42,7 +44,8 @@ internal class CallToolFixture(
             PlaceholderSubstitutor(pseudonyms),
             ScreenshotRedactor(),
         )
-    private val context = CallToolContext(CallsToolDeps(manager, store, privacyModeManager, resolver), privacy, PREFIX)
+    private val context =
+        CallToolContext(CallsToolDeps(manager, store, privacyModeManager, resolver), privacy, PREFIX, limits)
     private val tools = callReadTools(context) + callActionTools(context)
 
     suspend fun call(

@@ -109,7 +109,7 @@ class SmsToolsIntegrationTest {
                 val limit = properties.getValue("limit").jsonObject
                 assertEquals(1, limit.getValue("minimum").jsonPrimitive.int)
                 assertEquals(50, limit.getValue("default").jsonPrimitive.int)
-                assertEquals(200, limit.getValue("maximum").jsonPrimitive.int)
+                assertFalse(limit.containsKey("maximum"), "the page size limit is a setting, not a schema maximum")
                 val page = untrusted(client.callTool(tool.name, buildJsonObject { put("limit", 200) }))
                 assertEquals(200, page.getValue("messages").jsonArray.size)
                 assertTrue(page.getValue("has_more").jsonPrimitive.boolean)

@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import io.mockk.every
 import io.mockk.verify
@@ -12,6 +14,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -114,5 +117,22 @@ class GetNodeScreenshotsToolTest {
 
             val lines = (result.content[0] as TextContent).text.split("\n")
             assertEquals(listOf(McpToolUtils.UNTRUSTED_CONTENT_WARNING, SCROLLED_NOTE, "R9: image 1"), lines)
+        }
+
+    @Test
+    fun `node id limit follows the node screenshot count limit and can be unlimited`() =
+        runTest {
+            val small =
+                GetNodeScreenshotsTool(device.deps, LimitsConfig(values = mapOf(Limit.NODE_SCREENSHOT_IDS to 2)))
+            assertEquals(
+                "Parameter 'node_ids' must have at most 2 node ids",
+                assertThrows<McpToolException.InvalidParams> { small.execute(args("R0", "R9", "n2")) }.message,
+            )
+
+            val unlimited =
+                GetNodeScreenshotsTool(device.deps, LimitsConfig(unlimited = setOf(Limit.NODE_SCREENSHOT_IDS)))
+            val ids = Array(101) { "n$it" }
+            val error = runCatching { unlimited.execute(args(*ids)) }.exceptionOrNull()
+            assertTrue(error !is McpToolException.InvalidParams, "the count limit must not refuse the ids")
         }
 }

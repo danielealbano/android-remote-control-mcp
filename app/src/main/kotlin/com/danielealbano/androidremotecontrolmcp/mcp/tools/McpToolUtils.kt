@@ -385,19 +385,18 @@ internal object McpToolUtils {
     }
 
     /**
-     * Validates that [value] is > 0 and <= [max].
+     * Validates that [value] is > 0 and, when [max] is not null, <= [max].
      *
      * @throws McpToolException.InvalidParams if validation fails.
      */
     fun validatePositiveRange(
         value: Long,
         name: String,
-        max: Long,
+        max: Long?,
     ) {
-        if (value <= 0L || value > max) {
-            throw McpToolException.InvalidParams(
-                "Parameter '$name' must be between 1 and $max, got: $value",
-            )
+        if (value <= 0L || (max != null && value > max)) {
+            val range = max?.let { "between 1 and $it" } ?: "1 or more"
+            throw McpToolException.InvalidParams("Parameter '$name' must be $range, got: $value")
         }
     }
 
@@ -525,9 +524,6 @@ internal object McpToolUtils {
      */
     fun untrustedResult(content: List<ContentBlock>): CallToolResult =
         CallToolResult(content = listOf<ContentBlock>(TextContent(text = UNTRUSTED_CONTENT_WARNING)) + content)
-
-    /** Maximum duration in milliseconds for any gesture/action. */
-    const val MAX_DURATION_MS = 60000L
 
     /** Base prefix for all MCP tool names. */
     private const val TOOL_NAME_BASE_PREFIX = "android"

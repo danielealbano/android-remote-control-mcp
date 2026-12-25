@@ -35,6 +35,8 @@ sealed class SettingsRoute(
 
     data object Storage : SettingsRoute("settings/storage")
 
+    data object Limits : SettingsRoute("settings/limits")
+
     data object ChannelSettings : SettingsRoute("settings/channel")
 
     data object NotificationFilter : SettingsRoute("settings/channel/notification_filter")

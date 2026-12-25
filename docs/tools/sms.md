@@ -17,7 +17,7 @@ Lists the messages, newest first, and returns `messages`, each with `id`, `numbe
 | `unread_only` | boolean | `false` | Returns only the unread messages |
 | `from` | string | | An ISO 8601 date and time with an offset, included |
 | `to` | string | | An ISO 8601 date and time with an offset, excluded, after `from` |
-| `limit` | integer | `50` | Messages per page, from 1 to 200 |
+| `limit` | integer | `50` | Messages per page, from 1 up to the page size limit in Settings, Limits (200 by default) |
 | `offset` | integer | `0` | Messages to skip |
 | `include_contact` | boolean | `false` | Adds `contact` to each message, the `contact_id` and `display_name` of the contact with that number, or `null` when none matches or the Contacts permission is not granted |
 
@@ -42,11 +42,11 @@ Sends a message to a number, which Android receives exactly as given, and a long
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `number` | string | | The number to send to, not blank |
-| `body` | string | | The text, not blank, up to 1600 UTF-16 code units |
+| `body` | string | | The text, not blank, up to the SMS body length limit in Settings, Limits (1600 UTF-16 code units by default) |
 | `confirm` | boolean | | Has to be `true`, which an agent sets only after you explicitly asked for this message |
 | `idempotency_key` | string | | A key of 1 to 200 characters, with the rules of the [contacts writes](contacts.md#safe-writes) |
 | `account_id` | integer | | The SIM to send from, as `android_list_phone_accounts` returns it, available only while the app holds the five Calls permissions, and without it Android uses the default SIM for SMS |
-| `wait_seconds` | integer | `10` | How long to wait for Android to confirm that the message was sent, from 0 to 60, where 0 returns `pending` at once |
+| `wait_seconds` | integer | `10` | How long to wait for Android to confirm that the message was sent, from 0 up to the SMS send wait limit in Settings, Limits (60 by default), where 0 returns `pending` at once |
 | `delivery_report` | boolean | `false` | Asks the carrier for a delivery report, which some carriers charge for and others do not support |
 
 ```json

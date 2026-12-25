@@ -1,6 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 
-import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_MEMORY_LIMITS
+import com.danielealbano.androidremotecontrolmcp.data.model.SHELL_OUTPUT_CROSS_LIMITS
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,16 +20,24 @@ enum class ShellLimitInputError {
 data class ShellLimitField(
     val text: String,
     val error: ShellLimitInputError? = null,
+    val unlimited: Boolean = false,
 )
 
 class ShellLimitEditor(
     private val store: suspend (ShellLimit, Int) -> Boolean,
+    private val storeUnlimited: suspend (ShellLimit, Boolean) -> Boolean,
 ) {
     private val mutableFields = MutableStateFlow<Map<ShellLimit, ShellLimitField>>(emptyMap())
     val fields: StateFlow<Map<ShellLimit, ShellLimitField>> = mutableFields.asStateFlow()
 
     fun load(config: ShellConfig) {
-        mutableFields.value = ShellLimit.entries.associateWith { ShellLimitField(config.limit(it).toString()) }
+        mutableFields.value =
+            ShellLimit.entries.associateWith { limit ->
+                ShellLimitField(
+                    text = (config.limits[limit]?.takeIf(limit::isValid) ?: limit.defaultValue).toString(),
+                    unlimited = limit in config.unlimitedLimits,
+                )
+            }
     }
 
     fun edit(
@@ -44,7 +52,7 @@ class ShellLimitEditor(
                 !limit.isValid(value) -> ShellLimitInputError.OUT_OF_RANGE
                 else -> null
             }
-        set(limit, ShellLimitField(text, error))
+        set(limit, ShellLimitField(text, error, unlimited = false))
         return value.takeIf { error == null }
     }
 
@@ -53,17 +61,44 @@ class ShellLimitEditor(
         value: Int,
     ) {
         if (store(limit, value)) {
+            markSaved(limit)
             siblings(limit).forEach { retry(it) }
         } else {
             markIfUnchanged(limit, value, refusedError(limit))
         }
     }
 
+    suspend fun setUnlimited(
+        limit: ShellLimit,
+        unlimited: Boolean,
+    ) {
+        if (storeUnlimited(limit, unlimited)) {
+            mutableFields.update { current ->
+                val field = current[limit] ?: return@update current
+                current + (limit to field.copy(unlimited = unlimited, error = null))
+            }
+            siblings(limit).forEach { retry(it) }
+        } else {
+            mutableFields.update { current ->
+                val field = current[limit] ?: return@update current
+                current + (limit to field.copy(error = refusedError(limit)))
+            }
+        }
+    }
+
     private suspend fun retry(limit: ShellLimit) {
         val field = fields.value[limit]
         val value = field?.text?.trim()?.toIntOrNull()
-        if (field?.error == refusedError(limit) && value != null && store(limit, value)) {
+        val retryable = field?.error == refusedError(limit) && !field.unlimited && value != null
+        if (retryable && store(limit, value)) {
             markIfUnchanged(limit, value, null)
+        }
+    }
+
+    private fun markSaved(limit: ShellLimit) {
+        mutableFields.update { current ->
+            val field = current[limit] ?: return@update current
+            current + (limit to field.copy(unlimited = false, error = null))
         }
     }
 
@@ -93,7 +128,7 @@ class ShellLimitEditor(
         when (limit) {
             ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES -> listOf(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES)
             ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES -> listOf(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES)
-            in SHELL_OUTPUT_MEMORY_LIMITS -> (SHELL_OUTPUT_MEMORY_LIMITS - limit).toList()
+            in SHELL_OUTPUT_CROSS_LIMITS -> (SHELL_OUTPUT_CROSS_LIMITS - limit).toList()
             else -> emptyList()
         }
 
@@ -101,7 +136,7 @@ class ShellLimitEditor(
         when (limit) {
             ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES -> ShellLimitInputError.ABOVE_MAX
             ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES -> ShellLimitInputError.BELOW_DEFAULT
-            in SHELL_OUTPUT_MEMORY_LIMITS -> ShellLimitInputError.OVER_MEMORY_CAP
+            in SHELL_OUTPUT_CROSS_LIMITS -> ShellLimitInputError.OVER_MEMORY_CAP
             else -> ShellLimitInputError.OUT_OF_RANGE
         }
 }

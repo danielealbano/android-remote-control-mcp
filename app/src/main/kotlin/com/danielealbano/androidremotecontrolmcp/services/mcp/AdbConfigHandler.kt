@@ -8,6 +8,7 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
@@ -98,6 +99,7 @@ class AdbConfigHandler(
         applyDownloadTimeout(intent)
         applyDeviceSlug(intent)
         applyToolPermissions(intent)
+        applyLimits(intent)
         shellAdbConfigApplier.apply(intent)
         applyStorageLocationPermissions(intent)
         applyArcTunnelEnroll(intent)
@@ -394,15 +396,21 @@ class AdbConfigHandler(
     }
 
     private suspend fun applyFileSizeLimit(intent: Intent) {
-        if (!intent.hasExtra(EXTRA_FILE_SIZE_LIMIT_MB)) return
-        val value = intent.getIntExtra(EXTRA_FILE_SIZE_LIMIT_MB, -1)
-        settingsRepository.validateFileSizeLimit(value).fold(
-            onSuccess = {
-                settingsRepository.updateFileSizeLimit(it)
-                Log.i(TAG, "File size limit updated to ${it}MB")
-            },
-            onFailure = { Log.w(TAG, "Ignoring invalid file_size_limit_mb $value: ${it.message}") },
-        )
+        if (intent.hasExtra(EXTRA_FILE_SIZE_LIMIT_MB)) {
+            val value = intent.getIntExtra(EXTRA_FILE_SIZE_LIMIT_MB, -1)
+            settingsRepository.validateFileSizeLimit(value).fold(
+                onSuccess = {
+                    settingsRepository.updateFileSizeLimit(it)
+                    Log.i(TAG, "File size limit updated to ${it}MB")
+                },
+                onFailure = { Log.w(TAG, "Ignoring invalid file_size_limit_mb $value: ${it.message}") },
+            )
+        }
+        if (intent.hasExtra(EXTRA_FILE_SIZE_LIMIT_UNLIMITED)) {
+            val unlimited = intent.getBooleanExtra(EXTRA_FILE_SIZE_LIMIT_UNLIMITED, false)
+            settingsRepository.updateFileSizeLimitUnlimited(unlimited)
+            Log.i(TAG, "File size limit unlimited updated to $unlimited")
+        }
     }
 
     private suspend fun applyAllowHttpDownloads(intent: Intent) {
@@ -432,27 +440,57 @@ class AdbConfigHandler(
             settingsRepository.updateToolCallIndicatorEnabled(enabled)
             Log.i(TAG, "Tool-call indicator enabled updated to $enabled")
         }
-        if (!intent.hasExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS)) return
-        val seconds = intent.getIntExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, -1)
-        settingsRepository.validateToolCallIndicatorWaitSeconds(seconds).fold(
-            onSuccess = {
-                settingsRepository.updateToolCallIndicatorWaitSeconds(it)
-                Log.i(TAG, "Tool-call indicator wait updated to ${it}s")
-            },
-            onFailure = { Log.w(TAG, "Ignoring invalid tool_call_indicator_wait_seconds $seconds: ${it.message}") },
-        )
+        if (intent.hasExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS)) {
+            val seconds = intent.getIntExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS, -1)
+            settingsRepository.validateToolCallIndicatorWaitSeconds(seconds).fold(
+                onSuccess = {
+                    settingsRepository.updateToolCallIndicatorWaitSeconds(it)
+                    Log.i(TAG, "Tool-call indicator wait updated to ${it}s")
+                },
+                onFailure = { Log.w(TAG, "Ignoring invalid tool_call_indicator_wait_seconds $seconds: ${it.message}") },
+            )
+        }
+        if (intent.hasExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_UNLIMITED)) {
+            val unlimited = intent.getBooleanExtra(EXTRA_TOOL_CALL_INDICATOR_WAIT_UNLIMITED, false)
+            settingsRepository.updateToolCallIndicatorWaitUnlimited(unlimited)
+            Log.i(TAG, "Tool-call indicator wait unlimited updated to $unlimited")
+        }
     }
 
     private suspend fun applyDownloadTimeout(intent: Intent) {
-        if (!intent.hasExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS)) return
-        val value = intent.getIntExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS, -1)
-        settingsRepository.validateDownloadTimeout(value).fold(
-            onSuccess = {
-                settingsRepository.updateDownloadTimeout(it)
-                Log.i(TAG, "Download timeout updated to ${it}s")
-            },
-            onFailure = { Log.w(TAG, "Ignoring invalid download_timeout_seconds $value: ${it.message}") },
-        )
+        if (intent.hasExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS)) {
+            val value = intent.getIntExtra(EXTRA_DOWNLOAD_TIMEOUT_SECONDS, -1)
+            settingsRepository.validateDownloadTimeout(value).fold(
+                onSuccess = {
+                    settingsRepository.updateDownloadTimeout(it)
+                    Log.i(TAG, "Download timeout updated to ${it}s")
+                },
+                onFailure = { Log.w(TAG, "Ignoring invalid download_timeout_seconds $value: ${it.message}") },
+            )
+        }
+        if (intent.hasExtra(EXTRA_DOWNLOAD_TIMEOUT_UNLIMITED)) {
+            val unlimited = intent.getBooleanExtra(EXTRA_DOWNLOAD_TIMEOUT_UNLIMITED, false)
+            settingsRepository.updateDownloadTimeoutUnlimited(unlimited)
+            Log.i(TAG, "Download timeout unlimited updated to $unlimited")
+        }
+    }
+
+    /** Applies every `limit` value and `<key>_unlimited` switch passed to the broadcast. */
+    private suspend fun applyLimits(intent: Intent) {
+        Limit.entries.forEach { limit ->
+            if (intent.hasExtra(limit.key)) {
+                val value = intent.getIntExtra(limit.key, Int.MIN_VALUE)
+                settingsRepository.updateLimit(limit, value).fold(
+                    onSuccess = { Log.i(TAG, "${limit.key} updated to $it") },
+                    onFailure = { Log.w(TAG, "Ignoring invalid ${limit.key} $value: ${it.message}") },
+                )
+            }
+            if (intent.hasExtra(limit.unlimitedKey)) {
+                val unlimited = intent.getBooleanExtra(limit.unlimitedKey, false)
+                settingsRepository.updateLimitUnlimited(limit, unlimited)
+                Log.i(TAG, "${limit.unlimitedKey} updated to $unlimited")
+            }
+        }
     }
 
     private suspend fun applyDeviceSlug(intent: Intent) {
@@ -534,6 +572,7 @@ class AdbConfigHandler(
         internal const val EXTRA_HIDE_FROM_RECENTS = "hide_from_recents"
         internal const val EXTRA_TOOL_CALL_INDICATOR_ENABLED = "tool_call_indicator_enabled"
         internal const val EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS = "tool_call_indicator_wait_seconds"
+        internal const val EXTRA_TOOL_CALL_INDICATOR_WAIT_UNLIMITED = "tool_call_indicator_wait_unlimited"
         internal const val EXTRA_HTTPS_ENABLED = "https_enabled"
         internal const val EXTRA_CERTIFICATE_SOURCE = "certificate_source"
         internal const val EXTRA_CERTIFICATE_HOSTNAME = "certificate_hostname"
@@ -551,10 +590,12 @@ class AdbConfigHandler(
         internal const val EXTRA_ARC_TUNNEL_STATUS_CHECK_ENABLED = "arc_tunnel_status_check_enabled"
         internal const val EXTRA_ARC_TUNNEL_ENROLL = "arc_tunnel_enroll"
         internal const val EXTRA_FILE_SIZE_LIMIT_MB = "file_size_limit_mb"
+        internal const val EXTRA_FILE_SIZE_LIMIT_UNLIMITED = "file_size_limit_unlimited"
         internal const val EXTRA_ALLOW_HTTP_DOWNLOADS = "allow_http_downloads"
         internal const val EXTRA_ALLOW_UNVERIFIED_HTTPS_CERTS = "allow_unverified_https_certs"
         internal const val EXTRA_BLOCK_LOCAL_NETWORK_DOWNLOADS = "block_local_network_downloads"
         internal const val EXTRA_DOWNLOAD_TIMEOUT_SECONDS = "download_timeout_seconds"
+        internal const val EXTRA_DOWNLOAD_TIMEOUT_UNLIMITED = "download_timeout_unlimited"
         internal const val EXTRA_DEVICE_SLUG = "device_slug"
         internal const val EXTRA_TOOL_PERMISSIONS = "tool_permissions"
         internal const val EXTRA_STORAGE_LOCATION_ID = "storage_location_id"

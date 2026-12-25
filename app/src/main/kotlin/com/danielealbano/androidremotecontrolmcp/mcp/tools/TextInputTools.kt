@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.SurroundingText
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -306,7 +308,10 @@ private fun computeInterCharDelay(
  * @throws McpToolException.InvalidParams if values are out of range.
  */
 @Suppress("ThrowsCount")
-internal fun extractTypingParams(arguments: JsonObject?): Pair<Int, Int> {
+internal fun extractTypingParams(
+    arguments: JsonObject?,
+    maxTypingSpeedMs: Int? = MAX_TYPING_SPEED_MS,
+): Pair<Int, Int> {
     val typingSpeed = McpToolUtils.optionalInt(arguments, "typing_speed", DEFAULT_TYPING_SPEED_MS)
 
     if (typingSpeed < MIN_TYPING_SPEED_MS) {
@@ -314,9 +319,9 @@ internal fun extractTypingParams(arguments: JsonObject?): Pair<Int, Int> {
             "typing_speed must be >= $MIN_TYPING_SPEED_MS ms, got $typingSpeed",
         )
     }
-    if (typingSpeed > MAX_TYPING_SPEED_MS) {
+    if (maxTypingSpeedMs != null && typingSpeed > maxTypingSpeedMs) {
         throw McpToolException.InvalidParams(
-            "typing_speed must be <= $MAX_TYPING_SPEED_MS ms, got $typingSpeed",
+            "typing_speed must be <= $maxTypingSpeedMs ms, got $typingSpeed",
         )
     }
 
@@ -332,17 +337,18 @@ internal fun extractTypingParams(arguments: JsonObject?): Pair<Int, Int> {
 }
 
 /**
- * Validates that text length does not exceed the maximum.
+ * Validates that text length does not exceed [maxLength], or any length when it is null (unlimited).
  *
- * @throws McpToolException.InvalidParams if text exceeds MAX_TEXT_LENGTH.
+ * @throws McpToolException.InvalidParams if text is longer than [maxLength].
  */
 internal fun validateTextLength(
     text: String,
     paramName: String = "text",
+    maxLength: Int? = MAX_TEXT_LENGTH,
 ) {
-    if (text.length > MAX_TEXT_LENGTH) {
+    if (maxLength != null && text.length > maxLength) {
         throw McpToolException.InvalidParams(
-            "$paramName exceeds maximum length of $MAX_TEXT_LENGTH characters (got ${text.length})",
+            "$paramName exceeds maximum length of $maxLength characters (got ${text.length})",
         )
     }
 }
@@ -705,6 +711,7 @@ class TypeAppendTextTool
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
         private val targetResolver: NodeTargetResolver,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val target = targetResolver.parse(arguments)
@@ -714,9 +721,9 @@ class TypeAppendTextTool
             if (text.isEmpty()) {
                 throw McpToolException.InvalidParams("Parameter 'text' must be non-empty")
             }
-            validateTextLength(text)
+            validateTextLength(text, maxLength = limits.limit(Limit.TEXT_INPUT_CHARS))
 
-            val (typingSpeed, typingSpeedVariance) = extractTypingParams(arguments)
+            val (typingSpeed, typingSpeedVariance) = extractTypingParams(arguments, limits.limit(Limit.TYPING_SPEED_MS))
 
             val (nodeId, field) =
                 typeOperationMutex.withLock {
@@ -768,8 +775,8 @@ class TypeAppendTextTool
                 description =
                     "Type text character by character at the end of a text field. " +
                         "Uses natural InputConnection typing (indistinguishable from keyboard input). " +
-                        "Maximum text length: $MAX_TEXT_LENGTH characters. " +
-                        "For text longer than $MAX_TEXT_LENGTH chars, call this tool multiple times — " +
+                        "Maximum text length: the text input length limit in the app (default 2000 characters). " +
+                        "For text longer than that limit, call this tool multiple times — " +
                         "subsequent calls continue typing at the current cursor position. " +
                         verificationAndKeyboardHint(toolNamePrefix),
                 inputSchema =
@@ -782,7 +789,7 @@ class TypeAppendTextTool
                                     put(
                                         "description",
                                         "Text to type (must be non-empty, " +
-                                            "max $MAX_TEXT_LENGTH characters)",
+                                            "up to the text input length limit in the app)",
                                     )
                                 }
                                 putJsonObject("typing_speed") {
@@ -792,7 +799,7 @@ class TypeAppendTextTool
                                         "Base delay between characters in ms " +
                                             "(default: $DEFAULT_TYPING_SPEED_MS, " +
                                             "min: $MIN_TYPING_SPEED_MS, " +
-                                            "max: $MAX_TYPING_SPEED_MS)",
+                                            "max: the typing delay limit in the app)",
                                     )
                                 }
                                 putJsonObject("typing_speed_variance") {
@@ -827,6 +834,7 @@ class TypeInsertTextTool
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
         private val targetResolver: NodeTargetResolver,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress("ThrowsCount")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
@@ -836,7 +844,7 @@ class TypeInsertTextTool
             if (text.isEmpty()) {
                 throw McpToolException.InvalidParams("Parameter 'text' must be non-empty")
             }
-            validateTextLength(text)
+            validateTextLength(text, maxLength = limits.limit(Limit.TEXT_INPUT_CHARS))
 
             // Parse offset with proper type checking (see note above)
             val offset = McpToolUtils.requireInt(arguments, "offset")
@@ -844,7 +852,7 @@ class TypeInsertTextTool
                 throw McpToolException.InvalidParams("Parameter 'offset' must be >= 0, got $offset")
             }
 
-            val (typingSpeed, typingSpeedVariance) = extractTypingParams(arguments)
+            val (typingSpeed, typingSpeedVariance) = extractTypingParams(arguments, limits.limit(Limit.TYPING_SPEED_MS))
 
             val (nodeId, field) =
                 typeOperationMutex.withLock {
@@ -904,7 +912,7 @@ class TypeInsertTextTool
                 description =
                     "Type text character by character at a specific position in a text field. " +
                         "Uses natural InputConnection typing (indistinguishable from keyboard input). " +
-                        "Maximum text length: $MAX_TEXT_LENGTH characters. " +
+                        "Maximum text length: the text input length limit in the app (default 2000 characters). " +
                         verificationAndKeyboardHint(toolNamePrefix),
                 inputSchema =
                     ToolSchema(
@@ -916,7 +924,7 @@ class TypeInsertTextTool
                                     put(
                                         "description",
                                         "Text to type (must be non-empty, " +
-                                            "max $MAX_TEXT_LENGTH characters)",
+                                            "up to the text input length limit in the app)",
                                     )
                                 }
                                 putJsonObject("offset") {
@@ -937,7 +945,7 @@ class TypeInsertTextTool
                                         "Base delay between characters in ms " +
                                             "(default: $DEFAULT_TYPING_SPEED_MS, " +
                                             "min: $MIN_TYPING_SPEED_MS, " +
-                                            "max: $MAX_TYPING_SPEED_MS)",
+                                            "max: the typing delay limit in the app)",
                                     )
                                 }
                                 putJsonObject("typing_speed_variance") {
@@ -996,6 +1004,7 @@ class TypeReplaceTextTool
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
         private val targetResolver: NodeTargetResolver,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress("ThrowsCount", "LongMethod")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
@@ -1007,18 +1016,19 @@ class TypeReplaceTextTool
                 throw McpToolException.InvalidParams("Parameter 'search' must be non-empty")
             }
             // Validate search length — bounded by getSurroundingText buffer
-            if (search.length > MAX_SURROUNDING_TEXT_LENGTH) {
+            val maxSearch = limits.limit(Limit.TEXT_SEARCH_CHARS)
+            if (maxSearch != null && search.length > maxSearch) {
                 throw McpToolException.InvalidParams(
-                    "search exceeds maximum length of $MAX_SURROUNDING_TEXT_LENGTH characters (got ${search.length})",
+                    "search exceeds maximum length of $maxSearch characters (got ${search.length})",
                 )
             }
 
             val newText = substitutor.substitute(McpToolUtils.requireString(arguments, "new_text"))
             if (newText.isNotEmpty()) {
-                validateTextLength(newText, "new_text")
+                validateTextLength(newText, "new_text", limits.limit(Limit.TEXT_INPUT_CHARS))
             }
 
-            val (typingSpeed, typingSpeedVariance) = extractTypingParams(arguments)
+            val (typingSpeed, typingSpeedVariance) = extractTypingParams(arguments, limits.limit(Limit.TYPING_SPEED_MS))
 
             val (nodeId, field) =
                 typeOperationMutex.withLock {
@@ -1096,7 +1106,7 @@ class TypeReplaceTextTool
                     "Find and replace text in a field by typing the replacement naturally. " +
                         "Finds the first occurrence of search text, deletes it, then types new_text " +
                         "character by character via InputConnection. " +
-                        "Maximum new_text length: $MAX_TEXT_LENGTH characters. " +
+                        "Maximum new_text length: the text input length limit in the app (default 2000 characters). " +
                         "Returns error if search text is not found. " +
                         verificationAndKeyboardHint(toolNamePrefix),
                 inputSchema =
@@ -1110,7 +1120,7 @@ class TypeReplaceTextTool
                                         "description",
                                         "Text to find in the field " +
                                             "(first occurrence, " +
-                                            "max $MAX_SURROUNDING_TEXT_LENGTH chars)",
+                                            "up to the text search length limit in the app)",
                                     )
                                 }
                                 putJsonObject("new_text") {
@@ -1118,7 +1128,7 @@ class TypeReplaceTextTool
                                     put(
                                         "description",
                                         "Replacement text to type " +
-                                            "(max $MAX_TEXT_LENGTH characters). " +
+                                            "(up to the text input length limit in the app). " +
                                             "Can be empty to just delete " +
                                             "the found text.",
                                     )
@@ -1130,7 +1140,7 @@ class TypeReplaceTextTool
                                         "Base delay between characters in ms " +
                                             "(default: $DEFAULT_TYPING_SPEED_MS, " +
                                             "min: $MIN_TYPING_SPEED_MS, " +
-                                            "max: $MAX_TYPING_SPEED_MS)",
+                                            "max: the typing delay limit in the app)",
                                     )
                                 }
                                 putJsonObject("typing_speed_variance") {
@@ -1484,6 +1494,7 @@ fun registerTextInputTools(
     substitutor: PlaceholderSubstitutor,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
     val targetResolver = NodeTargetResolver(elementFinder, privacyToolGate, substitutor)
     if (perms.isToolEnabled(TypeAppendTextTool.TOOL_NAME)) {
@@ -1496,6 +1507,7 @@ fun registerTextInputTools(
             privacyToolGate,
             substitutor,
             targetResolver,
+            limits,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(TypeInsertTextTool.TOOL_NAME)) {
@@ -1508,6 +1520,7 @@ fun registerTextInputTools(
             privacyToolGate,
             substitutor,
             targetResolver,
+            limits,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(TypeReplaceTextTool.TOOL_NAME)) {
@@ -1520,6 +1533,7 @@ fun registerTextInputTools(
             privacyToolGate,
             substitutor,
             targetResolver,
+            limits,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(TypeClearTextTool.TOOL_NAME)) {

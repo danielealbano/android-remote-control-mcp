@@ -37,6 +37,18 @@ enum class ShellSwitch {
     AUTO_ALLOW,
 }
 
+private sealed interface LimitChange {
+    data class Value(
+        val limit: ShellLimit,
+        val value: Int,
+    ) : LimitChange
+
+    data class Unlimited(
+        val limit: ShellLimit,
+        val unlimited: Boolean,
+    ) : LimitChange
+}
+
 sealed interface SuStatus {
     val path: String?
 
@@ -79,10 +91,15 @@ class ShellSettingsViewModel
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(FLOW_TIMEOUT_MS), ShellConfig())
 
         private val limitEditor =
-            ShellLimitEditor { limit, value -> settingsRepository.updateShellLimit(limit, value).isSuccess }
+            ShellLimitEditor(
+                store = { limit, value -> settingsRepository.updateShellLimit(limit, value).isSuccess },
+                storeUnlimited = { limit, unlimited ->
+                    settingsRepository.updateShellLimitUnlimited(limit, unlimited).isSuccess
+                },
+            )
         val limitFields: StateFlow<Map<ShellLimit, ShellLimitField>> = limitEditor.fields
 
-        private val limitSaves = Channel<Pair<ShellLimit, Int>>(Channel.UNLIMITED)
+        private val limitChanges = Channel<LimitChange>(Channel.UNLIMITED)
 
         private val mutableShizukuState = MutableStateFlow<ShizukuState>(ShizukuState.NotInstalled)
         val shizukuState: StateFlow<ShizukuState> = mutableShizukuState.asStateFlow()
@@ -95,7 +112,12 @@ class ShellSettingsViewModel
         init {
             shizukuApi.addPermissionResultListener(permissionListener)
             viewModelScope.launch(ioDispatcher) {
-                for ((limit, value) in limitSaves) limitEditor.save(limit, value)
+                for (change in limitChanges) {
+                    when (change) {
+                        is LimitChange.Value -> limitEditor.save(change.limit, change.value)
+                        is LimitChange.Unlimited -> limitEditor.setUnlimited(change.limit, change.unlimited)
+                    }
+                }
             }
             refresh()
         }
@@ -104,7 +126,14 @@ class ShellSettingsViewModel
             limit: ShellLimit,
             text: String,
         ) {
-            limitEditor.edit(limit, text)?.let { limitSaves.trySend(limit to it) }
+            limitEditor.edit(limit, text)?.let { limitChanges.trySend(LimitChange.Value(limit, it)) }
+        }
+
+        fun updateLimitUnlimited(
+            limit: ShellLimit,
+            unlimited: Boolean,
+        ) {
+            limitChanges.trySend(LimitChange.Unlimited(limit, unlimited))
         }
 
         fun setSwitch(
@@ -124,13 +153,17 @@ class ShellSettingsViewModel
             pattern: String,
         ) {
             val trimmed = pattern.trim()
-            if (trimmed.isNotEmpty()) editPatterns(kind) { it + trimmed }
+            if (trimmed.isNotEmpty()) {
+                viewModelScope.launch(ioDispatcher) { settingsRepository.editShellPatterns(kind) { it + trimmed } }
+            }
         }
 
         fun removePattern(
             kind: ShellPatternKind,
             pattern: String,
-        ) = editPatterns(kind) { it - pattern }
+        ) {
+            viewModelScope.launch(ioDispatcher) { settingsRepository.editShellPatterns(kind) { it - pattern } }
+        }
 
         fun refresh() {
             viewModelScope.launch(ioDispatcher) { limitEditor.load(settingsRepository.getServerConfig().shellConfig) }
@@ -162,7 +195,7 @@ class ShellSettingsViewModel
 
         override fun onCleared() {
             shizukuApi.removePermissionResultListener(permissionListener)
-            limitSaves.close()
+            limitChanges.close()
         }
 
         private fun refreshStatus() {
@@ -177,12 +210,5 @@ class ShellSettingsViewModel
                     }
                 }
             }
-        }
-
-        private fun editPatterns(
-            kind: ShellPatternKind,
-            change: (List<String>) -> List<String>,
-        ) {
-            viewModelScope.launch(ioDispatcher) { settingsRepository.editShellPatterns(kind, change) }
         }
     }

@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationActionData
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationData
@@ -794,4 +796,98 @@ class NotificationToolsTest {
                 }
             }
     }
+
+    @Test
+    @DisplayName("snooze duration follows the notification snooze limit and can be unlimited")
+    fun snoozeDurationLimit() =
+        runTest {
+            val provider = createNotificationProvider()
+            every { provider.isReady() } returns true
+            coEvery { provider.snoozeNotification("aabbcc01", any()) } returns Result.success(Unit)
+            val small =
+                NotificationSnoozeHandler(
+                    provider,
+                    LimitsConfig(values = mapOf(Limit.NOTIFICATION_SNOOZE_DAYS to 1)),
+                )
+            val oneDay = 86_400_000L
+            small.execute(
+                buildJsonObject {
+                    put("notification_id", "aabbcc01")
+                    put("duration_ms", oneDay)
+                },
+            )
+            coVerify { provider.snoozeNotification("aabbcc01", oneDay) }
+            val refused =
+                assertThrows<McpToolException.InvalidParams> {
+                    small.execute(
+                        buildJsonObject {
+                            put("notification_id", "aabbcc01")
+                            put("duration_ms", oneDay + 1)
+                        },
+                    )
+                }
+            assertEquals(
+                "Parameter 'duration_ms' must not exceed $oneDay (1 days), got: ${oneDay + 1}",
+                refused.message,
+            )
+
+            val unlimited =
+                NotificationSnoozeHandler(
+                    provider,
+                    LimitsConfig(unlimited = setOf(Limit.NOTIFICATION_SNOOZE_DAYS)),
+                )
+            unlimited.execute(
+                buildJsonObject {
+                    put("notification_id", "aabbcc01")
+                    put("duration_ms", 10_000_000_000L)
+                },
+            )
+            coVerify { provider.snoozeNotification("aabbcc01", 10_000_000_000L) }
+        }
+
+    @Test
+    @DisplayName("reply length follows the notification reply limit and can be unlimited")
+    fun replyLengthLimit() =
+        runTest {
+            val provider = createNotificationProvider()
+            every { provider.isReady() } returns true
+            coEvery { provider.replyToAction("11223344", any()) } returns Result.success(Unit)
+            val substitutor = PrivacyToolTestDoubles.identitySubstitutor()
+            val small =
+                NotificationReplyHandler(
+                    provider,
+                    substitutor,
+                    LimitsConfig(values = mapOf(Limit.NOTIFICATION_REPLY_CHARS to 5)),
+                )
+            small.execute(
+                buildJsonObject {
+                    put("action_id", "11223344")
+                    put("text", "12345")
+                },
+            )
+            coVerify { provider.replyToAction("11223344", "12345") }
+            assertThrows<McpToolException.InvalidParams> {
+                small.execute(
+                    buildJsonObject {
+                        put("action_id", "11223344")
+                        put("text", "123456")
+                    },
+                )
+            }
+
+            val unlimited =
+                NotificationReplyHandler(
+                    provider,
+                    substitutor,
+                    LimitsConfig(unlimited = setOf(Limit.NOTIFICATION_REPLY_CHARS)),
+                )
+            val longText = "x".repeat(500)
+            unlimited.execute(
+                buildJsonObject {
+                    put("action_id", "11223344")
+                    put("text", longText)
+                },
+            )
+            coVerify { provider.replyToAction("11223344", longText) }
+        }
 }

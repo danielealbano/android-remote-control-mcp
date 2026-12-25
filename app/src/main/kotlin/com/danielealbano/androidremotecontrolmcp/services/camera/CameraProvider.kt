@@ -20,20 +20,11 @@ interface CameraProvider {
         /** Default flash mode. */
         const val DEFAULT_FLASH_MODE = "auto"
 
-        /** Maximum video recording duration in seconds. */
-        const val MAX_VIDEO_DURATION_SECONDS = 30
-
         /** Default resolution target (720p) width. */
         const val DEFAULT_RESOLUTION_WIDTH = 1280
 
         /** Default resolution target (720p) height. */
         const val DEFAULT_RESOLUTION_HEIGHT = 720
-
-        /** Maximum resolution for inline (base64) photo capture to prevent large responses. */
-        const val MAX_INLINE_PHOTO_WIDTH = 1920
-
-        /** Maximum resolution for inline (base64) photo capture to prevent large responses. */
-        const val MAX_INLINE_PHOTO_HEIGHT = 1080
 
         /** Mutex timeout for photo operations in milliseconds. */
         const val PHOTO_OPERATION_TIMEOUT_MS = 45_000L
@@ -83,16 +74,16 @@ interface CameraProvider {
     /**
      * Captures a photo and returns it as base64-encoded JPEG.
      *
-     * Resolution is capped at [MAX_INLINE_PHOTO_WIDTH]x[MAX_INLINE_PHOTO_HEIGHT]
-     * (1920x1080) to prevent excessively large base64 JSON responses.
+     * Resolution is capped by the inline photo width and height limits in the app
+     * (by default 1920x1080, the inline photo limits in the app) to prevent excessively large base64 JSON responses.
      * If a higher resolution is requested, it is clamped to this maximum.
      * Use [savePhoto] for full-resolution captures.
      *
      * @param cameraId Camera identifier from [listCameras].
      * @param width Requested width in pixels, or null for default (720p closest match).
-     *        Capped at [MAX_INLINE_PHOTO_WIDTH].
+     *        Capped at the inline photo width limit in the app.
      * @param height Requested height in pixels, or null for default (720p closest match).
-     *        Capped at [MAX_INLINE_PHOTO_HEIGHT].
+     *        Capped at the inline photo height limit in the app.
      * @param quality JPEG quality (1-100).
      * @param flashMode Flash mode: "off", "on", or "auto".
      * @return [ScreenshotData] containing the base64 JPEG data and dimensions.
@@ -139,7 +130,7 @@ interface CameraProvider {
      *
      * @param cameraId Camera identifier from [listCameras].
      * @param outputUri SAF document URI to write the video to.
-     * @param durationSeconds Recording duration in seconds (1 to [MAX_VIDEO_DURATION_SECONDS]).
+     * @param durationSeconds Recording duration in seconds, up to the video duration limit in the app.
      * @param width Requested width in pixels, or null for default (720p closest match).
      * @param height Requested height in pixels, or null for default (720p closest match).
      * @param audio Whether to record audio (requires RECORD_AUDIO permission).

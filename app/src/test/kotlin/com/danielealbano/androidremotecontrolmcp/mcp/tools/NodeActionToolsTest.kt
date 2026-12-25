@@ -4,6 +4,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PiiCategory
@@ -1427,6 +1429,38 @@ class NodeActionToolsTest {
 
                 assertTrue(e.message!!.contains("not visible after 5 scroll attempts"), e.message)
                 coVerify(exactly = 5) { mockActionExecutor.scrollNode(any(), any(), any()) }
+            }
+
+        @Test
+        fun `the scroll-to-node attempt limit can be changed and unlimited`() =
+            runTest {
+                treesInOrder(before)
+                val limited =
+                    ScrollToNodeTool(
+                        mockTreeParser,
+                        realFinder,
+                        mockActionExecutor,
+                        mockAccessibilityServiceProvider,
+                        mockNodeCache,
+                        realResolver,
+                        LimitsConfig(values = mapOf(Limit.SCROLL_TO_NODE_ATTEMPTS to 1)),
+                    )
+                val e = assertThrows<McpToolException.ActionFailed> { limited.execute(byId("node_target_off")) }
+                assertTrue(e.message!!.contains("not visible after 1 scroll attempts"), e.message)
+
+                treesInOrder(before, after)
+                val unlimited =
+                    ScrollToNodeTool(
+                        mockTreeParser,
+                        realFinder,
+                        mockActionExecutor,
+                        mockAccessibilityServiceProvider,
+                        mockNodeCache,
+                        realResolver,
+                        LimitsConfig(unlimited = setOf(Limit.SCROLL_TO_NODE_ATTEMPTS)),
+                    )
+                val text = extractTextContent(unlimited.execute(byId("node_target_off")))
+                assertEquals("Scrolled to node 'node_target_on' (1 scroll(s))", text)
             }
 
         @Test

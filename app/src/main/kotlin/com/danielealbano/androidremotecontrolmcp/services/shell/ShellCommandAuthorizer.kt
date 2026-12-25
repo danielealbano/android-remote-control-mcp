@@ -31,7 +31,7 @@ interface ShellCommandAuthorizer {
     suspend fun authorize(
         request: ShellAuthorizationRequest,
         config: ShellConfig,
-        budgetMs: Long,
+        budgetMs: Long?,
     ): ElevationGrant?
 }
 
@@ -45,7 +45,7 @@ class ShellCommandAuthorizerImpl
         override suspend fun authorize(
             request: ShellAuthorizationRequest,
             config: ShellConfig,
-            budgetMs: Long,
+            budgetMs: Long?,
         ): ElevationGrant? {
             CommandPatterns.firstBlocklistMatch(config.blocklist, request.command)?.let { pattern ->
                 refuse(
@@ -60,7 +60,7 @@ class ShellCommandAuthorizerImpl
         private suspend fun authorizeElevation(
             request: ShellAuthorizationRequest,
             config: ShellConfig,
-            budgetMs: Long,
+            budgetMs: Long?,
         ): ElevationGrant {
             if (!config.elevationEnabled) {
                 refuse(
@@ -80,7 +80,7 @@ class ShellCommandAuthorizerImpl
         private suspend fun askUser(
             request: ShellAuthorizationRequest,
             config: ShellConfig,
-            budgetMs: Long,
+            budgetMs: Long?,
         ): ElevationGrant {
             if (!notifier.canNotify()) {
                 refuse(
@@ -90,7 +90,9 @@ class ShellCommandAuthorizerImpl
                     uiText(R.string.log_shell_refusal_no_notifications),
                 )
             }
-            val timeoutMs = minOf(config.limit(ShellLimit.APPROVAL_TIMEOUT_SECONDS) * MILLIS_PER_SECOND, budgetMs)
+            val timeoutMs =
+                listOfNotNull(config.limit(ShellLimit.APPROVAL_TIMEOUT_SECONDS)?.times(MILLIS_PER_SECOND), budgetMs)
+                    .minOrNull()
             return when (val verdict = approvals.request(request.command, request.justification, timeoutMs)) {
                 ElevationVerdict.APPROVED -> ElevationGrant.APPROVED
                 else -> refuseFor(request, verdict, timeoutMs)
@@ -100,11 +102,11 @@ class ShellCommandAuthorizerImpl
         private fun refuseFor(
             request: ShellAuthorizationRequest,
             verdict: ElevationVerdict,
-            timeoutMs: Long,
+            timeoutMs: Long?,
         ): Nothing {
-            val seconds = timeoutMs / MILLIS_PER_SECOND
             when (verdict) {
                 ElevationVerdict.TIMED_OUT -> {
+                    val seconds = (timeoutMs ?: 0L) / MILLIS_PER_SECOND
                     refuse(
                         request,
                         "$REFUSED_PREFIX$TIMED_OUT_TEXT $seconds seconds.",

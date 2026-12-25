@@ -39,7 +39,7 @@ data class ShellLaunch(
     val command: String,
     val workdir: String,
     val envs: Map<String, String>,
-    val timeoutMinutes: Int,
+    val timeoutMinutes: Int?,
     val elevation: ShellElevation? = null,
 ) {
     val elevated: Boolean

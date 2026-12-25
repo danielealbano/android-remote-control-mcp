@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.BuiltinPermissions
 import com.danielealbano.androidremotecontrolmcp.data.model.CertificateSource
 import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
 import com.danielealbano.androidremotecontrolmcp.data.model.InvalidSettingException
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
 import com.danielealbano.androidremotecontrolmcp.data.model.PlaceholderFormat
 import com.danielealbano.androidremotecontrolmcp.data.model.PrivacyModeConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.RedactionMode
@@ -148,6 +149,9 @@ interface SettingsRepository :
     /** Updates the indicator wait in seconds, applied on the next server start. */
     suspend fun updateToolCallIndicatorWaitSeconds(seconds: Int)
 
+    /** Switches the indicator wait to unlimited (it stays until the next call) or back to its stored seconds. */
+    suspend fun updateToolCallIndicatorWaitUnlimited(unlimited: Boolean)
+
     /** Returns the validated wait in seconds, or an [InvalidSettingException] when outside the range. */
     fun validateToolCallIndicatorWaitSeconds(seconds: Int): Result<Int>
 
@@ -223,6 +227,9 @@ interface SettingsRepository :
     /** Updates the file size limit for file operations (in MB). */
     suspend fun updateFileSizeLimit(limitMb: Int)
 
+    /** Switches the file size limit to unlimited (true) or back to its stored MB (false). */
+    suspend fun updateFileSizeLimitUnlimited(unlimited: Boolean)
+
     /**
      * Validates a file size limit value.
      *
@@ -235,6 +242,9 @@ interface SettingsRepository :
 
     /** Updates the download timeout in seconds. */
     suspend fun updateDownloadTimeout(seconds: Int)
+
+    /** Switches the download timeout to unlimited (true) or back to its stored seconds (false). */
+    suspend fun updateDownloadTimeoutUnlimited(unlimited: Boolean)
 
     /**
      * Updates the device slug used for tool name prefix.
@@ -265,6 +275,24 @@ interface SettingsRepository :
      * @return [Result.success] with the validated slug, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateDeviceSlug(slug: String): Result<String>
+
+    /** Sets [limit] to the finite [value]; fails with the validation problem when the value is below its minimum. */
+    suspend fun updateLimit(
+        limit: Limit,
+        value: Int,
+    ): Result<Int>
+
+    /** Switches [limit] to unlimited (true) or back to its stored value (false). */
+    suspend fun updateLimitUnlimited(
+        limit: Limit,
+        unlimited: Boolean,
+    )
+
+    /** Returns the validated finite value of [limit], or an [InvalidSettingException] when below its minimum. */
+    fun validateLimit(
+        limit: Limit,
+        value: Int,
+    ): Result<Int>
 
     /** Updates the full tool permissions configuration. */
     suspend fun updateToolPermissionsConfig(config: ToolPermissionsConfig)

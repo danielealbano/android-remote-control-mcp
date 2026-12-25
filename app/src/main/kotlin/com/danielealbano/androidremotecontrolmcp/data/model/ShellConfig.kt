@@ -1,82 +1,78 @@
 package com.danielealbano.androidremotecontrolmcp.data.model
 
 private const val DEFAULT_MAX_RUNNING = 16
-private const val UPPER_MAX_RUNNING = 64
 private const val DEFAULT_MAX_FINISHED = 32
-private const val UPPER_MAX_FINISHED = 256
 private const val DEFAULT_BACKGROUND_DEFAULT_MINUTES = 30
 private const val DEFAULT_BACKGROUND_MAX_MINUTES = 120
-private const val UPPER_BACKGROUND_MINUTES = 1440
 private const val DEFAULT_APPROVAL_SECONDS = 60
-private const val LOWER_APPROVAL_SECONDS = 10
-private const val UPPER_APPROVAL_SECONDS = 85
 private const val DEFAULT_FOREGROUND_SECONDS = 90
-private const val LOWER_FOREGROUND_SECONDS = 10
-private const val UPPER_FOREGROUND_SECONDS = 90
 private const val DEFAULT_OUTPUT_PER_CALL_KIB = 64
-private const val LOWER_OUTPUT_PER_CALL_KIB = 4
-private const val UPPER_OUTPUT_PER_CALL_KIB = 256
 private const val DEFAULT_OUTPUT_BUFFER_KIB = 1024
-private const val LOWER_OUTPUT_BUFFER_KIB = 64
-private const val UPPER_OUTPUT_BUFFER_KIB = 16384
+private const val DEFAULT_OUTPUT_MEMORY_CAP_MIB = 64
+private const val MIN_APPROVAL_SECONDS = 10
+private const val MIN_FOREGROUND_SECONDS = 10
+private const val MIN_OUTPUT_PER_CALL_KIB = 4
+private const val MIN_OUTPUT_BUFFER_KIB = 64
 private const val KIB_PER_MIB = 1024
-
-/** Output kept in memory, in all: (running + finished kept) × output kept per process. */
-const val SHELL_OUTPUT_MEMORY_CAP_MIB = 64
-const val SHELL_OUTPUT_MEMORY_CAP_KIB = SHELL_OUTPUT_MEMORY_CAP_MIB * KIB_PER_MIB
 
 enum class ShellLimit(
     val key: String,
     val defaultValue: Int,
     val min: Int,
-    val max: Int,
 ) {
-    MAX_RUNNING_PROCESSES("shell_max_running_processes", DEFAULT_MAX_RUNNING, 1, UPPER_MAX_RUNNING),
-    MAX_FINISHED_PROCESSES("shell_max_finished_processes", DEFAULT_MAX_FINISHED, 0, UPPER_MAX_FINISHED),
+    MAX_RUNNING_PROCESSES("shell_max_running_processes", DEFAULT_MAX_RUNNING, 1),
+    MAX_FINISHED_PROCESSES("shell_max_finished_processes", DEFAULT_MAX_FINISHED, 0),
     BACKGROUND_TIMEOUT_DEFAULT_MINUTES(
         "shell_background_timeout_default_minutes",
         DEFAULT_BACKGROUND_DEFAULT_MINUTES,
         1,
-        UPPER_BACKGROUND_MINUTES,
     ),
     BACKGROUND_TIMEOUT_MAX_MINUTES(
         "shell_background_timeout_max_minutes",
         DEFAULT_BACKGROUND_MAX_MINUTES,
         1,
-        UPPER_BACKGROUND_MINUTES,
     ),
     APPROVAL_TIMEOUT_SECONDS(
         "shell_approval_timeout_seconds",
         DEFAULT_APPROVAL_SECONDS,
-        LOWER_APPROVAL_SECONDS,
-        UPPER_APPROVAL_SECONDS,
+        MIN_APPROVAL_SECONDS,
     ),
     FOREGROUND_WAIT_SECONDS(
         "shell_foreground_wait_seconds",
         DEFAULT_FOREGROUND_SECONDS,
-        LOWER_FOREGROUND_SECONDS,
-        UPPER_FOREGROUND_SECONDS,
+        MIN_FOREGROUND_SECONDS,
     ),
     OUTPUT_PER_CALL_KIB(
         "shell_output_per_call_kib",
         DEFAULT_OUTPUT_PER_CALL_KIB,
-        LOWER_OUTPUT_PER_CALL_KIB,
-        UPPER_OUTPUT_PER_CALL_KIB,
+        MIN_OUTPUT_PER_CALL_KIB,
     ),
     OUTPUT_BUFFER_KIB(
         "shell_output_buffer_kib",
         DEFAULT_OUTPUT_BUFFER_KIB,
-        LOWER_OUTPUT_BUFFER_KIB,
-        UPPER_OUTPUT_BUFFER_KIB,
+        MIN_OUTPUT_BUFFER_KIB,
+    ),
+    OUTPUT_MEMORY_CAP_MIB(
+        "shell_output_memory_cap_mib",
+        DEFAULT_OUTPUT_MEMORY_CAP_MIB,
+        1,
     ),
     ;
 
-    fun isValid(value: Int): Boolean = value in min..max
+    /** The boolean preference and ADB_CONFIGURE extra that switch this limit to unlimited. */
+    val unlimitedKey: String get() = "${key}_unlimited"
+
+    /** Whether [value] is a valid finite value of this limit. */
+    fun isValid(value: Int): Boolean = value >= min
 }
 
-/** The limits whose combination [SHELL_OUTPUT_MEMORY_CAP_KIB] caps. */
+/** The limits whose combination the shell output memory cap ([ShellLimit.OUTPUT_MEMORY_CAP_MIB]) caps. */
 val SHELL_OUTPUT_MEMORY_LIMITS: Set<ShellLimit> =
     setOf(ShellLimit.MAX_RUNNING_PROCESSES, ShellLimit.MAX_FINISHED_PROCESSES, ShellLimit.OUTPUT_BUFFER_KIB)
+
+/** The limits of the cross-limit checks: the output memory factors and the memory cap itself. */
+val SHELL_OUTPUT_CROSS_LIMITS: Set<ShellLimit> =
+    SHELL_OUTPUT_MEMORY_LIMITS + ShellLimit.OUTPUT_MEMORY_CAP_MIB
 
 enum class ShellPatternKind {
     BLOCKLIST,
@@ -89,24 +85,45 @@ data class ShellConfig(
     val blocklist: List<String> = emptyList(),
     val allowlist: List<String> = emptyList(),
     val limits: Map<ShellLimit, Int> = emptyMap(),
+    val unlimitedLimits: Set<ShellLimit> = emptySet(),
 ) {
-    fun limit(limit: ShellLimit): Int = limits[limit] ?: limit.defaultValue
+    /** The value of [limit], or null when it is unlimited. */
+    fun limit(limit: ShellLimit): Int? = if (limit in unlimitedLimits) null else limits[limit] ?: limit.defaultValue
 
-    val backgroundTimeoutDefaultMinutes: Int
-        get() =
-            minOf(
-                limit(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES),
-                limit(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES),
-            )
+    /** This config with [limit] set to a finite [value], or to unlimited when [value] is null. */
+    fun withLimit(
+        limit: ShellLimit,
+        value: Int?,
+    ): ShellConfig =
+        if (value == null) {
+            copy(unlimitedLimits = unlimitedLimits + limit)
+        } else {
+            copy(limits = limits + (limit to value), unlimitedLimits = unlimitedLimits - limit)
+        }
 
-    /** The output memory, in KiB, the limits allow with [limit] set to [value]. */
+    /**
+     * The timeout in minutes of a background command that does not pass timeout_minutes: the default limit, bounded
+     * by the maximum limit when that is finite; null when the default limit is unlimited.
+     */
+    val backgroundTimeoutDefaultMinutes: Int?
+        get() {
+            val default = limit(ShellLimit.BACKGROUND_TIMEOUT_DEFAULT_MINUTES) ?: return null
+            val max = limit(ShellLimit.BACKGROUND_TIMEOUT_MAX_MINUTES) ?: return default
+            return minOf(default, max)
+        }
+
+    /** The output memory, in KiB, the limits allow, or null when a factor is unlimited. */
+    fun outputMemoryKib(): Long? {
+        val running = limit(ShellLimit.MAX_RUNNING_PROCESSES)
+        val finished = limit(ShellLimit.MAX_FINISHED_PROCESSES)
+        val buffer = limit(ShellLimit.OUTPUT_BUFFER_KIB)
+        if (running == null || finished == null || buffer == null) return null
+        return (running.toLong() + finished) * buffer
+    }
+
+    /** The output memory, in KiB, the limits allow with [limit] set to [value] (null = unlimited). */
     fun outputMemoryKib(
         limit: ShellLimit,
-        value: Int,
-    ): Long {
-        val next = copy(limits = limits + (limit to value))
-        val running = next.limit(ShellLimit.MAX_RUNNING_PROCESSES).toLong()
-        val finished = next.limit(ShellLimit.MAX_FINISHED_PROCESSES)
-        return (running + finished) * next.limit(ShellLimit.OUTPUT_BUFFER_KIB)
-    }
+        value: Int?,
+    ): Long? = withLimit(limit, value).outputMemoryKib()
 }

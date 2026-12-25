@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import kotlinx.serialization.json.JsonElement
@@ -137,5 +139,40 @@ class ShellToolParamsTest {
         assertEquals(90, wait(90))
         assertThrows<McpToolException.InvalidParams> { wait(-1) }
         assertThrows<McpToolException.InvalidParams> { wait(91) }
+    }
+
+    @Test
+    fun `script size and justification follow the Limits settings and can be unlimited`() {
+        val small =
+            LimitsConfig(
+                values = mapOf(Limit.SHELL_SCRIPT_BYTES to 20, Limit.SHELL_JUSTIFICATION_CHARS to 5),
+            )
+        assertThrows<McpToolException.InvalidParams> {
+            ShellToolParams.run(args(command = "echo " + "x".repeat(40)), config, false, small)
+        }
+        assertThrows<McpToolException.InvalidParams> {
+            ShellToolParams.run(
+                args(extra = mapOf("justification" to JsonPrimitive("123456"), "elevated" to JsonPrimitive(true))),
+                config,
+                false,
+                small,
+            )
+        }
+
+        val unlimited =
+            LimitsConfig(unlimited = setOf(Limit.SHELL_SCRIPT_BYTES, Limit.SHELL_JUSTIFICATION_CHARS))
+        ShellToolParams.run(args(command = "echo " + "x".repeat(200_000)), config, false, unlimited)
+        ShellToolParams.run(
+            args(
+                extra =
+                    mapOf(
+                        "justification" to JsonPrimitive("y".repeat(5_000)),
+                        "elevated" to JsonPrimitive(true),
+                    ),
+            ),
+            config,
+            false,
+            unlimited,
+        )
     }
 }

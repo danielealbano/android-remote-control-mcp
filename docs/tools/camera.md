@@ -35,7 +35,7 @@ The three capture tools share these parameters, except `quality`, which only the
 
 ## `android_take_camera_photo`
 
-Takes a photo and returns it as a JPEG image item, with the resolution capped at 1920x1080 so the result stays a reasonable size, while `android_save_camera_photo` takes photos at higher resolutions.
+Takes a photo and returns it as a JPEG image item, with the resolution capped by the inline photo width and height limits in Settings, Limits (1920x1080 by default) so the result stays a reasonable size, while `android_save_camera_photo` takes photos at higher resolutions.
 
 ```json
 { "camera_id": "0", "quality": 90, "flash_mode": "off" }
@@ -56,13 +56,13 @@ Takes a photo and saves it to a file of a storage location, at any resolution th
 
 ## `android_save_camera_video`
 
-Records a video of up to 30 seconds, with sound unless `audio` is `false`, saves it to a file of a storage location and returns the path, the size and the length of the file, as in `Video saved successfully: videos/recording_001.mp4 (5242880 bytes, 10000ms)`, followed by a JPEG of the first frame.
+Records a video of up to the video duration limit in Settings, Limits (30 seconds by default), with sound unless `audio` is `false`, saves it to a file of a storage location and returns the path, the size and the length of the file, as in `Video saved successfully: videos/recording_001.mp4 (5242880 bytes, 10000ms)`, followed by a JPEG of the first frame.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `location_id` | string | | The location, which must allow writing |
 | `path` | string | | The file to create inside the location, such as `videos/recording_001.mp4` |
-| `duration` | integer | | The length of the video in seconds, from 1 to 30 |
+| `duration` | integer | | The length of the video in seconds, from 1 up to the video duration limit in Settings, Limits (30 by default) |
 | `audio` | boolean | `true` | Records sound, which needs the Microphone permission |
 
 ```json

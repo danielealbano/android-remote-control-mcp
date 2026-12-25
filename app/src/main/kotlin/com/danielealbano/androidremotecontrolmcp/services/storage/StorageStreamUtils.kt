@@ -20,9 +20,9 @@ internal fun readFileBytesFromUri(
     uri: Uri,
     fileName: String,
     reportedSize: Long,
-    maxBytes: Long,
+    maxBytes: Long?,
 ): FileBytesResult {
-    if (reportedSize > maxBytes) {
+    if (maxBytes != null && reportedSize > maxBytes) {
         throw McpToolException.ActionFailed(
             "File size ($reportedSize bytes) exceeds the limit of $maxBytes bytes.",
         )
@@ -36,11 +36,12 @@ internal fun readFileBytesFromUri(
 
 /**
  * Reads [input] fully into memory, aborting with [McpToolException.ActionFailed] if the cumulative
- * byte count exceeds [maxBytes]. Guards against providers that under-report (or omit) the file size.
+ * byte count exceeds [maxBytes], or any length when it is null (unlimited). Guards against providers that
+ * under-report (or omit) the file size.
  */
 internal fun readCappedBytes(
     input: InputStream,
-    maxBytes: Long,
+    maxBytes: Long?,
 ): ByteArray {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(READ_BUFFER_SIZE)
@@ -49,7 +50,7 @@ internal fun readCappedBytes(
         val read = input.read(buffer)
         if (read < 0) break
         total += read
-        if (total > maxBytes) {
+        if (maxBytes != null && total > maxBytes) {
             throw McpToolException.ActionFailed("File size exceeds the limit of $maxBytes bytes.")
         }
         output.write(buffer, 0, read)

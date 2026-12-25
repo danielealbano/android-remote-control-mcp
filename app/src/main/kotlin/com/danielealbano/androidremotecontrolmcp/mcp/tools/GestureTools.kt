@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.util.Log
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
@@ -16,6 +18,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
+
+private const val MILLIS_PER_SECOND = 1000L
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pinch
@@ -38,6 +42,7 @@ class PinchTool
     @Inject
     constructor(
         private val actionExecutor: ActionExecutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val centerX = McpToolUtils.requireFloat(arguments, "center_x")
@@ -54,7 +59,11 @@ class PinchTool
                 )
             }
 
-            McpToolUtils.validatePositiveRange(duration, "duration", McpToolUtils.MAX_DURATION_MS)
+            McpToolUtils.validatePositiveRange(
+                duration,
+                "duration",
+                limits.limit(Limit.GESTURE_DURATION_SECONDS)?.toLong()?.times(MILLIS_PER_SECOND),
+            )
 
             val zoomType =
                 when {
@@ -134,6 +143,7 @@ class CustomGestureTool
     @Inject
     constructor(
         private val actionExecutor: ActionExecutor,
+        private val limits: LimitsConfig = LimitsConfig(),
     ) {
         @Suppress("ThrowsCount")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
@@ -149,9 +159,10 @@ class CustomGestureTool
                 throw McpToolException.InvalidParams("Parameter 'paths' must not be empty")
             }
 
-            if (pathsArray.size > MAX_PATHS) {
+            val maxPaths = limits.limit(Limit.GESTURE_PATHS)
+            if (maxPaths != null && pathsArray.size > maxPaths) {
                 throw McpToolException.InvalidParams(
-                    "Too many paths (max $MAX_PATHS), got: ${pathsArray.size}",
+                    "Too many paths (max $maxPaths), got: ${pathsArray.size}",
                 )
             }
 
@@ -183,9 +194,10 @@ class CustomGestureTool
                     )
                 }
 
-                if (pointsArray.size > MAX_POINTS_PER_PATH) {
+                val maxPoints = limits.limit(Limit.GESTURE_POINTS_PER_PATH)
+                if (maxPoints != null && pointsArray.size > maxPoints) {
                     throw McpToolException.InvalidParams(
-                        "Path at index $pathIndex has too many points (max $MAX_POINTS_PER_PATH), " +
+                        "Path at index $pathIndex has too many points (max $maxPoints), " +
                             "has ${pointsArray.size}",
                     )
                 }
@@ -386,8 +398,6 @@ class CustomGestureTool
             const val TOOL_NAME = "custom_gesture"
             private const val TAG = "MCP:CustomGestureTool"
             private const val MIN_POINTS_PER_PATH = 2
-            private const val MAX_PATHS = 10
-            private const val MAX_POINTS_PER_PATH = 100
         }
     }
 
@@ -405,9 +415,12 @@ fun registerGestureTools(
     actionExecutor: ActionExecutor,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    limits: LimitsConfig = LimitsConfig(),
 ) {
-    if (perms.isToolEnabled(PinchTool.TOOL_NAME)) PinchTool(actionExecutor).register(registrar, toolNamePrefix)
+    if (perms.isToolEnabled(PinchTool.TOOL_NAME)) {
+        PinchTool(actionExecutor, limits).register(registrar, toolNamePrefix)
+    }
     if (perms.isToolEnabled(CustomGestureTool.TOOL_NAME)) {
-        CustomGestureTool(actionExecutor).register(registrar, toolNamePrefix)
+        CustomGestureTool(actionExecutor, limits).register(registrar, toolNamePrefix)
     }
 }

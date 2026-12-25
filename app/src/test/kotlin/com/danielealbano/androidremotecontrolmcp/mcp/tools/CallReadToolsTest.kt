@@ -6,6 +6,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.CallLogPage
 import com.danielealbano.androidremotecontrolmcp.data.model.CallStateKind
 import com.danielealbano.androidremotecontrolmcp.data.model.CallStateSnapshot
 import com.danielealbano.androidremotecontrolmcp.data.model.CallType
+import com.danielealbano.androidremotecontrolmcp.data.model.Limit
+import com.danielealbano.androidremotecontrolmcp.data.model.LimitsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.SimAccount
 import com.danielealbano.androidremotecontrolmcp.data.model.SimNumber
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -177,5 +179,26 @@ class CallReadToolsTest {
             val failed = assertInstanceOf(McpToolException.ActionFailed::class.java, unreadable)
             assertEquals("The call log could not be read", failed.message)
             assertNull(failed.cause)
+        }
+
+    @Test
+    fun `call log limit follows the page size limit and can be unlimited`() =
+        runTest {
+            val small = CallToolFixture(this, limits = LimitsConfig(values = mapOf(Limit.PAGE_SIZE to 10)))
+            coEvery { small.manager.searchCallLog(any(), any(), any()) } returns Result.success(EMPTY_PAGE)
+            small.call(CallToolNames.SEARCH_LOG, search { put("limit", 10) })
+            coVerify { small.manager.searchCallLog(any(), eq(10), any()) }
+            assertEquals(
+                "limit: must be 1 to 10",
+                assertInstanceOf(
+                    McpToolException.InvalidParams::class.java,
+                    small.failure(CallToolNames.SEARCH_LOG, search { put("limit", 11) }),
+                ).message,
+            )
+
+            val unlimited = CallToolFixture(this, limits = LimitsConfig(unlimited = setOf(Limit.PAGE_SIZE)))
+            coEvery { unlimited.manager.searchCallLog(any(), any(), any()) } returns Result.success(EMPTY_PAGE)
+            unlimited.call(CallToolNames.SEARCH_LOG, search { put("limit", 100_000) })
+            coVerify { unlimited.manager.searchCallLog(any(), eq(100_000), any()) }
         }
 }
