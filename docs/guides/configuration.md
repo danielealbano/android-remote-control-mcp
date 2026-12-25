@@ -42,7 +42,7 @@ Cloudflare and ngrok forward to `http://localhost:<port>`, so when the server al
 | Allow HTTP Downloads | Off | Lets `android_download_from_url` use plain HTTP |
 | Allow Unverified HTTPS | Off | Lets `android_download_from_url` accept self-signed or invalid certificates, which is less safe |
 | Block Local Network Downloads | Off | Makes `android_download_from_url` refuse to connect to the phone itself, the local network and VPN addresses |
-| Download Timeout | 60 seconds | The longest a download can take, from 10 seconds up; the Unlimited switch below the field removes the timeout |
+| Download Timeout | 60 seconds | How long a download waits for a connection or for the next data, from 10 seconds up; the Unlimited switch below the field removes the timeout |
 
 Block Local Network Downloads covers loopback, unspecified, private, link-local, CGNAT and Tailscale addresses and IPv6 unique-local addresses, together with their IPv4-mapped and IPv4-compatible IPv6 forms, and it checks the real address of every connection, redirects included.
 

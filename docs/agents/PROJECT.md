@@ -913,11 +913,11 @@ MCP tools return data originating from the Android device (UI element text, cont
 - **Free E2E tunnel status check**: Enabled
 - **ngrok Authtoken**: Empty (required when using ngrok)
 - **ngrok Domain**: Empty (auto-assigned when empty)
-- **File Size Limit**: 50 MB (range 1-500 MB, configurable via UI, applies to all file operations)
+- **File Size Limit**: 50 MB (lowest 1 MB, or Unlimited, configurable via UI, applies to all file operations)
 - **Allow HTTP Downloads**: Disabled (must be explicitly enabled to allow non-HTTPS downloads)
 - **Allow Unverified HTTPS Certificates**: Disabled (must be explicitly enabled to accept self-signed/invalid certs for downloads)
 - **Block Local Network Downloads**: Disabled (when enabled, `android_download_from_url` refuses to connect to loopback, unspecified, private LAN, link-local, CGNAT/Tailscale and IPv6 unique-local addresses, including IPv4-mapped/compatible IPv6 forms; checked on the real address of every connection, redirects included; while it is on downloads connect directly, never through a system proxy, so the real address is always the one checked; affects no other feature)
-- **Download Timeout**: 60 seconds (range 10-300 seconds, configurable via UI)
+- **Download Timeout**: 60 seconds (lowest 10 seconds, or Unlimited, configurable via UI)
 - **Device Slug** (`String`, default: `""`): Optional device identifier used as part of the MCP tool name prefix. When empty, tools use the `android_` prefix. When set (e.g., `pixel7`), tools use `android_pixel7_` prefix. Valid characters: letters (a-z, A-Z), digits (0-9), underscores (_). Maximum length: 20 characters.
 
 ### MCP Defaults

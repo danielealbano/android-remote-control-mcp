@@ -211,7 +211,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `allow_http_downloads` | boolean | Allows plain HTTP downloads |
 | `allow_unverified_https_certs` | boolean | Allows HTTPS certificates that cannot be verified for downloads |
 | `block_local_network_downloads` | boolean | Refuses downloads from the phone, the local network and VPN addresses |
-| `download_timeout_seconds` | int | The download timeout, from 10 seconds up |
+| `download_timeout_seconds` | int | The download timeout, the wait for a connection or for the next data, from 10 seconds up |
 | `download_timeout_unlimited` | boolean | Removes the download timeout |
 | `device_slug` | string | The id added to the tool names |
 | `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, and that includes `wake_screen`, which is off by default: a `disabledTools` list that does not name it turns it on, so name it to keep it off, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video`, `fresh_fix` of `get_location` and `account_id` of `send_sms` |

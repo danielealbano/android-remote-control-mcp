@@ -117,7 +117,7 @@ Downloads a URL into a file of a location, creating any missing parent folders, 
 { "location_id": "com.android.providers.downloads.documents/downloads", "path": "images/photo.jpg", "url": "https://example.com/photo.jpg" }
 ```
 
-A download is held to the size limit and to the download timeout, either of which can be switched to Unlimited, plain HTTP and HTTPS servers with certificates that cannot be verified are refused unless you allow them in the settings, and a built-in location accepts only the kinds of file it holds. With Block Local Network Downloads on, a download refuses to connect to the phone itself, to the local network and to VPN addresses, checking the real address of every connection, redirects included, and connecting directly instead of through a system proxy, while cancelling the call stops the transfer at once and deletes the partial file.
+A download is held to the size limit and to the download timeout, which cuts it when the connection or the next data does not arrive in that time, either of which can be switched to Unlimited, plain HTTP and HTTPS servers with certificates that cannot be verified are refused unless you allow them in the settings, and a built-in location accepts only the kinds of file it holds. With Block Local Network Downloads on, a download refuses to connect to the phone itself, to the local network and to VPN addresses, checking the real address of every connection, redirects included, and connecting directly instead of through a system proxy, while cancelling the call stops the transfer at once and deletes the partial file.
 
 ## `android_delete_file`
 

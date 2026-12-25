@@ -1102,13 +1102,13 @@
     <string name="storage_file_size_limit_label">File Size Limit (MB)</string>
     <!-- Error under the file size limit field of Settings, Storage, when it is empty -->
     <string name="storage_file_size_limit_required">File size limit is required</string>
-    <!-- Error under the file size limit field of Settings, Storage; %1$d and %2$d are the limits in MB, currently 1 and 500 -->
+    <!-- Error under the file size limit field of Settings, Storage; %1$d is the lowest accepted value in MB, currently 1 -->
     <string name="storage_file_size_limit_error">File size limit must be at least %1$d MB</string>
     <!-- Settings, Storage: label of the field for how long a download may take, in seconds -->
     <string name="storage_download_timeout_label">Download Timeout (seconds)</string>
     <!-- Error under the download timeout field of Settings, Storage, when it is empty -->
     <string name="storage_download_timeout_required">Download timeout is required</string>
-    <!-- Error under the download timeout field of Settings, Storage; %1$d and %2$d are the limits in seconds, currently 10 and 300 -->
+    <!-- Error under the download timeout field of Settings, Storage; %1$d is the lowest accepted value in seconds, currently 10 -->
     <string name="storage_download_timeout_error">Download timeout must be at least %1$d seconds</string>
     <!-- Error under the file size limit or the download timeout field of Settings, Storage -->
     <string name="storage_error_not_a_number">Must be a number</string>

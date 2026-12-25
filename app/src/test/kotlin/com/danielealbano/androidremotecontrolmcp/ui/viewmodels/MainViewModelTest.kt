@@ -1163,14 +1163,14 @@ class MainViewModelTest {
             advanceUntilIdle()
 
             every { settingsRepository.validateFileSizeLimit(0) } returns
-                invalidSetting(FILE_SIZE_LIMIT_OUT_OF_RANGE, "File size limit must be between 1 and 500 MB", 1, 500)
+                invalidSetting(FILE_SIZE_LIMIT_OUT_OF_RANGE, "File size limit must be at least 1 MB", 1)
 
             viewModel.updateFileSizeLimit("0")
             advanceUntilIdle()
 
             assertEquals("0", viewModel.fileSizeLimitInput.value)
             assertEquals(
-                UiText(R.string.storage_file_size_limit_error, listOf(1, 500)),
+                UiText(R.string.storage_file_size_limit_error, listOf(1)),
                 viewModel.fileSizeLimitError.value,
             )
             coVerify(exactly = 0) { settingsRepository.updateFileSizeLimit(any()) }
@@ -1223,9 +1223,8 @@ class MainViewModelTest {
             every { settingsRepository.validateDownloadTimeout(5) } returns
                 invalidSetting(
                     DOWNLOAD_TIMEOUT_OUT_OF_RANGE,
-                    "Download timeout must be between 10 and 300 seconds",
+                    "Download timeout must be at least 10 seconds",
                     10,
-                    300,
                 )
 
             viewModel.updateDownloadTimeout("5")
@@ -1233,7 +1232,7 @@ class MainViewModelTest {
 
             assertEquals("5", viewModel.downloadTimeoutInput.value)
             assertEquals(
-                UiText(R.string.storage_download_timeout_error, listOf(10, 300)),
+                UiText(R.string.storage_download_timeout_error, listOf(10)),
                 viewModel.downloadTimeoutError.value,
             )
             coVerify(exactly = 0) { settingsRepository.updateDownloadTimeout(any()) }
