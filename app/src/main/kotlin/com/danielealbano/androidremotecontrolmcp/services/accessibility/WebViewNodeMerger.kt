@@ -17,19 +17,24 @@ import javax.inject.Inject
  * Within a web subtree, each node is classified and processed after its children:
  * - **Anchor** — an interactive node (clickable / long-clickable / editable / scrollable / with
  *   labelled actions). Always kept (it is a tap target, or its actions are performed on it). Its
- *   text becomes its accessible name plus any descendant content with matching visibility not
- *   already present in that name. Keeps its original id and bounds, so element actions still
+ *   text becomes its accessible name plus the content its children fold into it (see below) that
+ *   the name does not already hold. Keeps its original id and bounds, so element actions still
  *   resolve it.
  * - **Block** — a semantic block role ([BLOCK_ROLES]: article, listItem, section, figure, …).
- *   Kept when it carries any content, holding the merged markdown of its non-block descendants
- *   with matching visibility. Empty blocks are dropped and their kept descendants bubble up.
- * - **Plain** — everything else (staticText, heading, image, paragraph, genericContainer, …). Its
- *   content bubbles up (as markdown) only across matching visibility; when it crosses a visibility
- *   boundary, the node is kept separate so `on`/`off` flags remain accurate. Contiguous offscreen
- *   plain runs under a visible parent are joined into a single `off` node (keeping the first node's
- *   id and bounds), while visible plain nodes under an offscreen parent each stay separate with
- *   their own bounds so Privacy Mode can mask them accurately. Offscreen child text whose tokens
- *   are already covered by a visible parent's own text is skipped to avoid duplicates.
+ *   Kept when it carries any content: its own plus what its children fold into it. Empty blocks
+ *   are dropped and their kept descendants bubble up.
+ * - **Plain** — everything else (staticText, heading, image, paragraph, genericContainer, …).
+ *   Removed: its own content plus what its children fold into it bubbles up (as markdown) to its
+ *   parent, and its kept descendants move up too.
+ *
+ * A child's content folds into its parent only when both are on screen and the child lies inside
+ * the parent's bounds, or when both are off screen. Under an on-screen parent, content whose tokens
+ * the parent's text already holds is dropped when the child is off screen or overlaps the parent's
+ * bounds, and consecutive off-screen children with content and no kept descendants are joined into
+ * one `off` node with the first child's id and bounds, a run that any on-screen child ends. Any
+ * other child with content stays its own node with its own id and bounds. So the `on`/`off` flag of
+ * every node, and the bounds of every on-screen node, describe the text it holds: Privacy Mode masks
+ * the screenshot by node bounds, and an agent taps them.
  *
  * ## Markdown annotation
  *
@@ -43,9 +48,10 @@ import javax.inject.Inject
  * - **No two interactive nodes are merged together**: every tap target keeps its own node.
  * - Native / Compose subtrees are returned unchanged (same instances).
  *
- * This runs only on the `get_screen_state` output. The node cache used by element/action tools is
- * populated separately from the original (un-merged) tree, and merged anchors keep their original
- * ids, so taps and look-ups are unaffected.
+ * This shapes what `get_screen_state` shows, and the tools that must agree with it (the Privacy
+ * Mode masks of node screenshots, the action labels of node actions) run it too. The node cache used
+ * by element/action tools is populated separately from the original (un-merged) tree, and merged
+ * anchors keep their original ids, so taps and look-ups are unaffected.
  */
 class WebViewNodeMerger
     @Inject
@@ -95,15 +101,13 @@ class WebViewNodeMerger
         /**
          * Collapses the web subtree rooted at [webRoot]. The root is retained as the container for the
          * web area (preserving its position, id and bounds in the overall tree); its kept descendants
-         * become its children and any leftover bubbled-up content matching [webRoot]'s visibility is
-         * folded into its text. Mismatched-visibility plain content stays on separate child nodes
-         * instead of leaking across the `on`/`off` boundary.
+         * become its children, and its own content plus the content its children fold into it
+         * ([foldsInto]) becomes its text.
          */
         private fun mergeWebArea(webRoot: AccessibilityNodeData): AccessibilityNodeData {
             val ownText = ownContent(webRoot)
-            val parentTokens = if (webRoot.visible && ownText.isNotEmpty()) tokens(ownText) else emptySet()
-            val summary = collectChildren(webRoot.visible, webRoot.children, parentTokens)
-            val containerText = dedupJoin(listOf(ownText) + summary.matchingMarkdown)
+            val summary = collectChildren(webRoot, ownText)
+            val containerText = dedupJoin(listOf(ownText) + summary.foldedMarkdown)
             return webRoot.copy(
                 text = containerText.ifEmpty { null },
                 contentDescription = null,
@@ -120,86 +124,111 @@ class WebViewNodeMerger
             val looseMarkdown: String,
         )
 
+        /**
+         * Result of collapsing the children of one node: the nodes to attach under it, in order, and
+         * the children's content that folds into its own text.
+         */
         private data class ChildSummary(
             val kept: List<AccessibilityNodeData>,
-            val matchingMarkdown: List<String>,
+            val foldedMarkdown: List<String>,
         )
 
         /**
-         * Walks [children] under a parent with visibility [parentVisible] and partitions their
-         * output without crossing visibility boundaries:
-         * - Bubbled markdown whose child shares [parentVisible] is collected for the parent to fold.
-         * - Under a visible parent, offscreen markdown whose tokens are already contained in
-         *   [parentTokens] is skipped (redundant duplicate).
-         * - Contiguous remaining offscreen leaf runs under a visible parent are joined into one
-         *   `visible=false` node (reusing the first node's id and bounds).
-         * - Visible plain nodes under an offscreen parent each stay their own node with original
-         *   bounds so Privacy Mode can mask them accurately, as does any offscreen node that also
-         *   carries kept descendants.
+         * Collapses the children of [parent], whose own content is [ownText], and places their
+         * content:
+         * - content that folds into [parent] ([foldsInto]) is returned for [parent]'s text;
+         * - under an on-screen parent, content whose tokens [parent]'s text (its own plus all the
+         *   folded content) already holds is dropped when the child is off screen or overlaps
+         *   [parent]'s bounds, and consecutive off-screen children with no kept descendants are joined
+         *   into one `off` node with the first child's id and bounds, a run that any on-screen child
+         *   ends;
+         * - any other child with content stays its own node, holding its content and its kept
+         *   descendants.
          */
         private fun collectChildren(
-            parentVisible: Boolean,
-            children: List<AccessibilityNodeData>,
-            parentTokens: Set<String>,
+            parent: AccessibilityNodeData,
+            ownText: String,
         ): ChildSummary {
-            val kept = ArrayList<AccessibilityNodeData>()
-            val matchingMarkdown = ArrayList<String>()
-            var pendingOffscreenSource: AccessibilityNodeData? = null
-            val pendingOffscreenParts = ArrayList<String>()
-
-            fun flushPendingOffscreen() {
-                val source = pendingOffscreenSource ?: return
-                val text = dedupJoin(pendingOffscreenParts)
-                if (text.isNotEmpty()) {
-                    kept.add(source.copy(text = text, contentDescription = null, children = emptyList()))
-                }
-                pendingOffscreenSource = null
-                pendingOffscreenParts.clear()
-            }
-
-            for (child in children) {
-                val out = walk(child)
+            val walked = parent.children.map { it to walk(it) }
+            val foldedMarkdown =
+                walked
+                    .filter { (child, out) -> out.looseMarkdown.isNotEmpty() && foldsInto(parent, child) }
+                    .map { (_, out) -> out.looseMarkdown }
+            val parentTokens by lazy { (listOf(ownText) + foldedMarkdown).flatMapTo(HashSet()) { tokens(it) } }
+            val kept = KeptNodes()
+            for ((child, out) in walked) {
+                val markdown = out.looseMarkdown
+                val offscreenUnderVisible = parent.visible && !child.visible
+                val droppable = offscreenUnderVisible || (parent.visible && overlaps(parent, child))
                 when {
-                    out.looseMarkdown.isEmpty() ||
-                        (parentVisible && isCoveredByParent(out.looseMarkdown, parentTokens)) -> {
-                        if (out.kept.isNotEmpty()) {
-                            flushPendingOffscreen()
-                            kept.addAll(out.kept)
-                        }
+                    markdown.isEmpty() || foldsInto(parent, child) -> {
+                        kept.add(out.kept, endsRun = child.visible)
                     }
 
-                    child.visible == parentVisible -> {
-                        flushPendingOffscreen()
-                        kept.addAll(out.kept)
-                        matchingMarkdown.add(out.looseMarkdown)
+                    droppable && isCovered(markdown, parentTokens) -> {
+                        kept.add(out.kept, endsRun = child.visible)
                     }
 
-                    !child.visible && out.kept.isEmpty() -> {
-                        pendingOffscreenSource = pendingOffscreenSource ?: child
-                        pendingOffscreenParts.add(out.looseMarkdown)
+                    offscreenUnderVisible && out.kept.isEmpty() -> {
+                        kept.extendRun(child, markdown)
                     }
 
                     else -> {
-                        flushPendingOffscreen()
-                        kept.add(
-                            child.copy(
-                                text = out.looseMarkdown,
-                                contentDescription = null,
-                                children = out.kept,
-                            ),
-                        )
+                        val row = child.copy(text = markdown, contentDescription = null, children = out.kept)
+                        kept.add(listOf(row), endsRun = true)
                     }
                 }
             }
-            flushPendingOffscreen()
-            return ChildSummary(kept, matchingMarkdown)
+            return ChildSummary(kept.finish(), foldedMarkdown)
         }
 
-        private fun isCoveredByParent(
+        /**
+         * The nodes kept under one parent, in order. Consecutive off-screen children placed with
+         * [extendRun] become one node with the first child's id and bounds and their joined content,
+         * a run that ends when other nodes are added or when [add] is told to end it.
+         */
+        private inner class KeptNodes {
+            private val nodes = ArrayList<AccessibilityNodeData>()
+            private var runSource: AccessibilityNodeData? = null
+            private val runParts = ArrayList<String>()
+
+            /** Adds [kept] after ending the current run, if [endsRun] or if [kept] is not empty. */
+            fun add(
+                kept: List<AccessibilityNodeData>,
+                endsRun: Boolean,
+            ) {
+                if (endsRun || kept.isNotEmpty()) endRun()
+                nodes.addAll(kept)
+            }
+
+            /** Adds [markdown] of the off-screen [child] to the current run, starting one at [child] if none. */
+            fun extendRun(
+                child: AccessibilityNodeData,
+                markdown: String,
+            ) {
+                if (runSource == null) runSource = child
+                runParts.add(markdown)
+            }
+
+            /** Ends the current run and returns all the nodes. */
+            fun finish(): List<AccessibilityNodeData> {
+                endRun()
+                return nodes
+            }
+
+            private fun endRun() {
+                val source = runSource ?: return
+                nodes.add(source.copy(text = dedupJoin(runParts), contentDescription = null, children = emptyList()))
+                runSource = null
+                runParts.clear()
+            }
+        }
+
+        /** Whether every token of [markdown] is already in [parentTokens]. */
+        private fun isCovered(
             markdown: String,
             parentTokens: Set<String>,
         ): Boolean {
-            if (parentTokens.isEmpty()) return false
             val childTokens = tokens(markdown)
             return childTokens.isNotEmpty() && parentTokens.containsAll(childTokens)
         }
@@ -210,12 +239,11 @@ class WebViewNodeMerger
             // (the TSV output carries no URL column, so a plain name would lose it entirely);
             // fall back to the plain name for other interactive roles.
             val ownText = if (interactive) ownContent(node).ifEmpty { rawContent(node) } else ownContent(node)
-            val parentTokens = if (node.visible && ownText.isNotEmpty()) tokens(ownText) else emptySet()
-            val summary = collectChildren(node.visible, node.children, parentTokens)
+            val summary = collectChildren(node, ownText)
 
             return when {
                 interactive -> {
-                    val text = dedupJoin(listOf(ownText) + summary.matchingMarkdown)
+                    val text = dedupJoin(listOf(ownText) + summary.foldedMarkdown)
                     val anchor =
                         node.copy(
                             text = text.ifEmpty { null },
@@ -226,7 +254,7 @@ class WebViewNodeMerger
                 }
 
                 node.webRole in BLOCK_ROLES -> {
-                    val text = dedupJoin(listOf(ownText) + summary.matchingMarkdown)
+                    val text = dedupJoin(listOf(ownText) + summary.foldedMarkdown)
                     if (text.isEmpty()) {
                         // Empty structural block: drop it, pass its kept descendants upward.
                         WalkOut(summary.kept, "")
@@ -243,7 +271,7 @@ class WebViewNodeMerger
 
                 else -> {
                     // Plain node: remove it; bubble its content up and re-parent its kept descendants.
-                    val text = dedupJoin(listOf(ownText) + summary.matchingMarkdown)
+                    val text = dedupJoin(listOf(ownText) + summary.foldedMarkdown)
                     WalkOut(summary.kept, text)
                 }
             }
@@ -341,5 +369,38 @@ class WebViewNodeMerger
                 )
 
             private val TOKEN_REGEX = Regex("[\\w/.:-]+|\\S")
+
+            /**
+             * Whether [child]'s content merges into [parent]'s text: both are on screen and [child] lies
+             * inside [parent]'s bounds, or both are off screen (an off-screen node is not drawn: its bounds
+             * are clamped to the viewport edge or lie where the clipped content would be, so they do not
+             * say where any text is drawn).
+             */
+            private fun foldsInto(
+                parent: AccessibilityNodeData,
+                child: AccessibilityNodeData,
+            ): Boolean {
+                if (child.visible != parent.visible) return false
+                val outer = parent.bounds
+                val inner = child.bounds
+                return !parent.visible ||
+                    (
+                        inner.left >= outer.left &&
+                            inner.top >= outer.top &&
+                            inner.right <= outer.right &&
+                            inner.bottom <= outer.bottom
+                    )
+            }
+
+            /** Whether [child]'s bounds share a non-empty area with [parent]'s bounds. */
+            private fun overlaps(
+                parent: AccessibilityNodeData,
+                child: AccessibilityNodeData,
+            ): Boolean {
+                val outer = parent.bounds
+                val inner = child.bounds
+                return maxOf(outer.left, inner.left) < minOf(outer.right, inner.right) &&
+                    maxOf(outer.top, inner.top) < minOf(outer.bottom, inner.bottom)
+            }
         }
     }
