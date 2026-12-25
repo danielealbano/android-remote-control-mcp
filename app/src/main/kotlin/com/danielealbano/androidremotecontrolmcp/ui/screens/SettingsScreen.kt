@@ -14,6 +14,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.AccessSetti
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.CallsMonitorScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ChannelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.GeneralSettingsScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.LimitsSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.McpToolsSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.NotificationFilterScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.OAuthClientsScreen
@@ -118,6 +119,9 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.Storage.route) {
             StorageSettingsScreen(onBack = { navController.popBackStack() }, viewModel = viewModel)
+        }
+        composable(SettingsRoute.Limits.route) {
+            LimitsSettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoute.ChannelSettings.route) {
             ChannelSettingsScreen(

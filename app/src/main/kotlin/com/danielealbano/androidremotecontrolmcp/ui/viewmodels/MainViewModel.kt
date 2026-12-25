@@ -327,6 +327,12 @@ class MainViewModel
             }
         }
 
+        fun updateToolCallIndicatorWaitUnlimited(unlimited: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateToolCallIndicatorWaitUnlimited(unlimited)
+            }
+        }
+
         fun updateToolCallIndicatorWaitSeconds(seconds: Int) {
             if (settingsRepository.validateToolCallIndicatorWaitSeconds(seconds).isSuccess) {
                 viewModelScope.launch(ioDispatcher) {
@@ -631,6 +637,18 @@ class MainViewModel
             _downloadTimeoutError.value = null
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateDownloadTimeout(timeout)
+            }
+        }
+
+        fun updateFileSizeLimitUnlimited(unlimited: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateFileSizeLimitUnlimited(unlimited)
+            }
+        }
+
+        fun updateDownloadTimeoutUnlimited(unlimited: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateDownloadTimeoutUnlimited(unlimited)
             }
         }
 

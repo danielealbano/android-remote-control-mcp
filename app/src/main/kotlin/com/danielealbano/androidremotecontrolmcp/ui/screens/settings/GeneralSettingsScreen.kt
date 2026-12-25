@@ -53,6 +53,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.toUiText
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
+import com.danielealbano.androidremotecontrolmcp.ui.components.UnlimitedSwitchRow
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 import com.danielealbano.androidremotecontrolmcp.utils.autoStopText
 import kotlin.math.roundToInt
@@ -236,7 +237,9 @@ fun GeneralSettingsScreen(
 
             ToolCallIndicatorWaitSlider(
                 waitSeconds = serverConfig.toolCallIndicatorWaitSeconds,
+                unlimited = serverConfig.toolCallIndicatorWaitUnlimited,
                 onWaitChanged = viewModel::updateToolCallIndicatorWaitSeconds,
+                onUnlimitedChanged = viewModel::updateToolCallIndicatorWaitUnlimited,
                 enabled = isEnabled && serverConfig.toolCallIndicatorEnabled,
             )
 
@@ -317,14 +320,16 @@ private const val TOOL_CALL_INDICATOR_SLIDER_STEPS =
 @Composable
 private fun ToolCallIndicatorWaitSlider(
     waitSeconds: Int,
+    unlimited: Boolean,
     onWaitChanged: (Int) -> Unit,
+    onUnlimitedChanged: (Boolean) -> Unit,
     enabled: Boolean,
 ) {
     // ADB accepts every integer in range. Display its exact value without changing the saved setting.
     var pending by remember(waitSeconds) { mutableStateOf<Int?>(null) }
     val visibleSeconds = pending ?: waitSeconds
-    val minSeconds = ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS.toFloat()
-    val maxSeconds = ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS.toFloat()
+    val minSeconds = ServerConfig.MIN_TOOL_CALL_INDICATOR_WAIT_SECONDS
+    val maxSeconds = ServerConfig.MAX_TOOL_CALL_INDICATOR_WAIT_SECONDS
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(R.string.config_tool_call_indicator_wait_label),
@@ -332,12 +337,17 @@ private fun ToolCallIndicatorWaitSlider(
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = stringResource(R.string.config_tool_call_indicator_wait_value, visibleSeconds),
+            text =
+                if (unlimited) {
+                    stringResource(R.string.limit_unlimited)
+                } else {
+                    stringResource(R.string.config_tool_call_indicator_wait_value, visibleSeconds)
+                },
             style = MaterialTheme.typography.bodyLarge,
         )
     }
     Slider(
-        value = visibleSeconds.toFloat(),
+        value = visibleSeconds.coerceIn(minSeconds, maxSeconds).toFloat(),
         onValueChange = {
             val step = TOOL_CALL_INDICATOR_SLIDER_STEP_SECONDS
             pending = (it / step).roundToInt() * step
@@ -347,11 +357,12 @@ private fun ToolCallIndicatorWaitSlider(
             pending = null
             if (enabled && selected != null && selected != waitSeconds) onWaitChanged(selected)
         },
-        enabled = enabled,
-        valueRange = minSeconds..maxSeconds,
+        enabled = enabled && !unlimited,
+        valueRange = minSeconds.toFloat()..maxSeconds.toFloat(),
         steps = TOOL_CALL_INDICATOR_SLIDER_STEPS,
         modifier = Modifier.fillMaxWidth(),
     )
+    UnlimitedSwitchRow(checked = unlimited, onCheckedChange = onUnlimitedChanged, enabled = enabled)
     Text(
         text = stringResource(R.string.config_tool_call_indicator_wait_description),
         style = MaterialTheme.typography.bodySmall,
