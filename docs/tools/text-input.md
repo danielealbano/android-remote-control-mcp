@@ -1,6 +1,6 @@
 # Text input
 
-These tools type into text fields one character at a time through the accessibility service's input method connection, the way a keyboard does, so apps see ordinary typing, and every typing call is queued behind the previous one, so concurrent requests never interleave their characters.
+These tools type into text fields one character at a time through the accessibility service's input method connection on Android 13 and later, the way a keyboard does, so apps see ordinary typing, and every typing call is queued behind the previous one, so concurrent requests never interleave their characters. On Android 12 and below, where the input method connection does not exist, the same tools apply the text through the focused field's accessibility node in one step, a whole-field text replacement instead of a commit through the field's input connection. The tools and their parameters are the same, `typing_speed` applies only on Android 13 and later, and an app watching text input can tell it apart from keyboard typing.
 
 ## How the typing tools work
 
@@ -8,7 +8,7 @@ The four `android_type_*` tools take their target as a `node_id` or a selector, 
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `typing_speed` | integer | `250` | Delay between two characters in milliseconds, from 10 to 5000 |
+| `typing_speed` | integer | `250` | Delay between two characters in milliseconds, from 10 to 5000; applies on Android 13 and later only |
 | `typing_speed_variance` | integer | `50` | Random change of that delay in milliseconds, kept between 0 and `typing_speed` |
 
 A typing tool types into, and reads back, the field that has input focus, so after the click it waits up to 500 milliseconds for the focus to be on the target or on an editable field inside it, as with a wrapper that hands the focus to an inner field, it gives the focus to that field when it is not there yet, and it fails without typing anything when another field keeps the focus. It then waits for the input connection of the field to answer and reads the whole field, in pieces of 10000 characters when it is longer, so positions are right on fields of any length, Compose text fields included, even though those do not report where their text starts.

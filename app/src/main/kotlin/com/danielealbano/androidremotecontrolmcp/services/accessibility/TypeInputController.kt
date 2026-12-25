@@ -116,4 +116,12 @@ interface TypeInputController {
      * @return true for a password input, false otherwise or when no input has started.
      */
     fun isPasswordInput(): Boolean
+
+    /**
+     * Whether [commitText] applies its whole argument in one step rather than through a per-character
+     * input connection. True for the Android 12 node-based controller, false when a real
+     * [AccessibilityInputConnection] is present: the typing tools then commit the whole text once.
+     */
+    val commitsTextInOneStep: Boolean
+        get() = false
 }
