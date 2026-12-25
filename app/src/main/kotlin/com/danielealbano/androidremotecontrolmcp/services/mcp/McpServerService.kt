@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
@@ -170,7 +171,6 @@ class McpServerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        screenStateObserver = McpAccessibilityService.observeScreenState(this).also { it.start() }
         instance = this
         Log.i(TAG, "McpServerService created")
     }
@@ -307,6 +307,7 @@ class McpServerService : Service() {
                 )
             // A start the teardown stopped waiting for must not turn the indicator on after its release
             currentCoroutineContext().ensureActive()
+            screenStateObserver = startScreenStateObserver(this, config.screenAwakeTimeoutSeconds)
             val indicators =
                 McpToolCallIndicators(
                     coroutineScope,
@@ -427,6 +428,8 @@ class McpServerService : Service() {
             toolCallIndicators = null
             Log.e(TAG, "Failed to start MCP server", e)
             inactivityTimer.stop()
+            screenStateObserver?.close()
+            screenStateObserver = null
             // No server runs, so the indicator's window must not stay attached. Before the start slot is freed: a
             // new start replaces the registration's indicator, and a later release would turn its window off
             toolRegistration.releaseToolCallIndicator()
@@ -688,3 +691,8 @@ internal fun tunnelStatusLogMessage(status: TunnelStatus): UiText? =
         is TunnelStatus.Error -> uiText(R.string.log_tunnel_error, status.message)
         TunnelStatus.Disconnected -> null // Logged by TunnelManager.stop()
     }
+
+private fun startScreenStateObserver(
+    context: Context,
+    timeoutSeconds: Int,
+): ScreenStateObserver? = if (timeoutSeconds > 0) McpAccessibilityService.observeScreenState(context).also { it.start() } else null

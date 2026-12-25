@@ -18,12 +18,15 @@ class E2EScreenAwakeTest {
     private val baseUrl = SharedAndroidContainer.mcpServerUrl
     private lateinit var client: McpClient
     private var screenTimeout: String? = null
+    private var stayAwakeWhilePlugged: String? = null
 
     @BeforeEach
     fun prepare() {
         SharedAndroidContainer.ensureAccessibilityService()
         screenTimeout = adb("settings", "get", "system", "screen_off_timeout")
+        stayAwakeWhilePlugged = adb("settings", "get", "global", "stay_on_while_plugged_in")
         adb("settings", "put", "system", "screen_off_timeout", "15000")
+        adb("settings", "put", "global", "stay_on_while_plugged_in", "0")
         unlock()
         stop()
         visualIndicator(false)
@@ -43,15 +46,8 @@ class E2EScreenAwakeTest {
                 },
                 { configure(0) },
                 { visualIndicator(true) },
-                {
-                    screenTimeout?.let {
-                        if (it == "null") {
-                            adb("settings", "delete", "system", "screen_off_timeout")
-                        } else {
-                            adb("settings", "put", "system", "screen_off_timeout", it)
-                        }
-                    }
-                },
+                { restoreSetting("system", "screen_off_timeout", screenTimeout) },
+                { restoreSetting("global", "stay_on_while_plugged_in", stayAwakeWhilePlugged) },
                 ::unlock,
                 ::enableAccessibility,
                 ::start,
@@ -83,10 +79,10 @@ class E2EScreenAwakeTest {
                         mapOf("by" to "text", "value" to "screen-awake-absent-node", "timeout" to 10000),
                     )
                 }
-            awaitCondition("Window must be present while the tool is running") { windowPresent() }
+            awaitCondition("Display must be held while the tool is running") { holdActive() }
             assertFalse(call.isCompleted, "The window must be observed during the call, before grace starts")
             assertFalse(call.await().isError == true)
-            assertWindow(true)
+            assertHold(true)
             val text = screenState()
             assertTrue(text.isNotBlank(), "Introspection must return real screen content")
             assertFalse(
@@ -104,13 +100,17 @@ class E2EScreenAwakeTest {
             start()
             screenState()
             val toolCompleted = System.nanoTime()
-            assertWindow(true)
+            assertHold(true)
             do {
                 Thread.sleep(GRACE_SAMPLE_MS)
                 val elapsedMs = (System.nanoTime() - toolCompleted) / 1000000
-                assertTrue(windowPresent()) { "Keep-awake window disappeared by ${elapsedMs}ms: ${displaySummary()}" }
+                assertTrue(holdActive() && screenAwake()) {
+                    "Display not held awake at ${elapsedMs}ms: ${displaySummary()}"
+                }
             } while (elapsedMs < BEFORE_EXPIRY_MS)
-            awaitCondition("Grace must expire without further activity", EXPIRY_WAIT_MS) { !windowPresent() }
+            awaitCondition("Grace must release without further activity", EXPIRY_WAIT_MS) { !holdActive() }
+            assertWindow(true)
+            awaitCondition("The display must sleep again after release", EXPIRY_WAIT_MS) { !screenAwake() }
         }
 
     @Test
@@ -119,15 +119,15 @@ class E2EScreenAwakeTest {
             configure(GRACE_SECONDS)
             start()
             screenState()
-            assertWindow(true)
+            assertHold(true)
             adb("input", "keyevent", "KEYCODE_SLEEP")
             awaitCondition("The display must actually sleep") { "mWakefulness=Asleep" in adb("dumpsys", "power") }
-            assertWindow(false)
+            assertHold(false)
             Thread.sleep(1000)
             unlock()
-            assertWindow(false)
+            assertHold(false)
             screenState()
-            assertWindow(true)
+            assertHold(true)
             val graceStarted = System.nanoTime()
             adb("settings", "put", "secure", "enabled_accessibility_services", "null")
             awaitCondition("Accessibility service must disconnect") { !accessibilityBound() }
@@ -137,13 +137,13 @@ class E2EScreenAwakeTest {
             }
             unlock()
             enableAccessibility()
-            assertWindow(false)
+            assertHold(false)
             assertTrue(
                 System.nanoTime() - graceStarted < (GRACE_SECONDS - 5) * 1000000000L,
                 "Reconnect must complete before normal grace expiry could hide a retained-hold bug",
             )
             screenState()
-            assertWindow(true)
+            assertHold(true)
         }
 
     private suspend fun screenState(): String {
@@ -237,6 +237,18 @@ class E2EScreenAwakeTest {
         }
     }
 
+    private fun restoreSetting(
+        namespace: String,
+        key: String,
+        value: String?,
+    ) {
+        when (value) {
+            null -> Unit
+            "null" -> adb("settings", "delete", namespace, key)
+            else -> adb("settings", "put", namespace, key, value)
+        }
+    }
+
     private fun adb(vararg args: String): String = AndroidContainerSetup.execAdb("shell", *args)
 
     private fun accessibilityBound(): Boolean {
@@ -257,6 +269,13 @@ class E2EScreenAwakeTest {
     }
 
     private fun windowPresent(): Boolean = "MCP screen awake" in adb("dumpsys", "window", "windows")
+
+    private fun screenAwake(): Boolean = "mWakefulness=Awake" in adb("dumpsys", "power")
+
+    private fun holdActive(): Boolean =
+        adb("dumpsys", "window", "displays").lineSequence().any { "mHoldScreenWindow=" in it && "MCP screen awake" in it }
+
+    private fun assertHold(expected: Boolean) = awaitCondition("Expected active screen hold=$expected") { holdActive() == expected }
 
     private fun displaySummary(): String =
         runCatching {

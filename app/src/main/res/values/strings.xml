@@ -696,6 +696,10 @@
     <string name="config_screen_awake_timeout_label">Screen-awake timeout (seconds)</string>
     <!-- Settings, General: screen-awake help; %1$d is disabled value, %2$d and %3$d are the enabled range in seconds. -->
     <string name="config_screen_awake_timeout_description">Default: %1$d (disabled). Enter %2$d-%3$d seconds to keep an already unlocked screen awake during MCP calls and after the last call. Does not wake or unlock the device. Takes effect after server restart.</string>
+    <!-- Settings, General: invalid or missing integer screen-awake timeout. -->
+    <string name="validation_screen_awake_timeout_not_a_number">Enter a whole number of seconds.</string>
+    <!-- Settings, General: screen-awake timeout range; %1$d disables, %2$d and %3$d are inclusive bounds. -->
+    <string name="validation_screen_awake_timeout_range">Enter %1$d (disabled) or a number from %2$d to %3$d.</string>
     <!-- Settings, Security: switch that turns on HTTPS for the MCP Server -->
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <!-- Settings, Security: heading of the HTTPS certificate options -->

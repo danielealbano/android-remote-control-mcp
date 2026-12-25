@@ -336,6 +336,8 @@
     <string name="log_screen_awake_timeout_changed">स्क्रीन चालू ठेवण्याची वेळ %1$s वरून %2$s सेकंद झाली</string>
     <string name="config_screen_awake_timeout_label">स्क्रीन चालू ठेवण्याची वेळ (सेकंद)</string>
     <string name="config_screen_awake_timeout_description">डीफॉल्ट: %1$d (बंद). MCP कॉलदरम्यान आणि शेवटच्या कॉलनंतर आधीच अनलॉक असलेली स्क्रीन चालू ठेवण्यासाठी %2$d–%3$d सेकंद एंटर करा. डिव्हाइस जागे किंवा अनलॉक होत नाही. सर्व्हर रीस्टार्ट केल्यावर लागू होते.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">सेकंदांची पूर्णांक संख्या एंटर करा.</string>
+    <string name="validation_screen_awake_timeout_range">%1$d (बंद) किंवा %2$d ते %3$d यांदरम्यानची संख्या एंटर करा.</string>
     <string name="config_https_enabled_label">HTTPS सुरू करा</string>
     <string name="config_certificate_title">HTTPS प्रमाणपत्र</string>
     <string name="config_cert_auto_generated">आपोआप तयार केलेले स्व-स्वाक्षरीचे</string>

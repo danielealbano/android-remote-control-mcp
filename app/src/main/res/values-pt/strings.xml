@@ -338,6 +338,8 @@
     <string name="log_screen_awake_timeout_changed">Tempo de ecrã ligado alterado: de %1$s para %2$s s</string>
     <string name="config_screen_awake_timeout_label">Tempo de ecrã ligado (segundos)</string>
     <string name="config_screen_awake_timeout_description">Predefinição: %1$d (desativado). Introduza entre %2$d e %3$d segundos para manter ligado um ecrã já desbloqueado durante as chamadas MCP e após a última. Não reativa nem desbloqueia o dispositivo. Entra em vigor após reiniciar o servidor.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">Introduz um número inteiro de segundos.</string>
+    <string name="validation_screen_awake_timeout_range">Introduz %1$d (desativado) ou um número de %2$d a %3$d.</string>
     <string name="config_https_enabled_label">Ativar HTTPS</string>
     <string name="config_certificate_title">Certificado HTTPS</string>
     <string name="config_cert_auto_generated">Autoassinado automático</string>

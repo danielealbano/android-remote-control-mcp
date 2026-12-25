@@ -38,6 +38,7 @@ class McpServerStartFailureTest {
                 }
             service.serverLogRepository = RecordingServerLogRepository()
             service.toolRegistration = mockk(relaxUnitFun = true)
+            service.inactivityTimer = mockk(relaxUnitFun = true)
             // Seed the service-owned resource without requiring an Android service launch.
             val ownedField = McpServerService::class.java.getDeclaredField("toolCallIndicators")
             ownedField.isAccessible = true

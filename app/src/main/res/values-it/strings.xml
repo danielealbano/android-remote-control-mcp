@@ -338,6 +338,8 @@
     <string name="log_screen_awake_timeout_changed">Tempo di schermo attivo: da %1$s a %2$s s</string>
     <string name="config_screen_awake_timeout_label">Tempo di schermo attivo (secondi)</string>
     <string name="config_screen_awake_timeout_description">Predefinito: %1$d (disattivato). Inserisci da %2$d a %3$d secondi per tenere acceso uno schermo già sbloccato durante le chiamate MCP e dopo l’ultima. Non riattiva né sblocca il dispositivo. Si applica al riavvio del server.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">Inserisci un numero intero di secondi.</string>
+    <string name="validation_screen_awake_timeout_range">Inserisci %1$d (disattivato) o un numero da %2$d a %3$d.</string>
     <string name="config_https_enabled_label">Attiva HTTPS</string>
     <string name="config_certificate_title">Certificato HTTPS</string>
     <string name="config_cert_auto_generated">Autofirmato automatico</string>

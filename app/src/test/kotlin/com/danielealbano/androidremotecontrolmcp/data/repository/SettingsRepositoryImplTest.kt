@@ -138,7 +138,16 @@ class SettingsRepositoryImplTest {
                 assertEquals(seconds, repository.getServerConfig().screenAwakeTimeoutSeconds)
             }
             listOf(-1, 1, 59, ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS + 1, Int.MAX_VALUE).forEach {
-                assertTrue(repository.validateScreenAwakeTimeout(it).isFailure)
+                val failure = repository.validateScreenAwakeTimeout(it).exceptionOrNull() as InvalidSettingException
+                assertEquals(SettingProblem.Reason.SCREEN_AWAKE_TIMEOUT_OUT_OF_RANGE, failure.problem.reason)
+                assertEquals(
+                    listOf(
+                        ServerConfig.DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                        ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                        ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                    ),
+                    failure.problem.args,
+                )
                 assertTrue(runCatching { repository.updateScreenAwakeTimeout(it) }.isFailure)
                 dataStore.edit { prefs -> prefs[intPreferencesKey("screen_awake_timeout_seconds")] = it }
                 assertEquals(0, repository.getServerConfig().screenAwakeTimeoutSeconds)

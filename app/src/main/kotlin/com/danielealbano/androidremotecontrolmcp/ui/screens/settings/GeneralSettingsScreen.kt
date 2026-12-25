@@ -250,7 +250,7 @@ fun GeneralSettingsScreen(
                 label = { Text(stringResource(R.string.config_screen_awake_timeout_label)) },
                 supportingText = {
                     Text(
-                        screenAwakeTimeoutError ?: stringResource(
+                        screenAwakeTimeoutError?.resolve() ?: stringResource(
                             R.string.config_screen_awake_timeout_description,
                             ServerConfig.DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
                             ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS,

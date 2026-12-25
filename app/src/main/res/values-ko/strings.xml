@@ -334,6 +334,8 @@
     <string name="log_screen_awake_timeout_changed">화면 켜짐 유지 시간이 %1$s초에서 %2$s초로 변경됨</string>
     <string name="config_screen_awake_timeout_label">화면 켜짐 유지 시간(초)</string>
     <string name="config_screen_awake_timeout_description">기본값: %1$d(사용 안 함). MCP 호출 중과 마지막 호출 후에 이미 잠금 해제된 화면을 켜 두려면 %2$d~%3$d초를 입력하세요. 기기를 깨우거나 잠금 해제하지 않습니다. 서버를 다시 시작하면 적용됩니다.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">초를 정수로 입력하세요.</string>
+    <string name="validation_screen_awake_timeout_range">%1$d(사용 안 함) 또는 %2$d~%3$d 사이의 숫자를 입력하세요.</string>
     <string name="config_https_enabled_label">HTTPS 사용</string>
     <string name="config_certificate_title">HTTPS 인증서</string>
     <string name="config_cert_auto_generated">자동 생성된 자체 서명</string>

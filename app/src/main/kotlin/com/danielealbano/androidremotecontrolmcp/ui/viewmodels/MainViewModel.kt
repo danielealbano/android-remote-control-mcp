@@ -178,8 +178,8 @@ class MainViewModel
         private val _screenAwakeTimeoutInput = MutableStateFlow("")
         val screenAwakeTimeoutInput: StateFlow<String> = _screenAwakeTimeoutInput.asStateFlow()
 
-        private val _screenAwakeTimeoutError = MutableStateFlow<String?>(null)
-        val screenAwakeTimeoutError: StateFlow<String?> = _screenAwakeTimeoutError.asStateFlow()
+        private val _screenAwakeTimeoutError = MutableStateFlow<UiText?>(null)
+        val screenAwakeTimeoutError: StateFlow<UiText?> = _screenAwakeTimeoutError.asStateFlow()
 
         private val _deviceSlugInput = MutableStateFlow("")
         val deviceSlugInput: StateFlow<String> = _deviceSlugInput.asStateFlow()
@@ -252,7 +252,11 @@ class MainViewModel
             val seconds = input.toIntOrNull()
             val result = seconds?.let(settingsRepository::validateScreenAwakeTimeout)
             _screenAwakeTimeoutError.value =
-                if (result == null) "Enter a whole number of seconds" else result.exceptionOrNull()?.message
+                if (result == null) {
+                    UiText(R.string.validation_screen_awake_timeout_not_a_number)
+                } else {
+                    result.exceptionOrNull()?.toSettingErrorText()
+                }
             if (seconds != null && result?.isSuccess == true) {
                 viewModelScope.launch(ioDispatcher) {
                     settingsRepository.updateScreenAwakeTimeout(seconds)

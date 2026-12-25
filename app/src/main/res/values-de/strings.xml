@@ -336,6 +336,8 @@
     <string name="log_screen_awake_timeout_changed">Bildschirm-Wachzeit geändert: %1$s → %2$s s</string>
     <string name="config_screen_awake_timeout_label">Bildschirm-Wachzeit (Sekunden)</string>
     <string name="config_screen_awake_timeout_description">Standard: %1$d (aus). Gib %2$d bis %3$d Sekunden ein, damit ein bereits entsperrter Bildschirm während und nach MCP-Aufrufen eingeschaltet bleibt. Das Gerät wird weder aufgeweckt noch entsperrt. Wirksam nach Neustart des Servers.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">Gib eine ganze Anzahl Sekunden ein.</string>
+    <string name="validation_screen_awake_timeout_range">Gib %1$d (aus) oder eine Zahl von %2$d bis %3$d ein.</string>
     <string name="config_https_enabled_label">HTTPS aktivieren</string>
     <string name="config_certificate_title">HTTPS-Zertifikat</string>
     <string name="config_cert_auto_generated">Automatisch selbstsigniert</string>

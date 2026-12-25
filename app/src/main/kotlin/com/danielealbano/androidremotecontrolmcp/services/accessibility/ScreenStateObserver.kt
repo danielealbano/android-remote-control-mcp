@@ -9,6 +9,8 @@ import android.content.IntentFilter
 internal class ScreenStateObserver(
     private val context: Context,
     private val onScreenOff: () -> Unit = {},
+    private val onStart: () -> Unit = {},
+    private val onClose: () -> Unit = {},
     private val onChanged: () -> Unit,
 ) {
     private var registered = false
@@ -35,6 +37,7 @@ internal class ScreenStateObserver(
                 Context.RECEIVER_NOT_EXPORTED,
             )
             registered = true
+            onStart()
         }
     }
 
@@ -42,6 +45,7 @@ internal class ScreenStateObserver(
         if (registered) {
             context.unregisterReceiver(receiver)
             registered = false
+            onClose()
         }
     }
 }

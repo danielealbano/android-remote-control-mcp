@@ -23,49 +23,56 @@ internal class ScreenAwakeOverlay(
     )
 
     private var requested = false
-    private var view: View? = null
+    private var window: Pair<View, WindowManager.LayoutParams>? = null
+
+    /** Attach once at server start or accessibility connect, not in response to a tool call. */
+    fun attach() {
+        if (window != null) return
+        val candidate = createView()
+        val layout =
+            WindowManager.LayoutParams(
+                1,
+                1,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT,
+            )
+        layout.title = "MCP screen awake"
+        runCatching { windowManager.addView(candidate, layout) }
+            .onSuccess {
+                window = candidate to layout
+            }.onFailure { Log.w(TAG, "Could not attach the screen-awake window", it) }
+    }
 
     fun setRequested(awake: Boolean): Boolean {
-        requested = awake
+        requested = awake && window != null
         return refresh()
     }
 
-    /** Returns whether the request is still valid; sleep or lock permanently cancels this hold. */
+    /** Power/keyguard checks only while a hold is requested. Tool calls never add or remove a window. */
     fun refresh(): Boolean {
-        if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) requested = false
-        if (!requested) {
-            remove()
-        } else if (view == null) {
-            val candidate = createView()
-            val params =
-                WindowManager.LayoutParams(
-                    1,
-                    1,
-                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-                    PixelFormat.TRANSLUCENT,
-                )
-            params.title = "MCP screen awake"
-            runCatching { windowManager.addView(candidate, params) }
-                .onSuccess { view = candidate }
-                .onFailure { Log.w(TAG, "Could not keep the unlocked screen awake", it) }
+        if (requested && (!powerManager.isInteractive || keyguardManager.isKeyguardLocked)) requested = false
+        val (attached, layout) = window ?: return false
+        val keepOn = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        val flags = if (requested) layout.flags or keepOn else layout.flags and keepOn.inv()
+        if (flags != layout.flags) {
+            layout.flags = flags
+            runCatching { windowManager.updateViewLayout(attached, layout) }
+                .onFailure {
+                    // A broken WindowManager connection cannot be trusted to change an existing hold.
+                    close()
+                    Log.w(TAG, "Could not update the screen-awake window", it)
+                }
         }
         return requested
     }
 
     fun close() {
         requested = false
-        remove()
-    }
-
-    private fun remove() {
-        view?.let { current ->
-            runCatching { windowManager.removeView(current) }
-                .onSuccess { view = null }
-                .onFailure { Log.w(TAG, "Could not remove screen-awake overlay", it) }
-        }
+        val attached = window?.first ?: return
+        window = null
+        runCatching { windowManager.removeView(attached) }
+            .onFailure { Log.w(TAG, "Could not remove screen-awake overlay", it) }
     }
 
     private companion object {

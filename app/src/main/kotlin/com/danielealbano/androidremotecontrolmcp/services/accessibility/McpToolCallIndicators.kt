@@ -11,7 +11,8 @@ internal class McpToolCallIndicators(
     bannerWaitSeconds: Int,
 ) : ToolCallIndicator {
     private val visual = AccessibilityToolCallIndicator(bannerWaitSeconds)
-    private val awake = ScreenAwakeToolCallIndicator(scope, timeoutSeconds)
+    private val awake =
+        if (timeoutSeconds > 0) ScreenAwakeToolCallIndicator(scope, timeoutSeconds) else null
 
     override fun onToolCallStarted(toolName: String) = onToolCallStarted(toolName, null)
 
@@ -19,12 +20,12 @@ internal class McpToolCallIndicators(
         toolName: String,
         appTarget: ToolCallAppTarget?,
     ) {
-        awake.onToolCallStarted(toolName)
+        awake?.onToolCallStarted(toolName)
         visual.onToolCallStarted(toolName, appTarget)
     }
 
     override fun onToolCallFinished(toolName: String) {
-        awake.onToolCallFinished(toolName)
+        awake?.onToolCallFinished(toolName)
         visual.onToolCallFinished(toolName)
     }
 
@@ -35,5 +36,7 @@ internal class McpToolCallIndicators(
         appTarget: ToolCallAppTarget?,
     ) = visual.onActiveToolChanged(toolName, appTarget)
 
-    fun close() = awake.close()
+    fun close() {
+        awake?.close()
+    }
 }

@@ -336,6 +336,8 @@
     <string name="log_screen_awake_timeout_changed">திரை இயக்க நேரம் %1$s இலிருந்து %2$s வினாடிகளாக மாற்றப்பட்டது</string>
     <string name="config_screen_awake_timeout_label">திரை இயக்க நேரம் (வினாடிகள்)</string>
     <string name="config_screen_awake_timeout_description">இயல்புநிலை: %1$d (முடக்கப்பட்டது). MCP அழைப்புகள் நடக்கும்போதும் கடைசி அழைப்புக்குப் பிறகும் ஏற்கெனவே திறக்கப்பட்ட திரையை இயக்கத்தில் வைத்திருக்க %2$d–%3$d வினாடிகளை உள்ளிடவும். சாதனத்தை எழுப்பவோ, பூட்டைத் திறக்கவோ செய்யாது. சேவையகத்தை மறுதொடக்கம் செய்த பின் செயல்படும்.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">வினாடிகளின் எண்ணிக்கையை முழு எண்ணாக உள்ளிடவும்.</string>
+    <string name="validation_screen_awake_timeout_range">%1$d (முடக்கப்பட்டது) அல்லது %2$d முதல் %3$d வரையிலான எண்ணை உள்ளிடவும்.</string>
     <string name="config_https_enabled_label">HTTPS ஐ இயக்கு</string>
     <string name="config_certificate_title">HTTPS சான்றிதழ்</string>
     <string name="config_cert_auto_generated">தானாக உருவாக்கிய சுய கையொப்பம்</string>

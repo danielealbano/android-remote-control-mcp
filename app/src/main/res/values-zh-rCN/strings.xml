@@ -334,6 +334,8 @@
     <string name="log_screen_awake_timeout_changed">屏幕常亮时间已更改：%1$s 秒 → %2$s 秒</string>
     <string name="config_screen_awake_timeout_label">屏幕常亮时间（秒）</string>
     <string name="config_screen_awake_timeout_description">默认：%1$d（已关闭）。输入 %2$d 至 %3$d 秒，使已解锁的屏幕在 MCP 调用期间及最后一次调用后保持常亮。不会唤醒或解锁设备。重启服务器后生效。</string>
+    <string name="validation_screen_awake_timeout_not_a_number">请输入整数秒数。</string>
+    <string name="validation_screen_awake_timeout_range">请输入 %1$d（停用）或 %2$d 至 %3$d 之间的数字。</string>
     <string name="config_https_enabled_label">启用 HTTPS</string>
     <string name="config_certificate_title">HTTPS 证书</string>
     <string name="config_cert_auto_generated">自动生成的自签名证书</string>

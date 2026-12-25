@@ -28,6 +28,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.validatedScreenAwakeTimeout
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinator
@@ -129,12 +130,7 @@ class MainViewModelTest {
         starPromptDueFlow = MutableStateFlow(false)
         every { settingsRepository.starPromptDue } returns starPromptDueFlow
         every { settingsRepository.validateScreenAwakeTimeout(any()) } answers {
-            val seconds = firstArg<Int>()
-            if (ServerConfig.isValidScreenAwakeTimeout(seconds)) {
-                Result.success(seconds)
-            } else {
-                Result.failure(IllegalArgumentException("Invalid screen-awake timeout"))
-            }
+            validatedScreenAwakeTimeout(firstArg<Int>())
         }
 
         tunnelManager = mockk(relaxed = true)
@@ -170,7 +166,20 @@ class MainViewModelTest {
             listOf("", "abc", "-1", "59", "172801", "2147483648").forEach { input ->
                 viewModel.updateScreenAwakeTimeout(input)
                 advanceUntilIdle()
-                assertTrue(viewModel.screenAwakeTimeoutError.value != null)
+                val expected =
+                    if (input.toIntOrNull() == null) {
+                        UiText(R.string.validation_screen_awake_timeout_not_a_number)
+                    } else {
+                        UiText(
+                            R.string.validation_screen_awake_timeout_range,
+                            listOf(
+                                ServerConfig.DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                                ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                                ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                            ),
+                        )
+                    }
+                assertEquals(expected, viewModel.screenAwakeTimeoutError.value)
             }
             coVerify(exactly = 0) { settingsRepository.updateScreenAwakeTimeout(any()) }
             viewModel.updateScreenAwakeTimeout("60")

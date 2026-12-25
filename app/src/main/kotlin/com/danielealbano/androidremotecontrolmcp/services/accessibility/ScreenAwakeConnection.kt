@@ -13,11 +13,15 @@ internal class ScreenAwakeConnection(
     private var overlay: ScreenAwakeOverlay? = null
 
     @Volatile
+    private var enabled = false
+
+    @Volatile
     private var requested = false
 
     fun connect(next: ScreenAwakeOverlay) {
         overlay?.close()
         overlay = next
+        if (enabled) next.attach()
         requested = next.setRequested(requested && canRequest())
     }
 
@@ -27,7 +31,7 @@ internal class ScreenAwakeConnection(
     }
 
     fun setRequested(awake: Boolean) {
-        requested = awake && canRequest()
+        requested = enabled && awake && canRequest()
         val target = overlay
         dispatch {
             if (overlay === target && target != null) {
@@ -37,10 +41,20 @@ internal class ScreenAwakeConnection(
     }
 
     fun refresh() {
+        if (!requested) return
         if (!canRequest()) {
             setRequested(false)
         } else {
             overlay?.let { requested = it.refresh() }
+        }
+    }
+
+    internal fun setEnabled(next: Boolean) {
+        enabled = next
+        if (!next) requested = false
+        dispatch {
+            // Use current state rather than a stale queued transition.
+            overlay?.let { if (enabled) it.attach() else it.close() }
         }
     }
 
@@ -50,6 +64,11 @@ internal class ScreenAwakeConnection(
         val power = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
         val keyguard = appContext.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         canRequest = { power.isInteractive && !keyguard.isKeyguardLocked }
-        return ScreenStateObserver(appContext, onScreenOff = { setRequested(false) }) { refresh() }
+        return ScreenStateObserver(
+            appContext,
+            onScreenOff = { setRequested(false) },
+            onStart = { setEnabled(true) },
+            onClose = { setEnabled(false) },
+        ) { refresh() }
     }
 }
