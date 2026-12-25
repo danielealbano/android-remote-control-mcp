@@ -33,6 +33,8 @@ import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
+import com.danielealbano.androidremotecontrolmcp.utils.queryIntentActivitiesCompat
+import com.danielealbano.androidremotecontrolmcp.utils.resolveActivityCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -171,11 +173,11 @@ private fun defaultBrowser(context: Context): String? {
     val packageManager = context.packageManager
     val browsers =
         packageManager
-            .queryIntentActivities(probe, PackageManager.ResolveInfoFlags.of(0))
+            .queryIntentActivitiesCompat(probe, 0)
             .map { it.activityInfo.packageName }
     val default =
         packageManager
-            .resolveActivity(probe, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+            .resolveActivityCompat(probe, PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo
             ?.packageName
     return RegisterLinks.browserPackage(default, browsers)

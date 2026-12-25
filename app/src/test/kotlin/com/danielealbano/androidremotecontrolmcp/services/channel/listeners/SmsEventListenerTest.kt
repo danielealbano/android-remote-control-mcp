@@ -12,6 +12,7 @@ import com.danielealbano.androidremotecontrolmcp.testutil.PrivacyToolTestDoubles
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import io.mockk.Runs
 import io.mockk.coEvery
+import androidx.core.content.ContextCompat
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -112,12 +113,13 @@ class SmsEventListenerTest {
                 listener.stop()
             }
             verify(exactly = 2) {
-                context.registerReceiver(
+                ContextCompat.registerReceiver(
+                    context,
                     listener,
                     any(),
                     Manifest.permission.BROADCAST_SMS,
                     null,
-                    Context.RECEIVER_EXPORTED,
+                    ContextCompat.RECEIVER_EXPORTED,
                 )
                 context.unregisterReceiver(listener)
             }

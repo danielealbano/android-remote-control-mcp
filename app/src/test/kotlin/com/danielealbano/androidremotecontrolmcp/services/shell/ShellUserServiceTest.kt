@@ -22,7 +22,7 @@ import org.junit.jupiter.api.assertThrows
 class ShellUserServiceTest {
     private val pm =
         mockk<PackageManager> {
-            every { getPackageUid(any<String>(), any<PackageManager.PackageInfoFlags>()) } returns APP_UID
+            every { getPackageUid(any<String>(), any<Int>()) } returns APP_UID
         }
     private val context =
         mockk<Context> {

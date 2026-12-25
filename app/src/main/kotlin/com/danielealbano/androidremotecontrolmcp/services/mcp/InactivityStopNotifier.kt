@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -22,9 +23,20 @@ object InactivityStopNotifier {
     fun post(
         context: Context,
         limitMinutes: Int,
+    ) = post(context, limitMinutes, Build.VERSION.SDK_INT)
+
+    /** Version-parameterized form of [post] so tests run both SDK branches on the JVM. */
+    internal fun post(
+        context: Context,
+        limitMinutes: Int,
+        sdkInt: Int,
     ) {
-        val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-        if (permission != PackageManager.PERMISSION_GRANTED) return
+        if (sdkInt >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val pendingIntent =
             PendingIntent.getActivity(
                 context,

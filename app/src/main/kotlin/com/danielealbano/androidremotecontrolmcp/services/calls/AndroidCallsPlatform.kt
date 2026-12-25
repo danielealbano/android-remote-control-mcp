@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -66,7 +67,14 @@ class AndroidCallsPlatform
 
         @RequiresPermission(Manifest.permission.READ_PHONE_NUMBERS)
         override suspend fun phoneNumber(subscriptionId: Int): String =
-            withContext(ioDispatcher) { subscriptions.getPhoneNumber(subscriptionId) }
+            withContext(ioDispatcher) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    subscriptions.getPhoneNumber(subscriptionId)
+                } else {
+                    @Suppress("DEPRECATION")
+                    telephony.createForSubscriptionId(subscriptionId).line1Number.orEmpty()
+                }
+            }
 
         @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
         override suspend fun callState(subscriptionId: Int): Int =

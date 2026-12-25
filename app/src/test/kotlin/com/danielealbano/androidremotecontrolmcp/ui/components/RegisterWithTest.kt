@@ -35,7 +35,7 @@ class RegisterWithTest {
     private lateinit var packageManager: PackageManager
     private lateinit var clipboard: Clipboard
     private lateinit var toast: Toast
-    private val flagValues = mutableListOf<Long>()
+    private val flagValues = mutableListOf<Int>()
 
     @BeforeEach
     fun setUp() {
@@ -51,11 +51,6 @@ class RegisterWithTest {
         toast = mockk(relaxed = true)
         mockkStatic(Toast::class)
         every { Toast.makeText(any<Context>(), any<Int>(), any()) } returns toast
-        mockkStatic(PackageManager.ResolveInfoFlags::class)
-        every { PackageManager.ResolveInfoFlags.of(any()) } answers {
-            flagValues += firstArg<Long>()
-            mockk()
-        }
         packageManager = mockk()
         browsers("com.android.chrome", default = "com.android.chrome")
         context = mockk(relaxed = true)
@@ -72,10 +67,14 @@ class RegisterWithTest {
         vararg installed: String,
         default: String,
     ) {
-        every { packageManager.queryIntentActivities(any<Intent>(), any<PackageManager.ResolveInfoFlags>()) } returns
+        every { packageManager.queryIntentActivities(any<Intent>(), any<Int>()) } answers {
+            flagValues += secondArg<Int>()
             installed.map { resolveInfo(it) }
-        every { packageManager.resolveActivity(any<Intent>(), any<PackageManager.ResolveInfoFlags>()) } returns
+        }
+        every { packageManager.resolveActivity(any<Intent>(), any<Int>()) } answers {
+            flagValues += secondArg<Int>()
             resolveInfo(default)
+        }
     }
 
     private fun resolveInfo(packageName: String) =
@@ -122,7 +121,7 @@ class RegisterWithTest {
             val caller = Thread.currentThread()
             val lookupThreads = mutableListOf<Thread>()
             every {
-                packageManager.queryIntentActivities(any<Intent>(), any<PackageManager.ResolveInfoFlags>())
+                packageManager.queryIntentActivities(any<Intent>(), any<Int>())
             } answers {
                 lookupThreads += Thread.currentThread()
                 listOf(resolveInfo("com.android.chrome"))
@@ -145,7 +144,7 @@ class RegisterWithTest {
 
             verify { Uri.parse("https://") }
             verify { anyConstructed<Intent>().addCategory(Intent.CATEGORY_BROWSABLE) }
-            assertEquals(listOf(0L, PackageManager.MATCH_DEFAULT_ONLY.toLong()), flagValues)
+            assertEquals(listOf(0, PackageManager.MATCH_DEFAULT_ONLY), flagValues)
         }
 
     @Test

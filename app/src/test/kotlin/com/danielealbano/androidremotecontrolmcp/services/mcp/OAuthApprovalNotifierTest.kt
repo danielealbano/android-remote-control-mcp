@@ -10,9 +10,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.NotificationPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -32,7 +35,8 @@ class OAuthApprovalNotifierTest {
 
     @BeforeEach
     fun setUp() {
-        mockkStatic(ContextCompat::class, NotificationManagerCompat::class, PendingIntent::class)
+        mockkStatic(NotificationManagerCompat::class, PendingIntent::class, ContextCompat::class)
+        mockkObject(PermissionUtils, NotificationPermissions)
         mockkConstructor(NotificationCompat.Builder::class)
         every { NotificationManagerCompat.from(any()) } returns manager
         every { PendingIntent.getActivity(any(), any(), any(), any()) } returns mockk(relaxed = true)
@@ -46,15 +50,15 @@ class OAuthApprovalNotifierTest {
     fun tearDown() = unmockkAll()
 
     private fun permission(granted: Boolean) {
-        val result = if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
-        every { ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) } returns result
+        every { ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) } returns
+            if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
     }
 
     @Test
     fun `the text says how many requests wait, with the count as both the plural form and the number`() {
         permission(granted = true)
 
-        OAuthApprovalNotifier.post(context, 3)
+        OAuthApprovalNotifier.post(context, 3, sdkInt = 33)
 
         val text = "3 richieste in attesa: tocca per esaminarle"
         verify { anyConstructed<NotificationCompat.Builder>().setContentText(text) }
@@ -65,7 +69,7 @@ class OAuthApprovalNotifierTest {
     fun `nothing is posted without the notifications permission`() {
         permission(granted = false)
 
-        OAuthApprovalNotifier.post(context, 3)
+        OAuthApprovalNotifier.post(context, 3, sdkInt = 33)
 
         verify(exactly = 0) { manager.notify(any(), any()) }
     }

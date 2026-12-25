@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.os.BadParcelableException
 import android.provider.Telephony.Sms.Intents
 import android.telephony.SubscriptionManager
+import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEvent
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEventFactory
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
@@ -33,12 +34,13 @@ internal class SmsEventListener(
 
     fun start() {
         if (active != null) return
-        context.registerReceiver(
+        ContextCompat.registerReceiver(
+            context,
             this,
             IntentFilter(Intents.SMS_RECEIVED_ACTION),
             Manifest.permission.BROADCAST_SMS,
             null,
-            Context.RECEIVER_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         active = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
     }

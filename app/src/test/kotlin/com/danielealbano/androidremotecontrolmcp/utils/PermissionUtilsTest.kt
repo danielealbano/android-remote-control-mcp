@@ -267,21 +267,10 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when permission is granted`() {
-            every {
-                ContextCompat.checkSelfPermission(mockContext, Manifest.permission.POST_NOTIFICATIONS)
-            } returns PackageManager.PERMISSION_GRANTED
-
+        fun `delegates to the version check without checking the permission below API 33`() {
+            // Build.VERSION.SDK_INT is 0 in JVM unit tests, below API 33, so no permission check runs.
             assertTrue(PermissionUtils.isNotificationPermissionGranted(mockContext))
-        }
-
-        @Test
-        fun `returns false when permission is denied`() {
-            every {
-                ContextCompat.checkSelfPermission(mockContext, Manifest.permission.POST_NOTIFICATIONS)
-            } returns PackageManager.PERMISSION_DENIED
-
-            assertFalse(PermissionUtils.isNotificationPermissionGranted(mockContext))
+            verify(exactly = 0) { ContextCompat.checkSelfPermission(any(), any()) }
         }
     }
 
