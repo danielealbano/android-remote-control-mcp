@@ -14,6 +14,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.logAuthFailure
 import com.danielealbano.androidremotecontrolmcp.mcp.ClientIpSource
 import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
 import com.danielealbano.androidremotecontrolmcp.mcp.InFlightToolCalls
+import com.danielealbano.androidremotecontrolmcp.mcp.ServerActivity
 import com.danielealbano.androidremotecontrolmcp.mcp.effectiveBaseUrl
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpBasePlugins
 import com.danielealbano.androidremotecontrolmcp.mcp.installMcpStatelessTransport
@@ -45,6 +46,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNotificationT
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerScreenIntrospectionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSmsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
@@ -93,6 +95,7 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.CalendarToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.CallsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.SmsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
 import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWaker
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
@@ -102,11 +105,13 @@ import com.danielealbano.androidremotecontrolmcp.services.screencapture.Screensh
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotRedactor
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInbox
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.testutil.readNodesOf
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import io.mockk.coEvery
@@ -419,28 +424,53 @@ object McpIntegrationTestHelper {
             perms,
         )
         registerShellTools(registrar, deps.shellToolContext, toolNamePrefix, perms)
+        registerPersonalDataTools(registrar, deps, toolNamePrefix, perms)
+    }
+
+    private fun registerPersonalDataTools(
+        registrar: LoggedToolRegistrar,
+        deps: MockDependencies,
+        toolNamePrefix: String,
+        perms: ToolPermissionsConfig,
+    ) {
+        val privacy = PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor())
         registerContactTools(
             registrar,
             ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
-            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            privacy,
             toolNamePrefix,
             perms,
         )
         registerCallTools(
             registrar,
             callsToolDeps(deps),
-            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            privacy,
+            toolNamePrefix,
+            perms,
+        )
+        registerSmsTools(
+            registrar,
+            smsToolDeps(deps),
+            privacy,
             toolNamePrefix,
             perms,
         )
         registerCalendarTools(
             registrar,
             CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
-            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            privacy,
             toolNamePrefix,
             perms,
         )
     }
+
+    fun smsToolDeps(deps: MockDependencies): SmsToolDeps =
+        SmsToolDeps(
+            deps.smsProvider,
+            deps.idempotencyStore,
+            deps.privacyModeManager,
+            CallPartyResolver(deps.contactsManager, deps.privacyModeManager, deps.privacyToolGate),
+        )
 
     /** The calls tools' deps over [deps]: a real [CallPartyResolver] over the mocked contacts and privacy wiring. */
     fun callsToolDeps(deps: MockDependencies): CallsToolDeps =
@@ -500,6 +530,13 @@ object McpIntegrationTestHelper {
         return server
     }
 
+    /** The production `/mcp` endpoint serving [sdkServer], sharing with the tools the instances of [deps] it must. */
+    private fun Application.installTransport(
+        deps: MockDependencies,
+        sdkServer: Server,
+        publicUrlOverride: String = "",
+    ) = installMcpStatelessTransport(publicUrlOverride, deps.inFlightToolCalls, deps.serverActivity) { sdkServer }
+
     /**
      * Runs a test within a fully configured Ktor [testApplication] using the MCP SDK
      * [Client] with [StreamableHttpClientTransport].
@@ -526,7 +563,7 @@ object McpIntegrationTestHelper {
                     expectedToken = TEST_BEARER_TOKEN
                     onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
-                installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
+                installTransport(deps, sdkServer)
             }
 
             val httpClient =
@@ -584,7 +621,7 @@ object McpIntegrationTestHelper {
                     this.oauthEnabled = oauthEnabled
                     onAuthFailure = { deps.serverLog.logAuthFailure(it) }
                 }
-                installMcpStatelessTransport(inFlightToolCalls = deps.inFlightToolCalls) { sdkServer }
+                installTransport(deps, sdkServer)
             }
 
             testBlock(deps)
@@ -668,10 +705,7 @@ object McpIntegrationTestHelper {
                         ),
                     )
                 }
-                installMcpStatelessTransport(
-                    publicUrlOverride = publicUrlOverride,
-                    inFlightToolCalls = deps.inFlightToolCalls,
-                ) { sdkServer }
+                installTransport(deps, sdkServer, publicUrlOverride)
             }
 
             val httpClient =
@@ -729,10 +763,12 @@ data class MockDependencies(
     val serverLog: RecordingServerLogRepository = RecordingServerLogRepository(),
     /** The running tool calls, shared by the tool registration and the transport as in production. */
     val inFlightToolCalls: InFlightToolCalls = InFlightToolCalls(),
+    val serverActivity: ServerActivity = ServerActivity.NONE,
     val shellToolContext: ShellToolContext =
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
     val contactsManager: ContactsManager = mockk(),
     val callsManager: CallsManager = mockk(),
+    val smsProvider: SmsProvider = mockk(),
     val calendarManager: CalendarManager = mockk(),
     /** A real store, as the contacts tools' keyed writes and place_call run through it in production. */
     val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),

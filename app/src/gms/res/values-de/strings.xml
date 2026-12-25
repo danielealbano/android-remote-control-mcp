@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, WLAN-, Anruf- und Geofence-Ereignissen</string>
+    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, Wi-Fi-, Anruf-, SMS- und Geofence-Ereignissen</string>
     <string name="permission_location_rationale">GPS-Position auslesen und Geofences auslösen.</string>
     <string name="permission_background_location">Standort im Hintergrund</string>
     <string name="permission_background_location_open_settings">Einstellungen öffnen</string>

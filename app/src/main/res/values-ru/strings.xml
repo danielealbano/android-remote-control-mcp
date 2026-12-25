@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP-сервер</string>
     <string name="notification_channel_mcp_server_description">Уведомление о работающем MCP-сервере</string>
     <string name="notification_mcp_server_title">MCP-сервер работает</string>
+    <string name="notification_auto_stop_title">MCP-сервер остановлен</string>
+    <string name="notification_auto_stop_body">Он не использовался в течение заданного вами времени (%1$s). Нажмите, чтобы открыть приложение.</string>
     <string name="notification_event_channel_title">Канал событий работает</string>
     <string name="tab_server">Сервер</string>
     <string name="tab_settings">Настройки</string>
@@ -215,6 +217,21 @@
     <string name="config_token_show">Показать токен</string>
     <string name="config_token_hide">Скрыть токен</string>
     <string name="config_auto_start_label">Автозапуск при включении</string>
+    <string name="config_auto_stop_label">Автоостановка при бездействии</string>
+    <string name="config_auto_stop_description">Останавливает MCP-сервер, если в течение этого времени не выполняется ни один вызов инструмента или команда shell.</string>
+    <string name="auto_stop_off">Выкл.</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d часа</item>
+    </plurals>
     <string name="config_hide_from_recents_label">Скрыть из недавних</string>
     <string name="config_hide_from_recents_description">Не показывать приложение на экране недавних приложений Android.</string>
     <string name="config_tool_call_indicator_label">Индикатор вызова инструмента</string>
@@ -429,6 +446,9 @@
     <string name="remote_access_cloudflare_token_label">Токен туннеля Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Доп. аргументы</string>
     <string name="remote_access_cloudflare_extra_args_help">Необязательные флаги, передаваемые cloudflared (например, укажите --edge, чтобы обойти проблемы с DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Аргументы перед run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Аргументы после run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Необязательные флаги, передаваемые cloudflared до или после run (например, --edge перед run, чтобы обойти проблемы с DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">В панели управления Cloudflare задайте для этого туннеля в разделе Public Hostname → Service значение:</string>
     <string name="remote_access_cloudflare_service_url_copy">Копировать URL сервиса</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL сервиса</string>
@@ -669,7 +689,7 @@
     <string name="about_update_dev_build">Проверка обновлений отключена для сборок для разработки</string>
     <string name="about_update_found">Доступна версия %1$s — нажмите, чтобы посмотреть релиз</string>
     <string name="about_update_found_spoken">Доступна версия %1$s</string>
-    <string name="event_channel_subtitle">Пересылка событий уведомлений, Wi-Fi и звонков</string>
+    <string name="event_channel_subtitle">Пересылка событий уведомлений, Wi-Fi, звонков и SMS</string>
     <string name="settings_privacy_title">Приватность</string>
     <string name="settings_privacy_subtitle">Скрытие личных данных от провайдеров ИИ</string>
     <string name="privacy_enable_label">Включить приватность</string>
@@ -821,8 +841,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Режим туннеля Cloudflare изменен: %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Токен туннеля Cloudflare изменен</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Дополнительные аргументы туннеля Cloudflare изменены: %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Аргументы run туннеля Cloudflare изменены: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Ограничение размера файла изменено: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Тайм-аут скачивания изменен: %1$s → %2$s с</string>
+    <string name="log_auto_stop_changed">Изменен параметр «Автоостановка при бездействии»: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Ожидание баннера изменено: %1$s → %2$s с</string>
     <string name="log_device_slug_changed">Короткое имя устройства изменено: %1$s → %2$s</string>
     <string name="log_storage_location_added">Добавлена папка хранилища: %1$s</string>
@@ -892,6 +914,7 @@
     <string name="privacy_reason_save_failed">не удалось сохранить файл %1$s</string>
     <string name="log_server_starting">Сервер запускается</string>
     <string name="log_server_started">Сервер запущен на %1$s:%2$s</string>
+    <string name="log_auto_stop">Остановка сервера из-за бездействия (лимит: %1$s)</string>
     <string name="log_server_stopping">Сервер останавливается</string>
     <string name="log_server_stopped">Сервер остановлен</string>
     <string name="log_server_error">Ошибка сервера: %1$s</string>
@@ -1030,4 +1053,19 @@
     <string name="channel_error_unknown">Неизвестная ошибка</string>
     <string name="channel_error_unreachable">Недоступен</string>
     <string name="channel_error_health_check">Проверка работоспособности не пройдена: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">Просмотр списка, чтение и отправка SMS, а также пересылка входящих сообщений в Канал событий. Сообщения могут содержать коды подтверждения, а отправка может быть платной.</string>
+    <string name="channel_sms_events">События SMS</string>
+    <string name="channel_sms_warning">Пересылаются отправитель и полный текст сообщения, который может содержать коды подтверждения. Используйте доверенный эндпоинт.</string>
+    <string name="channel_sms_needs_permission">Нужно разрешение SMS</string>
+    <string name="channel_sms_not_supported">Это устройство не может принимать SMS</string>
+    <string name="log_subject_sms_events">События SMS</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Список SMS</string>
+    <string name="mcp_tool_peek_sms">Просмотр SMS</string>
+    <string name="mcp_tool_send_sms">Отправка SMS</string>
+    <string name="mcp_tool_param_sms_account">Выбор SIM-карты</string>
+    <string name="tool_call_action_list_sms">Получение списка SMS</string>
+    <string name="tool_call_action_peek_sms">Просмотр SMS</string>
+    <string name="tool_call_action_send_sms">Отправка SMS</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">বিজ্ঞপ্তি, Wi-Fi, কল ও জিওফেন্স ইভেন্ট ফরওয়ার্ড করা</string>
+    <string name="event_channel_subtitle">বিজ্ঞপ্তি, Wi-Fi, কল, SMS এবং জিওফেন্স ইভেন্ট ফরওয়ার্ড করা</string>
     <string name="permission_location_rationale">GPS অবস্থান পড়া এবং জিওফেন্স ট্রিগার করা।</string>
     <string name="permission_background_location">ব্যাকগ্রাউন্ড লোকেশন</string>
     <string name="permission_background_location_open_settings">সেটিংস খুলুন</string>

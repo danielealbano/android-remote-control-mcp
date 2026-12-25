@@ -130,6 +130,15 @@ interface SettingsRepository :
     /** Updates the auto-start-on-boot preference. */
     suspend fun updateAutoStartOnBoot(enabled: Boolean)
 
+    /**
+     * Updates the minutes without use after which the server stops by itself (0 = never), applied on the next server
+     * start.
+     */
+    suspend fun updateAutoStopAfterInactivityMinutes(minutes: Int)
+
+    /** Returns the validated auto-stop minutes, or an [IllegalArgumentException] when negative. */
+    fun validateAutoStopAfterInactivityMinutes(minutes: Int): Result<Int>
+
     /** Updates the hide-from-recents preference. */
     suspend fun updateHideFromRecents(enabled: Boolean)
 
@@ -208,8 +217,11 @@ interface SettingsRepository :
     /** Updates the Cloudflare tunnel token (required when using token mode). */
     suspend fun updateCloudflareTunnelToken(token: String)
 
-    /** Updates the optional extra command-line arguments for Cloudflare tunnel. */
+    /** Updates the optional extra command-line arguments for Cloudflare tunnel (before `run` in token mode). */
     suspend fun updateCloudflareTunnelExtraArgs(extraArgs: String)
+
+    /** Updates the optional command-line arguments placed after `run --token` for Cloudflare token mode. */
+    suspend fun updateCloudflareTunnelRunArgs(runArgs: String)
 
     /** Updates the file size limit for file operations (in MB). */
     suspend fun updateFileSizeLimit(limitMb: Int)

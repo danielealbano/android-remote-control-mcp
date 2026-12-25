@@ -23,17 +23,20 @@ import com.danielealbano.androidremotecontrolmcp.services.calls.CallsManager
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.CallEventListener
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.NotificationEventListener
+import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.SmsEventListener
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.WifiEventListener
 import com.danielealbano.androidremotecontrolmcp.services.channel.listeners.shouldRunCallEvents
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +76,7 @@ class EventChannelService : Service() {
     @VisibleForTesting
     internal var wifiEventListener: WifiEventListener? = null
     private var callEventListener: CallEventListener? = null
+    private var smsEvents: SmsEventListener? = null
 
     /** Set right after the listeners start, cleared on stop: [ACTION_REFRESH_SOURCES] is ignored while false. */
     @VisibleForTesting
@@ -88,6 +92,7 @@ class EventChannelService : Service() {
     private var startLogged = false
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var channelJob: Job? = null
 
     /** Posts the ongoing notification again in a new language, while the channel runs: Android keeps the old one. */
     @VisibleForTesting
@@ -114,52 +119,55 @@ class EventChannelService : Service() {
     }
 
     private fun handleStart(fromUi: Boolean) {
+        // A boot start and a manual start can overlap before the first health check finishes.
+        if (channelJob?.isActive == true) return
         val type = channelServiceTypeFor(fromUi)
         startForeground(NOTIFICATION_ID, buildForegroundNotification(), type)
         foregroundServiceType = type
         notificationLanguages.register(this)
 
-        serviceScope.launch {
-            val config = settingsRepository.getEventChannelConfig()
-            if (config.endpointUrl.isBlank()) {
-                Logger.e(TAG, "Cannot start: endpoint URL is empty")
-                serverLogRepository.log(ServerLogEntry.Type.CHANNEL, CHANNEL_START_FAILED_LOG_MESSAGE)
-                notificationLanguages.unregister(this@EventChannelService)
-                stopSelf()
-                return@launch
-            }
-
-            eventDispatcher.start(config.endpointUrl, config.authToken)
-            startLogged = true
-            serverLogRepository.log(ServerLogEntry.Type.CHANNEL, channelStartedLogMessage(config.endpointUrl))
-
-            // Immediate health check on start
-            eventDispatcher.healthCheck()
-
+        channelJob =
             serviceScope.launch {
-                eventDispatcher.connectionStatus.collect { _serviceStatus.value = it }
-            }
+                val config = settingsRepository.getEventChannelConfig()
+                if (config.endpointUrl.isBlank()) {
+                    Logger.e(TAG, "Cannot start: endpoint URL is empty")
+                    serverLogRepository.log(ServerLogEntry.Type.CHANNEL, CHANNEL_START_FAILED_LOG_MESSAGE)
+                    notificationLanguages.unregister(this@EventChannelService)
+                    stopSelf()
+                    return@launch
+                }
 
-            // Periodic health check every 30 seconds
-            serviceScope.launch {
-                while (true) {
-                    kotlinx.coroutines.delay(HEALTH_CHECK_INTERVAL_MS)
-                    eventDispatcher.healthCheck()
+                eventDispatcher.start(config.endpointUrl, config.authToken)
+                startLogged = true
+                serverLogRepository.log(ServerLogEntry.Type.CHANNEL, channelStartedLogMessage(config.endpointUrl))
+
+                // Immediate health check on start
+                eventDispatcher.healthCheck()
+
+                launch {
+                    eventDispatcher.connectionStatus.collect { _serviceStatus.value = it }
+                }
+
+                // Periodic health check every 30 seconds
+                launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(HEALTH_CHECK_INTERVAL_MS)
+                        eventDispatcher.healthCheck()
+                    }
+                }
+
+                startListeners(config)
+                listenersStarted = true
+                geofenceController.onChannelStarted(eventDispatcher, serviceScope)
+
+                settingsRepository.eventChannelConfig.collect { newConfig ->
+                    if (!newConfig.enabled) {
+                        handleStop()
+                        return@collect
+                    }
+                    reconfigureListeners(newConfig)
                 }
             }
-
-            startListeners(config)
-            listenersStarted = true
-            geofenceController.onChannelStarted(eventDispatcher, serviceScope)
-
-            settingsRepository.eventChannelConfig.collect { newConfig ->
-                if (!newConfig.enabled) {
-                    handleStop()
-                    return@collect
-                }
-                reconfigureListeners(newConfig)
-            }
-        }
     }
 
     // Re-reads the sources (a permission granted while the channel runs) and moves a channel started at boot to the
@@ -183,12 +191,16 @@ class EventChannelService : Service() {
     }
 
     private fun handleStop() {
+        channelJob?.cancel()
+        channelJob = null
         listenersStarted = false
         notificationEventListener?.stop()
         notificationEventListener = null
         wifiEventListener?.stop()
         wifiEventListener = null
         callEventListener?.stop()
+        smsEvents?.stop()
+        smsEvents = null
         callEventListener = null
         geofenceController.onChannelStopped()
         eventDispatcher.stop()
@@ -200,6 +212,7 @@ class EventChannelService : Service() {
     }
 
     private fun startListeners(config: EventChannelConfig) {
+        updateSmsEvents(config)
         if (config.notifications.enabled) {
             notificationEventListener = NotificationEventListener(eventDispatcher, serviceScope, privacyToolGate)
             notificationEventListener?.start(config.notifications)
@@ -215,7 +228,18 @@ class EventChannelService : Service() {
         }
     }
 
+    private fun updateSmsEvents(config: EventChannelConfig) {
+        if (!config.smsEnabled || !SmsPermissions.isGranted(this)) {
+            smsEvents?.stop()
+            smsEvents = null
+        } else if (smsEvents == null) {
+            smsEvents = SmsEventListener(this, eventDispatcher, serviceScope, privacyToolGate, callPartyResolver)
+            smsEvents?.start()
+        }
+    }
+
     private fun reconfigureListeners(config: EventChannelConfig) {
+        updateSmsEvents(config)
         // Notification listener
         if (config.notifications.enabled && notificationEventListener == null) {
             notificationEventListener = NotificationEventListener(eventDispatcher, serviceScope, privacyToolGate)
@@ -274,6 +298,8 @@ class EventChannelService : Service() {
         listenersStarted = false
         notificationEventListener?.stop()
         wifiEventListener?.stop()
+        smsEvents?.stop()
+        smsEvents = null
         callEventListener?.stop()
         geofenceController.onChannelStopped()
         eventDispatcher.stop()

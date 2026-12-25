@@ -12,6 +12,10 @@
     <string name="notification_channel_mcp_server_description">Notification for the running MCP server</string>
     <!-- Title of the notification shown while the MCP Server runs -->
     <string name="notification_mcp_server_title">MCP Server Running</string>
+    <!-- Title of the notification shown after the MCP Server stopped by itself because nobody used it -->
+    <string name="notification_auto_stop_title">MCP Server Stopped</string>
+    <!-- Text of the notification shown after the MCP Server stopped by itself because nobody used it; %1$s is the auto-stop time set by the user, such as "30 minutes" or "1 hour" -->
+    <string name="notification_auto_stop_body">It was not used for the time you set (%1$s). Tap to open the app.</string>
     <!-- Title of the notification shown while the Event Channel runs -->
     <string name="notification_event_channel_title">Event Channel Running</string>
 
@@ -460,6 +464,22 @@
     <string name="config_token_hide">Hide token</string>
     <!-- Settings, General: switch that starts the MCP Server when the phone turns on -->
     <string name="config_auto_start_label">Auto-start on boot</string>
+    <!-- Settings, General: slider that sets after how long without use the MCP Server stops by itself; the current time, or Off, shows next to it -->
+    <string name="config_auto_stop_label">Auto-stop after inactivity</string>
+    <!-- Settings, General: explains the auto-stop slider; tool calls and shell commands are what the AI agent runs on the phone -->
+    <string name="config_auto_stop_description">Stops the MCP server when no tool call or shell command runs for this long.</string>
+    <!-- The auto-stop time when the MCP Server never stops by itself: shown next to the slider of Settings, General, and as the old or new value in the server log -->
+    <string name="auto_stop_off">Off</string>
+    <!-- A duration on its own, never part of a sentence: the auto-stop time next to the slider of Settings, General, in the server log and in brackets in a notification; %1$d is the number of minutes -->
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <!-- A duration on its own, never part of a sentence: the auto-stop time next to the slider of Settings, General, in the server log and in brackets in a notification; %1$d is the number of hours -->
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
     <!-- Switch: hides the app from Android's recent apps screen -->
     <string name="config_hide_from_recents_label">Hide from recents</string>
     <!-- Settings, General: description under the switch that hides the app from the recent apps screen -->
@@ -895,6 +915,15 @@
     <string name="remote_access_cloudflare_extra_args_hint" translatable="false">--edge region1.v2.argotunnel.com:7844</string>
     <!-- The flag in parentheses is a command-line flag of cloudflared: keep it as is -->
     <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g., specify --edge to bypass DNS issues)</string>
+    <string name="remote_access_cloudflare_cmd_prefix" translatable="false">cloudflared tunnel</string>
+    <string name="remote_access_cloudflare_cmd_run_token" translatable="false">--output json run --token ••••••</string>
+    <!-- Settings, Tunnel (Cloudflare Token mode): label of the field for cloudflared arguments placed before the run subcommand; keep run in English -->
+    <string name="remote_access_cloudflare_before_run_args_label">Arguments before run</string>
+    <!-- Settings, Tunnel (Cloudflare Token mode): label of the field for cloudflared arguments placed after run and the token; keep run in English -->
+    <string name="remote_access_cloudflare_after_run_args_label">Arguments after run</string>
+    <string name="remote_access_cloudflare_run_args_hint" translatable="false">--post-quantum</string>
+    <!-- Settings, Tunnel (Cloudflare Token mode): help text below the two cloudflared argument fields; keep run and the edge flag in English -->
+    <string name="remote_access_cloudflare_token_extra_args_help">Optional flags passed to cloudflared before or after run (e.g., --edge before run to bypass DNS issues)</string>
     <!-- Public Hostname and Service are field names in the Cloudflare dashboard: keep them in English -->
     <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <!-- Settings, Tunnel: spoken by screen readers for the button that copies the service URL to set in the Cloudflare dashboard -->
@@ -1370,7 +1399,7 @@
     <string name="about_update_found_spoken">Version %1$s is available</string>
 
     <!-- Settings tab: subtitle of the Event Channel entry -->
-    <string name="event_channel_subtitle">Notification, Wi-Fi and call event forwarding</string>
+    <string name="event_channel_subtitle">Notification, Wi-Fi, call and SMS event forwarding</string>
 
     <!-- Settings, Privacy Mode: hides personal data on screen from the AI provider, with an on-device detection model -->
     <!-- Settings tab: title of the Privacy Mode entry, and the title of that page -->
@@ -1691,10 +1720,14 @@
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare tunnel token changed</string>
     <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare tunnel extra arguments changed %1$s → %2$s</string>
+    <!-- Server log entry; Cloudflare is a product name; %1$s is the old value and %2$s the new one, both inserted as is -->
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare tunnel run arguments changed %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; MB is megabytes -->
     <string name="log_file_size_limit_changed">File size limit changed %1$s → %2$s MB</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is; s is seconds -->
     <string name="log_download_timeout_changed">Download timeout changed %1$s → %2$s s</string>
+    <!-- Server log entry: the "Auto-stop after inactivity" setting changed; %1$s is the old time and %2$s the new one, each "Off" or a duration such as "30 minutes" -->
+    <string name="log_auto_stop_changed">Auto-stop after inactivity changed: %1$s → %2$s</string>
     <!-- Server log entry; %1$s is the old banner wait and %2$s the new wait, in seconds -->
     <string name="log_tool_call_indicator_wait_changed">Banner wait changed: %1$s → %2$s s</string>
     <!-- Server log entry; %1$s is the old value and %2$s the new one, both inserted as is -->
@@ -1805,6 +1838,8 @@
     <string name="log_server_starting">Server starting</string>
     <!-- Server log entry; %1$s:%2$s is the address and port the server listens on, inserted as is -->
     <string name="log_server_started">Server started on %1$s:%2$s</string>
+    <!-- Server log entry: the MCP Server stops by itself because nobody used it; %1$s is the auto-stop time set by the user, such as "30 minutes" or "1 hour" -->
+    <string name="log_auto_stop">Stopping the server after inactivity (limit: %1$s)</string>
     <!-- Server log entry -->
     <string name="log_server_stopping">Server stopping</string>
     <!-- Server log entry -->
@@ -2056,4 +2091,35 @@
     <string name="channel_error_unreachable">Unreachable</string>
     <!-- Error of the Event Channel, shown on the Server tab and in the server log: the endpoint's health check answered with an error; %1$s is the HTTP status code -->
     <string name="channel_error_health_check">Health check failed: HTTP %1$s</string>
+
+    <!-- Settings, Permissions: one permission group for reading, sending and receiving carrier text messages -->
+    <string name="permission_sms">SMS</string>
+    <!-- Settings, Permissions: explains the combined SMS permission, including privacy and possible carrier costs -->
+    <string name="permission_sms_rationale">List, read and send SMS messages and forward incoming ones to the Event Channel. Messages can include verification codes, and sending can cost money.</string>
+    <!-- Settings, Event Channel: title of the switch for text message events -->
+    <string name="channel_sms_events">SMS Events</string>
+    <!-- Settings, Event Channel: privacy warning under SMS Events. An endpoint is the receiving server -->
+    <string name="channel_sms_warning">Forwards the sender and full message, which may contain verification codes. Use a trusted endpoint.</string>
+    <!-- Settings, Event Channel: the SMS Events switch is disabled until this permission is granted -->
+    <string name="channel_sms_needs_permission">Needs the SMS permission</string>
+    <!-- Settings, Event Channel: shown under SMS Events on a device without text messages, such as a tablet -->
+    <string name="channel_sms_not_supported">This device cannot receive SMS messages</string>
+    <!-- Server log: name of the Event Channel setting that was turned on or off -->
+    <string name="log_subject_sms_events">SMS events</string>
+    <!-- Settings, MCP Tools: category heading for carrier text messages -->
+    <string name="mcp_tools_category_sms">SMS</string>
+    <!-- Settings, MCP Tools: tool that lists message metadata without showing text -->
+    <string name="mcp_tool_list_sms">List SMS Messages</string>
+    <!-- Settings, MCP Tools: tool that shows one message without marking it as read -->
+    <string name="mcp_tool_peek_sms">Peek at an SMS Message</string>
+    <!-- Settings, MCP Tools: tool that sends one text message -->
+    <string name="mcp_tool_send_sms">Send SMS Message</string>
+    <!-- Settings, MCP Tools, Send SMS Message: whether the caller can pick a SIM account for sending -->
+    <string name="mcp_tool_param_sms_account">Choose SIM</string>
+    <!-- Tool call banner: the agent is listing text messages -->
+    <string name="tool_call_action_list_sms">Listing SMS messages</string>
+    <!-- Tool call banner for Peek at an SMS Message. Use the same verb as the tool label for previewing a message without marking it as read. -->
+    <string name="tool_call_action_peek_sms">Peeking at an SMS message</string>
+    <!-- Tool call banner: the agent is sending a text message -->
+    <string name="tool_call_action_send_sms">Sending an SMS message</string>
 </resources>

@@ -102,6 +102,7 @@ object SharedAndroidContainer {
 
                 // Grant the calls permissions for the calls E2E tests (the tools register only with all five)
                 AndroidContainerSetup.grantCallsPermissions()
+                AndroidContainerSetup.grantSmsPermissions()
 
                 // Grant the calendar permissions for the calendar E2E tests (the tools register only with both)
                 AndroidContainerSetup.grantCalendarPermissions()

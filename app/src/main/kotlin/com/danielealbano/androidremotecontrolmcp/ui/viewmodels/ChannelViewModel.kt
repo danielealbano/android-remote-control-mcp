@@ -17,6 +17,7 @@ import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -68,6 +69,11 @@ class ChannelViewModel
         private val _authTokenInput = MutableStateFlow("")
         val authTokenInput: StateFlow<String> = _authTokenInput.asStateFlow()
 
+        private val _canReceiveSms = MutableStateFlow(false)
+        val canReceiveSms: StateFlow<Boolean> = _canReceiveSms.asStateFlow()
+        private val _isMessagingSupported = MutableStateFlow(false)
+        val isMessagingSupported: StateFlow<Boolean> = _isMessagingSupported.asStateFlow()
+
         private val _isCallsPermissionGranted = MutableStateFlow(false)
         val isCallsPermissionGranted: StateFlow<Boolean> = _isCallsPermissionGranted.asStateFlow()
         private val _isCallingSupported = MutableStateFlow(false)
@@ -80,11 +86,13 @@ class ChannelViewModel
                     _authTokenInput.value = config.authToken
                 }
             }
-            refreshCallsPermission()
+            refreshPhonePermissions()
         }
 
-        /** Re-reads the Calls permission and the calling feature: the user may have granted Calls meanwhile. */
-        fun refreshCallsPermission() {
+        /** Refresh the SMS and Calls permissions and the SMS and calling features after returning from Settings. */
+        fun refreshPhonePermissions() {
+            _canReceiveSms.value = SmsPermissions.isGranted(appContext)
+            _isMessagingSupported.value = SmsPermissions.isMessagingSupported(appContext)
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(appContext)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(appContext)
         }
@@ -201,6 +209,12 @@ class ChannelViewModel
         fun updateWifiNotifyOnDisconnected(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateWifiNotifyOnDisconnected(enabled)
+            }
+        }
+
+        fun updateSmsChannelEnabled(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateSmsChannelEnabled(enabled)
             }
         }
 

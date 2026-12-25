@@ -37,6 +37,11 @@ adb shell pm grant <app-id> android.permission.ANSWER_PHONE_CALLS
 adb shell pm grant <app-id> android.permission.READ_CALL_LOG
 adb shell pm grant <app-id> android.permission.READ_PHONE_NUMBERS
 
+# SMS (the SMS tools and the SMS events need all three)
+adb shell pm grant <app-id> android.permission.READ_SMS
+adb shell pm grant <app-id> android.permission.SEND_SMS
+adb shell pm grant <app-id> android.permission.RECEIVE_SMS
+
 # Calendar (the calendar tools need both)
 adb shell pm grant <app-id> android.permission.READ_CALENDAR
 adb shell pm grant <app-id> android.permission.WRITE_CALENDAR
@@ -95,6 +100,9 @@ for perm in \
   android.permission.ANSWER_PHONE_CALLS \
   android.permission.READ_CALL_LOG \
   android.permission.READ_PHONE_NUMBERS \
+  android.permission.READ_SMS \
+  android.permission.SEND_SMS \
+  android.permission.RECEIVE_SMS \
   android.permission.READ_CALENDAR \
   android.permission.WRITE_CALENDAR \
   android.permission.READ_MEDIA_IMAGES \
@@ -133,6 +141,7 @@ adb shell am broadcast \
   --es binding_address "0.0.0.0" \
   --ei port 8080 \
   --ez auto_start_on_boot true \
+  --ei auto_stop_after_inactivity_minutes 30 \
   --ez tool_call_indicator_enabled true \
   --ei tool_call_indicator_wait_seconds 15 \
   --ez hide_from_recents false \
@@ -147,6 +156,7 @@ adb shell am broadcast \
   --es cloudflare_tunnel_mode "TOKEN" \
   --es cloudflare_tunnel_token "your-cloudflare-tunnel-token" \
   --es cloudflare_tunnel_extra_args "--edge region1.v2.argotunnel.com:7844" \
+  --es cloudflare_tunnel_run_args "--post-quantum" \
   --es ngrok_authtoken "your-ngrok-token" \
   --es ngrok_domain "your-domain.ngrok-free.app" \
   --ei tunnel_local_port 61200 \
@@ -170,6 +180,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `binding_address` | string | `127.0.0.1`, `0.0.0.0` or an IP address of the phone |
 | `port` | int | The server port, from 1 to 65535 |
 | `auto_start_on_boot` | boolean | Starts the server when the phone boots |
+| `auto_stop_after_inactivity_minutes` | int | The minutes without a tool call or a running shell command after which the server [stops by itself](configuration.md#auto-stop-after-inactivity), any whole number and not only the choices of the slider, where 0 turns it off |
 | `tool_call_indicator_enabled` | boolean | Shows the tool-call banner |
 | `tool_call_indicator_wait_seconds` | int | How long the waiting banner stays up after the last tool call, from 0 to 60 seconds, any whole number and not only the steps of the slider |
 | `screen_awake_timeout_seconds` | int | Idle grace after MCP activity. 0 disables it; enabled values are 60 to 172800 seconds. Only an already awake and unlocked display can be kept awake. |
@@ -185,7 +196,8 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `arc_tunnel_enroll` | boolean | `true` enrolls the free tunnel, or resumes a failed certificate issuance, with the settings of the same broadcast, while the app is visible and the server is stopped |
 | `cloudflare_tunnel_mode` | string | `FREE` for a Quick Tunnel with a random address, or `TOKEN` for a named tunnel with a fixed hostname |
 | `cloudflare_tunnel_token` | string | The token of the named tunnel, used in `TOKEN` mode |
-| `cloudflare_tunnel_extra_args` | string | Extra arguments for cloudflared, such as `--edge region1.v2.argotunnel.com:7844` |
+| `cloudflare_tunnel_extra_args` | string | Extra arguments for cloudflared, placed before `run` in `TOKEN` mode, such as `--edge region1.v2.argotunnel.com:7844` |
+| `cloudflare_tunnel_run_args` | string | Extra arguments placed after `run --token` in `TOKEN` mode, such as `--post-quantum` |
 | `ngrok_authtoken` | string | The ngrok authentication token |
 | `ngrok_domain` | string | An ngrok custom domain, optional |
 | `tunnel_local_port` | int | The port Cloudflare and ngrok forward to on the phone, from 1 to 65535 |
@@ -195,7 +207,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `block_local_network_downloads` | boolean | Refuses downloads from the phone, the local network and VPN addresses |
 | `download_timeout_seconds` | int | The download timeout, from 10 to 300 |
 | `device_slug` | string | The id added to the tool names |
-| `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, and that includes `wake_screen`, which is off by default: a `disabledTools` list that does not name it turns it on, so name it to keep it off, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video` and `fresh_fix` of `get_location` |
+| `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, and that includes `wake_screen`, which is off by default: a `disabledTools` list that does not name it turns it on, so name it to keep it off, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video`, `fresh_fix` of `get_location` and `account_id` of `send_sms` |
 | `storage_location_id` | string | An existing storage location, from `android_list_storage_locations` or Settings, Storage, required by the two extras below, where unknown ids are ignored |
 | `storage_allow_write` | boolean | Allows writing to that location |
 | `storage_allow_delete` | boolean | Allows deleting from that location |

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">알림, Wi-Fi, 통화, 지오펜스 이벤트 전달</string>
+    <string name="event_channel_subtitle">알림, Wi-Fi, 통화, SMS, 지오펜스 이벤트 전달</string>
     <string name="permission_location_rationale">GPS 위치를 읽고 지오펜스를 트리거합니다.</string>
     <string name="permission_background_location">백그라운드 위치</string>
     <string name="permission_background_location_open_settings">설정 열기</string>

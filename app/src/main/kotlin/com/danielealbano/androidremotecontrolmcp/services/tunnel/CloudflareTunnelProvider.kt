@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.URI
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 /**
@@ -56,8 +57,10 @@ class CloudflareTunnelProvider
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val mutex = Mutex()
         private var process: Process? = null
+        private var stdoutReaderJob: Job? = null
         private var stderrReaderJob: Job? = null
         private var processMonitorJob: Job? = null
+        private val usageErrorLine = AtomicReference<String?>(null)
 
         override suspend fun start(
             localPort: Int,
@@ -102,7 +105,9 @@ class CloudflareTunnelProvider
                 pb.redirectErrorStream(false)
                 val proc = pb.start()
                 process = proc
+                usageErrorLine.set(null)
 
+                launchStdoutReader(proc)
                 launchStderrReader(proc) { line ->
                     val match = TUNNEL_URL_REGEX.find(line)
                     if (match != null && _status.value is TunnelStatus.Connecting) {
@@ -138,26 +143,37 @@ class CloudflareTunnelProvider
 
             _status.value = TunnelStatus.Connecting
             try {
-                // NOTE: exact argument order; `--output json` MUST come before `run`, and `--url`
-                // MUST NOT be passed (it breaks the control stream of a remotely-managed tunnel).
+                // NOTE: exact argument order; `--output json` goes after the user's pre-`run`
+                // arguments so a user-supplied `--output` cannot break JSON log parsing, and
+                // before `run` so `tunnel` accepts it. `--url` MUST NOT be passed (it breaks
+                // the control stream of a remotely-managed tunnel).
                 val args =
                     mutableListOf(
                         binaryPath,
                         "tunnel",
+                    )
+                if (config.cloudflareTunnelExtraArgs.isNotBlank()) {
+                    args.addAll(parseCommandLineArguments(config.cloudflareTunnelExtraArgs))
+                }
+                args.addAll(
+                    listOf(
                         "--output",
                         "json",
                         "run",
                         "--token",
                         config.cloudflareTunnelToken,
-                    )
-                if (config.cloudflareTunnelExtraArgs.isNotBlank()) {
-                    args.addAll(parseCommandLineArguments(config.cloudflareTunnelExtraArgs))
+                    ),
+                )
+                if (config.cloudflareTunnelRunArgs.isNotBlank()) {
+                    args.addAll(parseCommandLineArguments(config.cloudflareTunnelRunArgs))
                 }
                 val pb = ProcessBuilder(args)
                 pb.redirectErrorStream(false)
                 val proc = pb.start()
                 process = proc
+                usageErrorLine.set(null)
 
+                launchStdoutReader(proc)
                 launchStderrReader(proc) { line -> handleTokenLine(line, localPort) }
                 startProcessMonitor(proc)
             } catch (
@@ -213,10 +229,13 @@ class CloudflareTunnelProvider
         override suspend fun stop() {
             mutex.withLock {
                 val proc = process ?: return
+                stdoutReaderJob?.cancel()
+                stdoutReaderJob = null
                 stderrReaderJob?.cancel()
                 stderrReaderJob = null
                 processMonitorJob?.cancel()
                 processMonitorJob = null
+                usageErrorLine.set(null)
 
                 proc.destroy()
                 withTimeoutOrNull(SHUTDOWN_TIMEOUT_MS) {
@@ -226,6 +245,40 @@ class CloudflareTunnelProvider
 
                 process = null
                 _status.value = TunnelStatus.Disconnected
+            }
+        }
+
+        /**
+         * Launches a coroutine that reads the process stdout line by line. When cloudflared rejects
+         * a flag it prints the reason to stdout (`Incorrect Usage.` before `run`, `Incorrect Usage:`
+         * after it) and exits with code 0; the first such line is captured for [startProcessMonitor].
+         */
+        private fun launchStdoutReader(proc: Process) {
+            stdoutReaderJob =
+                scope.launch {
+                    try {
+                        BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
+                            while (isActive) {
+                                @Suppress("BlockingMethodInNonBlockingContext")
+                                val line = reader.readLine() ?: break
+                                Log.d(TAG, "cloudflared: $line")
+                                captureUsageError(line)
+                            }
+                        }
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught") e: Exception,
+                    ) {
+                        if (isActive) {
+                            Log.w(TAG, "Error reading cloudflared stdout", e)
+                        }
+                    }
+                }
+        }
+
+        private fun captureUsageError(line: String) {
+            val trimmed = line.trim()
+            if (isUsageErrorLine(trimmed)) {
+                usageErrorLine.compareAndSet(null, trimmed)
             }
         }
 
@@ -267,13 +320,22 @@ class CloudflareTunnelProvider
 
                     @Suppress("BlockingMethodInNonBlockingContext")
                     val exitCode = proc.waitFor()
+                    withTimeoutOrNull(STDOUT_DRAIN_TIMEOUT_MS) {
+                        stdoutReaderJob?.join()
+                    }
 
                     if (isActive && _status.value !is TunnelStatus.Disconnected) {
-                        Log.w(TAG, "cloudflared process exited unexpectedly with code $exitCode")
-                        _status.value =
-                            TunnelStatus.Error(
-                                "cloudflared process exited unexpectedly (code $exitCode)",
-                            )
+                        val usageError = usageErrorLine.get()
+                        if (usageError != null) {
+                            Log.w(TAG, "cloudflared rejected arguments (code $exitCode): $usageError")
+                            _status.value = TunnelStatus.Error("cloudflared: $usageError")
+                        } else {
+                            Log.w(TAG, "cloudflared process exited unexpectedly with code $exitCode")
+                            _status.value =
+                                TunnelStatus.Error(
+                                    "cloudflared process exited unexpectedly (code $exitCode)",
+                                )
+                        }
                         mutex.withLock {
                             process = null
                         }
@@ -294,10 +356,23 @@ class CloudflareTunnelProvider
             internal val TUNNEL_URL_REGEX =
                 Regex("https://(?!api\\.)[-a-zA-Z0-9]+\\.trycloudflare\\.com")
             internal const val SHUTDOWN_TIMEOUT_MS = 5_000L
+            private const val STDOUT_DRAIN_TIMEOUT_MS = 1_000L
             private const val PROCESS_MONITOR_INITIAL_DELAY_MS = 1_000L
+            private const val USAGE_ERROR_PREFIX_DOT = "Incorrect Usage."
+            private const val USAGE_ERROR_PREFIX_COLON = "Incorrect Usage:"
             internal const val MSG_REGISTERED = "Registered tunnel connection"
             internal const val MSG_UPDATED_CONFIG = "Updated to new configuration"
             internal val LOG_JSON = Json { ignoreUnknownKeys = true }
+
+            /**
+             * True when [line] is a cloudflared CLI usage error line printed to stdout when a flag
+             * is rejected (`Incorrect Usage.` before `run`, `Incorrect Usage:` after `run`).
+             */
+            internal fun isUsageErrorLine(line: String): Boolean {
+                val trimmed = line.trim()
+                return trimmed.startsWith(USAGE_ERROR_PREFIX_DOT) ||
+                    trimmed.startsWith(USAGE_ERROR_PREFIX_COLON)
+            }
 
             /** Returns the top-level `message` field of a cloudflared JSON log line, or null for non-JSON. */
             internal fun logMessageOf(line: String): String? =

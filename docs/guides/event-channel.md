@@ -23,11 +23,14 @@ The channel posts every event to `<endpoint>/event` and checks `<endpoint>/healt
 | Notifications | A notification posted or removed, for every app, only the apps you pick, or every app except those | The Notification Listener access |
 | WiFi | A network of your list discovered, lost, connected or disconnected | Precise location, with the Location setting of the phone on |
 | Calls | An incoming call ringing, a call started, ended or missed | The five Calls permissions, on a phone that can make calls |
+| SMS | A message received, with its sender and its whole text | The SMS permission, on a device that can receive SMS |
 | Geofence | Entering or leaving a zone with a name, a center and a radius | Precise and background location, in the GMS build only |
 
 Connected and disconnected events arrive at once, and the channel also sends a connected event when it starts with the phone already on a network of your list, while discovered and lost come from scans every 2 minutes, which Android throttles in the background, so they can arrive up to 30 minutes late. Android gives the scan results and the name of the connected network only to apps with precise location, which you grant in Settings, Permissions, Location, and only while the Location setting of the phone is on, and when the channel could not see that name, because it started at boot without background location, before you granted precise location or while the Location setting was off, it sends the connected event of the current network once you open the app.
 
-With Privacy Mode on, notification events are redacted like the results of the tools and dropped when Privacy Mode is unavailable, and call events handle every number as a phone number and the name of a contact by the display name rule of the contacts tools, leaving out a name that needs the model while the model is not ready, while WiFi and geofence events are sent unchanged.
+With Privacy Mode on, notification events are redacted like the results of the tools and dropped when Privacy Mode is unavailable, and call events handle every number as a phone number and the name of a contact by the display name rule of the contacts tools, leaving out a name that needs the model while the model is not ready. SMS events handle the number and the contact in the same way and pass the whole text through detection, which can leave a verification code readable, and they are dropped when Privacy Mode is unavailable, while WiFi and geofence events are sent unchanged.
+
+The text of a message can contain verification codes, so turn on the SMS source only for an endpoint you trust, whether Privacy Mode is on or off.
 
 ## Events
 
@@ -60,8 +63,11 @@ Every event is a JSON object with a `type`, a `timestamp` in ISO 8601 and the `d
 |---|---|
 | `notification` | `eventType`, `posted` or `removed`, and the fields of the notification, as above |
 | `wifi` | `ssid`, `eventType`, which is `discovered`, `lost`, `connected` or `disconnected`, and `bssid` |
-| `call` | `eventType`, which is `ringing`, `started`, `ended` or `missed`, `direction`, `number`, `accountId`, `simSlot` and `contact`, plus `callType` and `durationSeconds` for ended and missed calls |
+| `call` | `eventType`, which is `ringing`, `started`, `ended` or `missed`, `direction`, `number`, `accountId`, `simSlot` and `contact`, as described below, plus `callType` and `durationSeconds` for ended and missed calls |
+| `sms` | `eventType`, which is `received`, `number`, `body`, which is the whole text of the message, `accountId`, `simSlot` and `contact`, as described below |
 | `geofence` | `zoneId`, `zoneName`, `address`, `transition`, which is `enter` or `exit`, `latitude`, `longitude` and `radiusMeters` |
+
+In the call and SMS events `number` is `null` when Android does not report it, as for a caller who hides it, `accountId` and `simSlot` are the SIM, or `null` when Android does not report it, and `contact` holds the `contactId` and the `displayName` of the contact with that number, or `null` when none matches or the Contacts permission is not granted.
 
 ## The Claude Code plugin
 

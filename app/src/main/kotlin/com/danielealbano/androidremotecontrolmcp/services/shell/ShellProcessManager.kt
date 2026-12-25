@@ -8,6 +8,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogReposi
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.mcp.ServerActivity
 import com.danielealbano.androidremotecontrolmcp.utils.textAsReceived
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import kotlinx.coroutines.CancellationException
@@ -70,6 +71,7 @@ class ShellProcessManagerImpl internal constructor(
     ioDispatcher: CoroutineDispatcher,
     private val clock: () -> Long,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val serverActivity: ServerActivity = ServerActivity.NONE,
 ) : ShellProcessManager {
     @Inject
     constructor(
@@ -78,6 +80,7 @@ class ShellProcessManagerImpl internal constructor(
         serverLog: ServerLogRepository,
         settingsRepository: SettingsRepository,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        serverActivity: ServerActivity,
     ) : this(
         appBackend,
         selector::select,
@@ -87,6 +90,7 @@ class ShellProcessManagerImpl internal constructor(
         ShellScriptBuilder(),
         ioDispatcher,
         System::currentTimeMillis,
+        serverActivity = serverActivity,
     )
 
     private val scope =
@@ -188,7 +192,10 @@ class ShellProcessManagerImpl internal constructor(
                 )
             }
             val backend = if (launch.elevated) selectElevated() else appBackend
-            table.register(launch, backend, config, clock(), audit::starting)
+            table.register(launch, backend, config, clock()) { process ->
+                process.use = serverActivity.begin()
+                audit.starting(process)
+            }
         }.getOrElse { failure ->
             val refused = failure as? ShellStartRefusedException
             val reason = refused?.logText ?: textAsReceived(failure.message ?: failure.javaClass.simpleName)

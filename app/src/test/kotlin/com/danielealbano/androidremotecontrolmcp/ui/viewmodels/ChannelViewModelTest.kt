@@ -10,6 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventChannelService
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -63,6 +64,31 @@ class ChannelViewModelTest {
     fun teardown() {
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `SMS events follow the refreshed group permission and SMS feature, and save the switch`() =
+        runTest {
+            mockkObject(SmsPermissions)
+            try {
+                every { SmsPermissions.isGranted(appContext) } returns true
+                every { SmsPermissions.isMessagingSupported(appContext) } returns true
+                viewModel.refreshPhonePermissions()
+                assertEquals(true, viewModel.canReceiveSms.value)
+                assertEquals(true, viewModel.isMessagingSupported.value)
+                viewModel.updateSmsChannelEnabled(true)
+                advanceUntilIdle()
+                coVerify { settingsRepository.updateSmsChannelEnabled(true) }
+                every { SmsPermissions.isGranted(appContext) } returns false
+                viewModel.refreshPhonePermissions()
+                assertEquals(false, viewModel.canReceiveSms.value)
+                assertEquals(true, viewModel.isMessagingSupported.value)
+                every { SmsPermissions.isMessagingSupported(appContext) } returns false
+                viewModel.refreshPhonePermissions()
+                assertEquals(false, viewModel.isMessagingSupported.value)
+            } finally {
+                unmockkObject(SmsPermissions)
+            }
+        }
 
     @Nested
     @DisplayName("initial state")
@@ -246,13 +272,13 @@ class ChannelViewModelTest {
                 try {
                     every { CallsPermissions.isCallsPermissionGranted(appContext) } returns true
                     every { CallsPermissions.isCallingSupported(appContext) } returns true
-                    viewModel.refreshCallsPermission()
+                    viewModel.refreshPhonePermissions()
                     assertEquals(true, viewModel.isCallsPermissionGranted.value)
                     assertEquals(true, viewModel.isCallingSupported.value)
 
                     every { CallsPermissions.isCallsPermissionGranted(appContext) } returns false
                     every { CallsPermissions.isCallingSupported(appContext) } returns false
-                    viewModel.refreshCallsPermission()
+                    viewModel.refreshPhonePermissions()
                     assertEquals(false, viewModel.isCallsPermissionGranted.value)
                     assertEquals(false, viewModel.isCallingSupported.value)
                 } finally {

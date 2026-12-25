@@ -15,6 +15,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *   listener's when it already serves plain HTTP there, otherwise a plain HTTP listener of its own on 127.0.0.1.
  * @property bearerToken The bearer token for MCP request authentication.
  * @property autoStartOnBoot Whether to start the MCP server on device boot.
+ * @property autoStopAfterInactivityMinutes Minutes without a tool call or a running shell command after which the
+ *   server stops by itself (0, the default, never stops it).
  * @property toolCallIndicatorEnabled Whether to show an on-device overlay during MCP tool calls.
  * @property toolCallIndicatorWaitSeconds Seconds to keep the waiting indicator after the last tool call.
  * @property screenAwakeTimeoutSeconds Idle grace after MCP calls; zero disables keeping the screen awake.
@@ -27,6 +29,9 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property ngrokDomain The ngrok domain (optional, empty means auto-assigned).
  * @property cloudflareTunnelMode The Cloudflare tunnel mode (Free quick tunnel vs token-based named tunnel).
  * @property cloudflareTunnelToken The Cloudflare tunnel token (required when using token mode).
+ * @property cloudflareTunnelExtraArgs Optional command-line arguments passed to `cloudflared tunnel`
+ *   (placed before `run` in token mode).
+ * @property cloudflareTunnelRunArgs Optional command-line arguments passed after `run --token` in token mode.
  * @property arcTunnelBaseAddress Base address of the free E2E tunnel service (`enroll.`, `connect.` and the
  *   tunnel domain `d.` are derived from it).
  * @property arcTunnelCtCheckEnabled Whether the Certificate Transparency check of the tunnel certificate runs.
@@ -58,6 +63,7 @@ data class ServerConfig(
     val tunnelLocalPort: Int = DEFAULT_PORT,
     val bearerToken: String = "",
     val autoStartOnBoot: Boolean = false,
+    val autoStopAfterInactivityMinutes: Int = AUTO_STOP_OFF,
     val toolCallIndicatorEnabled: Boolean = true,
     val toolCallIndicatorWaitSeconds: Int = DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
     val screenAwakeTimeoutSeconds: Int = DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
@@ -71,6 +77,7 @@ data class ServerConfig(
     val cloudflareTunnelMode: CloudflareTunnelMode = CloudflareTunnelMode.FREE,
     val cloudflareTunnelToken: String = "",
     val cloudflareTunnelExtraArgs: String = "",
+    val cloudflareTunnelRunArgs: String = "",
     val arcTunnelBaseAddress: String = DEFAULT_ARC_TUNNEL_BASE_ADDRESS,
     val arcTunnelCtCheckEnabled: Boolean = true,
     val arcTunnelStatusCheckEnabled: Boolean = true,
@@ -128,6 +135,9 @@ data class ServerConfig(
 
         /** Maximum file size limit in megabytes. */
         const val MAX_FILE_SIZE_LIMIT_MB = 500
+
+        /** The auto-stop time that never stops the server. */
+        const val AUTO_STOP_OFF = 0
 
         /** Default time to keep the tool-call indicator visible between calls, in seconds. */
         const val DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS = 15

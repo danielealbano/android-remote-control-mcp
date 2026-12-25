@@ -13,6 +13,7 @@ data class EventChannelConfig(
     val notifications: NotificationChannelConfig = NotificationChannelConfig(),
     val wifi: WifiChannelConfig = WifiChannelConfig(),
     val calls: CallsChannelConfig = CallsChannelConfig(),
+    val smsEnabled: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_ENDPOINT_URL = "http://localhost:9090"

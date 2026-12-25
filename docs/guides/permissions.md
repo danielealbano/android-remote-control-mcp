@@ -15,14 +15,17 @@ The server and the tools use the permissions below, where normal permissions are
 | `QUERY_ALL_PACKAGES` | Normal | Listing the installed apps for the app tools |
 | `KILL_BACKGROUND_PROCESSES` | Normal | Stopping apps in the background with the app tools |
 | `com.android.alarm.permission.SET_ALARM` | Normal | Setting alarms and timers in the clock app with the intent tools |
-| `POST_NOTIFICATIONS` | Runtime | On Android 13 and later, the notifications of the foreground services, the OAuth approvals, the approvals of elevated shell commands, which are refused at once without it, and the alerts about app updates, Certificate Transparency and the status of the free tunnel |
+| `POST_NOTIFICATIONS` | Runtime | On Android 13 and later, the notifications of the foreground services, the OAuth approvals, the approvals of elevated shell commands, which are refused at once without it, and the alerts about app updates, Certificate Transparency, the status of the free tunnel and a server that stopped after inactivity |
 | `CAMERA` | Runtime | The camera tools |
 | `RECORD_AUDIO` | Runtime | The sound of the videos of the camera tools |
 | `ACCESS_FINE_LOCATION` | Runtime | The location tool |
 | `ACCESS_COARSE_LOCATION` | Runtime | Approximate location |
 | `READ_CONTACTS` | Runtime | The contacts tools, together with `WRITE_CONTACTS` |
 | `WRITE_CONTACTS` | Runtime | The contacts tools, together with `READ_CONTACTS` |
-| `READ_PHONE_STATE` | Runtime | The calls tools, together with the other four calls permissions |
+| `READ_SMS` | Runtime | The [SMS tools](../tools/sms.md) and the SMS events, together with `SEND_SMS` and `RECEIVE_SMS` |
+| `SEND_SMS` | Runtime | Sending messages with the SMS tools |
+| `RECEIVE_SMS` | Runtime | The SMS events of the [Event Channel](event-channel.md) |
+| `READ_PHONE_STATE` | Runtime | The calls tools and the choice of the SIM of a message with `android_send_sms`, together with the other four calls permissions |
 | `CALL_PHONE` | Runtime | Placing calls with the calls tools |
 | `ANSWER_PHONE_CALLS` | Runtime | Answering, rejecting and ending calls with the calls tools |
 | `READ_CALL_LOG` | Runtime | The call log and the number of the caller, for the calls tools |

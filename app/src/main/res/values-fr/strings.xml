@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">Serveur MCP</string>
     <string name="notification_channel_mcp_server_description">Notification indiquant que le serveur MCP est en cours d\'exécution</string>
     <string name="notification_mcp_server_title">Serveur MCP en cours d\'exécution</string>
+    <string name="notification_auto_stop_title">Serveur MCP arrêté</string>
+    <string name="notification_auto_stop_body">Il n\'a pas été utilisé pendant la durée que vous avez définie (%1$s). Appuyez pour ouvrir l\'application.</string>
     <string name="notification_event_channel_title">Canal d\'événements en cours d\'exécution</string>
     <string name="tab_server">Serveur</string>
     <string name="tab_settings">Paramètres</string>
@@ -215,6 +217,19 @@
     <string name="config_token_show">Afficher le jeton</string>
     <string name="config_token_hide">Masquer le jeton</string>
     <string name="config_auto_start_label">Lancer au démarrage</string>
+    <string name="config_auto_stop_label">Arrêt auto après inactivité</string>
+    <string name="config_auto_stop_description">Arrête le serveur MCP lorsqu\'aucun appel d\'outil ni aucune commande shell n\'est exécuté pendant cette durée.</string>
+    <string name="auto_stop_off">Désactivé</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
     <string name="config_hide_from_recents_label">Masquer des récents</string>
     <string name="config_hide_from_recents_description">Exclure l\'application de l\'aperçu des applications récentes d\'Android.</string>
     <string name="config_tool_call_indicator_label">Voir l\'indicateur d\'appel d\'outil</string>
@@ -428,6 +443,9 @@
     <string name="remote_access_cloudflare_token_label">Jeton de tunnel Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Arguments en plus</string>
     <string name="remote_access_cloudflare_extra_args_help">Options facultatives transmises à cloudflared (par exemple, indiquez --edge pour contourner les problèmes de DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Arguments avant run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Arguments après run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Options facultatives transmises à cloudflared avant ou après run (par exemple, --edge avant run pour contourner les problèmes de DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">Dans votre tableau de bord Cloudflare, définissez le champ Public Hostname → Service de ce tunnel sur :</string>
     <string name="remote_access_cloudflare_service_url_copy">Copier l\'URL du service</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL du service</string>
@@ -665,7 +683,7 @@
     <string name="about_update_dev_build">La recherche de mises à jour est désactivée pour les versions de développement</string>
     <string name="about_update_found">La version %1$s est disponible — appuyez pour la consulter</string>
     <string name="about_update_found_spoken">La version %1$s est disponible</string>
-    <string name="event_channel_subtitle">Transfert des événements de notification, Wi-Fi et d\'appel</string>
+    <string name="event_channel_subtitle">Transfert des événements de notifications, Wi-Fi, appels et SMS</string>
     <string name="settings_privacy_title">Mode Confidentialité</string>
     <string name="settings_privacy_subtitle">Masquer les données personnelles aux fournisseurs d\'IA</string>
     <string name="privacy_enable_label">Activer le mode Confidentialité</string>
@@ -817,8 +835,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Mode du tunnel Cloudflare modifié : %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Jeton du tunnel Cloudflare modifié</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Arguments supplémentaires du tunnel Cloudflare modifiés : %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Arguments run du tunnel Cloudflare modifiés : %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Taille de fichier maximale modifiée : %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Délai d\'expiration des téléchargements modifié : %1$s → %2$s s</string>
+    <string name="log_auto_stop_changed">Arrêt auto après inactivité modifié : %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Attente de la bannière modifiée : %1$s → %2$s s</string>
     <string name="log_device_slug_changed">Identifiant court de l\'appareil modifié : %1$s → %2$s</string>
     <string name="log_storage_location_added">Emplacement de stockage ajouté : %1$s</string>
@@ -884,6 +904,7 @@
     <string name="privacy_reason_save_failed">impossible d\'enregistrer %1$s</string>
     <string name="log_server_starting">Démarrage du serveur</string>
     <string name="log_server_started">Serveur démarré sur %1$s:%2$s</string>
+    <string name="log_auto_stop">Arrêt du serveur après inactivité (limite : %1$s)</string>
     <string name="log_server_stopping">Arrêt du serveur en cours</string>
     <string name="log_server_stopped">Serveur arrêté</string>
     <string name="log_server_error">Erreur du serveur : %1$s</string>
@@ -1018,4 +1039,19 @@
     <string name="channel_error_unknown">Erreur inconnue</string>
     <string name="channel_error_unreachable">Injoignable</string>
     <string name="channel_error_health_check">Échec de la vérification de l\'état : HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">Lister, lire et envoyer des SMS, et transférer les SMS entrants vers le Canal d\'événements. Les messages peuvent contenir des codes de vérification, et l\'envoi peut entraîner des frais.</string>
+    <string name="channel_sms_events">Événements SMS</string>
+    <string name="channel_sms_warning">Transfère l\'expéditeur et le message complet, qui peut contenir des codes de vérification. Utilisez un point de terminaison de confiance.</string>
+    <string name="channel_sms_needs_permission">Nécessite l\'autorisation SMS</string>
+    <string name="channel_sms_not_supported">Cet appareil ne peut pas recevoir de SMS</string>
+    <string name="log_subject_sms_events">Événements SMS</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Lister les SMS</string>
+    <string name="mcp_tool_peek_sms">Aperçu d\'un SMS</string>
+    <string name="mcp_tool_send_sms">Envoyer un SMS</string>
+    <string name="mcp_tool_param_sms_account">Choisir la SIM</string>
+    <string name="tool_call_action_list_sms">Liste des SMS en cours</string>
+    <string name="tool_call_action_peek_sms">Aperçu d\'un SMS en cours</string>
+    <string name="tool_call_action_send_sms">Envoi d\'un SMS</string>
 </resources>

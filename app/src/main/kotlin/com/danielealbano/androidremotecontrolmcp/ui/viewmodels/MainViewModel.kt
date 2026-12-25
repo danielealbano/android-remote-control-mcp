@@ -36,6 +36,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -124,6 +125,11 @@ class MainViewModel
         private val _isCallingSupported = MutableStateFlow(false)
         val isCallingSupported: StateFlow<Boolean> = _isCallingSupported.asStateFlow()
 
+        private val _isSmsPermissionGranted = MutableStateFlow(false)
+        val isSmsPermissionGranted: StateFlow<Boolean> = _isSmsPermissionGranted.asStateFlow()
+        private val _isMessagingSupported = MutableStateFlow(false)
+        val isMessagingSupported: StateFlow<Boolean> = _isMessagingSupported.asStateFlow()
+
         private val _isCalendarPermissionGranted = MutableStateFlow(false)
         val isCalendarPermissionGranted: StateFlow<Boolean> = _isCalendarPermissionGranted.asStateFlow()
 
@@ -150,6 +156,9 @@ class MainViewModel
 
         private val _cloudflareExtraArgsInput = MutableStateFlow("")
         val cloudflareExtraArgsInput: StateFlow<String> = _cloudflareExtraArgsInput.asStateFlow()
+
+        private val _cloudflareRunArgsInput = MutableStateFlow("")
+        val cloudflareRunArgsInput: StateFlow<String> = _cloudflareRunArgsInput.asStateFlow()
 
         private val _storageLocations = MutableStateFlow<List<StorageLocation>>(emptyList())
         val storageLocations: StateFlow<List<StorageLocation>> = _storageLocations.asStateFlow()
@@ -204,6 +213,7 @@ class MainViewModel
                     _ngrokDomainInput.value = config.ngrokDomain
                     _cloudflareTokenInput.value = config.cloudflareTunnelToken
                     _cloudflareExtraArgsInput.value = config.cloudflareTunnelExtraArgs
+                    _cloudflareRunArgsInput.value = config.cloudflareTunnelRunArgs
                     _fileSizeLimitInput.value = config.fileSizeLimitMb.toString()
                     _fileSizeLimitError.value = null
                     _downloadTimeoutInput.value = config.downloadTimeoutSeconds.toString()
@@ -320,6 +330,12 @@ class MainViewModel
             }
         }
 
+        fun updateAutoStopAfterInactivityMinutes(minutes: Int) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateAutoStopAfterInactivityMinutes(minutes)
+            }
+        }
+
         fun updateHideFromRecents(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateHideFromRecents(enabled)
@@ -407,6 +423,8 @@ class MainViewModel
                 PermissionUtils.isContactsPermissionGranted(context)
             _isCallsPermissionGranted.value = CallsPermissions.isCallsPermissionGranted(context)
             _isCallingSupported.value = CallsPermissions.isCallingSupported(context)
+            _isSmsPermissionGranted.value = SmsPermissions.isGranted(context)
+            _isMessagingSupported.value = SmsPermissions.isMessagingSupported(context)
             _isCalendarPermissionGranted.value = CalendarPermissions.isCalendarPermissionGranted(context)
             _appListPermissionStatus.value = AppListPermissions.status(context)
             _isNotificationListenerEnabled.value =
@@ -473,6 +491,13 @@ class MainViewModel
             _cloudflareExtraArgsInput.value = extraArgs
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateCloudflareTunnelExtraArgs(extraArgs)
+            }
+        }
+
+        fun updateCloudflareTunnelRunArgs(runArgs: String) {
+            _cloudflareRunArgsInput.value = runArgs
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCloudflareTunnelRunArgs(runArgs)
             }
         }
 

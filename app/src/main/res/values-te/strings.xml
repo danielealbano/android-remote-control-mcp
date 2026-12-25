@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP సర్వర్</string>
     <string name="notification_channel_mcp_server_description">రన్ అవుతున్న MCP సర్వర్ కోసం నోటిఫికేషన్</string>
     <string name="notification_mcp_server_title">MCP సర్వర్ రన్ అవుతోంది</string>
+    <string name="notification_auto_stop_title">MCP సర్వర్ ఆపివేయబడింది</string>
+    <string name="notification_auto_stop_body">మీరు సెట్ చేసిన సమయం (%1$s) పాటు దీనిని ఉపయోగించలేదు. యాప్‌ను తెరవడానికి ట్యాప్ చేయండి.</string>
     <string name="notification_event_channel_title">ఈవెంట్ ఛానెల్ రన్ అవుతోంది</string>
     <string name="tab_server">సర్వర్</string>
     <string name="tab_settings">సెట్టింగ్‌లు</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">టోకెన్‌ను చూపు</string>
     <string name="config_token_hide">టోకెన్‌ను దాచు</string>
     <string name="config_auto_start_label">బూట్‌లో ఆటో-స్టార్ట్</string>
+    <string name="config_auto_stop_label">నిష్క్రియంగా ఉంటే ఆటో-స్టాప్</string>
+    <string name="config_auto_stop_description">ఇంత సమయం పాటు ఏ టూల్ కాల్ లేదా షెల్ కమాండ్ రన్ కాకపోతే MCP సర్వర్‌ను ఆపివేస్తుంది.</string>
+    <string name="auto_stop_off">ఆఫ్</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d నిమిషం</item>
+        <item quantity="other">%1$d నిమిషాలు</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d గంట</item>
+        <item quantity="other">%1$d గంటలు</item>
+    </plurals>
     <string name="config_hide_from_recents_label">ఇటీవలి వాటిలో దాచు</string>
     <string name="config_hide_from_recents_description">Android ఇటీవలి యాప్‌ల స్క్రీన్ నుండి ఈ యాప్‌ను మినహాయించండి.</string>
     <string name="config_tool_call_indicator_label">టూల్ కాల్ సూచిక చూపు</string>
@@ -427,6 +440,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare టన్నెల్ టోకెన్</string>
     <string name="remote_access_cloudflare_extra_args_label">అదనపు ఆర్గ్యుమెంట్‌లు</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflaredకు పంపే ఆప్షనల్ ఫ్లాగ్‌లు (ఉదా., DNS సమస్యలను దాటవేయడానికి --edge పేర్కొనండి)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run ముందు ఆర్గ్యుమెంట్‌లు</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run తర్వాత ఆర్గ్యుమెంట్‌లు</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run ముందు లేదా తర్వాత cloudflaredకు పంపే ఆప్షనల్ ఫ్లాగ్‌లు (ఉదా., DNS సమస్యలను దాటవేయడానికి run ముందు --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">మీ Cloudflare డాష్‌బోర్డ్‌లో, ఈ టన్నెల్ యొక్క Public Hostname → Service‌ను దీనికి సెట్ చేయండి:</string>
     <string name="remote_access_cloudflare_service_url_copy">సర్వీస్ URL కాపీ చేయి</string>
     <string name="remote_access_cloudflare_service_url_clip_label">సర్వీస్ URL</string>
@@ -661,7 +677,7 @@
     <string name="about_update_dev_build">డెవలప్‌మెంట్ బిల్డ్‌ల కోసం అప్‌డేట్ చెక్‌లు నిలిపివేయబడ్డాయి</string>
     <string name="about_update_found">వెర్షన్ %1$s అందుబాటులో ఉంది — రిలీజ్‌ను చూడటానికి ట్యాప్ చేయండి</string>
     <string name="about_update_found_spoken">వెర్షన్ %1$s అందుబాటులో ఉంది</string>
-    <string name="event_channel_subtitle">నోటిఫికేషన్, Wi-Fi, కాల్ ఈవెంట్ ఫార్వర్డింగ్</string>
+    <string name="event_channel_subtitle">నోటిఫికేషన్, Wi-Fi, కాల్ మరియు SMS ఈవెంట్‌ల ఫార్వార్డింగ్</string>
     <string name="settings_privacy_title">గోప్యతా మోడ్</string>
     <string name="settings_privacy_subtitle">AI ప్రొవైడర్‌ల నుండి వ్యక్తిగత డేటాను దాచండి</string>
     <string name="privacy_enable_label">గోప్యతా మోడ్‌ను ఎనేబుల్ చేయి</string>
@@ -813,8 +829,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare టన్నెల్ మోడ్ మార్చబడింది %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare టన్నెల్ టోకెన్ మార్చబడింది</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare టన్నెల్ అదనపు ఆర్గ్యుమెంట్‌లు మార్చబడ్డాయి %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare టన్నెల్ run ఆర్గ్యుమెంట్‌లు మార్చబడ్డాయి %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ఫైల్ సైజ్ పరిమితి మార్చబడింది %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">డౌన్‌లోడ్ గడువు సమయం మార్చబడింది %1$s → %2$s సె</string>
+    <string name="log_auto_stop_changed">నిష్క్రియంగా ఉంటే ఆటో-స్టాప్ మార్చబడింది: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">బ్యానర్ నిరీక్షణ మారింది: %1$s → %2$s సె.</string>
     <string name="log_device_slug_changed">పరికర స్లగ్ మార్చబడింది %1$s → %2$s</string>
     <string name="log_storage_location_added">స్టోరేజ్ లొకేషన్ జోడించబడింది: %1$s</string>
@@ -876,6 +894,7 @@
     <string name="privacy_reason_save_failed">%1$sను సేవ్ చేయడం సాధ్యపడలేదు</string>
     <string name="log_server_starting">సర్వర్ ప్రారంభమవుతోంది</string>
     <string name="log_server_started">సర్వర్ %1$s:%2$sలో ప్రారంభమైంది</string>
+    <string name="log_auto_stop">నిష్క్రియంగా ఉన్నందున సర్వర్‌ను ఆపివేస్తోంది (పరిమితి: %1$s)</string>
     <string name="log_server_stopping">సర్వర్ ఆగుతోంది</string>
     <string name="log_server_stopped">సర్వర్ ఆపివేయబడింది</string>
     <string name="log_server_error">సర్వర్ ఎర్రర్: %1$s</string>
@@ -1006,4 +1025,19 @@
     <string name="channel_error_unknown">తెలియని ఎర్రర్</string>
     <string name="channel_error_unreachable">చేరుకోలేకపోయింది</string>
     <string name="channel_error_health_check">హెల్త్ చెక్ విఫలమైంది: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS సందేశాలను లిస్ట్ చేయడం, చదవడం, పంపడం, అలాగే వచ్చిన సందేశాలను ఈవెంట్ ఛానెల్‌కు ఫార్వార్డ్ చేయడం. సందేశాల్లో వెరిఫికేషన్ కోడ్‌లు ఉండవచ్చు, పంపడానికి ఛార్జీలు పడవచ్చు.</string>
+    <string name="channel_sms_events">SMS ఈవెంట్‌లు</string>
+    <string name="channel_sms_warning">పంపినవారిని మరియు పూర్తి సందేశాన్ని ఫార్వార్డ్ చేస్తుంది, ఇందులో వెరిఫికేషన్ కోడ్‌లు ఉండవచ్చు. విశ్వసనీయ ఎండ్‌పాయింట్‌ను ఉపయోగించండి.</string>
+    <string name="channel_sms_needs_permission">SMS అనుమతి అవసరం</string>
+    <string name="channel_sms_not_supported">ఈ పరికరంలో SMS సందేశాలను స్వీకరించడం సాధ్యపడదు</string>
+    <string name="log_subject_sms_events">SMS ఈవెంట్‌లు</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS సందేశాల జాబితా</string>
+    <string name="mcp_tool_peek_sms">SMS సందేశాన్ని పరిశీలించు</string>
+    <string name="mcp_tool_send_sms">SMS సందేశం పంపు</string>
+    <string name="mcp_tool_param_sms_account">SIM ఎంచుకోండి</string>
+    <string name="tool_call_action_list_sms">SMS సందేశాలను లిస్ట్ చేస్తోంది</string>
+    <string name="tool_call_action_peek_sms">SMS సందేశాన్ని పరిశీలిస్తోంది</string>
+    <string name="tool_call_action_send_sms">SMS సందేశాన్ని పంపుతోంది</string>
 </resources>

@@ -241,6 +241,22 @@ class CloudflareTunnelProviderTest {
             cloudflareTunnelToken = "fake-token",
         )
 
+    private fun fakeBinaryEmittingStdout(
+        vararg stdoutLines: String,
+        lastCommand: String = "exit 0",
+    ): String {
+        val script = File.createTempFile("fake-cloudflared", ".sh")
+        script.deleteOnExit()
+        val sb = StringBuilder("#!/bin/sh\n")
+        for (line in stdoutLines) {
+            sb.append("printf '%s\\n' '").append(line).append("'\n")
+        }
+        sb.append(lastCommand).append("\n")
+        script.writeText(sb.toString())
+        script.setExecutable(true)
+        return script.absolutePath
+    }
+
     private fun fakeBinaryEmitting(
         vararg stderrLines: String,
         lastCommand: String = "exec sleep 60",
@@ -571,7 +587,7 @@ class CloudflareTunnelProviderTest {
             }
 
         @Test
-        fun `token mode appends extra args after fixed args`() =
+        fun `token mode places extra args before output json and run`() =
             runBlocking {
                 val argsFile = newArgsFile()
                 every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
@@ -588,16 +604,136 @@ class CloudflareTunnelProviderTest {
                 assertEquals(
                     listOf(
                         "tunnel",
+                        "--edge",
+                        "region1.v2.argotunnel.com:7844",
+                        "--protocol",
+                        "http2",
                         "--output",
                         "json",
                         "run",
                         "--token",
                         "fake-token",
-                        "--edge",
-                        "region1.v2.argotunnel.com:7844",
-                        "--protocol",
-                        "http2",
                     ),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `token mode places run args after run and token`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(
+                    8080,
+                    tokenConfig().copy(
+                        cloudflareTunnelExtraArgs = "--no-prechecks",
+                        cloudflareTunnelRunArgs = "--post-quantum --dns-resolver-addrs 1.1.1.1",
+                    ),
+                )
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf(
+                        "tunnel",
+                        "--no-prechecks",
+                        "--output",
+                        "json",
+                        "run",
+                        "--token",
+                        "fake-token",
+                        "--post-quantum",
+                        "--dns-resolver-addrs",
+                        "1.1.1.1",
+                    ),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `token mode with run args only keeps output json before run`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(
+                    8080,
+                    tokenConfig().copy(cloudflareTunnelRunArgs = "--post-quantum"),
+                )
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf("tunnel", "--output", "json", "run", "--token", "fake-token", "--post-quantum"),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `free mode ignores run args`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(
+                    8080,
+                    ServerConfig(
+                        cloudflareTunnelExtraArgs = "--no-prechecks",
+                        cloudflareTunnelRunArgs = "--post-quantum",
+                    ),
+                )
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf("tunnel", "--url", "http://localhost:8080", "--output", "json", "--no-prechecks"),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `token mode with blank extra args and blank run args launches fixed args only`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(
+                    8080,
+                    tokenConfig().copy(
+                        cloudflareTunnelExtraArgs = "   ",
+                        cloudflareTunnelRunArgs = "   ",
+                    ),
+                )
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf("tunnel", "--output", "json", "run", "--token", "fake-token"),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `token mode keeps user output flag before app output json`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(
+                    8080,
+                    tokenConfig().copy(cloudflareTunnelExtraArgs = "--output default"),
+                )
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf("tunnel", "--output", "default", "--output", "json", "run", "--token", "fake-token"),
                     argv,
                 )
                 provider.stop()
@@ -662,6 +798,68 @@ class CloudflareTunnelProviderTest {
                     argv,
                 )
                 provider.stop()
+            }
+    }
+
+    @Nested
+    @DisplayName("usage error reporting")
+    inner class UsageErrorReporting {
+        @Test
+        fun `isUsageErrorLine matches dot and colon prefixes`() {
+            assertTrue(
+                CloudflareTunnelProvider.isUsageErrorLine(
+                    "Incorrect Usage. flag provided but not defined: -dns-resolver-addrs",
+                ),
+            )
+            assertTrue(
+                CloudflareTunnelProvider.isUsageErrorLine(
+                    "Incorrect Usage: flag provided but not defined: -no-prechecks",
+                ),
+            )
+            assertFalse(CloudflareTunnelProvider.isUsageErrorLine("NAME:"))
+            assertFalse(CloudflareTunnelProvider.isUsageErrorLine("Provided Tunnel token is not valid."))
+        }
+
+        @Test
+        fun `token mode surfaces stdout usage error before run when exiting with code 0`() =
+            runBlocking {
+                val errorLine = "Incorrect Usage. flag provided but not defined: -dns-resolver-addrs"
+                every { mockBinaryResolver.resolve() } returns
+                    fakeBinaryEmittingStdout(errorLine, "NAME:", lastCommand = "exit 0")
+                val provider = createProvider()
+
+                provider.start(8080, tokenConfig())
+                val status = provider.awaitStatus { it is TunnelStatus.Error }
+
+                assertEquals(TunnelStatus.Error("cloudflared: $errorLine"), status)
+            }
+
+        @Test
+        fun `token mode surfaces stdout usage error after run when exiting with code 0`() =
+            runBlocking {
+                val errorLine = "Incorrect Usage: flag provided but not defined: -no-prechecks"
+                every { mockBinaryResolver.resolve() } returns
+                    fakeBinaryEmittingStdout(errorLine, "NAME:", lastCommand = "exit 0")
+                val provider = createProvider()
+
+                provider.start(8080, tokenConfig())
+                val status = provider.awaitStatus { it is TunnelStatus.Error }
+
+                assertEquals(TunnelStatus.Error("cloudflared: $errorLine"), status)
+            }
+
+        @Test
+        fun `free mode surfaces stdout usage error when exiting with code 0`() =
+            runBlocking {
+                val errorLine = "Incorrect Usage. flag provided but not defined: -bad-flag"
+                every { mockBinaryResolver.resolve() } returns
+                    fakeBinaryEmittingStdout(errorLine, "NAME:", lastCommand = "exit 0")
+                val provider = createProvider()
+
+                provider.start(8080, ServerConfig())
+                val status = provider.awaitStatus { it is TunnelStatus.Error }
+
+                assertEquals(TunnelStatus.Error("cloudflared: $errorLine"), status)
             }
     }
 

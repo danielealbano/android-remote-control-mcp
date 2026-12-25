@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP சேவையகம்</string>
     <string name="notification_channel_mcp_server_description">இயங்கிக்கொண்டிருக்கும் MCP சேவையகத்திற்கான அறிவிப்பு</string>
     <string name="notification_mcp_server_title">MCP சேவையகம் இயங்குகிறது</string>
+    <string name="notification_auto_stop_title">MCP சேவையகம் நிறுத்தப்பட்டது</string>
+    <string name="notification_auto_stop_body">நீங்கள் அமைத்த நேரத்திற்கு (%1$s) இது பயன்படுத்தப்படவில்லை. ஆப்ஸைத் திறக்கத் தட்டவும்.</string>
     <string name="notification_event_channel_title">நிகழ்வுச் சேனல் இயங்குகிறது</string>
     <string name="tab_server">சேவையகம்</string>
     <string name="tab_settings">அமைப்புகள்</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">டோக்கனைக் காட்டு</string>
     <string name="config_token_hide">டோக்கனை மறை</string>
     <string name="config_auto_start_label">பூட் ஆனதும் தானாகத் தொடங்கு</string>
+    <string name="config_auto_stop_label">செயலற்ற நிலையில் தானாக நிறுத்து</string>
+    <string name="config_auto_stop_description">இவ்வளவு நேரம் எந்தக் கருவி அழைப்போ ஷெல் கட்டளையோ இயங்கவில்லை என்றால் MCP சேவையகத்தை நிறுத்தும்.</string>
+    <string name="auto_stop_off">ஆஃப்</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d நிமிடம்</item>
+        <item quantity="other">%1$d நிமிடங்கள்</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d மணிநேரம்</item>
+        <item quantity="other">%1$d மணிநேரம்</item>
+    </plurals>
     <string name="config_hide_from_recents_label">சமீபத்தியவற்றில் மறை</string>
     <string name="config_hide_from_recents_description">Android இன் சமீபத்திய ஆப்ஸ் மேலோட்டப் பார்வையிலிருந்து இந்த ஆப்ஸை விலக்கும்.</string>
     <string name="config_tool_call_indicator_label">கருவி அழைப்புக் குறிகாட்டி</string>
@@ -427,6 +440,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare டன்னல் டோக்கன்</string>
     <string name="remote_access_cloudflare_extra_args_label">கூடுதல் ஆர்குமெண்ட்கள்</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared-க்கு அனுப்பப்படும் விருப்பக் கொடிகள் (எ.கா., DNS சிக்கல்களைத் தவிர்க்க --edge என்பதைக் குறிப்பிடவும்)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run-க்கு முந்தைய ஆர்குமெண்ட்கள்</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run-க்குப் பிந்தைய ஆர்குமெண்ட்கள்</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run-க்கு முன் அல்லது பின் cloudflared-க்கு அனுப்பப்படும் விருப்பக் கொடிகள் (எ.கா., DNS சிக்கல்களைத் தவிர்க்க run-க்கு முன் --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">உங்கள் Cloudflare டாஷ்போர்டில், இந்த டன்னலின் Public Hostname → Service என்பதைப் பின்வருமாறு அமைக்கவும்:</string>
     <string name="remote_access_cloudflare_service_url_copy">சேவை URLஐ நகலெடு</string>
     <string name="remote_access_cloudflare_service_url_clip_label">சேவை URL</string>
@@ -661,7 +677,7 @@
     <string name="about_update_dev_build">டெவலப்மெண்ட் பில்டுகளுக்குப் புதுப்பிப்புச் சரிபார்ப்பு முடக்கப்பட்டுள்ளது</string>
     <string name="about_update_found">பதிப்பு %1$s கிடைக்கிறது — வெளியீட்டைப் பார்க்கத் தட்டவும்</string>
     <string name="about_update_found_spoken">பதிப்பு %1$s கிடைக்கிறது</string>
-    <string name="event_channel_subtitle">அறிவிப்பு, Wi-Fi மற்றும் அழைப்பு நிகழ்வுகளை அனுப்புதல்</string>
+    <string name="event_channel_subtitle">அறிவிப்பு, Wi-Fi, அழைப்பு மற்றும் SMS நிகழ்வு பகிர்தல்</string>
     <string name="settings_privacy_title">தனியுரிமைப் பயன்முறை</string>
     <string name="settings_privacy_subtitle">AI வழங்குநர்களிடமிருந்து தனிப்பட்ட தரவை மறைக்கவும்</string>
     <string name="privacy_enable_label">தனியுரிமைப் பயன்முறையை இயக்கு</string>
@@ -813,8 +829,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare டன்னல் பயன்முறை மாற்றப்பட்டது %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare டன்னல் டோக்கன் மாற்றப்பட்டது</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare டன்னலின் கூடுதல் மதிப்புருக்கள் மாற்றப்பட்டன %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare டன்னலின் run மதிப்புருக்கள் மாற்றப்பட்டன %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ஃபைல் அளவு வரம்பு மாற்றப்பட்டது %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">பதிவிறக்க நேர வரம்பு மாற்றப்பட்டது %1$s → %2$s வி</string>
+    <string name="log_auto_stop_changed">செயலற்ற நிலையில் தானாக நிறுத்து அமைப்பு மாற்றப்பட்டது: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">பேனர் காத்திருப்பு மாற்றப்பட்டது: %1$s → %2$s வி</string>
     <string name="log_device_slug_changed">சாதனக் குறும்பெயர் மாற்றப்பட்டது %1$s → %2$s</string>
     <string name="log_storage_location_added">சேமிப்பக இடம் சேர்க்கப்பட்டது: %1$s</string>
@@ -876,6 +894,7 @@
     <string name="privacy_reason_save_failed">%1$s கோப்பைச் சேமிக்க முடியவில்லை</string>
     <string name="log_server_starting">சேவையகம் தொடங்குகிறது</string>
     <string name="log_server_started">சேவையகம் %1$s:%2$s இல் தொடங்கியது</string>
+    <string name="log_auto_stop">செயலற்ற நிலை காரணமாகச் சேவையகம் நிறுத்தப்படுகிறது (வரம்பு: %1$s)</string>
     <string name="log_server_stopping">சேவையகம் நிறுத்தப்படுகிறது</string>
     <string name="log_server_stopped">சேவையகம் நிறுத்தப்பட்டது</string>
     <string name="log_server_error">சேவையகப் பிழை: %1$s</string>
@@ -1006,4 +1025,19 @@
     <string name="channel_error_unknown">அறியப்படாத பிழை</string>
     <string name="channel_error_unreachable">அணுக முடியவில்லை</string>
     <string name="channel_error_health_check">நிலைச் சரிபார்ப்பு தோல்வி: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS செய்திகளைப் பட்டியலிடவும், படிக்கவும், அனுப்பவும், உள்வரும் செய்திகளை நிகழ்வுச் சேனலுக்கு அனுப்பவும் அனுமதிக்கும். செய்திகளில் சரிபார்ப்புக் குறியீடுகள் இருக்கலாம், அனுப்புவதற்குக் கட்டணம் ஆகலாம்.</string>
+    <string name="channel_sms_events">SMS நிகழ்வுகள்</string>
+    <string name="channel_sms_warning">அனுப்புநரையும் முழுச் செய்தியையும் அனுப்பும்; அதில் சரிபார்ப்புக் குறியீடுகள் இருக்கலாம். நம்பகமான எண்ட்பாயிண்ட்டைப் பயன்படுத்துங்கள்.</string>
+    <string name="channel_sms_needs_permission">SMS அனுமதி தேவை</string>
+    <string name="channel_sms_not_supported">இந்தச் சாதனத்தால் SMS செய்திகளைப் பெற முடியாது</string>
+    <string name="log_subject_sms_events">SMS நிகழ்வுகள்</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS செய்திகளைப் பட்டியலிடு</string>
+    <string name="mcp_tool_peek_sms">SMS செய்தியை எட்டிப்பார்</string>
+    <string name="mcp_tool_send_sms">SMS செய்தியை அனுப்பு</string>
+    <string name="mcp_tool_param_sms_account">SIM-ஐத் தேர்வுசெய்</string>
+    <string name="tool_call_action_list_sms">SMS செய்திகளைப் பட்டியலிடுகிறது</string>
+    <string name="tool_call_action_peek_sms">SMS செய்தியை எட்டிப்பார்க்கிறது</string>
+    <string name="tool_call_action_send_sms">SMS செய்தியை அனுப்புகிறது</string>
 </resources>

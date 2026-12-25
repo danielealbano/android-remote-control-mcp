@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
@@ -74,6 +75,8 @@ fun ChannelSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val config by viewModel.eventChannelConfig.collectAsStateWithLifecycle()
+    val canReceiveSms by viewModel.canReceiveSms.collectAsStateWithLifecycle()
+    val isMessagingSupported by viewModel.isMessagingSupported.collectAsStateWithLifecycle()
     val isCallsPermissionGranted by viewModel.isCallsPermissionGranted.collectAsStateWithLifecycle()
     val isCallingSupported by viewModel.isCallingSupported.collectAsStateWithLifecycle()
     val endpointUrlInput by viewModel.endpointUrlInput.collectAsStateWithLifecycle()
@@ -89,7 +92,7 @@ fun ChannelSettingsScreen(
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    viewModel.refreshCallsPermission()
+                    viewModel.refreshPhonePermissions()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -275,13 +278,39 @@ fun ChannelSettingsScreen(
                         ),
                 )
             }
+            item {
+                val label = stringResource(R.string.channel_sms_events)
+                val smsRow = smsRowState(isMessagingSupported, canReceiveSms)
+                ListItem(
+                    headlineContent = { Text(label) },
+                    supportingContent = {
+                        Column {
+                            smsRow.supportingText?.let { text -> Text(stringResource(text)) }
+                            Text(stringResource(R.string.channel_sms_warning))
+                        }
+                    },
+                    leadingContent = { Icon(Icons.Default.Sms, contentDescription = null) },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(
+                                checked = config.smsEnabled,
+                                enabled = smsRow.switchEnabled,
+                                onCheckedChange = viewModel::updateSmsChannelEnabled,
+                                modifier = Modifier.semantics { contentDescription = label },
+                            )
+                            // Reserve the same space as the other sources' arrow and its gap.
+                            Spacer(Modifier.width(28.dp))
+                        }
+                    },
+                )
+            }
             geofenceEventSourceItem(navController)
         }
     }
 }
 
-/** The Calls row's switch: whether it can be used, and the text saying why not (null when it can). */
-internal data class CallsRowState(
+/** The switch of the Calls or SMS row: whether it can be used, and the text saying why not (null when it can). */
+internal data class EventRowState(
     val switchEnabled: Boolean,
     @StringRes val supportingText: Int?,
 )
@@ -290,9 +319,20 @@ internal data class CallsRowState(
 internal fun callsRowState(
     callingSupported: Boolean,
     permitted: Boolean,
-): CallsRowState =
+): EventRowState =
     when {
-        !callingSupported -> CallsRowState(false, R.string.channel_calls_not_supported)
-        !permitted -> CallsRowState(false, R.string.channel_calls_needs_permission)
-        else -> CallsRowState(true, null)
+        !callingSupported -> EventRowState(false, R.string.channel_calls_not_supported)
+        !permitted -> EventRowState(false, R.string.channel_calls_needs_permission)
+        else -> EventRowState(true, null)
+    }
+
+/** A device without SMS messaging wins over a missing SMS permission. */
+internal fun smsRowState(
+    messagingSupported: Boolean,
+    permitted: Boolean,
+): EventRowState =
+    when {
+        !messagingSupported -> EventRowState(false, R.string.channel_sms_not_supported)
+        !permitted -> EventRowState(false, R.string.channel_sms_needs_permission)
+        else -> EventRowState(true, null)
     }

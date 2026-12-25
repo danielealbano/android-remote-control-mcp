@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="event_channel_subtitle">Reenvío de eventos de notificaciones, Wi-Fi, llamadas y geovallas</string>
+    <string name="event_channel_subtitle">Reenvío de eventos de notificaciones, Wi-Fi, llamadas, SMS y geovallas</string>
     <string name="permission_location_rationale">Leer la posición GPS y activar geovallas.</string>
     <string name="permission_background_location">Ubicación en segundo plano</string>
     <string name="permission_background_location_open_settings">Abrir Configuración</string>

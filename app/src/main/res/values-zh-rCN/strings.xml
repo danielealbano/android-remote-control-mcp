@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP 服务器</string>
     <string name="notification_channel_mcp_server_description">MCP 服务器运行时显示的通知</string>
     <string name="notification_mcp_server_title">MCP 服务器运行中</string>
+    <string name="notification_auto_stop_title">MCP 服务器已停止</string>
+    <string name="notification_auto_stop_body">在你设置的时间内（%1$s）未被使用。点按即可打开应用。</string>
     <string name="notification_event_channel_title">事件通道运行中</string>
     <string name="tab_server">服务器</string>
     <string name="tab_settings">设置</string>
@@ -215,6 +217,15 @@
     <string name="config_token_show">显示令牌</string>
     <string name="config_token_hide">隐藏令牌</string>
     <string name="config_auto_start_label">开机时自动启动</string>
+    <string name="config_auto_stop_label">闲置后自动停止</string>
+    <string name="config_auto_stop_description">如果在这段时间内没有运行任何工具调用或 Shell 命令，则停止 MCP 服务器。</string>
+    <string name="auto_stop_off">关闭</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
     <string name="config_hide_from_recents_label">从最近任务中隐藏</string>
     <string name="config_hide_from_recents_description">不在 Android 的最近任务概览中显示此应用。</string>
     <string name="config_tool_call_indicator_label">显示工具调用指示器</string>
@@ -426,6 +437,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare 隧道令牌</string>
     <string name="remote_access_cloudflare_extra_args_label">额外参数</string>
     <string name="remote_access_cloudflare_extra_args_help">传递给 cloudflared 的可选标志（例如，指定 --edge 以绕过 DNS 问题）</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run 之前的参数</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run 之后的参数</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">在 run 之前或之后传递给 cloudflared 的可选标志（例如，在 run 之前指定 --edge 以绕过 DNS 问题）</string>
     <string name="remote_access_cloudflare_service_url_help">在 Cloudflare 信息中心内，将此隧道的 Public Hostname → Service 设为：</string>
     <string name="remote_access_cloudflare_service_url_copy">复制服务 URL</string>
     <string name="remote_access_cloudflare_service_url_clip_label">服务 URL</string>
@@ -657,7 +671,7 @@
     <string name="about_update_dev_build">开发版本已停用更新检查</string>
     <string name="about_update_found">版本 %1$s 现已发布——点按即可查看该版本</string>
     <string name="about_update_found_spoken">版本 %1$s 现已发布</string>
-    <string name="event_channel_subtitle">转发通知、Wi-Fi 和通话事件</string>
+    <string name="event_channel_subtitle">通知、Wi-Fi、通话和短信事件转发</string>
     <string name="settings_privacy_title">隐私模式</string>
     <string name="settings_privacy_subtitle">向 AI 提供商隐藏个人数据</string>
     <string name="privacy_enable_label">启用隐私模式</string>
@@ -809,8 +823,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare 隧道模式已更改：%1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare 隧道令牌已更改</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 隧道额外参数已更改：%1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 隧道 run 参数已更改：%1$s → %2$s</string>
     <string name="log_file_size_limit_changed">文件大小上限已更改：%1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">下载超时时间已更改：%1$s → %2$s 秒</string>
+    <string name="log_auto_stop_changed">“闲置后自动停止”已更改：%1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">横幅等待时间已更改：%1$s → %2$s 秒</string>
     <string name="log_device_slug_changed">设备短名称已更改：%1$s → %2$s</string>
     <string name="log_storage_location_added">已添加存储位置：%1$s</string>
@@ -868,6 +884,7 @@
     <string name="privacy_reason_save_failed">无法保存 %1$s</string>
     <string name="log_server_starting">服务器正在启动</string>
     <string name="log_server_started">服务器已在 %1$s:%2$s 上启动</string>
+    <string name="log_auto_stop">闲置后正在停止服务器（时限：%1$s）</string>
     <string name="log_server_stopping">服务器正在停止</string>
     <string name="log_server_stopped">服务器已停止</string>
     <string name="log_server_error">服务器错误：%1$s</string>
@@ -994,4 +1011,19 @@
     <string name="channel_error_unknown">未知错误</string>
     <string name="channel_error_unreachable">无法连接</string>
     <string name="channel_error_health_check">健康检查失败：HTTP %1$s</string>
+    <string name="permission_sms">短信</string>
+    <string name="permission_sms_rationale">列出、读取和发送短信，并将收到的短信转发到事件通道。短信可能包含验证码，发送短信可能产生费用。</string>
+    <string name="channel_sms_events">短信事件</string>
+    <string name="channel_sms_warning">会转发发件人和完整的短信内容，其中可能包含验证码。请使用可信的端点。</string>
+    <string name="channel_sms_needs_permission">需要短信权限</string>
+    <string name="channel_sms_not_supported">此设备无法接收短信</string>
+    <string name="log_subject_sms_events">短信事件</string>
+    <string name="mcp_tools_category_sms">短信</string>
+    <string name="mcp_tool_list_sms">列出短信</string>
+    <string name="mcp_tool_peek_sms">预览短信</string>
+    <string name="mcp_tool_send_sms">发送短信</string>
+    <string name="mcp_tool_param_sms_account">选择 SIM 卡</string>
+    <string name="tool_call_action_list_sms">正在列出短信</string>
+    <string name="tool_call_action_peek_sms">正在预览短信</string>
+    <string name="tool_call_action_send_sms">正在发送短信</string>
 </resources>

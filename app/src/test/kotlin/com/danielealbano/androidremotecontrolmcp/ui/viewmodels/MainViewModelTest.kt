@@ -41,6 +41,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
 import io.mockk.Runs
 import io.mockk.clearMocks
@@ -94,6 +95,9 @@ class MainViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        mockkObject(SmsPermissions)
+        every { SmsPermissions.isGranted(any()) } returns false
+        every { SmsPermissions.isMessagingSupported(any()) } returns true
 
         mockkStatic(Log::class)
         every { Log.d(any(), any()) } returns 0
@@ -188,6 +192,7 @@ class MainViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkObject(SmsPermissions)
         unmockkStatic(Log::class)
     }
 
@@ -738,6 +743,42 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `updateCloudflareTunnelRunArgs calls repository and updates input state`() =
+        runTest {
+            advanceUntilIdle()
+
+            viewModel.updateCloudflareTunnelRunArgs("--post-quantum")
+            advanceUntilIdle()
+
+            assertEquals("--post-quantum", viewModel.cloudflareRunArgsInput.value)
+            coVerify { settingsRepository.updateCloudflareTunnelRunArgs("--post-quantum") }
+        }
+
+    @Test
+    fun `serverConfig collection sets cloudflare extra and run args inputs`() =
+        runTest {
+            configFlow.value =
+                configFlow.value.copy(
+                    cloudflareTunnelExtraArgs = "--no-prechecks",
+                    cloudflareTunnelRunArgs = "--post-quantum",
+                )
+            viewModel =
+                MainViewModel(
+                    settingsRepository,
+                    tunnelManager,
+                    storageLocationProvider,
+                    batteryOptimizationManager,
+                    testDispatcher,
+                    approvalCoordinator,
+                    listenerRules,
+                )
+            advanceUntilIdle()
+
+            assertEquals("--no-prechecks", viewModel.cloudflareExtraArgsInput.value)
+            assertEquals("--post-quantum", viewModel.cloudflareRunArgsInput.value)
+        }
+
+    @Test
     fun `serverConfig collection sets cloudflare token input`() =
         runTest {
             configFlow.value = configFlow.value.copy(cloudflareTunnelToken = "seeded-token")
@@ -1245,6 +1286,15 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `the auto-stop time chosen on the slider is saved`() =
+        runTest {
+            viewModel.updateAutoStopAfterInactivityMinutes(45)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { settingsRepository.updateAutoStopAfterInactivityMinutes(45) }
+        }
+
+    @Test
     fun `tool-call indicator reflects off-step ADB value without rewriting it`() =
         runTest {
             advanceUntilIdle()
@@ -1613,6 +1663,49 @@ class MainViewModelTest {
                 advanceUntilIdle()
 
                 assertEquals(false, viewModel.isBatteryOptimizationIgnored.value)
+            } finally {
+                unmockkObject(PermissionUtils)
+                unmockkObject(CallsPermissions)
+                unmockkObject(CalendarPermissions, AppListPermissions)
+            }
+        }
+
+    @Test
+    fun `refreshPermissionStatus refreshes the SMS group and messaging feature`() =
+        runTest {
+            advanceUntilIdle()
+
+            val context = mockk<Context>()
+            mockkObject(PermissionUtils)
+            mockkObject(CallsPermissions)
+            mockkObject(CalendarPermissions, AppListPermissions)
+            every { AppListPermissions.status(context) } returns AppListPermissions.Status.NOT_REQUIRED
+            every { CalendarPermissions.isCalendarPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallsPermissionGranted(context) } returns false
+            every { CallsPermissions.isCallingSupported(context) } returns false
+            try {
+                every { PermissionUtils.isAccessibilityServiceEnabled(context, any()) } returns false
+                every { PermissionUtils.isNotificationPermissionGranted(context) } returns false
+                every { PermissionUtils.isCameraPermissionGranted(context) } returns false
+                every { PermissionUtils.isMicrophonePermissionGranted(context) } returns false
+                every { PermissionUtils.isLocationPermissionGranted(context) } returns false
+                every { PermissionUtils.isContactsPermissionGranted(context) } returns false
+                every { PermissionUtils.isNotificationListenerEnabled(context, any()) } returns false
+                coEvery { storageLocationProvider.getAllLocations() } returns emptyList()
+
+                every { batteryOptimizationManager.isIgnoringBatteryOptimizations() } returns false
+                every { SmsPermissions.isGranted(context) } returns true
+                every { SmsPermissions.isMessagingSupported(context) } returns false
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(true, viewModel.isSmsPermissionGranted.value)
+                assertEquals(false, viewModel.isMessagingSupported.value)
+                every { SmsPermissions.isGranted(context) } returns false
+                every { SmsPermissions.isMessagingSupported(context) } returns true
+                viewModel.refreshPermissionStatus(context)
+                advanceUntilIdle()
+                assertEquals(false, viewModel.isSmsPermissionGranted.value)
+                assertEquals(true, viewModel.isMessagingSupported.value)
             } finally {
                 unmockkObject(PermissionUtils)
                 unmockkObject(CallsPermissions)

@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">Servidor MCP</string>
     <string name="notification_channel_mcp_server_description">Notificación del servidor MCP en ejecución</string>
     <string name="notification_mcp_server_title">Servidor MCP en ejecución</string>
+    <string name="notification_auto_stop_title">Servidor MCP detenido</string>
+    <string name="notification_auto_stop_body">No se ha usado durante el tiempo que has definido (%1$s). Toca para abrir la app.</string>
     <string name="notification_event_channel_title">Canal de eventos en ejecución</string>
     <string name="tab_server">Servidor</string>
     <string name="tab_settings">Ajustes</string>
@@ -215,6 +217,19 @@
     <string name="config_token_show">Mostrar token</string>
     <string name="config_token_hide">Ocultar token</string>
     <string name="config_auto_start_label">Iniciar al encender</string>
+    <string name="config_auto_stop_label">Detención automática por inactividad</string>
+    <string name="config_auto_stop_description">Detiene el servidor MCP cuando no se ejecuta ninguna llamada a herramienta ni ningún comando de shell durante este tiempo.</string>
+    <string name="auto_stop_off">Desactivada</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d de minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d de horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
     <string name="config_hide_from_recents_label">Ocultar de recientes</string>
     <string name="config_hide_from_recents_description">Excluye la aplicación de la vista de aplicaciones recientes de Android.</string>
     <string name="config_tool_call_indicator_label">Indicador de herramientas</string>
@@ -428,6 +443,9 @@
     <string name="remote_access_cloudflare_token_label">Token de túnel de Cloudflare</string>
     <string name="remote_access_cloudflare_extra_args_label">Argumentos extra</string>
     <string name="remote_access_cloudflare_extra_args_help">Opciones adicionales que se pasan a cloudflared (p. ej., especifica --edge para evitar problemas de DNS)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Argumentos antes de run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Argumentos después de run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Opciones adicionales que se pasan a cloudflared antes o después de run (p. ej., --edge antes de run para evitar problemas de DNS)</string>
     <string name="remote_access_cloudflare_service_url_help">En tu panel de Cloudflare, define Public Hostname → Service de este túnel como:</string>
     <string name="remote_access_cloudflare_service_url_copy">Copiar URL del servicio</string>
     <string name="remote_access_cloudflare_service_url_clip_label">URL del servicio</string>
@@ -665,7 +683,7 @@
     <string name="about_update_dev_build">La búsqueda de actualizaciones está desactivada en las compilaciones de desarrollo</string>
     <string name="about_update_found">La versión %1$s está disponible: toca para ver la publicación</string>
     <string name="about_update_found_spoken">La versión %1$s está disponible</string>
-    <string name="event_channel_subtitle">Reenvío de eventos de notificaciones, Wi-Fi y llamadas</string>
+    <string name="event_channel_subtitle">Reenvío de eventos de notificaciones, Wi-Fi, llamadas y SMS</string>
     <string name="settings_privacy_title">Modo de privacidad</string>
     <string name="settings_privacy_subtitle">Oculta datos personales a proveedores de IA</string>
     <string name="privacy_enable_label">Activar Modo de privacidad</string>
@@ -817,8 +835,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Modo del túnel de Cloudflare cambiado %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Token del túnel de Cloudflare cambiado</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Argumentos adicionales del túnel de Cloudflare cambiados %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Argumentos de run del túnel de Cloudflare cambiados %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Límite de tamaño de archivo cambiado %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Tiempo de espera de descarga cambiado %1$s → %2$s s</string>
+    <string name="log_auto_stop_changed">Detención automática por inactividad cambiada: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Espera del banner modificada: %1$s → %2$s s</string>
     <string name="log_device_slug_changed">Alias del dispositivo cambiado %1$s → %2$s</string>
     <string name="log_storage_location_added">Ubicación de almacenamiento añadida: %1$s</string>
@@ -884,6 +904,7 @@
     <string name="privacy_reason_save_failed">no se ha podido guardar %1$s</string>
     <string name="log_server_starting">Iniciando servidor</string>
     <string name="log_server_started">Servidor iniciado en %1$s:%2$s</string>
+    <string name="log_auto_stop">Deteniendo el servidor por inactividad (límite: %1$s)</string>
     <string name="log_server_stopping">Deteniendo servidor</string>
     <string name="log_server_stopped">Servidor detenido</string>
     <string name="log_server_error">Error del servidor: %1$s</string>
@@ -1018,4 +1039,19 @@
     <string name="channel_error_unknown">Error desconocido</string>
     <string name="channel_error_unreachable">Inaccesible</string>
     <string name="channel_error_health_check">Error en la comprobación de estado: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">Lista, lee y envía mensajes SMS y reenvía los entrantes al Canal de eventos. Los mensajes pueden incluir códigos de verificación y el envío puede tener coste.</string>
+    <string name="channel_sms_events">Eventos de SMS</string>
+    <string name="channel_sms_warning">Reenvía el remitente y el mensaje completo, que puede contener códigos de verificación. Usa un endpoint de confianza.</string>
+    <string name="channel_sms_needs_permission">Requiere el permiso de SMS</string>
+    <string name="channel_sms_not_supported">Este dispositivo no puede recibir mensajes SMS</string>
+    <string name="log_subject_sms_events">Eventos de SMS</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">Listar mensajes SMS</string>
+    <string name="mcp_tool_peek_sms">Ojear un mensaje SMS</string>
+    <string name="mcp_tool_send_sms">Enviar mensaje SMS</string>
+    <string name="mcp_tool_param_sms_account">Elegir SIM</string>
+    <string name="tool_call_action_list_sms">Listando mensajes SMS</string>
+    <string name="tool_call_action_peek_sms">Ojeando un mensaje SMS</string>
+    <string name="tool_call_action_send_sms">Enviando un mensaje SMS</string>
 </resources>

@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP-Server</string>
     <string name="notification_channel_mcp_server_description">Benachrichtigung für den aktiven MCP-Server</string>
     <string name="notification_mcp_server_title">MCP-Server aktiv</string>
+    <string name="notification_auto_stop_title">MCP-Server beendet</string>
+    <string name="notification_auto_stop_body">Er wurde während der von dir festgelegten Zeit (%1$s) nicht verwendet. Tippe, um die App zu öffnen.</string>
     <string name="notification_event_channel_title">Event Channel aktiv</string>
     <string name="tab_server">Server</string>
     <string name="tab_settings">Einstellungen</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">Token anzeigen</string>
     <string name="config_token_hide">Token verbergen</string>
     <string name="config_auto_start_label">Beim Booten starten</string>
+    <string name="config_auto_stop_label">Auto-Stopp bei Inaktivität</string>
+    <string name="config_auto_stop_description">Beendet den MCP-Server, wenn so lange kein Tool-Aufruf oder Shell-Befehl ausgeführt wird.</string>
+    <string name="auto_stop_off">Aus</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
     <string name="config_hide_from_recents_label">In „Letzte Apps“ ausblenden</string>
     <string name="config_hide_from_recents_description">Die App aus der Android-Übersicht der zuletzt verwendeten Apps ausschließen.</string>
     <string name="config_tool_call_indicator_label">Tool-Aufrufe anzeigen</string>
@@ -427,6 +440,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare-Tunnel-Token</string>
     <string name="remote_access_cloudflare_extra_args_label">Zusätzliche Argumente</string>
     <string name="remote_access_cloudflare_extra_args_help">Optionale Flags, die an cloudflared übergeben werden (z. B. --edge angeben, um DNS-Probleme zu umgehen)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">Argumente vor run</string>
+    <string name="remote_access_cloudflare_after_run_args_label">Argumente nach run</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">Optionale Flags, die vor oder nach run an cloudflared übergeben werden (z. B. --edge vor run, um DNS-Probleme zu umgehen)</string>
     <string name="remote_access_cloudflare_service_url_help">Setze in deinem Cloudflare-Dashboard für diesen Tunnel Public Hostname → Service auf:</string>
     <string name="remote_access_cloudflare_service_url_copy">Service-URL kopieren</string>
     <string name="remote_access_cloudflare_service_url_clip_label">Service-URL</string>
@@ -661,7 +677,7 @@
     <string name="about_update_dev_build">Die Update-Suche ist für Entwicklungs-Builds deaktiviert</string>
     <string name="about_update_found">Version %1$s ist verfügbar – tippen, um das Release anzusehen</string>
     <string name="about_update_found_spoken">Version %1$s ist verfügbar</string>
-    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, Wi-Fi- und Anrufereignissen</string>
+    <string name="event_channel_subtitle">Weiterleitung von Benachrichtigungs-, Wi-Fi-, Anruf- und SMS-Ereignissen</string>
     <string name="settings_privacy_title">Datenschutzmodus</string>
     <string name="settings_privacy_subtitle">Personenbezogene Daten vor KI-Anbietern verbergen</string>
     <string name="privacy_enable_label">Datenschutzmodus aktivieren</string>
@@ -813,8 +829,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare-Tunnelmodus geändert: %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare-Tunnel-Token geändert</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Zusätzliche Argumente des Cloudflare-Tunnels geändert: %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Run-Argumente des Cloudflare-Tunnels geändert: %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">Maximale Dateigröße geändert: %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">Zeitlimit für Downloads geändert: %1$s → %2$s s</string>
+    <string name="log_auto_stop_changed">Auto-Stopp bei Inaktivität geändert: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">Banner-Wartezeit geändert: %1$s → %2$s s</string>
     <string name="log_device_slug_changed">Gerätekürzel geändert: %1$s → %2$s</string>
     <string name="log_storage_location_added">Speicherort hinzugefügt: %1$s</string>
@@ -876,6 +894,7 @@
     <string name="privacy_reason_save_failed">%1$s konnte nicht gespeichert werden</string>
     <string name="log_server_starting">Server wird gestartet</string>
     <string name="log_server_started">Server gestartet auf %1$s:%2$s</string>
+    <string name="log_auto_stop">Server wird wegen Inaktivität beendet (Limit: %1$s)</string>
     <string name="log_server_stopping">Server wird beendet</string>
     <string name="log_server_stopped">Server beendet</string>
     <string name="log_server_error">Serverfehler: %1$s</string>
@@ -1006,4 +1025,19 @@
     <string name="channel_error_unknown">Unbekannter Fehler</string>
     <string name="channel_error_unreachable">Nicht erreichbar</string>
     <string name="channel_error_health_check">Systemdiagnose fehlgeschlagen: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS auflisten, lesen und senden sowie eingehende SMS an den Event Channel weiterleiten. Nachrichten können Bestätigungscodes enthalten und das Senden kann Kosten verursachen.</string>
+    <string name="channel_sms_events">SMS-Ereignisse</string>
+    <string name="channel_sms_warning">Leitet Absender und vollständige Nachricht weiter, die Bestätigungscodes enthalten kann. Verwende einen vertrauenswürdigen Endpunkt.</string>
+    <string name="channel_sms_needs_permission">Erfordert die SMS-Berechtigung</string>
+    <string name="channel_sms_not_supported">Dieses Gerät kann keine SMS empfangen</string>
+    <string name="log_subject_sms_events">SMS-Ereignisse</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS auflisten</string>
+    <string name="mcp_tool_peek_sms">SMS ansehen</string>
+    <string name="mcp_tool_send_sms">SMS senden</string>
+    <string name="mcp_tool_param_sms_account">SIM wählen</string>
+    <string name="tool_call_action_list_sms">SMS werden aufgelistet</string>
+    <string name="tool_call_action_peek_sms">SMS wird angesehen</string>
+    <string name="tool_call_action_send_sms">SMS wird gesendet</string>
 </resources>

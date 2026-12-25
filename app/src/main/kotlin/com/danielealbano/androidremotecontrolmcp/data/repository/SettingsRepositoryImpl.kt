@@ -75,7 +75,6 @@ private val NGROK_AUTHTOKEN_KEY = stringPreferencesKey("ngrok_authtoken")
 private val NGROK_DOMAIN_KEY = stringPreferencesKey("ngrok_domain")
 private val CLOUDFLARE_TUNNEL_MODE_KEY = stringPreferencesKey("cloudflare_tunnel_mode")
 private val CLOUDFLARE_TUNNEL_TOKEN_KEY = stringPreferencesKey("cloudflare_tunnel_token")
-private val CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY = stringPreferencesKey("cloudflare_tunnel_extra_args")
 private val TUNNEL_PROVIDER_MIGRATED_KEY = booleanPreferencesKey("tunnel_provider_migrated")
 private val FILE_SIZE_LIMIT_KEY = intPreferencesKey("file_size_limit_mb")
 private val DOWNLOAD_TIMEOUT_KEY = intPreferencesKey("download_timeout_seconds")
@@ -131,6 +130,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         tunnelLocalPort = prefs[TUNNEL_LOCAL_PORT_KEY] ?: prefs[PORT_KEY] ?: ServerConfig.DEFAULT_PORT,
         bearerToken = prefs[BEARER_TOKEN_KEY] ?: "",
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
+        autoStopAfterInactivityMinutes = prefs[AUTO_STOP_MINUTES_KEY] ?: ServerConfig.AUTO_STOP_OFF,
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
         toolCallIndicatorWaitSeconds =
             prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] ?: ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
@@ -153,6 +153,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
                 ?: CloudflareTunnelMode.FREE,
         cloudflareTunnelToken = prefs[CLOUDFLARE_TUNNEL_TOKEN_KEY] ?: "",
         cloudflareTunnelExtraArgs = prefs[CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY] ?: "",
+        cloudflareTunnelRunArgs = prefs[CLOUDFLARE_TUNNEL_RUN_ARGS_KEY] ?: "",
         arcTunnelBaseAddress = prefs[ARC_TUNNEL_BASE_ADDRESS_KEY] ?: ServerConfig.DEFAULT_ARC_TUNNEL_BASE_ADDRESS,
         arcTunnelCtCheckEnabled = prefs[ARC_TUNNEL_CT_CHECK_ENABLED_KEY] ?: true,
         arcTunnelStatusCheckEnabled = prefs[ARC_TUNNEL_STATUS_CHECK_ENABLED_KEY] ?: true,
@@ -203,6 +204,7 @@ private fun tunnelSettingKeys(): List<Preferences.Key<*>> =
         CLOUDFLARE_TUNNEL_MODE_KEY,
         CLOUDFLARE_TUNNEL_TOKEN_KEY,
         CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY,
+        CLOUDFLARE_TUNNEL_RUN_ARGS_KEY,
     )
 
 /**
@@ -502,6 +504,11 @@ class SettingsRepositoryImpl
             }
         }
 
+        override suspend fun updateAutoStopAfterInactivityMinutes(minutes: Int) =
+            dataStore.storeAutoStopMinutes(minutes, settingsChangeLogger)
+
+        override fun validateAutoStopAfterInactivityMinutes(minutes: Int): Result<Int> = validatedAutoStop(minutes)
+
         override suspend fun updateHideFromRecents(enabled: Boolean) {
             dataStore.edit { prefs ->
                 val old = prefs[HIDE_FROM_RECENTS_KEY] ?: false
@@ -594,13 +601,10 @@ class SettingsRepositoryImpl
             )
 
         override suspend fun updateCloudflareTunnelExtraArgs(extraArgs: String) =
-            logScalarChange(
-                CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY,
-                "cloudflare_tunnel_extra_args",
-                extraArgs,
-                "",
-                changed(R.string.log_cloudflare_tunnel_extra_args_changed),
-            )
+            dataStore.storeCloudflareExtraArgs(settingsChangeLogger, extraArgs)
+
+        override suspend fun updateCloudflareTunnelRunArgs(runArgs: String) =
+            dataStore.storeCloudflareRunArgs(settingsChangeLogger, runArgs)
 
         override suspend fun updateFileSizeLimit(limitMb: Int) =
             logScalarChange(

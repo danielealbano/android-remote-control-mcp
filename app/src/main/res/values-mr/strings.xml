@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP सर्व्हर</string>
     <string name="notification_channel_mcp_server_description">सुरू असलेल्या MCP सर्व्हरसाठी सूचना</string>
     <string name="notification_mcp_server_title">MCP सर्व्हर सुरू आहे</string>
+    <string name="notification_auto_stop_title">MCP सर्व्हर थांबला</string>
+    <string name="notification_auto_stop_body">तुम्ही सेट केलेल्या वेळेत (%1$s) त्याचा वापर झाला नाही. अ‍ॅप उघडण्यासाठी टॅप करा.</string>
     <string name="notification_event_channel_title">इव्हेंट चॅनल सुरू आहे</string>
     <string name="tab_server">सर्व्हर</string>
     <string name="tab_settings">सेटिंग्ज</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">टोकन दाखवा</string>
     <string name="config_token_hide">टोकन लपवा</string>
     <string name="config_auto_start_label">बूट झाल्यावर आपोआप सुरू करा</string>
+    <string name="config_auto_stop_label">निष्क्रियतेनंतर आपोआप थांबवा</string>
+    <string name="config_auto_stop_description">इतक्या वेळेत कोणताही टूल कॉल किंवा शेल कमांड रन न झाल्यास MCP सर्व्हर थांबवते.</string>
+    <string name="auto_stop_off">बंद</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d मिनिट</item>
+        <item quantity="other">%1$d मिनिटे</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d तास</item>
+        <item quantity="other">%1$d तास</item>
+    </plurals>
     <string name="config_hide_from_recents_label">अलीकडील ॲप्समधून लपवा</string>
     <string name="config_hide_from_recents_description">Android च्या अलीकडील ॲप्सच्या स्क्रीनमधून हे अ‍ॅप वगळा.</string>
     <string name="config_tool_call_indicator_label">टूल कॉल इंडिकेटर दाखवा</string>
@@ -427,6 +440,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare टनेल टोकन</string>
     <string name="remote_access_cloudflare_extra_args_label">अतिरिक्त आर्ग्युमेंट</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared ला दिले जाणारे पर्यायी फ्लॅग (उदा., DNS समस्या टाळण्यासाठी --edge नमूद करा)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run पूर्वीचे आर्ग्युमेंट</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run नंतरचे आर्ग्युमेंट</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run पूर्वी किंवा नंतर cloudflared ला दिले जाणारे पर्यायी फ्लॅग (उदा., DNS समस्या टाळण्यासाठी run पूर्वी --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">तुमच्या Cloudflare डॅशबोर्डमध्ये, या टनेलचे Public Hostname → Service यावर सेट करा:</string>
     <string name="remote_access_cloudflare_service_url_copy">सेवा URL कॉपी करा</string>
     <string name="remote_access_cloudflare_service_url_clip_label">सेवा URL</string>
@@ -661,7 +677,7 @@
     <string name="about_update_dev_build">डेव्हलपमेंट बिल्डसाठी अपडेट तपासणी बंद आहे</string>
     <string name="about_update_found">आवृत्ती %1$s उपलब्ध आहे — रिलीझ पाहण्यासाठी टॅप करा</string>
     <string name="about_update_found_spoken">आवृत्ती %1$s उपलब्ध आहे</string>
-    <string name="event_channel_subtitle">सूचना, Wi-Fi आणि कॉल इव्हेंट फॉरवर्ड करणे</string>
+    <string name="event_channel_subtitle">सूचना, Wi-Fi, कॉल आणि SMS इव्हेंट फॉरवर्डिंग</string>
     <string name="settings_privacy_title">गोपनीयता मोड</string>
     <string name="settings_privacy_subtitle">AI पुरवठादारांपासून वैयक्तिक डेटा लपवा</string>
     <string name="privacy_enable_label">गोपनीयता मोड सुरू करा</string>
@@ -813,8 +829,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare टनेल मोड बदलला %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare टनेल टोकन बदलले</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare टनेलचे अतिरिक्त आर्ग्युमेंट बदलले %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare टनेलचे run आर्ग्युमेंट बदलले %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">फाइल आकाराची मर्यादा बदलली %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">डाउनलोड टाइमआउट बदलला %1$s → %2$s से</string>
+    <string name="log_auto_stop_changed">निष्क्रियतेनंतर आपोआप थांबवा सेटिंग बदलले: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">बॅनर प्रतीक्षा बदलली: %1$s → %2$s से</string>
     <string name="log_device_slug_changed">डिव्हाइस स्लग बदलला %1$s → %2$s</string>
     <string name="log_storage_location_added">स्टोरेज स्थान जोडले: %1$s</string>
@@ -876,6 +894,7 @@
     <string name="privacy_reason_save_failed">%1$s सेव्ह करता आली नाही</string>
     <string name="log_server_starting">सर्व्हर सुरू होत आहे</string>
     <string name="log_server_started">सर्व्हर %1$s:%2$s वर सुरू झाला</string>
+    <string name="log_auto_stop">निष्क्रियतेनंतर सर्व्हर थांबवत आहे (मर्यादा: %1$s)</string>
     <string name="log_server_stopping">सर्व्हर थांबत आहे</string>
     <string name="log_server_stopped">सर्व्हर थांबला</string>
     <string name="log_server_error">सर्व्हर एरर: %1$s</string>
@@ -1006,4 +1025,19 @@
     <string name="channel_error_unknown">अज्ञात एरर</string>
     <string name="channel_error_unreachable">पोहोचता येत नाही</string>
     <string name="channel_error_health_check">हेल्थ तपासणी अयशस्वी: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS संदेशांची यादी पाहा, ते वाचा व पाठवा आणि येणारे संदेश इव्हेंट चॅनलवर फॉरवर्ड करा. संदेशांमध्ये व्हेरिफिकेशन कोड असू शकतात आणि संदेश पाठवण्यासाठी पैसे लागू शकतात.</string>
+    <string name="channel_sms_events">SMS इव्हेंट</string>
+    <string name="channel_sms_warning">प्रेषक आणि पूर्ण संदेश फॉरवर्ड करते, ज्यात व्हेरिफिकेशन कोड असू शकतात. विश्वासार्ह एंडपॉइंट वापरा.</string>
+    <string name="channel_sms_needs_permission">SMS परवानगी आवश्यक आहे</string>
+    <string name="channel_sms_not_supported">हे डिव्हाइस SMS संदेश प्राप्त करू शकत नाही</string>
+    <string name="log_subject_sms_events">SMS इव्हेंट</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS संदेशांची यादी</string>
+    <string name="mcp_tool_peek_sms">SMS संदेश पाहा</string>
+    <string name="mcp_tool_send_sms">SMS संदेश पाठवा</string>
+    <string name="mcp_tool_param_sms_account">SIM निवडा</string>
+    <string name="tool_call_action_list_sms">SMS संदेशांची यादी करत आहे</string>
+    <string name="tool_call_action_peek_sms">SMS संदेश पाहत आहे</string>
+    <string name="tool_call_action_send_sms">SMS संदेश पाठवत आहे</string>
 </resources>

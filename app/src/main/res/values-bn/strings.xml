@@ -4,6 +4,8 @@
     <string name="notification_channel_mcp_server_name">MCP সার্ভার</string>
     <string name="notification_channel_mcp_server_description">চালু থাকা MCP সার্ভারের বিজ্ঞপ্তি</string>
     <string name="notification_mcp_server_title">MCP সার্ভার চলছে</string>
+    <string name="notification_auto_stop_title">MCP সার্ভার বন্ধ হয়েছে</string>
+    <string name="notification_auto_stop_body">আপনার সেট করা সময় (%1$s) ধরে এটি ব্যবহার করা হয়নি। অ্যাপ খুলতে ট্যাপ করুন।</string>
     <string name="notification_event_channel_title">ইভেন্ট চ্যানেল চলছে</string>
     <string name="tab_server">সার্ভার</string>
     <string name="tab_settings">সেটিংস</string>
@@ -215,6 +217,17 @@
     <string name="config_token_show">টোকেন দেখান</string>
     <string name="config_token_hide">টোকেন লুকান</string>
     <string name="config_auto_start_label">বুট হলে নিজে থেকে চালু</string>
+    <string name="config_auto_stop_label">নিষ্ক্রিয় থাকলে অটো-স্টপ</string>
+    <string name="config_auto_stop_description">এতক্ষণ কোনও টুল কল বা শেল কমান্ড না চললে MCP সার্ভার বন্ধ করে দেয়।</string>
+    <string name="auto_stop_off">বন্ধ</string>
+    <plurals name="auto_stop_minutes">
+        <item quantity="one">%1$d মিনিট</item>
+        <item quantity="other">%1$d মিনিট</item>
+    </plurals>
+    <plurals name="auto_stop_hours">
+        <item quantity="one">%1$d ঘণ্টা</item>
+        <item quantity="other">%1$d ঘণ্টা</item>
+    </plurals>
     <string name="config_hide_from_recents_label">সাম্প্রতিক থেকে লুকান</string>
     <string name="config_hide_from_recents_description">Android-এর সাম্প্রতিক অ্যাপের স্ক্রিন থেকে এই অ্যাপটি বাদ রাখুন।</string>
     <string name="config_tool_call_indicator_label">টুল কল নির্দেশক দেখান</string>
@@ -427,6 +440,9 @@
     <string name="remote_access_cloudflare_token_label">Cloudflare টানেল টোকেন</string>
     <string name="remote_access_cloudflare_extra_args_label">অতিরিক্ত আর্গুমেন্ট</string>
     <string name="remote_access_cloudflare_extra_args_help">cloudflared-এ পাঠানো ঐচ্ছিক ফ্ল্যাগ (যেমন, DNS সমস্যা এড়াতে --edge উল্লেখ করুন)</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run-এর আগের আর্গুমেন্ট</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run-এর পরের আর্গুমেন্ট</string>
+    <string name="remote_access_cloudflare_token_extra_args_help">run-এর আগে বা পরে cloudflared-এ পাঠানো ঐচ্ছিক ফ্ল্যাগ (যেমন, DNS সমস্যা এড়াতে run-এর আগে --edge)</string>
     <string name="remote_access_cloudflare_service_url_help">আপনার Cloudflare ড্যাশবোর্ডে এই টানেলের Public Hostname → Service এতে সেট করুন:</string>
     <string name="remote_access_cloudflare_service_url_copy">পরিষেবার URL কপি করুন</string>
     <string name="remote_access_cloudflare_service_url_clip_label">পরিষেবার URL</string>
@@ -661,7 +677,7 @@
     <string name="about_update_dev_build">ডেভেলপমেন্ট বিল্ডের জন্য আপডেট খোঁজা বন্ধ আছে</string>
     <string name="about_update_found">ভার্সন %1$s উপলভ্য — রিলিজ দেখতে ট্যাপ করুন</string>
     <string name="about_update_found_spoken">ভার্সন %1$s উপলভ্য</string>
-    <string name="event_channel_subtitle">বিজ্ঞপ্তি, Wi-Fi ও কল ইভেন্ট ফরওয়ার্ড করা</string>
+    <string name="event_channel_subtitle">বিজ্ঞপ্তি, Wi-Fi, কল ও SMS ইভেন্ট ফরওয়ার্ড করা</string>
     <string name="settings_privacy_title">গোপনীয়তা মোড</string>
     <string name="settings_privacy_subtitle">AI প্রদানকারীদের থেকে ব্যক্তিগত ডেটা লুকান</string>
     <string name="privacy_enable_label">গোপনীয়তা মোড চালু করুন</string>
@@ -813,8 +829,10 @@
     <string name="log_cloudflare_tunnel_mode_changed">Cloudflare টানেল মোড পরিবর্তন হয়েছে %1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_token_changed">Cloudflare টানেল টোকেন পরিবর্তন হয়েছে</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare টানেলের অতিরিক্ত আর্গুমেন্ট পরিবর্তন হয়েছে %1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare টানেলের run আর্গুমেন্ট পরিবর্তন হয়েছে %1$s → %2$s</string>
     <string name="log_file_size_limit_changed">ফাইল সাইজের সীমা পরিবর্তন হয়েছে %1$s → %2$s MB</string>
     <string name="log_download_timeout_changed">ডাউনলোড টাইমআউট পরিবর্তন হয়েছে %1$s → %2$s সেকেন্ড</string>
+    <string name="log_auto_stop_changed">নিষ্ক্রিয় থাকলে অটো-স্টপ পরিবর্তন করা হয়েছে: %1$s → %2$s</string>
     <string name="log_tool_call_indicator_wait_changed">ব্যানার অপেক্ষা বদলেছে: %1$s → %2$s সে.</string>
     <string name="log_device_slug_changed">ডিভাইস স্লাগ পরিবর্তন হয়েছে %1$s → %2$s</string>
     <string name="log_storage_location_added">স্টোরেজ লোকেশন যোগ করা হয়েছে: %1$s</string>
@@ -876,6 +894,7 @@
     <string name="privacy_reason_save_failed">%1$s সেভ করা যায়নি</string>
     <string name="log_server_starting">সার্ভার চালু হচ্ছে</string>
     <string name="log_server_started">সার্ভার %1$s:%2$s-এ চালু হয়েছে</string>
+    <string name="log_auto_stop">নিষ্ক্রিয়তার কারণে সার্ভার বন্ধ করা হচ্ছে (সীমা: %1$s)</string>
     <string name="log_server_stopping">সার্ভার বন্ধ হচ্ছে</string>
     <string name="log_server_stopped">সার্ভার বন্ধ হয়েছে</string>
     <string name="log_server_error">সার্ভারের ত্রুটি: %1$s</string>
@@ -1006,4 +1025,19 @@
     <string name="channel_error_unknown">অজানা সমস্যা</string>
     <string name="channel_error_unreachable">পৌঁছানো যাচ্ছে না</string>
     <string name="channel_error_health_check">হেলথ চেক ব্যর্থ হয়েছে: HTTP %1$s</string>
+    <string name="permission_sms">SMS</string>
+    <string name="permission_sms_rationale">SMS মেসেজের তালিকা দেখুন, মেসেজ পড়ুন ও পাঠান এবং আসা মেসেজ ইভেন্ট চ্যানেলে ফরওয়ার্ড করুন। মেসেজে ভেরিফিকেশন কোড থাকতে পারে এবং মেসেজ পাঠাতে টাকা খরচ হতে পারে।</string>
+    <string name="channel_sms_events">SMS ইভেন্ট</string>
+    <string name="channel_sms_warning">প্রেরক ও সম্পূর্ণ মেসেজ ফরওয়ার্ড করে, যাতে ভেরিফিকেশন কোড থাকতে পারে। একটি বিশ্বস্ত এন্ডপয়েন্ট ব্যবহার করুন।</string>
+    <string name="channel_sms_needs_permission">SMS অনুমতি প্রয়োজন</string>
+    <string name="channel_sms_not_supported">এই ডিভাইস SMS মেসেজ গ্রহণ করতে পারে না</string>
+    <string name="log_subject_sms_events">SMS ইভেন্ট</string>
+    <string name="mcp_tools_category_sms">SMS</string>
+    <string name="mcp_tool_list_sms">SMS মেসেজের তালিকা</string>
+    <string name="mcp_tool_peek_sms">SMS মেসেজ দেখা</string>
+    <string name="mcp_tool_send_sms">SMS মেসেজ পাঠানো</string>
+    <string name="mcp_tool_param_sms_account">SIM বেছে নিন</string>
+    <string name="tool_call_action_list_sms">SMS মেসেজের তালিকা দেখা হচ্ছে</string>
+    <string name="tool_call_action_peek_sms">SMS মেসেজ দেখা হচ্ছে</string>
+    <string name="tool_call_action_send_sms">একটি SMS মেসেজ পাঠানো হচ্ছে</string>
 </resources>

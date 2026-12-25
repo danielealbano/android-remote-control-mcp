@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
 import android.graphics.Rect
+import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import io.mockk.every
@@ -308,14 +309,16 @@ class AccessibilityTreeParserTest {
     @Nested
     @DisplayName("isNodeVisible")
     inner class IsNodeVisible {
+        private val nonEmptyBounds = BoundsData(0, 0, 100, 50)
+
         @Test
-        @DisplayName("returns true for visible node")
+        @DisplayName("returns true for visible node with non-empty bounds")
         fun returnsTrueForVisibleNode() {
             // Arrange
             val node = createMockNode(visibleToUser = true)
 
             // Act & Assert
-            assertTrue(parser.isNodeVisible(node))
+            assertTrue(parser.isNodeVisible(node, nonEmptyBounds, nonEmptyBounds))
         }
 
         @Test
@@ -325,7 +328,497 @@ class AccessibilityTreeParserTest {
             val node = createMockNode(visibleToUser = false)
 
             // Act & Assert
-            assertFalse(parser.isNodeVisible(node))
+            assertFalse(parser.isNodeVisible(node, nonEmptyBounds, nonEmptyBounds))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with zero height bounds")
+        fun returnsFalseForZeroHeightBounds() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(node, BoundsData(149, 319, 1072, 319), nonEmptyBounds))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with zero width bounds")
+        fun returnsFalseForZeroWidthBounds() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(node, BoundsData(1200, 319, 1200, 500), nonEmptyBounds))
+        }
+
+        @Test
+        @DisplayName("returns false for visible node with inverted bounds")
+        fun returnsFalseForInvertedBounds() {
+            // Arrange
+            val node = createMockNode(visibleToUser = true)
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(node, BoundsData(100, 50, 10, 20), nonEmptyBounds))
+        }
+
+        @Test
+        @DisplayName("marks clamped zero-height parent not visible while keeping visible descendants")
+        fun marksZeroHeightParentNotVisibleButKeepsDescendants() {
+            // Arrange
+            val visibleChild =
+                createMockNode(
+                    text = "Visible child",
+                    boundsLeft = 10,
+                    boundsTop = 400,
+                    boundsRight = 200,
+                    boundsBottom = 460,
+                    visibleToUser = true,
+                )
+            val clampedParent =
+                createMockNode(
+                    boundsLeft = 149,
+                    boundsTop = 319,
+                    boundsRight = 1072,
+                    boundsBottom = 319,
+                    visibleToUser = true,
+                    childCount = 1,
+                    children = listOf(visibleChild),
+                )
+
+            // Act
+            val parsed = parser.parseTree(clampedParent)
+
+            // Assert
+            assertFalse(parsed.visible)
+            assertTrue(parsed.children.single().visible)
+        }
+
+        @Test
+        @DisplayName("marks leaf returned at MAX_TREE_DEPTH with zero-area bounds as not visible")
+        fun marksMaxDepthLeafWithZeroAreaBoundsNotVisible() {
+            // Arrange
+            mockkStatic(Log::class)
+            every { Log.w(any(), any<String>()) } returns 0
+            try {
+                val node =
+                    createMockNode(
+                        visibleToUser = true,
+                        boundsLeft = 149,
+                        boundsTop = 319,
+                        boundsRight = 1072,
+                        boundsBottom = 319,
+                    )
+
+                // Act
+                val result =
+                    parser.parseNode(
+                        node = node,
+                        depth = AccessibilityTreeParser.MAX_TREE_DEPTH,
+                        index = 0,
+                        parentId = "root",
+                        recycleNode = false,
+                    )
+
+                // Assert
+                assertFalse(result.visible)
+            } finally {
+                unmockkStatic(Log::class)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Chromium offscreen extra")
+    inner class ChromiumOffscreenExtra {
+        private val screen = BoundsData(0, 0, 1080, 2400)
+
+        private val hiddenInputRoles = listOf("checkBox", "radioButton", "switch")
+
+        /**
+         * Extras with the offscreen key set to [value], or without the key when [value] is null, and
+         * the Chromium [role].
+         */
+        private fun extrasWithOffscreen(
+            value: Boolean?,
+            role: String = "staticText",
+        ): Bundle {
+            val extras = mockk<Bundle>(relaxed = true)
+            every { extras.getBoolean("AccessibilityNodeInfo.offscreen", any()) } answers { value ?: secondArg() }
+            every { extras.getString("AccessibilityNodeInfo.chromeRole") } returns role
+            return extras
+        }
+
+        private fun webNode(
+            offscreen: Boolean?,
+            top: Int,
+            bottom: Int,
+            role: String = "staticText",
+        ): AccessibilityNodeInfo {
+            val node = createMockNode(boundsLeft = 48, boundsTop = top, boundsRight = 672, boundsBottom = bottom)
+            every { node.extras } returns extrasWithOffscreen(offscreen, role)
+            return node
+        }
+
+        /** A screen-sized root holding [child] directly, with no scrollable ancestor. */
+        private fun onScreen(child: AccessibilityNodeInfo): AccessibilityNodeInfo =
+            createMockNode(boundsRight = 1080, boundsBottom = 2400, childCount = 1, children = listOf(child))
+
+        /** A screen-sized root holding a scrollable box at y 454..1064 that holds [child]. */
+        private fun inScroller(child: AccessibilityNodeInfo): AccessibilityNodeInfo {
+            val scroller =
+                createMockNode(
+                    boundsLeft = 48,
+                    boundsTop = 454,
+                    boundsRight = 672,
+                    boundsBottom = 1064,
+                    scrollable = true,
+                    childCount = 1,
+                    children = listOf(child),
+                )
+            return createMockNode(boundsRight = 1080, boundsBottom = 2400, childCount = 1, children = listOf(scroller))
+        }
+
+        /** A web container at y [top]..[bottom], with the offscreen extra set to [offscreen], holding [children]. */
+        private fun webContainer(
+            top: Int,
+            bottom: Int,
+            children: List<AccessibilityNodeInfo>,
+            offscreen: Boolean = false,
+            scrollable: Boolean = false,
+        ): AccessibilityNodeInfo {
+            val node =
+                createMockNode(
+                    boundsLeft = 48,
+                    boundsTop = top,
+                    boundsRight = 672,
+                    boundsBottom = bottom,
+                    scrollable = scrollable,
+                    childCount = children.size,
+                    children = children,
+                )
+            every { node.extras } returns extrasWithOffscreen(offscreen, role = "genericContainer")
+            return node
+        }
+
+        private fun parsedScrollerChild(root: AccessibilityNodeInfo): AccessibilityNodeData =
+            parser
+                .parseTree(root)
+                .children
+                .single()
+                .children
+                .single()
+
+        @Test
+        @DisplayName("marks a flagged node outside its scrollable ancestor's box not visible")
+        fun marksFlaggedNodeOutsideScrollerNotVisible() {
+            // Arrange
+            val root = inScroller(webNode(offscreen = true, top = 1076, bottom = 1196))
+
+            // Act
+            val parsed = parsedScrollerChild(root)
+
+            // Assert
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("marks a flagged node inside its scrollable ancestor's box not visible")
+        fun marksFlaggedNodeInsideScrollerNotVisible() {
+            // Arrange
+            val root = inScroller(webNode(offscreen = true, top = 600, bottom = 700))
+
+            // Act
+            val parsed = parsedScrollerChild(root)
+
+            // Assert
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("keeps a flagged checkbox, radio button or switch inside its scrollable ancestor's box visible")
+        fun keepsFlaggedHiddenInputInsideScrollerVisible() {
+            for (role in hiddenInputRoles) {
+                // Arrange
+                val root = inScroller(webNode(offscreen = true, top = 600, bottom = 700, role = role))
+
+                // Act
+                val parsed = parsedScrollerChild(root)
+
+                // Assert
+                assertTrue(parsed.visible, role)
+            }
+        }
+
+        @Test
+        @DisplayName("keeps a node without the extra, or with it false, visible outside its scrollable ancestor's box")
+        fun keepsUnflaggedNodeOutsideScrollerVisible() {
+            // Arrange
+            val withoutKey = inScroller(webNode(offscreen = null, top = 1076, bottom = 1196))
+            val withFalse = inScroller(webNode(offscreen = false, top = 1076, bottom = 1196))
+
+            // Act
+            val parsedWithoutKey = parsedScrollerChild(withoutKey)
+            val parsedWithFalse = parsedScrollerChild(withFalse)
+
+            // Assert
+            assertTrue(parsedWithoutKey.visible)
+            assertTrue(parsedWithFalse.visible)
+        }
+
+        @Test
+        @DisplayName("keeps a native node without extras visible outside its scrollable ancestor's box")
+        fun keepsNativeNodeOutsideScrollerVisible() {
+            // Arrange
+            val native = createMockNode(boundsLeft = 48, boundsTop = 1076, boundsRight = 672, boundsBottom = 1196)
+            every { native.extras } returns null
+
+            // Act
+            val parsed = parsedScrollerChild(inScroller(native))
+
+            // Assert
+            assertTrue(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("marks a flagged node on screen not visible when no scrollable ancestor clips it")
+        fun marksFlaggedNodeNotVisibleWithoutScrollableAncestor() {
+            // Arrange
+            val root = onScreen(webNode(offscreen = true, top = 442, bottom = 480, role = "paragraph"))
+
+            // Act
+            val parsed = parser.parseTree(root).children.single()
+
+            // Assert
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("keeps a flagged checkbox, radio button or switch visible when no scrollable ancestor clips it")
+        fun keepsFlaggedHiddenInputVisibleWithoutScrollableAncestor() {
+            for (role in hiddenInputRoles) {
+                // Arrange
+                val root = onScreen(webNode(offscreen = true, top = 372, bottom = 410, role = role))
+
+                // Act
+                val parsed = parser.parseTree(root).children.single()
+
+                // Assert
+                assertTrue(parsed.visible, role)
+            }
+        }
+
+        @Test
+        @DisplayName("clips by every scrollable ancestor, not only the nearest one")
+        fun clipsByEveryScrollableAncestor() {
+            // Arrange
+            val flagged = webNode(offscreen = true, top = 1010, bottom = 1060, role = "checkBox")
+            val inner =
+                createMockNode(
+                    boundsLeft = 48,
+                    boundsTop = 454,
+                    boundsRight = 672,
+                    boundsBottom = 1064,
+                    scrollable = true,
+                    childCount = 1,
+                    children = listOf(flagged),
+                )
+            val outer =
+                createMockNode(
+                    boundsRight = 1080,
+                    boundsBottom = 1000,
+                    scrollable = true,
+                    childCount = 1,
+                    children = listOf(inner),
+                )
+
+            // Act
+            val parsed =
+                parser
+                    .parseTree(onScreen(outer))
+                    .children
+                    .single()
+                    .children
+                    .single()
+                    .children
+                    .single()
+
+            // Assert
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("keeps a flagged checkbox partly inside its scrollable ancestor's box visible")
+        fun keepsFlaggedCheckboxPartlyInsideScrollerVisible() {
+            // Arrange
+            val root = inScroller(webNode(offscreen = true, top = 1000, bottom = 1100, role = "checkBox"))
+
+            // Act
+            val parsed = parsedScrollerChild(root)
+
+            // Assert
+            assertTrue(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("marks a flagged checkbox that only touches the edge of its scrollable ancestor's box not visible")
+        fun marksFlaggedCheckboxTouchingScrollerEdgeNotVisible() {
+            // Arrange
+            val root = inScroller(webNode(offscreen = true, top = 1064, bottom = 1180, role = "checkBox"))
+
+            // Act
+            val parsed = parsedScrollerChild(root)
+
+            // Assert
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("marks a flagged checkbox not visible when nested scrollable boxes leave no area to show it")
+        fun marksFlaggedCheckboxNotVisibleUnderEmptyClip() {
+            // Arrange
+            fun nested(innerTop: Int): AccessibilityNodeInfo {
+                val flagged = webNode(offscreen = true, top = 1000, bottom = 1200, role = "checkBox")
+                val inner =
+                    createMockNode(
+                        boundsTop = innerTop,
+                        boundsRight = 1080,
+                        boundsBottom = 1600,
+                        scrollable = true,
+                        childCount = 1,
+                        children = listOf(flagged),
+                    )
+                return inScroller(inner)
+            }
+
+            // Act
+            val touching = parser.parseTree(nested(innerTop = 1064))
+            val apart = parser.parseTree(nested(innerTop = 1100))
+
+            // Assert
+            assertFalse(
+                touching.children
+                    .single()
+                    .children
+                    .single()
+                    .children
+                    .single()
+                    .visible,
+            )
+            assertFalse(
+                apart.children
+                    .single()
+                    .children
+                    .single()
+                    .children
+                    .single()
+                    .visible,
+            )
+        }
+
+        @Test
+        @DisplayName("restarts the scroll area from the root below a web element drawn outside the scrollable box")
+        fun restartsScrollAreaFromRootBelowElementDrawnOutsideScroller() {
+            // Arrange
+            val inside = webNode(offscreen = true, top = 244, bottom = 282, role = "checkBox")
+            val belowElement = webNode(offscreen = true, top = 340, bottom = 380, role = "checkBox")
+            val belowRoot = webNode(offscreen = true, top = 2500, bottom = 2600, role = "checkBox")
+            val bar = webContainer(top = 212, bottom = 336, children = listOf(inside, belowElement, belowRoot))
+
+            // Act
+            val parsed = parsedScrollerChild(inScroller(bar)).children
+
+            // Assert
+            assertTrue(parsed[0].visible)
+            assertTrue(parsed[1].visible)
+            assertFalse(parsed[2].visible)
+        }
+
+        @Test
+        @DisplayName("marks a flagged checkbox not visible when its web container overlaps the scrollable box")
+        fun marksFlaggedCheckboxNotVisibleWhenContainerOverlapsScroller() {
+            // Arrange
+            val checkbox = webNode(offscreen = true, top = 1068, bottom = 1100, role = "checkBox")
+            val root = inScroller(webContainer(top = 1062, bottom = 1142, children = listOf(checkbox)))
+
+            // Act
+            val parsed = parsedScrollerChild(root).children.single()
+
+            // Assert
+            assertFalse(parsed.visible)
+        }
+
+        @Test
+        @DisplayName("marks a flagged checkbox not visible under a flagged web or a native container outside the box")
+        fun marksFlaggedCheckboxNotVisibleUnderFlaggedOrNativeContainerOutsideScroller() {
+            // Arrange
+            val inFlagged = webNode(offscreen = true, top = 244, bottom = 282, role = "checkBox")
+            val flagged = webContainer(top = 212, bottom = 336, children = listOf(inFlagged), offscreen = true)
+            val inNative = webNode(offscreen = true, top = 244, bottom = 282, role = "checkBox")
+            val native =
+                createMockNode(
+                    boundsLeft = 48,
+                    boundsTop = 212,
+                    boundsRight = 672,
+                    boundsBottom = 336,
+                    childCount = 1,
+                    children = listOf(inNative),
+                )
+            every { native.extras } returns null
+
+            // Act
+            val parsedInFlagged = parsedScrollerChild(inScroller(flagged)).children.single()
+            val parsedInNative = parsedScrollerChild(inScroller(native)).children.single()
+
+            // Assert
+            assertFalse(parsedInFlagged.visible)
+            assertFalse(parsedInNative.visible)
+        }
+
+        @Test
+        @DisplayName("clips by a scrollable web element drawn outside its scrollable ancestor's box")
+        fun clipsByScrollableElementDrawnOutsideScroller() {
+            // Arrange
+            val inside = webNode(offscreen = true, top = 244, bottom = 282, role = "checkBox")
+            val outside = webNode(offscreen = true, top = 360, bottom = 398, role = "checkBox")
+            val popup = webContainer(top = 212, bottom = 336, children = listOf(inside, outside), scrollable = true)
+
+            // Act
+            val parsed = parsedScrollerChild(inScroller(popup)).children
+
+            // Assert
+            assertTrue(parsed[0].visible)
+            assertFalse(parsed[1].visible)
+        }
+
+        @Test
+        @DisplayName("returns whether a flagged checkbox overlaps the scroll clip, and false for other flagged nodes")
+        fun isNodeVisibleComparesFlaggedCheckboxWithScrollClip() {
+            // Arrange
+            val checkbox = webNode(offscreen = true, top = 1076, bottom = 1196, role = "checkBox")
+            val text = webNode(offscreen = true, top = 1076, bottom = 1196)
+            val bounds = BoundsData(48, 1076, 672, 1196)
+
+            // Act & Assert
+            assertTrue(parser.isNodeVisible(checkbox, bounds, screen))
+            assertFalse(parser.isNodeVisible(checkbox, bounds, BoundsData(48, 454, 672, 1064)))
+            assertFalse(parser.isNodeVisible(text, bounds, screen))
+        }
+
+        @Test
+        @DisplayName("returns false when isVisibleToUser is false whatever the offscreen extra")
+        fun returnsFalseWhenIsVisibleToUserIsFalse() {
+            // Arrange
+            val withFalse = createMockNode(visibleToUser = false)
+            every { withFalse.extras } returns extrasWithOffscreen(false)
+            val withoutKey = createMockNode(visibleToUser = false)
+            every { withoutKey.extras } returns extrasWithOffscreen(null)
+            val flaggedCheckbox = createMockNode(visibleToUser = false)
+            every { flaggedCheckbox.extras } returns extrasWithOffscreen(true, role = "checkBox")
+
+            // Act & Assert
+            assertFalse(parser.isNodeVisible(withFalse, BoundsData(0, 0, 100, 50), screen))
+            assertFalse(parser.isNodeVisible(withoutKey, BoundsData(0, 0, 100, 50), screen))
+            assertFalse(parser.isNodeVisible(flaggedCheckbox, BoundsData(0, 0, 100, 50), screen))
         }
     }
 

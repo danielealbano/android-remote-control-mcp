@@ -24,6 +24,7 @@ import com.danielealbano.androidremotecontrolmcp.geo.DbIpGeoResolver
 import com.danielealbano.androidremotecontrolmcp.geo.GeoIpResolver
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRulesImpl
+import com.danielealbano.androidremotecontrolmcp.mcp.ServerActivity
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.AuthorizationCodeStore
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.AuthorizationCodeStoreImpl
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.JwtTokenService
@@ -70,6 +71,7 @@ import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsManag
 import com.danielealbano.androidremotecontrolmcp.services.contacts.ContactsPlatform
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcherImpl
+import com.danielealbano.androidremotecontrolmcp.services.mcp.InactivityTimer
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarter
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerStarterImpl
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
@@ -86,6 +88,10 @@ import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentI
 import com.danielealbano.androidremotecontrolmcp.services.sharing.SharedContentInboxImpl
 import com.danielealbano.androidremotecontrolmcp.services.shell.AppRestarter
 import com.danielealbano.androidremotecontrolmcp.services.shell.AppRestarterImpl
+import com.danielealbano.androidremotecontrolmcp.services.sms.AndroidSmsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsPlatform
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProvider
+import com.danielealbano.androidremotecontrolmcp.services.sms.SmsProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.star.StarPromptUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.services.storage.DownloadHttpClient
 import com.danielealbano.androidremotecontrolmcp.services.storage.DownloadHttpClientImpl
@@ -262,6 +268,11 @@ abstract class ServiceModule {
     @Singleton
     abstract fun bindMcpServerStarter(impl: McpServerStarterImpl): McpServerStarter
 
+    /** Binds the timer that stops an unused server, as what the tool calls and shell commands count in. */
+    @Binds
+    @Singleton
+    abstract fun bindServerActivity(impl: InactivityTimer): ServerActivity
+
     /** Binds the recorder of the days with a successful tool call (GitHub star card). */
     @Binds
     @Singleton
@@ -353,6 +364,14 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindCallsManager(impl: CallsManagerImpl): CallsManager
+
+    @Binds
+    @Singleton
+    abstract fun bindSmsPlatform(impl: AndroidSmsPlatform): SmsPlatform
+
+    @Binds
+    @Singleton
+    abstract fun bindSmsProvider(impl: SmsProviderImpl): SmsProvider
 
     @Binds
     @Singleton

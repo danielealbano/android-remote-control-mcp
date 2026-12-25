@@ -50,3 +50,4 @@ Dismiss,닫기,button that hides a card or an alert
 Retry,다시 시도,button that tries an action again
 Revoke,취소,button that removes an AI client's access
 Recents,최근 앱,Android's screen of the recently used apps and the button that opens it
+SMS,SMS,carrier text message or the service used to send it

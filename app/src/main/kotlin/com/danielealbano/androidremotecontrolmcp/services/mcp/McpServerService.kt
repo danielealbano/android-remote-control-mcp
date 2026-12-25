@@ -54,7 +54,9 @@ import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.LanguageChangeCallback
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.UiText
+import com.danielealbano.androidremotecontrolmcp.utils.autoStopText
 import com.danielealbano.androidremotecontrolmcp.utils.uiText
 import dagger.hilt.android.AndroidEntryPoint
 import io.modelcontextprotocol.kotlin.sdk.server.Server
@@ -87,7 +89,8 @@ import javax.inject.Inject
  * 3. Reads configuration from SettingsRepository
  * 4. Creates and starts McpServer (Ktor HTTP, optionally HTTPS)
  * 5. Updates ServerStatus via companion-level StateFlow (collected by MainViewModel)
- * 6. On stop: gracefully shuts down server, clears singleton
+ * 6. On stop: gracefully shuts down server, clears singleton. The user stops it, or the service itself when nobody
+ *    used the server for the time the user set (see [InactivityTimer])
  */
 @AndroidEntryPoint
 class McpServerService : Service() {
@@ -131,6 +134,8 @@ class McpServerService : Service() {
 
     @Inject lateinit var idempotencyStore: IdempotencyStore
 
+    @Inject lateinit var inactivityTimer: InactivityTimer
+
     /** Config of the currently running server; used to build capability-link base URLs. */
     @Volatile
     private var activeConfig: ServerConfig? = null
@@ -147,7 +152,8 @@ class McpServerService : Service() {
     private var screenStateObserver: ScreenStateObserver? = null
 
     /**
-     * Tracks whether the LAST [onStartCommand] action was an explicit stop. Lets [onDestroy] re-commit
+     * Tracks whether the LAST [onStartCommand] action was an explicit stop, or the service stopped itself because
+     * nobody used the server. Lets [onDestroy] re-commit
      * `server_running=false` when the user explicitly stopped (a second bounded attempt in case the
      * first write in [onStartCommand] timed out), WITHOUT clearing the flag on an OEM/system kill —
      * where the last action was a start, so this stays `false` and the flag is left `true` for restart.
@@ -178,11 +184,7 @@ class McpServerService : Service() {
 
         when (intent?.action) {
             ACTION_STOP -> {
-                lastIntentWasStop = true
-                // Stopping: a language change must not post the ongoing notification again
-                notificationLanguages.unregister(this)
-                persistServerRunning(settingsRepository, false)
-                stopSelf()
+                stopForGood()
                 return START_NOT_STICKY
             }
 
@@ -201,6 +203,26 @@ class McpServerService : Service() {
         return START_STICKY
     }
 
+    /** Stops the service until something starts it again: an app update does not. */
+    private fun stopForGood() {
+        lastIntentWasStop = true
+        // Stopping: a language change must not post the ongoing notification again
+        notificationLanguages.unregister(this)
+        persistServerRunning(settingsRepository, false)
+        stopSelf()
+    }
+
+    /** Stops the server like the Stop button does, telling the user why: nobody used it for [limitMinutes]. */
+    @VisibleForTesting
+    internal fun stopAfterInactivity(limitMinutes: Int) {
+        // Stopped meanwhile
+        if (!serverActive.get() || lastIntentWasStop) return
+        Log.i(TAG, "Not used for $limitMinutes minutes, stopping the server")
+        serverLogRepository.log(ServerLogEntry.Type.SERVER, uiText(R.string.log_auto_stop, autoStopText(limitMinutes)))
+        InactivityStopNotifier.post(this, limitMinutes)
+        stopForGood()
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         restartMcpServerIfForeground(this, _serverStatus.value is ServerStatus.Running)
         super.onTaskRemoved(rootIntent)
@@ -210,6 +232,7 @@ class McpServerService : Service() {
     internal suspend fun startServer() {
         try {
             updateStatus(ServerStatus.Starting)
+            InactivityStopNotifier.cancel(this)
 
             // getServerConfig() guarantees ensureAuthModelMigrated() has run before the server reads
             // the auth model (prevents the cleared-token-user open-server regression).
@@ -271,6 +294,7 @@ class McpServerService : Service() {
                         ),
                     contacts = PermissionUtils.isContactsPermissionGranted(this@McpServerService),
                     calls = CallsPermissions.isCallsPermissionGranted(this@McpServerService),
+                    sms = SmsPermissions.isGranted(this@McpServerService),
                     calendar = CalendarPermissions.isCalendarPermissionGranted(this@McpServerService),
                     appList = AppListPermissions.status(this@McpServerService).allowsListing,
                 )
@@ -279,6 +303,7 @@ class McpServerService : Service() {
                     config.toolPermissionsConfig,
                     grantedOptionalPermissions,
                     callingSupported = CallsPermissions.isCallingSupported(this@McpServerService),
+                    messagingSupported = SmsPermissions.isMessagingSupported(this@McpServerService),
                 )
             // A start the teardown stopped waiting for must not turn the indicator on after its release
             currentCoroutineContext().ensureActive()
@@ -316,8 +341,12 @@ class McpServerService : Service() {
                         ),
                     serverLog = serverLogRepository,
                     inFlightToolCalls = inFlightToolCalls,
+                    serverActivity = inactivityTimer,
                     localhostTunnelPort = listenerRules.tunnelListenerPort(config),
                 )
+            // Before the listeners, so the first tool call already counts
+            val autoStopMinutes = config.autoStopAfterInactivityMinutes
+            inactivityTimer.start(autoStopMinutes) { mainExecutor.execute { stopAfterInactivity(autoStopMinutes) } }
             mcpServer?.start()
 
             // Warm the geolocation DB off the request path so the first /authorize doesn't pay the
@@ -397,6 +426,7 @@ class McpServerService : Service() {
             toolCallIndicators?.close()
             toolCallIndicators = null
             Log.e(TAG, "Failed to start MCP server", e)
+            inactivityTimer.stop()
             // No server runs, so the indicator's window must not stay attached. Before the start slot is freed: a
             // new start replaces the registration's indicator, and a later release would turn its window off
             toolRegistration.releaseToolCallIndicator()
@@ -477,6 +507,9 @@ class McpServerService : Service() {
         mcpServer = null
         serverActive.set(false)
         shellLifecycle.onServerStop()
+        // After every tool call and shell command has ended, as the end of the last one sets an alarm. Until then a
+        // server stopping because nobody used it refuses new tool calls
+        inactivityTimer.stop()
 
         // Cancel coroutine scope
         coroutineScope.cancel()

@@ -73,6 +73,7 @@ class AdbConfigHandler(
         applyBindingAddress(intent)
         applyPort(intent)
         applyAutoStartOnBoot(intent)
+        applyAutoStopAfterInactivity(intent)
         applyHideFromRecents(context, intent)
         applyToolCallIndicator(intent)
         applyHttpsEnabled(intent)
@@ -83,6 +84,7 @@ class AdbConfigHandler(
         applyCloudflareTunnelMode(intent)
         applyCloudflareTunnelToken(intent)
         applyCloudflareTunnelExtraArgs(intent)
+        applyCloudflareTunnelRunArgs(intent)
         applyNgrokAuthtoken(intent)
         applyNgrokDomain(intent)
         applyTunnelLocalPort(intent)
@@ -217,6 +219,18 @@ class AdbConfigHandler(
         Log.i(TAG, "Auto-start on boot updated to $value")
     }
 
+    private suspend fun applyAutoStopAfterInactivity(intent: Intent) {
+        if (!intent.hasExtra(EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES)) return
+        val minutes = intent.getIntExtra(EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES, -1)
+        settingsRepository.validateAutoStopAfterInactivityMinutes(minutes).fold(
+            onSuccess = {
+                settingsRepository.updateAutoStopAfterInactivityMinutes(it)
+                Log.i(TAG, "Auto-stop after inactivity updated to $it minutes")
+            },
+            onFailure = { Log.w(TAG, "Ignoring invalid auto_stop_after_inactivity_minutes $minutes: ${it.message}") },
+        )
+    }
+
     private suspend fun applyHideFromRecents(
         context: Context,
         intent: Intent,
@@ -316,6 +330,12 @@ class AdbConfigHandler(
         val value = intent.getStringExtra(EXTRA_CLOUDFLARE_TUNNEL_EXTRA_ARGS) ?: return
         settingsRepository.updateCloudflareTunnelExtraArgs(value)
         Log.i(TAG, "Cloudflare tunnel extra arguments updated (length=${value.length})")
+    }
+
+    private suspend fun applyCloudflareTunnelRunArgs(intent: Intent) {
+        val value = intent.getStringExtra(EXTRA_CLOUDFLARE_TUNNEL_RUN_ARGS) ?: return
+        settingsRepository.updateCloudflareTunnelRunArgs(value)
+        Log.i(TAG, "Cloudflare tunnel run arguments updated (length=${value.length})")
     }
 
     private suspend fun applyNgrokAuthtoken(intent: Intent) {
@@ -523,6 +543,7 @@ class AdbConfigHandler(
         internal const val EXTRA_BINDING_ADDRESS = "binding_address"
         internal const val EXTRA_PORT = "port"
         internal const val EXTRA_AUTO_START_ON_BOOT = "auto_start_on_boot"
+        internal const val EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES = "auto_stop_after_inactivity_minutes"
         internal const val EXTRA_HIDE_FROM_RECENTS = "hide_from_recents"
         internal const val EXTRA_TOOL_CALL_INDICATOR_ENABLED = "tool_call_indicator_enabled"
         internal const val EXTRA_TOOL_CALL_INDICATOR_WAIT_SECONDS = "tool_call_indicator_wait_seconds"
@@ -534,6 +555,7 @@ class AdbConfigHandler(
         internal const val EXTRA_CLOUDFLARE_TUNNEL_MODE = "cloudflare_tunnel_mode"
         internal const val EXTRA_CLOUDFLARE_TUNNEL_TOKEN = "cloudflare_tunnel_token"
         internal const val EXTRA_CLOUDFLARE_TUNNEL_EXTRA_ARGS = "cloudflare_tunnel_extra_args"
+        internal const val EXTRA_CLOUDFLARE_TUNNEL_RUN_ARGS = "cloudflare_tunnel_run_args"
         internal const val EXTRA_NGROK_AUTHTOKEN = "ngrok_authtoken"
         internal const val EXTRA_NGROK_DOMAIN = "ngrok_domain"
         internal const val EXTRA_TUNNEL_LOCAL_PORT = "tunnel_local_port"

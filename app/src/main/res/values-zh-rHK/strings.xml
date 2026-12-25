@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="notification_auto_stop_body">伺服器在你設定的時間（%1$s）內未被使用。輕按即可開啟應用程式。</string>
     <string name="settings_mcp_tools_missing_permission">尚未授予權限：這些工具不會顯示給用戶端。輕按即可授予。</string>
     <string name="settings_mcp_tools_tool_missing_permission">尚未授予權限：這項工具不會顯示給用戶端。輕按即可授予。</string>
     <string name="settings_mcp_tools_param_missing_permission">尚未授予權限：這個選項無法使用。輕按即可授予。</string>
@@ -39,6 +40,8 @@
     <string name="server_arc_tunnel_ct_alert_body">有一份 %1$s 的公開憑證簽發給了此裝置未持有的金鑰。其他人可能會向你的用戶端出示該憑證。建議取得新名稱。</string>
     <string name="battery_optimization_card_action">停用電池效能優化</string>
     <string name="remote_access_cloudflare_extra_args_label">額外參數</string>
+    <string name="remote_access_cloudflare_before_run_args_label">run 之前的參數</string>
+    <string name="remote_access_cloudflare_after_run_args_label">run 之後的參數</string>
     <string name="remote_access_tunnel_local_port_label">通道本機連接埠</string>
     <string name="tunnel_port_error_needs_own_listener">啟用 HTTPS 時，通道需要專屬的純 HTTP 接聽程式：請選擇與伺服器連接埠（%1$d）不同的通道連接埠</string>
     <string name="remote_access_provider_arc_tunnel_desc">端對端加密，不需帳戶。公開憑證（Let\'s Encrypt、Google Trust Services 或 ZeroSSL）會簽發給此裝置，因此通道無法讀取你的流量，不像 Cloudflare 和 ngrok 能看到所有內容。</string>
@@ -66,6 +69,7 @@
     <string name="notification_arc_tunnel_ct_body">%1$s 的憑證已簽發給其他金鑰——輕按即可查看</string>
     <string name="update_banner_text">有可用的更新：v%1$s——輕按即可查看</string>
     <string name="about_update_found">版本 %1$s 已推出——輕按即可查看發佈內容</string>
+    <string name="event_channel_subtitle">通知、Wi-Fi、通話和短訊事件轉送</string>
     <string name="privacy_detection_rates_caption">各類別中成功偵測到的個人資料項目比例，是以本項目的成效基準測試，針對 8 種語言的擬真介面樣式內容測得。實際結果會因內容和語言而異。</string>
     <string name="privacy_category_emails">電郵地址</string>
     <string name="privacy_category_national_ids">身份證號和證件</string>
@@ -83,6 +87,7 @@
     <string name="log_specific_bind_address_changed">特定綁定位址已變更：「%1$s」→「%2$s」</string>
     <string name="log_tunnel_local_port_changed">通道本機連接埠已變更：%1$s → %2$s</string>
     <string name="log_cloudflare_tunnel_extra_args_changed">Cloudflare 通道額外參數已變更：%1$s → %2$s</string>
+    <string name="log_cloudflare_tunnel_run_args_changed">Cloudflare 通道 run 參數已變更：%1$s → %2$s</string>
     <string name="log_subject_wifi_discovered">Wi-Fi 探索到網絡時通知</string>
     <string name="log_subject_wifi_lost">Wi-Fi 網絡消失時通知</string>
     <plurals name="log_count_networks">
@@ -99,4 +104,17 @@
     <string name="log_shell_refusal_cancelled">MCP 伺服器正在停止，因此已取消批准。</string>
     <string name="log_shell_refusal_denied">用戶已拒絕這個提權指令。</string>
     <string name="log_shizuku_needs_restart">由於提權功能是在應用程式啟動後才開啟，應用程式重新啟動前 Shizuku 無法連線（請在應用程式的 Shell 設定中輕按「重新啟動應用程式」）</string>
+    <string name="permission_sms">短訊</string>
+    <string name="permission_sms_rationale">列出、讀取和傳送短訊，並將收到的短訊轉送至事件通道。短訊可能包含驗證碼，且傳送短訊可能產生費用。</string>
+    <string name="channel_sms_events">短訊事件</string>
+    <string name="channel_sms_needs_permission">需要短訊權限</string>
+    <string name="channel_sms_not_supported">這部裝置無法接收短訊</string>
+    <string name="log_subject_sms_events">短訊事件</string>
+    <string name="mcp_tools_category_sms">短訊</string>
+    <string name="mcp_tool_list_sms">列出短訊</string>
+    <string name="mcp_tool_peek_sms">預覽短訊</string>
+    <string name="mcp_tool_send_sms">傳送短訊</string>
+    <string name="tool_call_action_list_sms">正在列出短訊</string>
+    <string name="tool_call_action_peek_sms">正在預覽短訊</string>
+    <string name="tool_call_action_send_sms">正在傳送短訊</string>
 </resources>

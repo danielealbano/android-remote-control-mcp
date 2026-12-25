@@ -23,6 +23,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import com.danielealbano.androidremotecontrolmcp.utils.RecentsUtils
+import com.danielealbano.androidremotecontrolmcp.utils.SmsPermissions
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -100,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     onRequestLocationPermission = ::requestLocationPermission,
                     onRequestContactsPermission = { requestPermissionGroup(PermissionUtils.CONTACTS_PERMISSIONS) },
                     onRequestCallsPermission = { requestPermissionGroup(CallsPermissions.CALLS_PERMISSIONS) },
+                    onRequestSmsPermission = { requestPermissionGroup(SmsPermissions.SMS_PERMISSIONS) },
                     onRequestCalendarPermission = { requestPermissionGroup(CalendarPermissions.CALENDAR_PERMISSIONS) },
                     onRequestAppListPermission = ::requestAppListPermission,
                 )
