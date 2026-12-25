@@ -695,4 +695,9 @@ internal fun tunnelStatusLogMessage(status: TunnelStatus): UiText? =
 private fun startScreenStateObserver(
     context: Context,
     timeoutSeconds: Int,
-): ScreenStateObserver? = if (timeoutSeconds > 0) McpAccessibilityService.observeScreenState(context).also { it.start() } else null
+): ScreenStateObserver? =
+    if (timeoutSeconds > 0) {
+        McpAccessibilityService.observeScreenState(context).also { it.start() }
+    } else {
+        null
+    }

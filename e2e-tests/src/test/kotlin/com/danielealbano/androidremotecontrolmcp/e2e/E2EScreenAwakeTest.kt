@@ -273,9 +273,13 @@ class E2EScreenAwakeTest {
     private fun screenAwake(): Boolean = "mWakefulness=Awake" in adb("dumpsys", "power")
 
     private fun holdActive(): Boolean =
-        adb("dumpsys", "window", "displays").lineSequence().any { "mHoldScreenWindow=" in it && "MCP screen awake" in it }
+        adb("dumpsys", "window", "displays").lineSequence().any {
+            "mHoldScreenWindow=" in it && "MCP screen awake" in it
+        }
 
-    private fun assertHold(expected: Boolean) = awaitCondition("Expected active screen hold=$expected") { holdActive() == expected }
+    private fun assertHold(expected: Boolean) {
+        awaitCondition("Expected active screen hold=$expected") { holdActive() == expected }
+    }
 
     private fun displaySummary(): String =
         runCatching {
