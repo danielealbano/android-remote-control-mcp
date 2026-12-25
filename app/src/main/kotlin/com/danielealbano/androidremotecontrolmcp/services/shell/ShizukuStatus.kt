@@ -1,9 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
 import android.content.Context
-import android.content.pm.PackageManager
 import androidx.annotation.StringRes
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.getPackageInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import rikka.shizuku.ShizukuProvider
 import javax.inject.Inject
@@ -61,10 +61,7 @@ class ShizukuStatusProviderImpl
 
         private fun isInstalled(): Boolean =
             runCatching {
-                context.packageManager.getPackageInfo(
-                    ShizukuProvider.MANAGER_APPLICATION_ID,
-                    PackageManager.PackageInfoFlags.of(0),
-                )
+                context.packageManager.getPackageInfoCompat(ShizukuProvider.MANAGER_APPLICATION_ID, 0)
             }.isSuccess
     }
 

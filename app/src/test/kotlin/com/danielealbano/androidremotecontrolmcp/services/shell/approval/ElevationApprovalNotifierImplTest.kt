@@ -3,8 +3,11 @@ package com.danielealbano.androidremotecontrolmcp.services.shell.approval
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
+import com.danielealbano.androidremotecontrolmcp.utils.NotificationPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import io.mockk.every
 import io.mockk.mockk
@@ -27,10 +30,11 @@ class ElevationApprovalNotifierImplTest {
 
     @BeforeEach
     fun setUp() {
-        mockkObject(PermissionUtils)
-        mockkStatic(NotificationManagerCompat::class)
+        mockkObject(PermissionUtils, NotificationPermissions)
+        mockkStatic(NotificationManagerCompat::class, ContextCompat::class)
         every { NotificationManagerCompat.from(any()) } returns manager
-        every { PermissionUtils.isNotificationPermissionGranted(any()) } returns true
+        every { NotificationPermissions.granted(any()) } returns true
+        every { ContextCompat.checkSelfPermission(any(), any()) } returns PackageManager.PERMISSION_GRANTED
         every { manager.areNotificationsEnabled() } returns true
         every { manager.getNotificationChannel(McpApplication.ELEVATION_APPROVAL_CHANNEL_ID) } returns channel
         every { channel.importance } returns NotificationManager.IMPORTANCE_HIGH
@@ -39,7 +43,7 @@ class ElevationApprovalNotifierImplTest {
     @AfterEach
     fun tearDown() {
         unmockkStatic(NotificationManagerCompat::class)
-        unmockkObject(PermissionUtils)
+        unmockkObject(PermissionUtils, NotificationPermissions)
     }
 
     @Test
@@ -49,7 +53,7 @@ class ElevationApprovalNotifierImplTest {
 
     @Test
     fun `permission missing`() {
-        every { PermissionUtils.isNotificationPermissionGranted(any()) } returns false
+        every { NotificationPermissions.granted(any()) } returns false
 
         assertEquals(false, notifier.canNotify())
     }

@@ -200,4 +200,48 @@ class BuiltinStorageLocationTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("runtimeReadMediaPermission")
+    inner class RuntimeReadMediaPermissionTest {
+        @Test
+        fun `maps media read permissions to READ_EXTERNAL_STORAGE on Android 12`() {
+            for (sdkInt in listOf(31, 32)) {
+                for (permission in listOf(
+                    android.Manifest.permission.READ_MEDIA_IMAGES,
+                    android.Manifest.permission.READ_MEDIA_VIDEO,
+                    android.Manifest.permission.READ_MEDIA_AUDIO,
+                )) {
+                    assertEquals(
+                        android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                        runtimeReadMediaPermission(permission, sdkInt),
+                    )
+                }
+            }
+        }
+
+        @Test
+        fun `keeps media read permissions on Android 13 and later`() {
+            for (permission in listOf(
+                android.Manifest.permission.READ_MEDIA_IMAGES,
+                android.Manifest.permission.READ_MEDIA_VIDEO,
+                android.Manifest.permission.READ_MEDIA_AUDIO,
+            )) {
+                assertEquals(permission, runtimeReadMediaPermission(permission, 33))
+            }
+        }
+
+        @Test
+        fun `passes null and non-media permissions through unchanged`() {
+            assertNull(runtimeReadMediaPermission(null, 31))
+            assertEquals(
+                android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+                runtimeReadMediaPermission(android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, 31),
+            )
+            assertEquals(
+                android.Manifest.permission.READ_CALENDAR,
+                runtimeReadMediaPermission(android.Manifest.permission.READ_CALENDAR, 31),
+            )
+        }
+    }
 }

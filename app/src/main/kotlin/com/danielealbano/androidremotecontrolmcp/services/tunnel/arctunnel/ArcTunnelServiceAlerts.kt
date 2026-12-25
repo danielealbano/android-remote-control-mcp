@@ -7,11 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,18 +36,27 @@ class ArcTunnelServiceAlertsImpl
         @ApplicationContext private val context: Context,
     ) : ArcTunnelServiceAlerts {
         override fun canShow(): Boolean {
-            val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             val channel =
                 NotificationManagerCompat
                     .from(context)
                     .getNotificationChannel(McpApplication.ARC_TUNNEL_STATUS_CHANNEL_ID)
-            return permission == PackageManager.PERMISSION_GRANTED &&
+            return PermissionUtils.isNotificationPermissionGranted(context) &&
                 channel?.importance != NotificationManager.IMPORTANCE_NONE
         }
 
-        override fun show(problem: ArcTunnelServiceProblem) {
-            val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            if (permission != PackageManager.PERMISSION_GRANTED) return
+        override fun show(problem: ArcTunnelServiceProblem) = show(problem, Build.VERSION.SDK_INT)
+
+        /** Version-parameterized form of [show] so tests run both SDK branches on the JVM. */
+        internal fun show(
+            problem: ArcTunnelServiceProblem,
+            sdkInt: Int,
+        ) {
+            if (sdkInt >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
             val statusPage =
                 Intent(Intent.ACTION_VIEW, Uri.parse(ArcTunnelStatusPage.PAGE_URL))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

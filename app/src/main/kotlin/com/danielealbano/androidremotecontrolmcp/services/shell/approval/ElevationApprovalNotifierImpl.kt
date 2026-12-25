@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -33,11 +34,16 @@ class ElevationApprovalNotifierImpl
                 importance != NotificationManager.IMPORTANCE_NONE
         }
 
-        override fun post(request: PendingElevation) {
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
+        override fun post(request: PendingElevation) = post(request, Build.VERSION.SDK_INT)
+
+        /** Version-parameterized form of [post] so tests run both SDK branches on the JVM. */
+        internal fun post(
+            request: PendingElevation,
+            sdkInt: Int,
+        ) {
+            if (sdkInt >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
             ) {
                 return
             }
