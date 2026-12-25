@@ -23,9 +23,9 @@ Lists the active notifications with the app, the title, the text, the time and t
 |---|---|---|---|
 | `android_notification_open` | `notification_id` | Opens the notification, as a tap on it would | `Notification opened` |
 | `android_notification_dismiss` | `notification_id` | Removes the notification | `Notification dismissed` |
-| `android_notification_snooze` | `notification_id`, `duration_ms` | Hides the notification for `duration_ms` milliseconds, up to 604800000, which is 7 days | `Notification snoozed for 3600000ms` |
+| `android_notification_snooze` | `notification_id`, `duration_ms` | Hides the notification for `duration_ms` milliseconds, up to the notification snooze limit in Settings, Limits (604800000, which is 7 days, by default) | `Notification snoozed for 3600000ms` |
 | `android_notification_action` | `action_id` | Presses a button of the notification | `Notification action executed` |
-| `android_notification_reply` | `action_id`, `text` | Sends `text` through a button whose `accepts_text` is `true`, as a reply from a messaging app | `Reply sent` |
+| `android_notification_reply` | `action_id`, `text` | Sends `text` through a button whose `accepts_text` is `true`, as a reply from a messaging app, with `text` up to the notification reply length limit in Settings, Limits (10000 characters by default) | `Reply sent` |
 
 ```json
 { "action_id": "d4e5f6", "text": "I'll be there in 10 minutes!" }
@@ -35,7 +35,7 @@ Lists the active notifications with the app, the title, the text, the time and t
 
 | Error | When |
 |---|---|
-| Invalid params | An id or `text` is missing or empty, or `duration_ms` is missing, 0 or less, or above 604800000 |
+| Invalid params | An id or `text` is missing or empty, or `duration_ms` is missing, 0 or less, or above the notification snooze limit |
 | Permission denied | The Notification Listener access is off |
 | Action failed | The notification or the button no longer exists, the notification has nothing to open, the button does not take text, its intent was cancelled, or Android refused the operation |
 

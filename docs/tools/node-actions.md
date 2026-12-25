@@ -101,7 +101,7 @@ Tap executed at (148, 902) within node 'node_abc123'
 
 ## `android_scroll_to_node`
 
-Scrolls the nearest scrollable container of a node in `direction` until the node is visible, with up to 5 scrolls, stopping early when the container cannot scroll any further that way, and it never guesses the direction, where `down` and `right` scroll forward and `up` and `left` scroll backward. The target is given by `node_id` or by a selector, and here the selector also matches the nodes off screen, which is the usual case for this tool.
+Scrolls the nearest scrollable container of a node in `direction` until the node is visible, with up to the scroll-to-node attempt limit in Settings, Limits (5 by default), stopping early when the container cannot scroll any further that way, and it never guesses the direction, where `down` and `right` scroll forward and `up` and `left` scroll backward. The target is given by `node_id` or by a selector, and here the selector also matches the nodes off screen, which is the usual case for this tool.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -123,7 +123,7 @@ A target given by id is never confused with a node that looks like it, so its at
 |---|---|
 | Node not found | No node has the id, no node of the current screen matches the selector, as with a list that has not loaded the item yet, which `android_scroll_node` can load, or the container left the tree between the read and the scroll |
 | Ambiguous selector | More than one node matches the selector, before or after a scroll |
-| Action failed | There is no scrollable container, the container did not scroll further, it is no longer at its place or cannot be scrolled, the node is not visible after 5 scrolls, or a node given by id has look-alikes in its container or dropped out of it |
+| Action failed | There is no scrollable container, the container did not scroll further, it is no longer at its place or cannot be scrolled, the node is not visible after its scroll attempts, or a node given by id has look-alikes in its container or dropped out of it |
 
 ## `android_scroll_node`
 

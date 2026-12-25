@@ -1,6 +1,6 @@
 # Files
 
-These tools read, write and download files in storage locations, which are either the built-in media folders, always available with no setup, or folders you add in Settings, Storage through the system file picker, where you also choose for each location whether the tools may write and delete. Every path is relative to the root of its location, text is read and written as UTF-8, and every operation is held to the file size limit, 50 MB unless you change it, as described in the [configuration](../guides/configuration.md).
+These tools read, write and download files in storage locations, which are either the built-in media folders, always available with no setup, or folders you add in Settings, Storage through the system file picker, where you also choose for each location whether the tools may write and delete. Every path is relative to the root of its location, text is read and written as UTF-8, and every operation is held to the file size limit, 50 MB unless you change it or switch it to Unlimited, as described in the [configuration](../guides/configuration.md).
 
 ## `android_list_storage_locations`
 
@@ -42,7 +42,7 @@ Lists the files and folders of a location, folders first and then files, each gr
 | `location_id` | string | | The location, from `android_list_storage_locations` |
 | `path` | string | `""` | The folder inside the location, where empty means its root |
 | `offset` | integer | `0` | How many entries to skip |
-| `limit` | integer | `200` | How many entries to return, at most 200 |
+| `limit` | integer | `200` | How many entries to return, up to the page size limit in Settings, Limits (200 by default) |
 
 ```json
 {"files":[{"name":"Documents","path":"loc/Documents","is_directory":true,"size":0,"last_modified":null,"mime_type":null},{"name":"readme.txt","path":"loc/readme.txt","is_directory":false,"size":1024,"last_modified":1700000000000,"mime_type":"text/plain"}],"total_count":2,"has_more":false}
@@ -57,7 +57,7 @@ Reads a text file a page of lines at a time and returns every line with its numb
 | `location_id` | string | | The location |
 | `path` | string | | The file inside the location |
 | `offset` | integer | `1` | The first line to return, counting from 1 |
-| `limit` | integer | `200` | How many lines to return, at most 200 |
+| `limit` | integer | `200` | How many lines to return, up to the page size limit in Settings, Limits (200 by default) |
 
 ```
 1| First line of the file
@@ -117,7 +117,7 @@ Downloads a URL into a file of a location, creating any missing parent folders, 
 { "location_id": "com.android.providers.downloads.documents/downloads", "path": "images/photo.jpg", "url": "https://example.com/photo.jpg" }
 ```
 
-A download is held to the size limit and to the download timeout, plain HTTP and HTTPS servers with certificates that cannot be verified are refused unless you allow them in the settings, and a built-in location accepts only the kinds of file it holds. With Block Local Network Downloads on, a download refuses to connect to the phone itself, to the local network and to VPN addresses, checking the real address of every connection, redirects included, and connecting directly instead of through a system proxy, while cancelling the call stops the transfer at once and deletes the partial file.
+A download is held to the size limit and to the download timeout, either of which can be switched to Unlimited, plain HTTP and HTTPS servers with certificates that cannot be verified are refused unless you allow them in the settings, and a built-in location accepts only the kinds of file it holds. With Block Local Network Downloads on, a download refuses to connect to the phone itself, to the local network and to VPN addresses, checking the real address of every connection, redirects included, and connecting directly instead of through a system proxy, while cancelling the call stops the transfer at once and deletes the partial file.
 
 ## `android_delete_file`
 

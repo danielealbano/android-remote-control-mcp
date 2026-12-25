@@ -62,7 +62,7 @@ Searches the call log, newest first, and returns `calls`, each with `call_id`, `
 | `types` | array of strings | | At least one of `incoming`, `outgoing`, `missed`, `rejected`, `blocked` and `answered_elsewhere` |
 | `from` | string | | An ISO 8601 date and time with an offset, included |
 | `to` | string | | An ISO 8601 date and time with an offset, excluded, after `from` |
-| `limit` | integer | `50` | Calls per page, from 1 to 200 |
+| `limit` | integer | `50` | Calls per page, from 1 up to the page size limit in Settings, Limits (200 by default) |
 | `offset` | integer | `0` | Calls to skip |
 
 ```json

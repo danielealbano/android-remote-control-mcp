@@ -4,7 +4,7 @@
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `fresh_fix` | boolean | `false` | Asks the GPS for a new position, which takes up to 10 seconds, instead of returning the last known one, which is faster and can be old |
+| `fresh_fix` | boolean | `false` | Asks the GPS for a new position, which takes up to the fresh location fix timeout in Settings, Limits (10 seconds by default), instead of returning the last known one, which is faster and can be old |
 
 You can turn `fresh_fix` off in Settings, MCP Tools, and the tool then always returns the last known position, whatever the client sends, which also keeps a client from waking the GPS over and over, something that costs battery when it happens often.
 
@@ -22,4 +22,4 @@ You can turn `fresh_fix` off in Settings, MCP Tools, and the tool then always re
 | `accuracy_meters` | The radius around the position that holds the real one with 68% confidence |
 | `street` | The street address, or `null` when the lookup is not available |
 
-The call fails with permission denied when the precise location permission is not granted, and with an action failed error when Google Play services are missing from a phone running the GMS build, no location provider is enabled for the FOSS build, there is no last known position, as happens with the GPS off, or a fresh position does not arrive within 10 seconds. The precise position of the phone is about as personal as data gets, so this tool belongs only on a server with authentication on, and turning it off in Settings, MCP Tools keeps every client away from it.
+The call fails with permission denied when the precise location permission is not granted, and with an action failed error when Google Play services are missing from a phone running the GMS build, no location provider is enabled for the FOSS build, there is no last known position, as happens with the GPS off, or a fresh position does not arrive within the fresh location fix timeout. The precise position of the phone is about as personal as data gets, so this tool belongs only on a server with authentication on, and turning it off in Settings, MCP Tools keeps every client away from it.

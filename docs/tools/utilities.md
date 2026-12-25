@@ -22,7 +22,7 @@ Waits until a node that matches a selector appears, checking every 500 milliseco
 |---|---|---|---|
 | `by` | string | | `text`, `content_desc`, `resource_id` or `class_name` |
 | `value` | string | | The value to look for, which cannot be empty |
-| `timeout` | integer | | How long to wait in milliseconds, from 1 to 30000 |
+| `timeout` | integer | | How long to wait in milliseconds, from 1 up to the wait timeout limit in Settings, Limits (30000 by default) |
 
 ```json
 { "by": "text", "value": "10", "timeout": 5000 }
@@ -60,7 +60,7 @@ Waits until the screen stops changing, which it detects by reading the accessibi
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `timeout` | integer | | How long to wait in milliseconds, from 1 to 30000 |
+| `timeout` | integer | | How long to wait in milliseconds, from 1 up to the wait timeout limit in Settings, Limits (30000 by default) |
 | `match_percentage` | integer | `100` | From 0 to 100, the similarity two reads need, where lower values tolerate small changes such as a clock or a spinner |
 
 ```json

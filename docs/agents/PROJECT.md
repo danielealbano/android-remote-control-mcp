@@ -249,8 +249,8 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 | Tool | Description | Parameters | Output |
 |------|-------------|------------|--------|
-| `android_get_screen_state` | Returns consolidated screen state: app info, screen dimensions, and a compact filtered flat TSV list of UI nodes | `include_screenshot` (boolean, optional, default false), `annotate` (boolean, optional, default true; false = plain, still privacy-masked screenshot), `cursor` (string, optional), `include_offscreen` (boolean, optional, default true), `include_hierarchy` (boolean, optional, default true) | `TextContent` with compact TSV (text/desc truncated to 100 chars, comma-separated abbreviated flags with on/off visibility). Optionally includes `ImageContent` with a low-resolution JPEG screenshot (700px max), annotated with red bounding boxes and node ID labels unless `annotate=false`. |
-| `android_get_node_screenshots` | One JPEG per given node (max 700px, quality 80, no padding), cropped from a full-resolution screenshot and Privacy Mode masked; images in request order | `node_ids` (array of 1 to 100 strings, no duplicates), `allow_scroll` (boolean, optional, default false: nothing moves, off-screen nodes get no image and cut ones are captured as shown and marked partial; true: the app is scrolled to capture nodes whole, a node longer than its container in up to 3 overlapping parts, node ids change) | One `TextContent` (untrusted content warning, a note when the app was scrolled, one line per requested id saying which image(s) it got or why none; image numbers count the images only, from 1), then one `ImageContent` per image |
+| `android_get_screen_state` | Returns consolidated screen state: app info, screen dimensions, and a compact filtered flat TSV list of UI nodes | `include_screenshot` (boolean, optional, default false), `annotate` (boolean, optional, default true; false = plain, still privacy-masked screenshot), `cursor` (string, optional), `include_offscreen` (boolean, optional, default true), `include_hierarchy` (boolean, optional, default true) | `TextContent` with compact TSV (text/desc truncated to 100 chars, comma-separated abbreviated flags with on/off visibility). Optionally includes `ImageContent` with a low-resolution JPEG screenshot (700px max by default, the screenshot size limit in Settings, Limits), annotated with red bounding boxes and node ID labels unless `annotate=false`. |
+| `android_get_node_screenshots` | One JPEG per given node (up to the screenshot size limit, 700px by default, quality 80, no padding), cropped from a full-resolution screenshot and Privacy Mode masked; images in request order | `node_ids` (array of 1 to the node screenshot count limit strings, 100 by default, no duplicates), `allow_scroll` (boolean, optional, default false: nothing moves, off-screen nodes get no image and cut ones are captured as shown and marked partial; true: the app is scrolled to capture nodes whole, a node longer than its container in up to 3 overlapping parts, node ids change) | One `TextContent` (untrusted content warning, a note when the app was scrolled, one line per requested id saying which image(s) it got or why none; image numbers count the images only, from 1), then one `ImageContent` per image |
 
 **Error**: Returns `CallToolResult(isError = true)` if accessibility permission not granted or screen capture not available.
 
@@ -264,7 +264,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | `android_long_press` | Long press at coordinates | `x` (number), `y` (number) | `duration` (number, ms, default 1000) |
 | `android_double_tap` | Double tap at coordinates | `x` (number), `y` (number) | — |
 | `android_swipe` | Swipe from point A to B | `x1`, `y1`, `x2`, `y2` (all number) | `duration` (number, ms, default 300) |
-| `android_scroll` | Scroll in direction | `direction` (string: up/down/left/right) | `amount` (string: small/medium/large, default medium), `variance` (number: 0-20, default 5) |
+| `android_scroll` | Scroll in direction | `direction` (string: up/down/left/right) | `amount` (string: small/medium/large, default medium), `variance` (number: 0 to the scroll variance limit, 20 by default; default 5) |
 
 **Errors**: Returns `CallToolResult(isError = true)` if accessibility not enabled or action execution failed.
 
@@ -279,7 +279,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | `android_long_click_node` | Long-click an accessibility node | Target | — |
 | `android_perform_node_action` | Perform one of a node's labelled accessibility actions by its label as listed (controls some apps expose only as actions of one node, e.g. Reddit's vote bar); exact, case-sensitive, first match; with Privacy Mode on, matched against the redacted labels | Target, `action` (string) | — |
 | `android_tap_node` | Gesture-based tap at a random point within node bounds (unlike `android_click_node`, which uses ACTION_CLICK) | Target | `inset_percentage` (number: 0.0-45.0, default 5.0) |
-| `android_scroll_to_node` | Scroll the nearest scrollable ancestor in the given direction until the node is visible (up to 5 scrolls, stops early when it does not scroll further), re-finding it after each scroll; returns its current ID | Target, `direction` (string: up/down/left/right) | — |
+| `android_scroll_to_node` | Scroll the nearest scrollable ancestor in the given direction until the node is visible (up to the scroll-to-node attempt limit, 5 by default; stops early when it does not scroll further), re-finding it after each scroll; returns its current ID | Target, `direction` (string: up/down/left/right) | — |
 | `android_scroll_node` | Scroll a scrollable node once in a direction | Target, `direction` (string: up/down/left/right) | — |
 
 **Errors**: Returns `CallToolResult(isError = true)` if node not found (ID invalid or stale, or no selector match), the selector is ambiguous, or the node does not support the action (for `android_perform_node_action`: lists no action with that label, listing the ones it has, or no longer offers it on the live node). `android_find_nodes` returns empty array (not error) when no matches found.
@@ -320,19 +320,19 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 |------|-------------|-----------------|-----------------|
 | `android_get_clipboard` | Get current clipboard content | — | — |
 | `android_set_clipboard` | Set clipboard content | `text` (string) | — |
-| `android_wait_for_node` | Wait until node appears | `by` (string), `value` (string), `timeout` (number, ms, 1-30000) | — |
-| `android_wait_for_idle` | Wait for UI to become idle | `timeout` (number, ms, 1-30000) | — |
+| `android_wait_for_node` | Wait until node appears | `by` (string), `value` (string), `timeout` (number, ms, 1 to the wait timeout limit) | — |
+| `android_wait_for_idle` | Wait for UI to become idle | `timeout` (number, ms, 1 to the wait timeout limit) | — |
 | `android_get_node_details` | Get full untruncated text/desc, the password-field flag and the accessibility action labels by node_ids | `node_ids` (array of strings) | — |
 
-**Timeout behavior**: Both `android_wait_for_node` and `android_wait_for_idle` require a mandatory `timeout` parameter (max 30000ms). On timeout, they return a non-error `CallToolResult` with an informational message (not an error).
+**Timeout behavior**: Both `android_wait_for_node` and `android_wait_for_idle` require a mandatory `timeout` parameter (max the wait timeout limit in Settings, Limits, 30000ms by default). On timeout, they return a non-error `CallToolResult` with an informational message (not an error).
 
 ### 8. File Tools (8 tools)
 
 | Tool | Description | Required Params | Optional Params |
 |------|-------------|-----------------|-----------------|
 | `android_list_storage_locations` | List user-added storage locations with metadata | — | — |
-| `android_list_files` | List files/directories in a storage location | `location_id` (string) | `path` (string, default ""), `offset` (int, default 0), `limit` (int, default 200, max 200) |
-| `android_read_file` | Read text file with line-based pagination | `location_id` (string), `path` (string) | `offset` (int, 1-based line number, default 1), `limit` (int, default 200, max 200) |
+| `android_list_files` | List files/directories in a storage location | `location_id` (string) | `path` (string, default ""), `offset` (int, default 0), `limit` (int, default 200, max the page size limit in Settings, Limits) |
+| `android_read_file` | Read text file with line-based pagination | `location_id` (string), `path` (string) | `offset` (int, 1-based line number, default 1), `limit` (int, default 200, max the page size limit in Settings, Limits) |
 | `android_write_file` | Write/create text file (creates parents, overwrites) | `location_id` (string), `path` (string), `content` (string) | — |
 | `android_append_file` | Append to text file (tries native "wa" mode) | `location_id` (string), `path` (string), `content` (string) | — |
 | `android_file_replace` | Literal string replacement in text file | `location_id` (string), `path` (string), `old_string` (string), `new_string` (string) | `replace_all` (boolean, default false) |
@@ -341,7 +341,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 **Virtual path system**: All file tools use virtual paths: `{location_id}/{relative_path}` where `location_id` is `{authority}/{treeDocumentId}`. The location must be added by the user via the UI before file operations can be performed.
 
-**File size limit**: All file operations are subject to the configurable file size limit (default 50 MB, range 1-500 MB). Stored in `ServerConfig.fileSizeLimitMb`.
+**File size limit**: All file operations are subject to the configurable file size limit (default 50 MB, from 1 MB up, or unlimited through its switch). Stored in `ServerConfig.fileSizeLimitMb` and `fileSizeLimitUnlimited`.
 
 **Encoding**: All text operations use UTF-8.
 
@@ -366,9 +366,9 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | `android_list_cameras` | List all available cameras with capabilities | — | — |
 | `android_list_camera_photo_resolutions` | List supported photo resolutions for a camera | `camera_id` (string) | — |
 | `android_list_camera_video_resolutions` | List supported video resolutions for a camera | `camera_id` (string) | — |
-| `android_take_camera_photo` | Capture a photo and return as base64 JPEG (max 1920x1080) | `camera_id` (string) | `resolution` (string, WIDTHxHEIGHT), `quality` (int, 1-100, default 80), `flash_mode` (string: off/on/auto, default auto) |
+| `android_take_camera_photo` | Capture a photo and return as base64 JPEG (capped by the inline photo limits, 1920x1080 by default) | `camera_id` (string) | `resolution` (string, WIDTHxHEIGHT), `quality` (int, 1-100, default 80), `flash_mode` (string: off/on/auto, default auto) |
 | `android_save_camera_photo` | Capture a photo and save to storage location | `camera_id` (string), `location_id` (string), `path` (string) | `resolution` (string, WIDTHxHEIGHT), `quality` (int, 1-100, default 80), `flash_mode` (string: off/on/auto, default auto) |
-| `android_save_camera_video` | Record video and save to storage (max 30s), returns thumbnail | `camera_id` (string), `location_id` (string), `path` (string), `duration` (int, 1-30) | `resolution` (string, WIDTHxHEIGHT), `audio` (boolean, default true), `flash_mode` (string: off/on/auto, default auto) |
+| `android_save_camera_video` | Record video and save to storage (up to the video duration limit, 30s by default), returns thumbnail | `camera_id` (string), `location_id` (string), `path` (string), `duration` (int, 1 to the video duration limit) | `resolution` (string, WIDTHxHEIGHT), `audio` (boolean, default true), `flash_mode` (string: off/on/auto, default auto) |
 
 **Errors**: All camera tools return `McpToolException.PermissionDenied` if CAMERA permission is not granted. `android_save_camera_video` also requires RECORD_AUDIO permission when audio is enabled. Save tools delegate write permission checks to `FileOperationProvider.createFileUri()`. Invalid parameters (resolution format, quality range, duration range, flash mode) return `McpToolException.InvalidParams`.
 
@@ -400,7 +400,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 **ID scheme**: `notification_id` = 6 hex chars (SHA-256 hash of notification key), `action_id` = 6 hex chars (SHA-256 hash of notification key + "::" + action index). Both returned by `android_notification_list`.
 
-**Errors**: All tools return `McpToolException.PermissionDenied` if notification listener is not enabled. ID-based tools return `McpToolException.ActionFailed` if the notification/action is not found. `android_notification_snooze` validates `duration_ms` (positive, max 604800000 = 7 days).
+**Errors**: All tools return `McpToolException.PermissionDenied` if notification listener is not enabled. ID-based tools return `McpToolException.ActionFailed` if the notification/action is not found. `android_notification_snooze` validates `duration_ms` (positive, max the notification snooze limit in Settings, Limits, 604800000 = 7 days by default).
 
 ### 13. Location Tools (1 tool)
 
@@ -408,9 +408,9 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 |------|-------------|-----------------|-----------------|
 | `android_get_location` | Get current location (coordinates, accuracy, reverse-geocoded street address) | — | `fresh_fix` (boolean, default false: request a fresh GPS fix instead of last known location) |
 
-**Permission**: Requires `ACCESS_FINE_LOCATION` runtime permission. `fresh_fix` may take up to 10 seconds and can be force-disabled by the user via the MCP Tools settings toggle.
+**Permission**: Requires `ACCESS_FINE_LOCATION` runtime permission. `fresh_fix` may take up to the fresh location fix timeout in Settings, Limits (10 seconds by default) and can be force-disabled by the user via the MCP Tools settings toggle.
 
-**Errors**: Returns `McpToolException.PermissionDenied` if location permission not granted. Returns `McpToolException.ActionFailed` if location services are unavailable, no last known location exists, or the fresh fix times out (10 seconds).
+**Errors**: Returns `McpToolException.PermissionDenied` if location permission not granted. Returns `McpToolException.ActionFailed` if location services are unavailable, no last known location exists, or the fresh fix times out (the fresh location fix timeout).
 
 ### 14. Sharing Tools (2 tools)
 
@@ -419,7 +419,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | `android_get_shared_content` | Return and clear items shared to the app via the Android Share sheet (read-once inbox) | — | — |
 | `android_share_file_via_web` | Expose a device file as a temporary capability URL | `location_id` (string), `path` (string) | — |
 
-**Capability URLs**: Random single-purpose token, expires after 1 hour, multiple fetches allowed, served from memory (total in-memory budget 64 MB). `android_share_file_via_web` is limited to the smaller of the configured file size limit and 64 MB.
+**Capability URLs**: Random single-purpose token, expires after the share link lifetime limit (1 hour by default), multiple fetches allowed, served from memory (total in-memory budget the share link total size limit, 64 MB by default, at most the share link count limit live links, 20 by default). `android_share_file_via_web` is limited to the smaller of the configured file size limit and the share link total size limit.
 
 **Errors**: `android_get_shared_content` has no specific errors — an empty inbox is a normal (non-error) response. `android_share_file_via_web` returns `McpToolException.InvalidParams` for missing/invalid `location_id` or `path`, and `McpToolException.ActionFailed` if the file is not found, the location is not authorized, or the file exceeds the size limit.
 
@@ -442,7 +442,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | Tool | Description | Required Params | Optional Params |
 |------|-------------|-----------------|-----------------|
 | `android_list_contact_accounts` | List the contacts accounts with their `account_id`, and whether each is local and writable | — | — |
-| `android_search_contacts` | Find contacts by name, nickname, e-mail, phone, organization, address, note or IM (blank: everyone), sorted by name, paged | — | `query` (string), `limit` (int, 1-200, default 50), `offset` (int, default 0) |
+| `android_search_contacts` | Find contacts by name, nickname, e-mail, phone, organization, address, note or IM (blank: everyone), sorted by name, paged | — | `query` (string), `limit` (int, 1 to the page size limit, default 50), `offset` (int, default 0) |
 | `android_get_contact` | A contact with all its parts (one per account) and their entries and groups | `contact_id` (int) | `include_photo` (boolean, default false) |
 | `android_create_contact` | Create a contact in a writable account | `account_id` (string), `idempotency_key` (string) | `name`, `note` (objects), `nicknames`, `phones`, `emails`, `addresses`, `organizations`, `events`, `websites`, `ims`, `relations` (arrays), `starred` (boolean), `group_ids` (int[]) |
 | `android_update_contact` | Apply operations (`add_<kind>`, `remove_entry`, `set_name`, `set_note`, `set_starred`, `add_to_group`, `remove_from_group`) together or not at all | `contact_id` (int), `idempotency_key` (string), `operations` (array, at least 1) | `account_id` (string) |
@@ -469,7 +469,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | `android_answer_call` | Answer the ringing call; `answered`, or `requested` with a hint | `confirm` (boolean `true`) | — |
 | `android_reject_call` | Reject the ringing call; refused while another call is in progress | `confirm` (boolean `true`) | — |
 | `android_end_call` | End the call in progress; refused while a call rings | `confirm` (boolean `true`) | — |
-| `android_search_call_log` | Search the call log, newest first, paged, with each call's contact | — | `number` (string), `types` (string[]), `from`, `to` (ISO-8601 with offset), `limit` (int, 1-200, default 50), `offset` (int, default 0) |
+| `android_search_call_log` | Search the call log, newest first, paged, with each call's contact | — | `number` (string), `types` (string[]), `from`, `to` (ISO-8601 with offset), `limit` (int, 1 to the page size limit, default 50), `offset` (int, default 0) |
 
 **Permission**: `READ_PHONE_STATE`, `CALL_PHONE`, `ANSWER_PHONE_CALLS`, `READ_CALL_LOG` and `READ_PHONE_NUMBERS` (runtime, all five); the tools are registered only while all five are granted. Without `FEATURE_TELEPHONY_CALLING` only `android_search_call_log` is registered.
 
@@ -485,7 +485,7 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 | `android_create_calendar` | Create a local calendar, on the phone only | `display_name` (string), `idempotency_key` (string) | `color` (`#RRGGBB`) |
 | `android_update_calendar` | Rename or recolor a local calendar, show or hide any calendar | `calendar_id` (int), at least one optional param | `display_name` (string), `color` (`#RRGGBB`), `visible` (boolean) |
 | `android_delete_calendar` | Delete a local calendar with its events | `calendar_id` (int), `confirm` (boolean `true`) | — |
-| `android_search_calendar_events` | Find the occurrences in a window (default from now, 7 days, at most 366), by text, paged | — | `from`, `to` (ISO-8601 with offset), `query` (string), `calendar_ids` (int[]), `include_hidden_calendars` (boolean), `limit` (int, 1-200, default 50), `offset` (int, default 0) |
+| `android_search_calendar_events` | Find the occurrences in a window (default from now, 7 days, at most the calendar search window limit, 366 days by default), by text, paged | — | `from`, `to` (ISO-8601 with offset), `query` (string), `calendar_ids` (int[]), `include_hidden_calendars` (boolean), `limit` (int, 1 to the page size limit, default 50), `offset` (int, default 0) |
 | `android_get_calendar_event` | An event with its times, rule, attendees, reminders and your answer | `event_id` (int) | — |
 | `android_create_calendar_event` | Create a timed or all-day event, repeating or not, with attendees and reminders | `calendar_id` (int), `idempotency_key` (string), `title` (string), the times | `description`, `location`, `recurrence` (RRULE), `availability`, `access`, `attendees`, `reminders` |
 | `android_update_calendar_event` | Apply operations (`set_title`, `set_description`, `set_location`, `set_time`, `set_recurrence`, `set_availability`, `set_access`, `add_attendee`, `remove_attendee`, `add_reminder`, `remove_reminder`) together or not at all | `event_id` (int), `idempotency_key` (string), `operations` (array, at least 1) | `scope` (`this`, `this_and_following`, `all`), `occurrence_id` (int) |
@@ -504,9 +504,9 @@ The MCP server exposes 98 tools across 19 categories, 97 of them by default (`an
 
 | Tool | Description | Required Params | Optional Params |
 |------|-------------|-----------------|-----------------|
-| `android_list_sms` | List the messages, newest first, paged, without their text | — | `number` (string), `mailbox` (`inbox`, `sent`, `draft`, `outbox`, `failed`, `queued`), `unread_only` (boolean, default false), `from`, `to` (ISO-8601 with offset), `limit` (int, 1-200, default 50), `offset` (int, default 0), `include_contact` (boolean, default false) |
+| `android_list_sms` | List the messages, newest first, paged, without their text | — | `number` (string), `mailbox` (`inbox`, `sent`, `draft`, `outbox`, `failed`, `queued`), `unread_only` (boolean, default false), `from`, `to` (ISO-8601 with offset), `limit` (int, 1 to the page size limit, default 50), `offset` (int, default 0), `include_contact` (boolean, default false) |
 | `android_peek_sms` | A message with its text, without changing its read state | `id` (int) | `include_contact` (boolean, default false) |
-| `android_send_sms` | Send a message and wait for Android's result | `number` (string), `body` (string, up to 1600), `confirm` (boolean `true`), `idempotency_key` (string) | `account_id` (int, only with the calls permissions), `wait_seconds` (int, 0-60, default 10), `delivery_report` (boolean, default false) |
+| `android_send_sms` | Send a message and wait for Android's result | `number` (string), `body` (string, up to the SMS body length limit, 1600 by default), `confirm` (boolean `true`), `idempotency_key` (string) | `account_id` (int, only with the calls permissions), `wait_seconds` (int, 0 to the SMS send wait limit, 60 by default; default 10), `delivery_report` (boolean, default false) |
 
 **Permission**: `READ_SMS`, `SEND_SMS` and `RECEIVE_SMS` (runtime, all three, also for the Event Channel's SMS events); the tools are registered only while all three are granted. Without `FEATURE_TELEPHONY_MESSAGING` `android_send_sms` is not registered, and the SMS Events switch of the Event Channel is disabled. `account_id` is a parameter gated by the calls permissions (`OptionalToolPermissions.PARAMS_BY_PERMISSION`).
 
@@ -935,14 +935,14 @@ MCP tools return data originating from the Android device (UI element text, cont
 - **Allow Elevated Commands**: Disabled
 - **Auto-allow Elevation**: Disabled
 - **Blocklist / Allowlist**: Empty
-- **Maximum Running Processes**: 16 (range 1-64); Android can stop child processes of apps when more than 32 run on the device; a normal command stopped this way ends with exit code 137 and no other notice.
-- **Finished Processes Kept**: 32 (range 0-256)
-- **Background Timeout, Default**: 30 minutes (from 1 minute up to the maximum)
-- **Background Timeout, Maximum**: 120 minutes (range 1-1440, not below the default)
-- **Approval Timeout**: 60 seconds (range 10-85)
-- **Foreground Wait Limit**: 90 seconds (range 10-90)
-- **Output per Call**: 64 KiB (range 4-256)
-- **Output Kept per Process**: 1024 KiB (range 64-16384); held in the app's memory for every running and every kept finished process; (running + kept) × output kept per process must not exceed 64 MiB (the defaults use 48 MiB)
+- **Maximum Running Processes**: 16 (from 1 up, or unlimited); Android can stop child processes of apps when more than 32 run on the device; a normal command stopped this way ends with exit code 137 and no other notice.
+- **Finished Processes Kept**: 32 (from 0 up, or unlimited)
+- **Background Timeout, Default**: 30 minutes (from 1 minute up to the maximum, or unlimited)
+- **Background Timeout, Maximum**: 120 minutes (from 1 minute up, not below the default, or unlimited)
+- **Approval Timeout**: 60 seconds (from 10 seconds up, or unlimited)
+- **Foreground Wait Limit**: 90 seconds (from 10 seconds up, or unlimited)
+- **Output per Call**: 64 KiB (from 4 KiB up, or unlimited)
+- **Output Kept per Process**: 1024 KiB (from 64 KiB up, or unlimited); held in the app's memory for every running and every kept finished process; (running + kept) × output kept per process must not exceed the output memory cap (64 MiB by default, itself a limit that can be unlimited; the defaults use 48 MiB)
 - All shell settings are read on every tool call (they apply at once, also while the server runs) and can be set from the UI, from ADB (`AdbConfigReceiver`) and from the debug e2e receiver
 
 ### Camera Defaults
@@ -950,9 +950,9 @@ MCP tools return data originating from the Android device (UI element text, cont
 - **Default Resolution**: 720p (closest available match)
 - **Default Quality**: 80 (JPEG, 1-100)
 - **Default Flash Mode**: auto (off/on/auto)
-- **Max Video Duration**: 30 seconds
+- **Max Video Duration**: 30 seconds (the video duration limit in Settings, Limits, or unlimited)
 - **Default Audio**: Enabled (true)
-- **Max Photo Resolution (take_camera_photo)**: 1920x1080 (to prevent excessively large base64 responses)
+- **Max Photo Resolution (take_camera_photo)**: 1920x1080 (the inline photo width and height limits in Settings, Limits, to prevent excessively large base64 responses)
 
 ### Accessibility Defaults
 

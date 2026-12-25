@@ -80,7 +80,7 @@ An action is listed when its label is not blank, which covers the custom actions
 
 ### The screenshot
 
-With `include_screenshot` the result gets a second item, a JPEG of at most 700 pixels on its longer side at quality 80, where Privacy Mode, when on, first masks the areas of the nodes it flagged, and unless `annotate` is `false` every on-screen node of the list gets a red dashed box with its id, such as `a3f2` for `node_a3f2`, in a red label at its top left corner. The nodes off screen have no box, so a model has to bring one into view with `android_scroll_to_node` before it can see it, and Android refuses screenshots taken 333 milliseconds or less apart, so the server spaces them at least 334 milliseconds apart and runs simultaneous requests one after the other.
+With `include_screenshot` the result gets a second item, a JPEG of at most the screenshot size limit in Settings, Limits (700 pixels by default) on its longer side at quality 80, where Privacy Mode, when on, first masks the areas of the nodes it flagged, and unless `annotate` is `false` every on-screen node of the list gets a red dashed box with its id, such as `a3f2` for `node_a3f2`, in a red label at its top left corner. The nodes off screen have no box, so a model has to bring one into view with `android_scroll_to_node` before it can see it, and Android refuses screenshots taken 333 milliseconds or less apart, so the server spaces them at least 334 milliseconds apart and runs simultaneous requests one after the other.
 
 ### Errors
 
@@ -91,11 +91,11 @@ With `include_screenshot` the result gets a second item, a JPEG of at most 700 p
 
 ## `android_get_node_screenshots`
 
-Returns one JPEG per node, cropped from a full-resolution screenshot to the visible bounds of the node and scaled down, never up, to fit 700 by 700 pixels at quality 80, with no padding and no annotation, and with Privacy Mode on the areas of the flagged nodes are masked before cropping, as for `android_get_screen_state`.
+Returns one JPEG per node, cropped from a full-resolution screenshot to the visible bounds of the node and scaled down, never up, to fit the screenshot size limit in Settings, Limits (700 by 700 pixels by default) at quality 80, with no padding and no annotation, and with Privacy Mode on the areas of the flagged nodes are masked before cropping, as for `android_get_screen_state`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `node_ids` | array of strings | | From 1 to 100 node ids from `android_get_screen_state`, with no duplicates |
+| `node_ids` | array of strings | | From 1 up to the node screenshot count limit in Settings, Limits (100 by default) node ids from `android_get_screen_state`, with no duplicates |
 | `allow_scroll` | boolean | `false` | Scrolls the app so that every node is captured whole, which changes the node ids |
 
 With `allow_scroll=false` nothing moves and the tool takes one read and one screenshot, so a node off screen gets no image and a node cut by the edge of its scrolling container is captured as shown and marked partial. With `allow_scroll=true` the tool brings every node that is off screen or cut into view, with the accessibility show-on-screen action or with drags when the app dropped the node from the tree, captures the nodes that come into view together in one screenshot, and splits a node longer than its container into up to 3 overlapping parts in order, and since scrolling changes node ids the result says so without reporting the new ones, so the screen has to be read again before any id is used.
@@ -128,7 +128,7 @@ A line of parts can go on with the partial wording after a comma when the node i
 
 | Error | When |
 |---|---|
-| Invalid params | `node_ids` is missing, empty, longer than 100, not an array of strings or has a duplicate, or `allow_scroll` is not a boolean |
+| Invalid params | `node_ids` is missing, empty, longer than the node screenshot count limit, not an array of strings or has a duplicate, or `allow_scroll` is not a boolean |
 | Permission denied | Screen capture is not available, or the accessibility service is not enabled or not ready |
 | Action failed | The screenshot or its encoding failed |
 | Privacy Mode unavailable | Privacy Mode is on and its detection failed, so no image is returned |
