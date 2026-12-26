@@ -333,6 +333,11 @@
     <string name="tool_call_action_respond_to_calendar_event">క్యాలెండర్ ఆహ్వానానికి ప్రతిస్పందిస్తోంది</string>
     <string name="tool_call_action_open_named_app">%1$s‌ను తెరుస్తోంది</string>
     <string name="tool_call_action_generic">టూల్‌ను ఉపయోగిస్తోంది</string>
+    <string name="log_screen_awake_timeout_changed">స్క్రీన్ ఆన్‌లో ఉండే సమయం %1$s నుండి %2$s సెకన్లకు మారింది</string>
+    <string name="config_screen_awake_timeout_label">స్క్రీన్ ఆన్‌లో ఉండే సమయం (సెకన్లు)</string>
+    <string name="config_screen_awake_timeout_description">డిఫాల్ట్: %1$d (ఆఫ్). MCP కాల్‌ల సమయంలో, చివరి కాల్ తర్వాత ఇప్పటికే అన్‌లాక్ అయి ఉన్న స్క్రీన్‌ను ఆన్‌లో ఉంచడానికి %2$d–%3$d సెకన్లు నమోదు చేయండి. పరికరాన్ని మేల్కొలపదు లేదా అన్‌లాక్ చేయదు. సర్వర్‌ను పునఃప్రారంభించిన తర్వాత అమలవుతుంది.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">సెకన్ల సంఖ్యను పూర్ణ సంఖ్యగా నమోదు చేయండి.</string>
+    <string name="validation_screen_awake_timeout_range">%1$d (ఆఫ్) లేదా %2$d నుండి %3$d వరకు ఉన్న సంఖ్యను నమోదు చేయండి.</string>
     <string name="config_https_enabled_label">HTTPSను ప్రారంభించు</string>
     <string name="config_certificate_title">HTTPS సర్టిఫికెట్</string>
     <string name="config_cert_auto_generated">ఆటో-జనరేటెడ్ సెల్ఫ్-సైన్డ్</string>

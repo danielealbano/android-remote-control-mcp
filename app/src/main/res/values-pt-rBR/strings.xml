@@ -335,6 +335,11 @@
     <string name="tool_call_action_respond_to_calendar_event">Respondendo a um convite da agenda</string>
     <string name="tool_call_action_open_named_app">Abrindo %1$s</string>
     <string name="tool_call_action_generic">Usando uma ferramenta</string>
+    <string name="log_screen_awake_timeout_changed">Tempo de tela ativa alterado: de %1$s para %2$s s</string>
+    <string name="config_screen_awake_timeout_label">Tempo de tela ativa (segundos)</string>
+    <string name="config_screen_awake_timeout_description">Padrão: %1$d (desativado). Informe de %2$d a %3$d segundos para manter ligada uma tela já desbloqueada durante as chamadas MCP e após a última. Não desperta nem desbloqueia o dispositivo. Entra em vigor após reiniciar o servidor.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">Insira um número inteiro de segundos.</string>
+    <string name="validation_screen_awake_timeout_range">Insira %1$d (desativado) ou um número de %2$d a %3$d.</string>
     <string name="config_https_enabled_label">Ativar HTTPS</string>
     <string name="config_certificate_title">Certificado HTTPS</string>
     <string name="config_cert_auto_generated">Autoassinado gerado automaticamente</string>

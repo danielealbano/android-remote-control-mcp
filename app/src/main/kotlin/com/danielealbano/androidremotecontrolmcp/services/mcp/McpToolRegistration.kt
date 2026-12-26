@@ -70,10 +70,11 @@ class McpToolRegistration
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
             config: ServerConfig,
+            indicators: ToolCallIndicator = AccessibilityToolCallIndicator(config.toolCallIndicatorWaitSeconds),
             currentBaseUrl: () -> String,
         ) {
             val toolCallIndicator =
-                ReferenceCountedToolCallIndicator(AccessibilityToolCallIndicator(config.toolCallIndicatorWaitSeconds))
+                ReferenceCountedToolCallIndicator(indicators)
             toolCallIndicator.setEnabled(config.toolCallIndicatorEnabled)
             this.toolCallIndicator = toolCallIndicator
             val registrar =

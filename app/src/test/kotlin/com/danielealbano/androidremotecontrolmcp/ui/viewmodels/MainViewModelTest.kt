@@ -28,6 +28,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.validatedScreenAwakeTimeout
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.mcp.oauth.OAuthApprovalCoordinator
@@ -128,6 +129,9 @@ class MainViewModelTest {
         every { settingsRepository.registerCardDismissed } returns registerCardDismissedFlow
         starPromptDueFlow = MutableStateFlow(false)
         every { settingsRepository.starPromptDue } returns starPromptDueFlow
+        every { settingsRepository.validateScreenAwakeTimeout(any()) } answers {
+            validatedScreenAwakeTimeout(firstArg<Int>())
+        }
 
         tunnelManager = mockk(relaxed = true)
         every { tunnelManager.tunnelStatus } returns tunnelStatusFlow
@@ -154,6 +158,45 @@ class MainViewModelTest {
                 listenerRules,
             )
     }
+
+    @Test
+    fun `screen awake input validates without writing invalid values`() =
+        runTest {
+            advanceUntilIdle()
+            listOf("", "abc", "-1", "59", "172801", "2147483648").forEach { input ->
+                viewModel.updateScreenAwakeTimeout(input)
+                advanceUntilIdle()
+                val expected =
+                    if (input.toIntOrNull() == null) {
+                        UiText(R.string.validation_screen_awake_timeout_not_a_number)
+                    } else {
+                        UiText(
+                            R.string.validation_screen_awake_timeout_range,
+                            listOf(
+                                ServerConfig.DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                                ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                                ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                            ),
+                        )
+                    }
+                assertEquals(expected, viewModel.screenAwakeTimeoutError.value)
+            }
+            coVerify(exactly = 0) { settingsRepository.updateScreenAwakeTimeout(any()) }
+            viewModel.updateScreenAwakeTimeout("60")
+            advanceUntilIdle()
+            assertNull(viewModel.screenAwakeTimeoutError.value)
+            coVerify(exactly = 1) { settingsRepository.updateScreenAwakeTimeout(60) }
+        }
+
+    @Test
+    fun `screen awake input follows persisted config updates`() =
+        runTest {
+            advanceUntilIdle()
+            assertEquals("0", viewModel.screenAwakeTimeoutInput.value)
+            configFlow.value = configFlow.value.copy(screenAwakeTimeoutSeconds = 300)
+            advanceUntilIdle()
+            assertEquals("300", viewModel.screenAwakeTimeoutInput.value)
+        }
 
     @AfterEach
     fun tearDown() {

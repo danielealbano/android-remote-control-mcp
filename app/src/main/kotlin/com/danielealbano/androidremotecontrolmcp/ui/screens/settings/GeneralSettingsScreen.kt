@@ -72,6 +72,8 @@ fun GeneralSettingsScreen(
     val listenerCheck by viewModel.listenerCheck.collectAsStateWithLifecycle()
     val deviceSlugInput by viewModel.deviceSlugInput.collectAsStateWithLifecycle()
     val deviceSlugError by viewModel.deviceSlugError.collectAsStateWithLifecycle()
+    val screenAwakeTimeoutInput by viewModel.screenAwakeTimeoutInput.collectAsStateWithLifecycle()
+    val screenAwakeTimeoutError by viewModel.screenAwakeTimeoutError.collectAsStateWithLifecycle()
 
     val isEnabled =
         serverStatus !is ServerStatus.Running &&
@@ -238,6 +240,29 @@ fun GeneralSettingsScreen(
                 waitSeconds = serverConfig.toolCallIndicatorWaitSeconds,
                 onWaitChanged = viewModel::updateToolCallIndicatorWaitSeconds,
                 enabled = isEnabled && serverConfig.toolCallIndicatorEnabled,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedTextField(
+                value = screenAwakeTimeoutInput,
+                onValueChange = viewModel::updateScreenAwakeTimeout,
+                label = { Text(stringResource(R.string.config_screen_awake_timeout_label)) },
+                supportingText = {
+                    Text(
+                        screenAwakeTimeoutError?.resolve() ?: stringResource(
+                            R.string.config_screen_awake_timeout_description,
+                            ServerConfig.DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                            ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                            ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS,
+                        ),
+                    )
+                },
+                enabled = isEnabled,
+                isError = screenAwakeTimeoutError != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(modifier = Modifier.height(16.dp))

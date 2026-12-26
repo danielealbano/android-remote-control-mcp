@@ -337,6 +337,11 @@
     <string name="tool_call_action_respond_to_calendar_event">Ответ на приглашение в календаре</string>
     <string name="tool_call_action_open_named_app">Открытие приложения «%1$s»</string>
     <string name="tool_call_action_generic">Использование инструмента</string>
+    <string name="log_screen_awake_timeout_changed">Время работы экрана изменено: с %1$s до %2$s с</string>
+    <string name="config_screen_awake_timeout_label">Время работы экрана (секунды)</string>
+    <string name="config_screen_awake_timeout_description">По умолчанию: %1$d (отключено). Укажите от %2$d до %3$d секунд, чтобы уже разблокированный экран не гас во время вызовов MCP и после последнего вызова. Устройство не пробуждается и не разблокируется. Действует после перезапуска сервера.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">Введите целое число секунд.</string>
+    <string name="validation_screen_awake_timeout_range">Введите %1$d (отключено) или число от %2$d до %3$d.</string>
     <string name="config_https_enabled_label">Включить HTTPS</string>
     <string name="config_certificate_title">Сертификат HTTPS</string>
     <string name="config_cert_auto_generated">Самоподписанный (автоматически)</string>

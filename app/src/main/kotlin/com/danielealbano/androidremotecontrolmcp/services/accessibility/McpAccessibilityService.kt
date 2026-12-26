@@ -52,6 +52,8 @@ class McpAccessibilityService : AccessibilityService() {
 
     private var cacheInvalidationDebouncer: CacheInvalidationDebouncer? = null
 
+    private var screenAwakeOverlay: ScreenAwakeOverlay? = null
+
     /** One pacer per service connection: the platform's interval is tracked per accessibility service connection. */
     private val screenshotPacer = ScreenshotPacer(SystemClock::uptimeMillis)
 
@@ -76,6 +78,9 @@ class McpAccessibilityService : AccessibilityService() {
             )
 
         configureServiceInfo()
+        val awakeOverlay = ScreenAwakeOverlay(this)
+        screenAwakeOverlay = awakeOverlay
+        screenAwakeConnection.connect(awakeOverlay)
 
         toolCallIndicator.onConnected(
             ToolCallIndicatorWindow(
@@ -90,6 +95,7 @@ class McpAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        screenAwakeConnection.refresh()
         if (event == null) return
 
         when (event.eventType) {
@@ -149,8 +155,12 @@ class McpAccessibilityService : AccessibilityService() {
         currentPackageName = null
         currentActivityName = null
         inputMethodInstance = null
-        toolCallIndicator.onDisconnected()
-        instance = null
+        screenAwakeOverlay?.let(screenAwakeConnection::disconnect)
+        screenAwakeOverlay = null
+        if (instance === this) {
+            toolCallIndicator.onDisconnected()
+            instance = null
+        }
 
         super.onDestroy()
     }
@@ -419,6 +429,16 @@ class McpAccessibilityService : AccessibilityService() {
         @Volatile
         var inputMethodInstance: McpInputMethod? = null
             private set
+
+        private val screenAwakeConnection =
+            ScreenAwakeConnection(
+                ::dispatchAccessibilityAction,
+                canRequest = { false },
+            )
+
+        internal fun observeScreenState(context: Context) = screenAwakeConnection.observeScreenState(context)
+
+        fun setScreenAwake(awake: Boolean) = screenAwakeConnection.setRequested(awake)
 
         /**
          * Posted only while a service is connected: with none there is no window, and the next connect reads the

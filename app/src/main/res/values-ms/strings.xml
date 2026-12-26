@@ -331,6 +331,11 @@
     <string name="tool_call_action_respond_to_calendar_event">Membalas jemputan kalendar</string>
     <string name="tool_call_action_open_named_app">Membuka %1$s</string>
     <string name="tool_call_action_generic">Menggunakan alat</string>
+    <string name="log_screen_awake_timeout_changed">Tempoh skrin kekal hidup berubah: %1$s kepada %2$s saat</string>
+    <string name="config_screen_awake_timeout_label">Tempoh skrin kekal hidup (saat)</string>
+    <string name="config_screen_awake_timeout_description">Lalai: %1$d (dilumpuhkan). Masukkan %2$d–%3$d saat untuk memastikan skrin yang sudah dibuka kuncinya kekal hidup semasa panggilan MCP dan selepas panggilan terakhir. Tidak membangunkan atau membuka kunci peranti. Berkuat kuasa selepas pelayan dimulakan semula.</string>
+    <string name="validation_screen_awake_timeout_not_a_number">Masukkan bilangan saat dalam nombor bulat.</string>
+    <string name="validation_screen_awake_timeout_range">Masukkan %1$d (dimatikan) atau nombor dari %2$d hingga %3$d.</string>
     <string name="config_https_enabled_label">Dayakan HTTPS</string>
     <string name="config_certificate_title">Sijil HTTPS</string>
     <string name="config_cert_auto_generated">Ditandatangani sendiri, dijana automatik</string>

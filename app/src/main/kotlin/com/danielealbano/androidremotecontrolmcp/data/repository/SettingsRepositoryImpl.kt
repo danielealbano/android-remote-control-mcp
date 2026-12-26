@@ -117,8 +117,6 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
     val certificateSourceName = prefs[CERTIFICATE_SOURCE_KEY] ?: CertificateSource.AUTO_GENERATED.name
 
     val tunnelProviderName = prefs[TUNNEL_PROVIDER_KEY] ?: TunnelProviderType.ARC_TUNNEL.name
-    val cloudflareTunnelModeName =
-        prefs[CLOUDFLARE_TUNNEL_MODE_KEY] ?: CloudflareTunnelMode.FREE.name
 
     return ServerConfig(
         port = prefs[PORT_KEY] ?: ServerConfig.DEFAULT_PORT,
@@ -134,6 +132,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
         toolCallIndicatorWaitSeconds =
             prefs[TOOL_CALL_INDICATOR_WAIT_SECONDS_KEY] ?: ServerConfig.DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,
+        screenAwakeTimeoutSeconds = prefs.screenAwakeTimeout(),
         httpsEnabled = prefs[HTTPS_ENABLED_KEY] ?: false,
         certificateSource =
             CertificateSource.entries.firstOrNull { it.name == certificateSourceName }
@@ -147,9 +146,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
                 ?: TunnelProviderType.ARC_TUNNEL,
         ngrokAuthtoken = prefs[NGROK_AUTHTOKEN_KEY] ?: "",
         ngrokDomain = prefs[NGROK_DOMAIN_KEY] ?: "",
-        cloudflareTunnelMode =
-            CloudflareTunnelMode.entries.firstOrNull { it.name == cloudflareTunnelModeName }
-                ?: CloudflareTunnelMode.FREE,
+        cloudflareTunnelMode = readCloudflareTunnelMode(prefs[CLOUDFLARE_TUNNEL_MODE_KEY]),
         cloudflareTunnelToken = prefs[CLOUDFLARE_TUNNEL_TOKEN_KEY] ?: "",
         cloudflareTunnelExtraArgs = prefs[CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY] ?: "",
         cloudflareTunnelRunArgs = prefs[CLOUDFLARE_TUNNEL_RUN_ARGS_KEY] ?: "",
@@ -635,6 +632,10 @@ class SettingsRepositoryImpl
                 ServerConfig.DEFAULT_DOWNLOAD_TIMEOUT_SECONDS,
                 changed(R.string.log_download_timeout_changed),
             )
+
+        override suspend fun updateScreenAwakeTimeout(seconds: Int) = dataStore.saveGrace(seconds, settingsChangeLogger)
+
+        override fun validateScreenAwakeTimeout(seconds: Int): Result<Int> = validatedScreenAwakeTimeout(seconds)
 
         override suspend fun updateDeviceSlug(slug: String) =
             logScalarChange(DEVICE_SLUG_KEY, "device_slug", slug, "", changed(R.string.log_device_slug_changed))

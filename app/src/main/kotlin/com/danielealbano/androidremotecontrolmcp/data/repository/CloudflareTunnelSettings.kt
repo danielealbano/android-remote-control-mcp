@@ -6,6 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.data.model.CloudflareTunnelMode
+
+internal fun readCloudflareTunnelMode(name: String?): CloudflareTunnelMode =
+    CloudflareTunnelMode.entries.firstOrNull { it.name == name } ?: CloudflareTunnelMode.FREE
 
 internal val CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY = stringPreferencesKey("cloudflare_tunnel_extra_args")
 internal val CLOUDFLARE_TUNNEL_RUN_ARGS_KEY = stringPreferencesKey("cloudflare_tunnel_run_args")

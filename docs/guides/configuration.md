@@ -16,6 +16,7 @@ Every setting lives in the app, grouped by screen under Settings, and most of th
 | Auto-stop after inactivity | Off | Stops the server, tunnel included, once no tool call and no shell command has run for the time you set with the slider, from 5 to 45 minutes or from 1 to 24 hours, as described below, from the next start of the server |
 | Show tool-call indicator | On | Shows a banner at the top of the screen with what each tool call does, such as Taking a screenshot or Opening Calculator, and between calls a waiting banner for the time below, from the next start of the server |
 | Banner wait (seconds) | 15 | How long the waiting banner stays up after the last tool call ends, set with a slider from 0 to 60 seconds in steps of 5, where 0 hides the banner as soon as the call ends, from the next start of the server |
+| Screen-awake timeout (seconds) | 0 (off) | 60 to 172800 seconds if enabled. Keeps an already unlocked display awake during calls and for the selected grace afterward, from the next server start. It never wakes or unlocks the screen. |
 | Device Slug | Empty | Adds an id to the tool names, so `pixel7` turns `android_tap` into `android_pixel7_tap` |
 | Tool Permissions | Everything on, except `android_wake_screen` | Turns single tools and parameters on and off, in Settings, MCP Tools |
 
