@@ -165,8 +165,8 @@ graph TB
 
 ### Auto-Start on App Open
 
-1. `MainActivity.onStart()` -> `AutoStartOnAppOpenViewModel.onScreenStarted()` (a view model, so its state outlives the recreated screen), skipped once after an `onStop()` with `isChangingConfigurations` (a rotation, a fold, a theme switch)
-2. Reads `ServerConfig`; if Auto-start on app open is on and `mcpStartAllowed` holds (the rule of the Start button: stopped or failed start, accessibility enabled, listener settings allowed), and the screen is still started, sends `ACTION_START` to `McpServerService`
+1. `MainActivity.onStart()` -> `AutoStartOnAppOpenViewModel.onScreenStarted()` -> `MainScreens.onStarted()` (app-wide count of started `MainActivity` instances): only a start while none is started opens the app; skipped once after an `onStop()` with `isChangingConfigurations` (a rotation, a fold, a theme switch), and when another `MainActivity` is still started (going back to the one under a second instance a notification opened)
+2. Reads `ServerConfig`; if Auto-start on app open is on and `mcpStartAllowed` holds (the rule of the Start button: stopped or failed start, accessibility enabled, listener settings allowed), and a main screen is still started, sends `ACTION_START` to `McpServerService`
 
 ---
 
