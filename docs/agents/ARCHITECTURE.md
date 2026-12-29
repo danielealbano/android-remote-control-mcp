@@ -210,6 +210,7 @@ graph TB
 - `ShizukuShellBackend`: `Mutex` around bind, spawn and release, and around `ShizukuHelperFailures`, which remembers that the helper did not start; connection callbacks act only for the current binding
 - `ShizukuProcessShells`: `ConcurrentHashMap` of running commands; each stops once (`AtomicBoolean`)
 - `ElevationApprovalCoordinatorImpl`: `ConcurrentHashMap` of pending answers plus a `StateFlow` of pending requests
+- `AppScreens` (the started `MainActivity` instances and approval screens, for Auto-start on app open): main thread only (`@MainThread`), fed by activity lifecycle callbacks
 - Accessibility node access: Must be on main thread (Android requirement)
 
 ---
