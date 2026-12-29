@@ -10,6 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsReposit
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
+import com.danielealbano.androidremotecontrolmcp.ui.MainScreens
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import io.mockk.every
 import io.mockk.mockk
@@ -43,6 +44,7 @@ class AutoStartOnAppOpenViewModelTest {
     private val appContext = mockk<Context>(relaxed = true)
     private val settingsRepository = mockk<SettingsRepository>()
     private val listenerRules = mockk<McpListenerRules>()
+    private val mainScreens = MainScreens()
     private lateinit var viewModel: AutoStartOnAppOpenViewModel
 
     @BeforeEach
@@ -60,7 +62,7 @@ class AutoStartOnAppOpenViewModelTest {
         every { PermissionUtils.isAccessibilityServiceEnabled(appContext, any()) } returns true
         mockkConstructor(Intent::class)
         every { anyConstructed<Intent>().setAction(any()) } answers { self as Intent }
-        viewModel = AutoStartOnAppOpenViewModel(settingsRepository, listenerRules, testDispatcher)
+        viewModel = newViewModel()
     }
 
     @AfterEach
@@ -71,6 +73,15 @@ class AutoStartOnAppOpenViewModelTest {
         unmockkStatic(Log::class)
         Dispatchers.resetMain()
     }
+
+    // One per main screen, all sharing the app's MainScreens
+    private fun newViewModel() =
+        AutoStartOnAppOpenViewModel(
+            settingsRepository,
+            listenerRules,
+            mainScreens,
+            testDispatcher,
+        )
 
     private fun assertStarts(times: Int) {
         verify(exactly = times) { appContext.startForegroundService(any()) }
@@ -157,6 +168,33 @@ class AutoStartOnAppOpenViewModelTest {
             viewModel.onScreenStarted(activity)
             advanceUntilIdle()
             assertStarts(2)
+        }
+
+    @Test
+    fun `going back to a main screen under another one starts nothing, after a stop in the top one`() =
+        runTest {
+            // Opened from the launcher, left, then opened again from a notification: a second screen on top
+            viewModel.onScreenStarted(activity)
+            advanceUntilIdle()
+            viewModel.onScreenStopped(changingConfigurations = false)
+            serviceStatus.value =
+                ServerStatus.Running(
+                    port = 8080,
+                    bindingAddress = "127.0.0.1",
+                    oauthEnabled = true,
+                    publicUrlOverride = "",
+                )
+            val top = newViewModel()
+            top.onScreenStarted(activity)
+            advanceUntilIdle()
+
+            // Stop in the top screen, then Back: the screen under it starts before the top one stops
+            serviceStatus.value = ServerStatus.Stopped
+            viewModel.onScreenStarted(activity)
+            top.onScreenStopped(changingConfigurations = false)
+            advanceUntilIdle()
+
+            assertStarts(1)
         }
 
     @Test
