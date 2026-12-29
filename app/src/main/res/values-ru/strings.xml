@@ -216,7 +216,7 @@
     <string name="device_slug_error_invalid">Короткое имя устройства может содержать только буквы, цифры и знаки подчеркивания</string>
     <string name="config_token_show">Показать токен</string>
     <string name="config_token_hide">Скрыть токен</string>
-    <string name="config_auto_start_label">Автозапуск при включении</string>
+    <string name="config_auto_start_label">Автозапуск при загрузке</string>
     <string name="config_auto_start_on_app_open_label">Автозапуск при открытии приложения</string>
     <string name="config_auto_stop_label">Автоостановка при бездействии</string>
     <string name="config_auto_stop_description">Останавливает MCP-сервер, если в течение этого времени не выполняется ни один вызов инструмента или команда shell.</string>

@@ -550,7 +550,7 @@
     <string name="channel_endpoint_url_label">端点 URL</string>
     <string name="channel_endpoint_url_error_empty">端点 URL 不能为空</string>
     <string name="channel_auth_token_label">身份验证令牌</string>
-    <string name="channel_auto_start_label">开机自动启动</string>
+    <string name="channel_auto_start_label">开机时自动启动</string>
     <string name="channel_auto_start_description">设备开机时启动事件通道</string>
     <string name="channel_event_sources_section">事件来源</string>
     <string name="notification_filter_title">通知过滤器</string>
