@@ -198,6 +198,17 @@ class AutoStartOnAppOpenViewModelTest {
         }
 
     @Test
+    fun `an app rotated before the settings are read still starts the server, once`() =
+        runTest {
+            viewModel.onScreenStarted(activity)
+            viewModel.onScreenStopped(changingConfigurations = true)
+            viewModel.onScreenStarted(activity)
+            advanceUntilIdle()
+
+            assertStarts(1)
+        }
+
+    @Test
     fun `a screen gone again before the settings are read starts nothing`() =
         runTest {
             viewModel.onScreenStarted(activity)
