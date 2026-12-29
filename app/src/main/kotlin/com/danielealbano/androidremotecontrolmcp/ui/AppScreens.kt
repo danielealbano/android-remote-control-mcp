@@ -31,7 +31,7 @@ class AppScreens
         private var started = 0
         private var recreating = false
 
-        /** Whether a main screen is started. */
+        /** Whether a screen of the app (a main screen or an approval screen) is started. */
         val anyStarted: Boolean
             @MainThread get() = started > 0
 
