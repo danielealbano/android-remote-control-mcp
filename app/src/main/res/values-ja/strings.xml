@@ -216,7 +216,8 @@
     <string name="device_slug_error_invalid">デバイス スラッグに使用できるのは英字、数字、アンダースコアのみです</string>
     <string name="config_token_show">トークンを表示</string>
     <string name="config_token_hide">トークンを非表示</string>
-    <string name="config_auto_start_label">起動時に自動で開始</string>
+    <string name="config_auto_start_label">起動時に自動開始</string>
+    <string name="config_auto_start_on_app_open_label">アプリを開いたら自動開始</string>
     <string name="config_auto_stop_label">非アクティブ時の自動停止</string>
     <string name="config_auto_stop_description">この時間内にツール呼び出しもシェル コマンドも実行されない場合、MCP サーバーを停止します。</string>
     <string name="auto_stop_off">OFF</string>
@@ -809,6 +810,7 @@
     <string name="log_specific_bind_address_changed">指定のバインド アドレスを変更しました: 「%1$s」→「%2$s」</string>
     <string name="log_tunnel_local_port_changed">トンネルのローカルポートを変更しました: %1$s → %2$s</string>
     <string name="log_subject_auto_start">起動時の自動開始</string>
+    <string name="log_subject_auto_start_on_app_open">アプリを開いたら自動開始</string>
     <string name="log_subject_hide_from_recents">最近使ったアプリに表示しない</string>
     <string name="log_subject_tool_call_indicator">ツール呼び出しインジケーター</string>
     <string name="log_certificate_source_changed">証明書の取得元を変更しました: %1$s → %2$s</string>

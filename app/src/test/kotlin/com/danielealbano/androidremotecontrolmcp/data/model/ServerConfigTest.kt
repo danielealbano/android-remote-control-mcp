@@ -38,6 +38,12 @@ class ServerConfigTest {
         }
 
         @Test
+        fun `default auto start on app open is false`() {
+            val config = ServerConfig()
+            assertFalse(config.autoStartOnAppOpen)
+        }
+
+        @Test
         fun `default hide from recents is false`() {
             val config = ServerConfig()
             assertFalse(config.hideFromRecents)

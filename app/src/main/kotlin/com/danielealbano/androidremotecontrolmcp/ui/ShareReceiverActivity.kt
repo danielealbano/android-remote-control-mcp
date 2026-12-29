@@ -30,6 +30,10 @@ import javax.inject.Inject
  * provider-reported size ([OpenableColumns.SIZE]) is NOT trusted (it may be -1/null). Nothing is written
  * to disk. All reading happens before [finish] because the URI read grants are tied to this activity's
  * lifetime.
+ *
+ * It runs in a task of its own when started in a new task (`android:taskAffinity=""`): in the app's task it would
+ * bring the app's screen forward, which counts as opening the app for Auto-start on app open and starts the server.
+ * Started from a share sheet, without a new task, it joins the sender's task, as before.
  */
 @AndroidEntryPoint
 class ShareReceiverActivity : ComponentActivity() {

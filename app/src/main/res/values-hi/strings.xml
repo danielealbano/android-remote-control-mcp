@@ -216,7 +216,8 @@
     <string name="device_slug_error_invalid">डिवाइस स्लग में सिर्फ़ अक्षर, अंक, और अंडरस्कोर हो सकते हैं</string>
     <string name="config_token_show">टोकन दिखाएं</string>
     <string name="config_token_hide">टोकन छिपाएं</string>
-    <string name="config_auto_start_label">बूट होने पर अपने-आप शुरू करें</string>
+    <string name="config_auto_start_label">बूट होने पर अपने-आप शुरू</string>
+    <string name="config_auto_start_on_app_open_label">ऐप खुलने पर अपने-आप शुरू</string>
     <string name="config_auto_stop_label">इस्तेमाल न होने पर अपने-आप बंद</string>
     <string name="config_auto_stop_description">इतने समय तक कोई टूल कॉल या शेल कमांड न चलने पर, MCP सर्वर को बंद कर देता है।</string>
     <string name="auto_stop_off">बंद</string>
@@ -552,7 +553,7 @@
     <string name="channel_endpoint_url_label">एंडपॉइंट URL</string>
     <string name="channel_endpoint_url_error_empty">एंडपॉइंट URL खाली नहीं हो सकता</string>
     <string name="channel_auth_token_label">ऑथ टोकन</string>
-    <string name="channel_auto_start_label">बूट पर अपने-आप शुरू</string>
+    <string name="channel_auto_start_label">बूट होने पर अपने-आप शुरू</string>
     <string name="channel_auto_start_description">डिवाइस बूट होने पर इवेंट चैनल शुरू करें</string>
     <string name="channel_event_sources_section">इवेंट के सोर्स</string>
     <string name="notification_filter_title">नोटिफ़िकेशन फ़िल्टर</string>
@@ -815,6 +816,7 @@
     <string name="log_specific_bind_address_changed">खास बाइंड पता बदला गया \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">टनल का लोकल पोर्ट बदला गया %1$s → %2$s</string>
     <string name="log_subject_auto_start">बूट होने पर अपने-आप शुरू होना</string>
+    <string name="log_subject_auto_start_on_app_open">ऐप खुलने पर अपने-आप शुरू</string>
     <string name="log_subject_hide_from_recents">हाल ही के ऐप्लिकेशन से छिपाना</string>
     <string name="log_subject_tool_call_indicator">टूल कॉल इंडिकेटर</string>
     <string name="log_certificate_source_changed">सर्टिफ़िकेट का सोर्स बदला गया %1$s → %2$s</string>

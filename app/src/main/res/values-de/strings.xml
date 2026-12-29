@@ -216,7 +216,8 @@
     <string name="device_slug_error_invalid">Das Gerätekürzel darf nur Buchstaben, Ziffern und Unterstriche enthalten</string>
     <string name="config_token_show">Token anzeigen</string>
     <string name="config_token_hide">Token verbergen</string>
-    <string name="config_auto_start_label">Beim Booten starten</string>
+    <string name="config_auto_start_label">Autostart beim Booten</string>
+    <string name="config_auto_start_on_app_open_label">Autostart beim App-Öffnen</string>
     <string name="config_auto_stop_label">Auto-Stopp bei Inaktivität</string>
     <string name="config_auto_stop_description">Beendet den MCP-Server, wenn so lange kein Tool-Aufruf oder Shell-Befehl ausgeführt wird.</string>
     <string name="auto_stop_off">Aus</string>
@@ -815,6 +816,7 @@
     <string name="log_specific_bind_address_changed">Spezifische Bindungsadresse geändert: „%1$s“ → „%2$s“</string>
     <string name="log_tunnel_local_port_changed">Lokaler Port des Tunnels geändert: %1$s → %2$s</string>
     <string name="log_subject_auto_start">Autostart beim Booten</string>
+    <string name="log_subject_auto_start_on_app_open">Autostart beim App-Öffnen</string>
     <string name="log_subject_hide_from_recents">Aus „Letzte Apps“ ausblenden</string>
     <string name="log_subject_tool_call_indicator">Anzeige für Tool-Aufrufe</string>
     <string name="log_certificate_source_changed">Zertifikatsquelle geändert: %1$s → %2$s</string>

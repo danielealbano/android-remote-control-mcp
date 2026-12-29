@@ -242,29 +242,19 @@ fun GeneralSettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Auto-Start Toggle
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth().toggleable(
-                        value = serverConfig.autoStartOnBoot,
-                        enabled = isEnabled,
-                        role = Role.Switch,
-                        onValueChange = viewModel::updateAutoStartOnBoot,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.config_auto_start_label),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = serverConfig.autoStartOnBoot,
-                    onCheckedChange = null,
-                    enabled = isEnabled,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                )
-            }
+            AutoStartSwitch(
+                label = stringResource(R.string.config_auto_start_label),
+                checked = serverConfig.autoStartOnBoot,
+                onCheckedChange = viewModel::updateAutoStartOnBoot,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            AutoStartSwitch(
+                label = stringResource(R.string.config_auto_start_on_app_open_label),
+                checked = serverConfig.autoStartOnAppOpen,
+                onCheckedChange = viewModel::updateAutoStartOnAppOpen,
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -306,6 +296,36 @@ fun GeneralSettingsScreen(
                 )
             }
         }
+    }
+}
+
+/** A switch that decides when the server starts, so unlike the settings of the running server it is never locked. */
+@Composable
+private fun AutoStartSwitch(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth().toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.minimumInteractiveComponentSize(),
+        )
     }
 }
 

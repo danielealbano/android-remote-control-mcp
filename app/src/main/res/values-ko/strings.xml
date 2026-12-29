@@ -217,6 +217,7 @@
     <string name="config_token_show">토큰 표시</string>
     <string name="config_token_hide">토큰 숨기기</string>
     <string name="config_auto_start_label">부팅 시 자동 시작</string>
+    <string name="config_auto_start_on_app_open_label">앱을 열 때 자동 시작</string>
     <string name="config_auto_stop_label">미사용 시 자동 중지</string>
     <string name="config_auto_stop_description">이 시간 동안 도구 호출이나 셸 명령어가 실행되지 않으면 MCP 서버를 중지합니다.</string>
     <string name="auto_stop_off">사용 안함</string>
@@ -809,6 +810,7 @@
     <string name="log_specific_bind_address_changed">특정 바인딩 주소 변경됨: \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">터널 로컬 포트 변경됨: %1$s → %2$s</string>
     <string name="log_subject_auto_start">부팅 시 자동 시작</string>
+    <string name="log_subject_auto_start_on_app_open">앱을 열 때 자동 시작</string>
     <string name="log_subject_hide_from_recents">최근 앱에서 숨기기</string>
     <string name="log_subject_tool_call_indicator">도구 호출 표시기</string>
     <string name="log_certificate_source_changed">인증서 소스 변경됨: %1$s → %2$s</string>

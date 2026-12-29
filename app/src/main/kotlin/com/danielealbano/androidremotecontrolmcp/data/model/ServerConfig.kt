@@ -15,6 +15,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *   listener's when it already serves plain HTTP there, otherwise a plain HTTP listener of its own on 127.0.0.1.
  * @property bearerToken The bearer token for MCP request authentication.
  * @property autoStartOnBoot Whether to start the MCP server on device boot.
+ * @property autoStartOnAppOpen Whether to start the MCP server each time the app comes to the foreground through its
+ *   main screen, as [com.danielealbano.androidremotecontrolmcp.ui.AppScreens] counts it.
  * @property autoStopAfterInactivityMinutes Minutes without a tool call or a running shell command after which the
  *   server stops by itself (0, the default, never stops it).
  * @property toolCallIndicatorEnabled Whether to show an on-device overlay during MCP tool calls.
@@ -62,6 +64,7 @@ data class ServerConfig(
     val tunnelLocalPort: Int = DEFAULT_PORT,
     val bearerToken: String = "",
     val autoStartOnBoot: Boolean = false,
+    val autoStartOnAppOpen: Boolean = false,
     val autoStopAfterInactivityMinutes: Int = AUTO_STOP_OFF,
     val toolCallIndicatorEnabled: Boolean = true,
     val toolCallIndicatorWaitSeconds: Int = DEFAULT_TOOL_CALL_INDICATOR_WAIT_SECONDS,

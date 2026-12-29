@@ -217,6 +217,7 @@
     <string name="config_token_show">Mostrar token</string>
     <string name="config_token_hide">Ocultar token</string>
     <string name="config_auto_start_label">Iniciar no arranque</string>
+    <string name="config_auto_start_on_app_open_label">Iniciar ao abrir a app</string>
     <string name="config_auto_stop_label">Paragem por inatividade</string>
     <string name="config_auto_stop_description">Para o servidor MCP quando nenhuma chamada de ferramenta ou comando de shell é executado durante este período.</string>
     <string name="auto_stop_off">Desativada</string>
@@ -821,6 +822,7 @@
     <string name="log_specific_bind_address_changed">Endereço de associação específico alterado \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">Porta local do túnel alterada %1$s → %2$s</string>
     <string name="log_subject_auto_start">Início automático no arranque</string>
+    <string name="log_subject_auto_start_on_app_open">Iniciar ao abrir a app</string>
     <string name="log_subject_hide_from_recents">Ocultar das apps recentes</string>
     <string name="log_subject_tool_call_indicator">Indicador de chamada de ferramenta</string>
     <string name="log_certificate_source_changed">Origem do certificado alterada %1$s → %2$s</string>

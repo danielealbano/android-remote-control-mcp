@@ -217,6 +217,7 @@
     <string name="config_token_show">Afficher le jeton</string>
     <string name="config_token_hide">Masquer le jeton</string>
     <string name="config_auto_start_label">Lancer au démarrage</string>
+    <string name="config_auto_start_on_app_open_label">Lancer à l\'ouverture de l\'appli</string>
     <string name="config_auto_stop_label">Arrêt auto après inactivité</string>
     <string name="config_auto_stop_description">Arrête le serveur MCP lorsqu\'aucun appel d\'outil ni aucune commande shell n\'est exécuté pendant cette durée.</string>
     <string name="auto_stop_off">Désactivé</string>
@@ -821,6 +822,7 @@
     <string name="log_specific_bind_address_changed">Adresse de liaison spécifique modifiée : « %1$s » → « %2$s »</string>
     <string name="log_tunnel_local_port_changed">Port local du tunnel modifié : %1$s → %2$s</string>
     <string name="log_subject_auto_start">Lancement automatique au démarrage</string>
+    <string name="log_subject_auto_start_on_app_open">Lancer à l\'ouverture de l\'appli</string>
     <string name="log_subject_hide_from_recents">Masquage dans les applis récentes</string>
     <string name="log_subject_tool_call_indicator">Indicateur d\'appel d\'outil</string>
     <string name="log_certificate_source_changed">Source du certificat modifiée : %1$s → %2$s</string>

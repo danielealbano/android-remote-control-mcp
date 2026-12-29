@@ -217,6 +217,7 @@
     <string name="config_token_show">டோக்கனைக் காட்டு</string>
     <string name="config_token_hide">டோக்கனை மறை</string>
     <string name="config_auto_start_label">பூட் ஆனதும் தானாகத் தொடங்கு</string>
+    <string name="config_auto_start_on_app_open_label">ஆப்ஸைத் திறந்ததும் தானாகத் தொடங்கு</string>
     <string name="config_auto_stop_label">செயலற்ற நிலையில் தானாக நிறுத்து</string>
     <string name="config_auto_stop_description">இவ்வளவு நேரம் எந்தக் கருவி அழைப்போ ஷெல் கட்டளையோ இயங்கவில்லை என்றால் MCP சேவையகத்தை நிறுத்தும்.</string>
     <string name="auto_stop_off">ஆஃப்</string>
@@ -815,6 +816,7 @@
     <string name="log_specific_bind_address_changed">குறிப்பிட்ட பிணைப்பு முகவரி மாற்றப்பட்டது \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">டன்னலின் அக போர்ட் மாற்றப்பட்டது %1$s → %2$s</string>
     <string name="log_subject_auto_start">சாதனம் தொடங்கும்போது தானாகத் தொடங்குதல்</string>
+    <string name="log_subject_auto_start_on_app_open">ஆப்ஸைத் திறந்ததும் தானாகத் தொடங்கு</string>
     <string name="log_subject_hide_from_recents">சமீபத்தியவற்றிலிருந்து மறைத்தல்</string>
     <string name="log_subject_tool_call_indicator">கருவி அழைப்புக் குறிகாட்டி</string>
     <string name="log_certificate_source_changed">சான்றிதழ் மூலம் மாற்றப்பட்டது %1$s → %2$s</string>

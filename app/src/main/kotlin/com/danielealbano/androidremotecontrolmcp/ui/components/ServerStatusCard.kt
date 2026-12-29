@@ -108,20 +108,24 @@ fun ServerStatusCard(
 }
 
 /**
- * Whether the MCP Server start/stop button is enabled. Stop (Running) is always enabled; Start (Stopped, or after a
- * failed start) requires [startEnabled] (accessibility granted) and listener settings that do not block it
- * ([startBlocked]); transient states are disabled.
+ * Whether the MCP Server start/stop button is enabled. Stop (Running) is always enabled; Start follows
+ * [mcpStartAllowed]; transient states are disabled.
  */
 internal fun mcpStartStopButtonEnabled(
     status: ServerStatus,
     startEnabled: Boolean,
     startBlocked: Boolean = false,
-): Boolean =
-    when (status) {
-        is ServerStatus.Running -> true
-        is ServerStatus.Stopped, is ServerStatus.Error -> startEnabled && !startBlocked
-        else -> false
-    }
+): Boolean = status is ServerStatus.Running || mcpStartAllowed(status, startEnabled, startBlocked)
+
+/**
+ * Whether the MCP Server can be started: it is stopped, or its last start failed, [startEnabled] (accessibility
+ * granted) and the listener settings do not block it ([startBlocked]).
+ */
+internal fun mcpStartAllowed(
+    status: ServerStatus,
+    startEnabled: Boolean,
+    startBlocked: Boolean,
+): Boolean = (status is ServerStatus.Stopped || status is ServerStatus.Error) && startEnabled && !startBlocked
 
 /** Whether why Start is blocked ([message]) shows: while the server is not running. */
 internal fun mcpStartBlockedVisible(

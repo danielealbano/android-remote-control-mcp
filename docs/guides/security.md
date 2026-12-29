@@ -14,7 +14,7 @@ A request to `/mcp` is accepted when it carries the static bearer token or a val
 
 The server listens on `127.0.0.1` by default, where only the tunnels and, for local testing, adb port forwarding reach it, which is the safest choice, while binding it to `0.0.0.0` exposes it to every device of the networks of the phone and binding it to a specific IP exposes it to the network of that address, plus `127.0.0.1` when a tunnel is on, and the app shows a warning when you choose either. HTTPS is optional and off by default, and when on it uses a self-signed certificate generated for a hostname you choose, or a certificate you upload, kept in the private storage of the app, while the [free tunnel](remote-access.md#the-free-end-to-end-encrypted-tunnel) gives the phone a public certificate and ends TLS on the phone itself.
 
-A server you forget to stop stays reachable for as long as the phone is on, so set [Auto-stop after inactivity](configuration.md#auto-stop-after-inactivity) in Settings, General to have the app stop the server and its tunnel once nobody has used them for the time you choose.
+A server you forget to stop stays reachable for as long as the phone is on, so set [Auto-stop after inactivity](configuration.md#auto-stop-after-inactivity) in Settings, General to have the app stop the server and its tunnel once nobody has used them for the time you choose. With [Auto-start on app open](configuration.md#server-and-access) on, any app that opens Android Remote Control also starts the server.
 
 ## The free tunnel
 

@@ -1,5 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.e2e
 
+import org.w3c.dom.Element
+import org.xml.sax.InputSource
+import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
+
 object DeviceUiE2E {
     private const val DUMP_PATH = "/sdcard/e2e_device_ui.xml"
     private const val WAIT_MS = 20_000L
@@ -7,6 +12,11 @@ object DeviceUiE2E {
     private const val SWIPE_MS = "300"
     private val BOUNDS = Regex("bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\"")
     private val SIZE = Regex("(\\d+)x(\\d+)")
+    private val TEXT = Regex(" text=\"([^\"]*)\"")
+    private const val MAX_SCROLLS = 6
+    private const val SCROLL_FROM_PERCENT = 60
+    private const val SCROLL_TO_PERCENT = 40
+    private const val SCROLL_MS = "600"
 
     fun expandNotifications() {
         AndroidContainerSetup.execAdb("shell", "cmd", "statusbar", "expand-notifications")
@@ -82,6 +92,56 @@ object DeviceUiE2E {
                 ?.map(String::toInt)
         }
     }
+
+    /**
+     * The value of [attribute] of the row labelled [label], scrolling down a little at a time until the row shows, as
+     * uiautomator dumps only what is on screen. Compose exposes the label of a switch row as a child node of the row,
+     * and the row holds the state of the switch (checked, enabled).
+     */
+    fun scrollToRowAttribute(
+        label: String,
+        attribute: String,
+    ): String {
+        var shown = ""
+        repeat(MAX_SCROLLS + 1) { scroll ->
+            if (scroll > 0) scrollDown()
+            val xml = dump() ?: return@repeat
+            rowLabelled(xml, label)?.let { return it.getAttribute(attribute) }
+            shown =
+                TEXT
+                    .findAll(xml)
+                    .map { it.groupValues[1] }
+                    .filter(String::isNotEmpty)
+                    .joinToString(" | ")
+        }
+        error("No row labelled '$label' after $MAX_SCROLLS scrolls; on screen: $shown")
+    }
+
+    /** Scrolls the screen down by a fifth of its height, slowly enough not to fling. */
+    private fun scrollDown() {
+        val size = AndroidContainerSetup.execAdb("shell", "wm", "size")
+        val match = checkNotNull(SIZE.findAll(size).lastOrNull()) { "Unexpected 'wm size' output: $size" }
+        val x = "${match.groupValues[1].toInt() / 2}"
+        val height = match.groupValues[2].toInt()
+        val from = "${height * SCROLL_FROM_PERCENT / 100}"
+        val to = "${height * SCROLL_TO_PERCENT / 100}"
+        AndroidContainerSetup.execAdb("shell", "input", "swipe", x, from, x, to, SCROLL_MS)
+        Thread.sleep(POLL_MS)
+    }
+
+    private fun rowLabelled(
+        xml: String,
+        label: String,
+    ): Element? =
+        runCatching {
+            val factory = DocumentBuilderFactory.newInstance()
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            val nodes = factory.newDocumentBuilder().parse(InputSource(StringReader(xml))).getElementsByTagName("node")
+            (0 until nodes.length)
+                .map { nodes.item(it) as Element }
+                .firstOrNull { it.getAttribute("text") == label }
+                ?.parentNode as? Element
+        }.getOrNull()
 
     private fun dump(): String? =
         runCatching {

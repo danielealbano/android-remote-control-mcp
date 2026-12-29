@@ -130,6 +130,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         tunnelLocalPort = prefs[TUNNEL_LOCAL_PORT_KEY] ?: prefs[PORT_KEY] ?: ServerConfig.DEFAULT_PORT,
         bearerToken = prefs[BEARER_TOKEN_KEY] ?: "",
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
+        autoStartOnAppOpen = prefs[AUTO_START_ON_APP_OPEN_KEY] ?: false,
         autoStopAfterInactivityMinutes = prefs[AUTO_STOP_MINUTES_KEY] ?: ServerConfig.AUTO_STOP_OFF,
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
         toolCallIndicatorWaitSeconds =
@@ -138,9 +139,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         certificateSource =
             CertificateSource.entries.firstOrNull { it.name == certificateSourceName }
                 ?: CertificateSource.AUTO_GENERATED,
-        certificateHostname =
-            prefs[CERTIFICATE_HOSTNAME_KEY]
-                ?: ServerConfig.DEFAULT_CERTIFICATE_HOSTNAME,
+        certificateHostname = prefs[CERTIFICATE_HOSTNAME_KEY] ?: ServerConfig.DEFAULT_CERTIFICATE_HOSTNAME,
         tunnelEnabled = prefs[TUNNEL_ENABLED_KEY] ?: false,
         tunnelProvider =
             TunnelProviderType.entries.firstOrNull { it.name == tunnelProviderName }
@@ -501,6 +500,10 @@ class SettingsRepositoryImpl
                 prefs[AUTO_START_KEY] = enabled
                 logToggle("auto_start", old, enabled, R.string.log_subject_auto_start)
             }
+        }
+
+        override suspend fun updateAutoStartOnAppOpen(enabled: Boolean) {
+            dataStore.storeAutoStartOnAppOpen(enabled, settingsChangeLogger)
         }
 
         override suspend fun updateAutoStopAfterInactivityMinutes(minutes: Int) =

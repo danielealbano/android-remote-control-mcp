@@ -217,6 +217,7 @@
     <string name="config_token_show">显示令牌</string>
     <string name="config_token_hide">隐藏令牌</string>
     <string name="config_auto_start_label">开机时自动启动</string>
+    <string name="config_auto_start_on_app_open_label">打开应用时自动启动</string>
     <string name="config_auto_stop_label">闲置后自动停止</string>
     <string name="config_auto_stop_description">如果在这段时间内没有运行任何工具调用或 Shell 命令，则停止 MCP 服务器。</string>
     <string name="auto_stop_off">关闭</string>
@@ -549,7 +550,7 @@
     <string name="channel_endpoint_url_label">端点 URL</string>
     <string name="channel_endpoint_url_error_empty">端点 URL 不能为空</string>
     <string name="channel_auth_token_label">身份验证令牌</string>
-    <string name="channel_auto_start_label">开机自动启动</string>
+    <string name="channel_auto_start_label">开机时自动启动</string>
     <string name="channel_auto_start_description">设备开机时启动事件通道</string>
     <string name="channel_event_sources_section">事件来源</string>
     <string name="notification_filter_title">通知过滤器</string>
@@ -809,6 +810,7 @@
     <string name="log_specific_bind_address_changed">指定绑定地址已更改：“%1$s” → “%2$s”</string>
     <string name="log_tunnel_local_port_changed">隧道本地端口已更改：%1$s → %2$s</string>
     <string name="log_subject_auto_start">开机自动启动</string>
+    <string name="log_subject_auto_start_on_app_open">打开应用时自动启动</string>
     <string name="log_subject_hide_from_recents">从最近任务中隐藏</string>
     <string name="log_subject_tool_call_indicator">工具调用指示器</string>
     <string name="log_certificate_source_changed">证书来源已更改：%1$s → %2$s</string>

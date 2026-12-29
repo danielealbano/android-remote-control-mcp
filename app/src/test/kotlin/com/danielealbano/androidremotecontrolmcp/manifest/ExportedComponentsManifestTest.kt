@@ -64,6 +64,17 @@ class ExportedComponentsManifestTest {
     }
 
     @Test
+    fun `the adb trampoline and the share screen run in a task of their own`() {
+        val byName = componentsIn(MAIN_MANIFEST).associateBy { it.name }
+
+        listOf(".services.mcp.AdbServiceTrampolineActivity", ".ui.ShareReceiverActivity").forEach { name ->
+            val component = byName[name] ?: error("$name is not declared in $MAIN_MANIFEST")
+            // An empty affinity, not a missing one: started in a new task, a missing one joins the app's task
+            assertEquals("", component.taskAffinity, name)
+        }
+    }
+
+    @Test
     fun `test-only receivers in the debug manifest require DUMP`() {
         val byName = componentsIn(DEBUG_MANIFEST).associateBy { it.name }
 
@@ -102,6 +113,7 @@ class ExportedComponentsManifestTest {
         val exported: Boolean,
         val permission: String?,
         val enabled: String?,
+        val taskAffinity: String?,
     )
 
     private fun componentsIn(relativePath: String): List<Component> {
@@ -121,6 +133,10 @@ class ExportedComponentsManifestTest {
                     exported = element.getAttribute("android:exported") == "true",
                     permission = element.getAttribute("android:permission").ifEmpty { null },
                     enabled = element.getAttribute("android:enabled").ifEmpty { null },
+                    taskAffinity =
+                        element
+                            .getAttribute("android:taskAffinity")
+                            .takeIf { element.hasAttribute("android:taskAffinity") },
                 )
             }
         }

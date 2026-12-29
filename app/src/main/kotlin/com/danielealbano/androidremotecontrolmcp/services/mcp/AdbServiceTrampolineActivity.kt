@@ -14,7 +14,8 @@ import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTu
  * from the background. Using `am start` to launch an Activity gives the app a foreground
  * exemption, allowing it to start the foreground service. This Activity renders no UI
  * (uses `Theme.NoDisplay`), performs the service start/stop or the enrollment start in [onCreate], and calls
- * [finish] immediately.
+ * [finish] immediately. It runs in a task of its own (`android:taskAffinity=""`), so it never brings the app's screen
+ * forward, which would also count as opening the app for Auto-start on app open and start the server.
  *
  * For configuration-only changes (no service start/stop), use [AdbConfigReceiver] instead
  * — it works from the background without a foreground exemption.

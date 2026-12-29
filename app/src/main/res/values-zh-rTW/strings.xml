@@ -217,6 +217,7 @@
     <string name="config_token_show">顯示權杖</string>
     <string name="config_token_hide">隱藏權杖</string>
     <string name="config_auto_start_label">開機時自動啟動</string>
+    <string name="config_auto_start_on_app_open_label">開啟應用程式時自動啟動</string>
     <string name="config_auto_stop_label">閒置後自動停止</string>
     <string name="config_auto_stop_description">如果在這段時間內沒有執行任何工具呼叫或 Shell 指令，就停止 MCP 伺服器。</string>
     <string name="auto_stop_off">關閉</string>
@@ -809,6 +810,7 @@
     <string name="log_specific_bind_address_changed">特定繫結位址已變更：「%1$s」→「%2$s」</string>
     <string name="log_tunnel_local_port_changed">通道本機通訊埠已變更：%1$s → %2$s</string>
     <string name="log_subject_auto_start">開機時自動啟動</string>
+    <string name="log_subject_auto_start_on_app_open">開啟應用程式時自動啟動</string>
     <string name="log_subject_hide_from_recents">從最近使用的應用程式中隱藏</string>
     <string name="log_subject_tool_call_indicator">工具呼叫指示器</string>
     <string name="log_certificate_source_changed">憑證來源已變更：%1$s → %2$s</string>

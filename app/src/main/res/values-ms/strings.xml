@@ -217,6 +217,7 @@
     <string name="config_token_show">Tunjukkan token</string>
     <string name="config_token_hide">Sembunyikan token</string>
     <string name="config_auto_start_label">Auto mula semasa but</string>
+    <string name="config_auto_start_on_app_open_label">Auto mula semasa app dibuka</string>
     <string name="config_auto_stop_label">Henti auto selepas tidak aktif</string>
     <string name="config_auto_stop_description">Menghentikan pelayan MCP apabila tiada panggilan alat atau perintah shell dijalankan selama tempoh ini.</string>
     <string name="auto_stop_off">Mati</string>
@@ -809,6 +810,7 @@
     <string name="log_specific_bind_address_changed">Alamat pengikatan khusus ditukar \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">Port setempat terowong ditukar %1$s → %2$s</string>
     <string name="log_subject_auto_start">Mula automatik semasa but</string>
+    <string name="log_subject_auto_start_on_app_open">Auto mula semasa app dibuka</string>
     <string name="log_subject_hide_from_recents">Sembunyikan daripada apl terbaharu</string>
     <string name="log_subject_tool_call_indicator">Penunjuk panggilan alat</string>
     <string name="log_certificate_source_changed">Sumber sijil ditukar %1$s → %2$s</string>

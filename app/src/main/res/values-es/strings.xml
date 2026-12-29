@@ -216,7 +216,8 @@
     <string name="device_slug_error_invalid">El alias del dispositivo solo puede contener letras, dígitos y guiones bajos</string>
     <string name="config_token_show">Mostrar token</string>
     <string name="config_token_hide">Ocultar token</string>
-    <string name="config_auto_start_label">Iniciar al encender</string>
+    <string name="config_auto_start_label">Inicio automático al encender</string>
+    <string name="config_auto_start_on_app_open_label">Inicio automático al abrir la app</string>
     <string name="config_auto_stop_label">Detención automática por inactividad</string>
     <string name="config_auto_stop_description">Detiene el servidor MCP cuando no se ejecuta ninguna llamada a herramienta ni ningún comando de shell durante este tiempo.</string>
     <string name="auto_stop_off">Desactivada</string>
@@ -555,7 +556,7 @@
     <string name="channel_endpoint_url_label">URL del endpoint</string>
     <string name="channel_endpoint_url_error_empty">La URL del endpoint no puede estar vacía</string>
     <string name="channel_auth_token_label">Token de acceso</string>
-    <string name="channel_auto_start_label">Iniciar al arrancar</string>
+    <string name="channel_auto_start_label">Inicio automático al encender</string>
     <string name="channel_auto_start_description">Inicia el Canal de eventos cuando arranca el dispositivo</string>
     <string name="channel_event_sources_section">Fuentes de eventos</string>
     <string name="notification_filter_title">Filtro de notificaciones</string>
@@ -821,6 +822,7 @@
     <string name="log_specific_bind_address_changed">Dirección de enlace específica cambiada \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">Puerto local del túnel cambiado %1$s → %2$s</string>
     <string name="log_subject_auto_start">Inicio automático al arrancar</string>
+    <string name="log_subject_auto_start_on_app_open">Inicio automático al abrir la app</string>
     <string name="log_subject_hide_from_recents">Ocultar de recientes</string>
     <string name="log_subject_tool_call_indicator">Indicador de llamadas a herramientas</string>
     <string name="log_certificate_source_changed">Origen del certificado cambiado %1$s → %2$s</string>
