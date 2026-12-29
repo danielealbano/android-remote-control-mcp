@@ -73,6 +73,7 @@ class AdbConfigHandler(
         applyBindingAddress(intent)
         applyPort(intent)
         applyAutoStartOnBoot(intent)
+        applyAutoStartOnAppOpen(intent)
         applyAutoStopAfterInactivity(intent)
         applyHideFromRecents(context, intent)
         applyToolCallIndicator(intent)
@@ -216,6 +217,13 @@ class AdbConfigHandler(
         val value = intent.getBooleanExtra(EXTRA_AUTO_START_ON_BOOT, false)
         settingsRepository.updateAutoStartOnBoot(value)
         Log.i(TAG, "Auto-start on boot updated to $value")
+    }
+
+    private suspend fun applyAutoStartOnAppOpen(intent: Intent) {
+        if (!intent.hasExtra(EXTRA_AUTO_START_ON_APP_OPEN)) return
+        val value = intent.getBooleanExtra(EXTRA_AUTO_START_ON_APP_OPEN, false)
+        settingsRepository.updateAutoStartOnAppOpen(value)
+        Log.i(TAG, "Auto-start on app open updated to $value")
     }
 
     private suspend fun applyAutoStopAfterInactivity(intent: Intent) {
@@ -530,6 +538,7 @@ class AdbConfigHandler(
         internal const val EXTRA_BINDING_ADDRESS = "binding_address"
         internal const val EXTRA_PORT = "port"
         internal const val EXTRA_AUTO_START_ON_BOOT = "auto_start_on_boot"
+        internal const val EXTRA_AUTO_START_ON_APP_OPEN = "auto_start_on_app_open"
         internal const val EXTRA_AUTO_STOP_AFTER_INACTIVITY_MINUTES = "auto_stop_after_inactivity_minutes"
         internal const val EXTRA_HIDE_FROM_RECENTS = "hide_from_recents"
         internal const val EXTRA_TOOL_CALL_INDICATOR_ENABLED = "tool_call_indicator_enabled"

@@ -117,6 +117,7 @@ class SettingsRepositoryImplTest {
                 assertEquals(ServerConfig.DEFAULT_PORT, config.port)
                 assertEquals(BindingAddress.LOCALHOST, config.bindingAddress)
                 assertFalse(config.autoStartOnBoot)
+                assertFalse(config.autoStartOnAppOpen)
                 assertFalse(config.hideFromRecents)
                 assertTrue(config.toolCallIndicatorEnabled)
                 assertFalse(config.httpsEnabled)
@@ -485,6 +486,33 @@ class SettingsRepositoryImplTest {
                 val config = repository.getServerConfig()
 
                 assertFalse(config.autoStartOnBoot)
+            }
+    }
+
+    @Nested
+    @DisplayName("updateAutoStartOnAppOpen")
+    inner class UpdateAutoStartOnAppOpen {
+        @Test
+        fun `enables and disables auto start on app open, leaving auto start on boot alone`() =
+            testScope.runTest {
+                repository.updateAutoStartOnAppOpen(true)
+                assertTrue(repository.getServerConfig().autoStartOnAppOpen)
+                assertFalse(repository.getServerConfig().autoStartOnBoot)
+
+                repository.updateAutoStartOnAppOpen(false)
+                assertFalse(repository.getServerConfig().autoStartOnAppOpen)
+            }
+
+        @Test
+        fun `a change is logged once with the name of the setting`() =
+            testScope.runTest {
+                repository.updateAutoStartOnAppOpen(true)
+
+                advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)
+                runCurrent()
+
+                val log = serverLogRepository.ofType(ServerLogEntry.Type.SETTINGS).single()
+                assertEquals("Auto-start on app open enabled", log.message)
             }
     }
 

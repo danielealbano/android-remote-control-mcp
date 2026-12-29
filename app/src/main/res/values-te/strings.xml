@@ -217,6 +217,7 @@
     <string name="config_token_show">టోకెన్‌ను చూపు</string>
     <string name="config_token_hide">టోకెన్‌ను దాచు</string>
     <string name="config_auto_start_label">బూట్‌లో ఆటో-స్టార్ట్</string>
+    <string name="config_auto_start_on_app_open_label">యాప్ తెరవగానే ఆటో-స్టార్ట్</string>
     <string name="config_auto_stop_label">నిష్క్రియంగా ఉంటే ఆటో-స్టాప్</string>
     <string name="config_auto_stop_description">ఇంత సమయం పాటు ఏ టూల్ కాల్ లేదా షెల్ కమాండ్ రన్ కాకపోతే MCP సర్వర్‌ను ఆపివేస్తుంది.</string>
     <string name="auto_stop_off">ఆఫ్</string>
@@ -815,6 +816,7 @@
     <string name="log_specific_bind_address_changed">నిర్దిష్ట బైండ్ అడ్రస్ మార్చబడింది \'%1$s\' → \'%2$s\'</string>
     <string name="log_tunnel_local_port_changed">టన్నెల్ లోకల్ పోర్ట్ మార్చబడింది %1$s → %2$s</string>
     <string name="log_subject_auto_start">బూట్ అయినప్పుడు ఆటో-స్టార్ట్</string>
+    <string name="log_subject_auto_start_on_app_open">యాప్ తెరవగానే ఆటో-స్టార్ట్</string>
     <string name="log_subject_hide_from_recents">ఇటీవలి యాప్‌ల నుండి దాచడం</string>
     <string name="log_subject_tool_call_indicator">టూల్ కాల్ సూచిక</string>
     <string name="log_certificate_source_changed">సర్టిఫికెట్ సోర్స్ మార్చబడింది %1$s → %2$s</string>

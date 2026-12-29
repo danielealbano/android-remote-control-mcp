@@ -483,6 +483,17 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `updateAutoStartOnAppOpen calls repository`() =
+        runTest {
+            advanceUntilIdle()
+
+            viewModel.updateAutoStartOnAppOpen(true)
+            advanceUntilIdle()
+
+            coVerify { settingsRepository.updateAutoStartOnAppOpen(true) }
+        }
+
+    @Test
     fun `updateHideFromRecents calls repository`() =
         runTest {
             advanceUntilIdle()

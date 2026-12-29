@@ -309,6 +309,12 @@ class MainViewModel
             }
         }
 
+        fun updateAutoStartOnAppOpen(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateAutoStartOnAppOpen(enabled)
+            }
+        }
+
         fun updateAutoStopAfterInactivityMinutes(minutes: Int) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateAutoStopAfterInactivityMinutes(minutes)

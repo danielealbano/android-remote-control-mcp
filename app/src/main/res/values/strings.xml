@@ -464,6 +464,8 @@
     <string name="config_token_hide">Hide token</string>
     <!-- Settings, General: switch that starts the MCP Server when the phone turns on -->
     <string name="config_auto_start_label">Auto-start on boot</string>
+    <!-- Settings, General: switch that starts the MCP Server each time the app is opened or brought back to the screen -->
+    <string name="config_auto_start_on_app_open_label">Auto-start on app open</string>
     <!-- Settings, General: slider that sets after how long without use the MCP Server stops by itself; the current time, or Off, shows next to it -->
     <string name="config_auto_stop_label">Auto-stop after inactivity</string>
     <!-- Settings, General: explains the auto-stop slider; tool calls and shell commands are what the AI agent runs on the phone -->
@@ -1690,6 +1692,8 @@
     <string name="log_tunnel_local_port_changed">Tunnel local port changed %1$s → %2$s</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
     <string name="log_subject_auto_start">Auto-start on boot</string>
+    <!-- Server log entry; Setting name, inserted in the enabled or disabled entry; the same name as the switch of Settings, General -->
+    <string name="log_subject_auto_start_on_app_open">Auto-start on app open</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->
     <string name="log_subject_hide_from_recents">Hide from recents</string>
     <!-- Server log entry; Setting name, inserted in the enabled or disabled entry -->

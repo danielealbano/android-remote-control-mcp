@@ -17,6 +17,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckScheduler
 import com.danielealbano.androidremotecontrolmcp.ui.screens.MainScreen
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
+import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.AutoStartOnAppOpenViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 import com.danielealbano.androidremotecontrolmcp.utils.AppListPermissions
 import com.danielealbano.androidremotecontrolmcp.utils.CalendarPermissions
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
+    private val autoStartOnAppOpen: AutoStartOnAppOpenViewModel by viewModels()
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var microphonePermissionLauncher: ActivityResultLauncher<String>
@@ -115,10 +117,13 @@ class MainActivity : ComponentActivity() {
         // WorkManager's unique-work policy). Complements the periodic background check.
         UpdateCheckScheduler.checkOnOpen(this)
         networkChanges.start()
+        // Auto-start on app open: each time the screen comes to the foreground, a configuration change aside
+        autoStartOnAppOpen.onScreenStarted(this)
     }
 
     override fun onStop() {
         networkChanges.stop()
+        autoStartOnAppOpen.onScreenStopped(isChangingConfigurations)
         super.onStop()
     }
 

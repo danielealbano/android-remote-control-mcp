@@ -374,6 +374,30 @@ class AdbConfigHandlerTest {
             }
 
         @Test
+        @DisplayName("auto_start_on_app_open true and false are applied")
+        fun autoStartOnAppOpen() =
+            runTest {
+                for (value in listOf(true, false)) {
+                    val intent =
+                        createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
+                            boolean(AdbConfigHandler.EXTRA_AUTO_START_ON_APP_OPEN, value)
+                        }
+                    handler.handle(context, intent)
+                    coVerify { settingsRepository.updateAutoStartOnAppOpen(value) }
+                }
+                coVerify(exactly = 0) { settingsRepository.updateAutoStartOnBoot(any()) }
+            }
+
+        @Test
+        @DisplayName("auto_start_on_app_open is not applied when extra is absent")
+        fun autoStartOnAppOpenAbsent() =
+            runTest {
+                val intent = createIntent(AdbConfigReceiver.ACTION_CONFIGURE)
+                handler.handle(context, intent)
+                coVerify(exactly = 0) { settingsRepository.updateAutoStartOnAppOpen(any()) }
+            }
+
+        @Test
         @DisplayName("hide_from_recents true excludes existing app tasks from recents")
         fun hideFromRecentsTrue() =
             runTest {
@@ -1019,6 +1043,7 @@ class AdbConfigHandlerTest {
                 coVerify(exactly = 0) { settingsRepository.updateBindingAddress(any()) }
                 coVerify(exactly = 0) { settingsRepository.updatePort(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateAutoStartOnBoot(any()) }
+                coVerify(exactly = 0) { settingsRepository.updateAutoStartOnAppOpen(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateHideFromRecents(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateHttpsEnabled(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateCertificateSource(any()) }
