@@ -64,13 +64,14 @@ class ExportedComponentsManifestTest {
     }
 
     @Test
-    fun `the adb trampoline runs in a task of its own, so it never brings the app's screen forward`() {
-        val trampoline =
-            componentsIn(MAIN_MANIFEST).firstOrNull { it.name == ".services.mcp.AdbServiceTrampolineActivity" }
-                ?: error("AdbServiceTrampolineActivity is not declared in $MAIN_MANIFEST")
+    fun `the adb trampoline and the share screen run in a task of their own`() {
+        val byName = componentsIn(MAIN_MANIFEST).associateBy { it.name }
 
-        // An empty affinity, not a missing one: a missing one would put it in the app's task
-        assertEquals("", trampoline.taskAffinity)
+        listOf(".services.mcp.AdbServiceTrampolineActivity", ".ui.ShareReceiverActivity").forEach { name ->
+            val component = byName[name] ?: error("$name is not declared in $MAIN_MANIFEST")
+            // An empty affinity, not a missing one: started in a new task, a missing one joins the app's task
+            assertEquals("", component.taskAffinity, name)
+        }
     }
 
     @Test

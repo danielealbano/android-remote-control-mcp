@@ -111,6 +111,7 @@
             android:name=".ui.ShareReceiverActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:taskAffinity=""
             android:label="@string/share_target_label"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
