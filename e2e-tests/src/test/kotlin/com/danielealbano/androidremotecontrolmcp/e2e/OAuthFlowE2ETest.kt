@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -112,6 +113,60 @@ class OAuthFlowE2ETest {
             )
         assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, status, body)
         assertTrue(body.contains("Invalid client_id or redirect_uri."), body)
+    }
+
+    @Test
+    fun `with auto-start on app open on, closing the connection approval screen of a stopped server starts nothing`() {
+        waitForHealth()
+        // The approval notification needs the permission; granting it, unlike revoking it, keeps the app running
+        ShellE2E.grantNotifications()
+        AppScreensE2E.setAutoStartOnAppOpen(true)
+        try {
+            // Here opening the app does start a stopped server, so the check below can fail
+            openApp()
+            AppScreensE2E.stopServerInPlace()
+            AndroidContainerSetup.execAdb("shell", "input", "keyevent", "KEYCODE_HOME")
+            AppScreensE2E.awaitMainScreenState(AppScreensE2E.STOPPED)
+            openApp()
+            waitForHealth()
+
+            // A pending connection request, whose approval screen opens over the main screen
+            val clientId = register(listOf(REDIRECT), "E2E auto-start on app open")
+            val (status, body) =
+                httpGet(
+                    "$base/authorize?response_type=code&client_id=${enc(clientId)}&redirect_uri=${enc(REDIRECT)}" +
+                        "&code_challenge=${enc(CHALLENGE)}&code_challenge_method=S256&state=xyz&scope=mcp",
+                )
+            assertEquals(HttpURLConnection.HTTP_OK, status, "authorize failed: $body")
+            DeviceUiE2E.expandNotifications()
+            DeviceUiE2E.tapWhenVisible(APPROVAL_NOTIFICATION_TITLE)
+            AppScreensE2E.awaitMainScreenState(AppScreensE2E.STOPPED)
+
+            AppScreensE2E.stopServerInPlace()
+            closeApprovalScreen()
+            Thread.sleep(AppScreensE2E.SETTLE_MS)
+
+            assertFalse(AppScreensE2E.isUp(), "going back from the approval screen is no opening of the app")
+        } finally {
+            AppScreensE2E.setAutoStartOnAppOpen(false)
+            StorageE2E.restartServerAndRefreshClient()
+        }
+    }
+
+    private fun openApp() {
+        AndroidContainerSetup.execAdb("shell", "am", "start", "-W", "-n", AndroidContainerSetup.MAIN_COMPONENT)
+    }
+
+    /** Back to the main screen: the approval screen may close by itself once the server stops, or need Back. */
+    private fun closeApprovalScreen() {
+        val deadline = System.currentTimeMillis() + APPROVAL_CLOSE_WAIT_MS
+        while (AppScreensE2E.mainScreenState() != AppScreensE2E.RESUMED && System.currentTimeMillis() < deadline) {
+            Thread.sleep(POLL_MS)
+        }
+        if (AppScreensE2E.mainScreenState() != AppScreensE2E.RESUMED) {
+            AndroidContainerSetup.execAdb("shell", "input", "keyevent", "KEYCODE_BACK")
+        }
+        AppScreensE2E.awaitMainScreenState(AppScreensE2E.RESUMED)
     }
 
     private fun runFlow(
@@ -309,6 +364,9 @@ class OAuthFlowE2ETest {
 
     private companion object {
         const val REDIRECT = "http://localhost/callback"
+        const val APPROVAL_NOTIFICATION_TITLE = "Connection request pending"
+        const val APPROVAL_CLOSE_WAIT_MS = 5_000L
+        const val POLL_MS = 500L
 
         // Claude Code's real document lists `http://localhost/callback` without a port; it listens on another one.
         const val CLAUDE_CODE_DOCUMENT = "https://claude.ai/oauth/claude-code-client-metadata"

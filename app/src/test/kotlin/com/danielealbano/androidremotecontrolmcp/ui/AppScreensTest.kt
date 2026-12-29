@@ -74,6 +74,11 @@ class AppScreensTest {
         assertEquals(AppScreens.Start.ALREADY_SHOWN, screens.onStarted())
         approval.currentState = Lifecycle.State.DESTROYED
         assertTrue(screens.anyStarted)
+
+        // The approval screen's stop was counted: leaving and opening the app again opens it
+        screens.onStopped(changingConfigurations = false)
+        assertFalse(screens.anyStarted)
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
     }
 
     @Test
@@ -82,5 +87,6 @@ class AppScreensTest {
 
         assertFalse(screens.anyStarted)
         assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
+        assertTrue(screens.anyStarted)
     }
 }
