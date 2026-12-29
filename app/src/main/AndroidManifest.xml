@@ -210,6 +210,7 @@
             android:exported="true"
             android:permission="android.permission.DUMP"
             android:theme="@android:style/Theme.NoDisplay"
+            android:taskAffinity=""
             android:excludeFromRecents="true"
             android:noHistory="true" />
 
