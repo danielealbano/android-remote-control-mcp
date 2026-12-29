@@ -117,7 +117,8 @@ class MainActivity : ComponentActivity() {
         // WorkManager's unique-work policy). Complements the periodic background check.
         UpdateCheckScheduler.checkOnOpen(this)
         networkChanges.start()
-        // Auto-start on app open: each time the screen comes to the foreground, a configuration change aside
+        // Auto-start on app open: each time the app comes to the foreground, as MainScreens counts it, so neither a
+        // configuration change nor going back to a screen under another one
         autoStartOnAppOpen.onScreenStarted(this)
     }
 

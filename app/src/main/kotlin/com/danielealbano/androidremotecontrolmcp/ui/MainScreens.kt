@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.ui
 
+import androidx.annotation.MainThread
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,8 +30,9 @@ class MainScreens
 
         /** Whether a main screen is started. */
         val anyStarted: Boolean
-            get() = started > 0
+            @MainThread get() = started > 0
 
+        @MainThread
         fun onStarted(): Start {
             started += 1
             val recreated = recreating
@@ -43,6 +45,7 @@ class MainScreens
         }
 
         /** A main screen stopped: [changingConfigurations] when it is recreated at once. */
+        @MainThread
         fun onStopped(changingConfigurations: Boolean) {
             started = (started - 1).coerceAtLeast(0)
             recreating = changingConfigurations
