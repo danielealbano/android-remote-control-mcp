@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -22,6 +23,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.TextView
+import androidx.annotation.RequiresApi
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotPacer
 import dagger.hilt.EntryPoint
@@ -148,7 +150,9 @@ class McpAccessibilityService : AccessibilityService() {
         serviceScope = null
         currentPackageName = null
         currentActivityName = null
-        inputMethodInstance = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Api33InputMethodSupport.clear()
+        }
         toolCallIndicator.onDisconnected()
         instance = null
 
@@ -252,11 +256,8 @@ class McpAccessibilityService : AccessibilityService() {
         )
     }
 
-    override fun onCreateInputMethod(): InputMethod {
-        val method = McpInputMethod(this)
-        inputMethodInstance = method
-        return method
-    }
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    override fun onCreateInputMethod(): InputMethod = Api33InputMethodSupport.createAndAttach(this)
 
     private fun createToolCallIndicatorView(): TextView {
         val horizontalPadding = TOOL_INDICATOR_HORIZONTAL_PADDING_DP.dpToPx()
@@ -300,7 +301,7 @@ class McpAccessibilityService : AccessibilityService() {
                 feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
                 flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
                     AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                    AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
+                    inputMethodEditorFlag()
                 notificationTimeout = NOTIFICATION_TIMEOUT_MS
             }
         if (serviceInfo == null) {
@@ -365,26 +366,35 @@ class McpAccessibilityService : AccessibilityService() {
         }
 
     /**
-     * Returns true if screenshot capability is available. Always true on minSdk 33+.
+     * Returns true if screenshot capability is available (API 30+, the app's minimum is API 31).
      */
     @Suppress("FunctionOnlyReturningConstant")
     fun canTakeScreenshot(): Boolean = true
 
     /**
      * Drops the framework's accessibility node cache for this service via [clearCache] (public
-     * since API 33; minSdk is 33). See [AccessibilityServiceProvider.clearFrameworkNodeCache] for
+     * since API 33). See [AccessibilityServiceProvider.clearFrameworkNodeCache] for
      * why this is needed to defeat stale WebView reads after JavaScript DOM changes.
+     *
+     * On Android 12 (API 31-32) the framework clears its own cache on an accessibility event, so the
+     * call does nothing there (the method exists from API 33).
      *
      * This is distinct from [invalidateCache], which flushes our own id→node [nodeCache]; this
      * clears the framework-side cache that backs [rootInActiveWindow]/[getWindows] traversal.
      */
     fun clearFrameworkNodeCache() {
-        clearCache()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clearCache()
+        }
     }
 
-    class McpInputMethod(
-        service: AccessibilityService,
-    ) : InputMethod(service)
+    /** `FLAG_INPUT_METHOD_EDITOR` exists from API 33; below it the flag is unknown and not set. */
+    private fun inputMethodEditorFlag(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
+        } else {
+            0
+        }
 
     companion object {
         private const val TAG = "MCP:AccessibilityService"
@@ -414,10 +424,6 @@ class McpAccessibilityService : AccessibilityService() {
          */
         @Volatile
         var instance: McpAccessibilityService? = null
-            private set
-
-        @Volatile
-        var inputMethodInstance: McpInputMethod? = null
             private set
 
         /**

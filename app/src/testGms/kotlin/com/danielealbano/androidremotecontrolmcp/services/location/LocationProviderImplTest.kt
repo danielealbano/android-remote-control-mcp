@@ -215,6 +215,7 @@ class LocationProviderImplTest {
             job.join()
         }
 
+    @Suppress("DEPRECATION")
     @Test
     fun `getLocation returns street from Geocoder`() =
         runTest {
@@ -229,22 +230,10 @@ class LocationProviderImplTest {
                 }
             setupLastLocationTask(mockLocation)
 
-            val listenerSlot = slot<Geocoder.GeocodeListener>()
             mockkConstructor(Geocoder::class)
             every {
-                anyConstructed<Geocoder>().getFromLocation(
-                    any<Double>(),
-                    any<Double>(),
-                    any<Int>(),
-                    capture(listenerSlot),
-                )
-            } answers {
-                val mockAddress =
-                    mockk<Address> {
-                        every { getAddressLine(0) } returns "123 Main St, San Francisco, CA"
-                    }
-                listenerSlot.captured.onGeocode(listOf(mockAddress))
-            }
+                anyConstructed<Geocoder>().getFromLocation(any<Double>(), any<Double>(), any<Int>())
+            } returns listOf(mockk { every { getAddressLine(0) } returns "123 Main St, San Francisco, CA" })
 
             val result = provider.getLocation(false)
 
@@ -274,6 +263,7 @@ class LocationProviderImplTest {
             assertNull(result.getOrThrow().street)
         }
 
+    @Suppress("DEPRECATION")
     @Test
     fun `getLocation returns null street when Geocoder onError`() =
         runTest {
@@ -288,18 +278,10 @@ class LocationProviderImplTest {
                 }
             setupLastLocationTask(mockLocation)
 
-            val listenerSlot = slot<Geocoder.GeocodeListener>()
             mockkConstructor(Geocoder::class)
             every {
-                anyConstructed<Geocoder>().getFromLocation(
-                    any<Double>(),
-                    any<Double>(),
-                    any<Int>(),
-                    capture(listenerSlot),
-                )
-            } answers {
-                listenerSlot.captured.onError("Service unavailable")
-            }
+                anyConstructed<Geocoder>().getFromLocation(any<Double>(), any<Double>(), any<Int>())
+            } throws IllegalStateException("Service unavailable")
 
             val result = provider.getLocation(false)
 
@@ -307,6 +289,7 @@ class LocationProviderImplTest {
             assertNull(result.getOrThrow().street)
         }
 
+    @Suppress("DEPRECATION")
     @Test
     fun `getLocation returns null street when Geocoder returns empty list`() =
         runTest {
@@ -321,18 +304,10 @@ class LocationProviderImplTest {
                 }
             setupLastLocationTask(mockLocation)
 
-            val listenerSlot = slot<Geocoder.GeocodeListener>()
             mockkConstructor(Geocoder::class)
             every {
-                anyConstructed<Geocoder>().getFromLocation(
-                    any<Double>(),
-                    any<Double>(),
-                    any<Int>(),
-                    capture(listenerSlot),
-                )
-            } answers {
-                listenerSlot.captured.onGeocode(emptyList())
-            }
+                anyConstructed<Geocoder>().getFromLocation(any<Double>(), any<Double>(), any<Int>())
+            } returns emptyList()
 
             val result = provider.getLocation(false)
 

@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
 import com.danielealbano.androidremotecontrolmcp.ui.screens.AboutLinks
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
+import com.danielealbano.androidremotecontrolmcp.utils.getPackageInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -80,10 +81,8 @@ class IntentDenialExplainer
         private fun declaredPermissions(): Set<String> =
             try {
                 context.packageManager
-                    .getPackageInfo(
-                        context.packageName,
-                        PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
-                    ).requestedPermissions
+                    .getPackageInfoCompat(context.packageName, PackageManager.GET_PERMISSIONS)
+                    .requestedPermissions
                     .orEmpty()
                     .toSet()
             } catch (e: PackageManager.NameNotFoundException) {

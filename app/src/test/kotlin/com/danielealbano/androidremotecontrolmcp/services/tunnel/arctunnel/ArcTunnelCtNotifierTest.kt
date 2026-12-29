@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel
 
+import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
@@ -9,12 +10,15 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.NotificationPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import io.mockk.EqMatcher
 import io.mockk.MockKMatcherScope
 import io.mockk.OfTypeMatcher
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -31,7 +35,8 @@ class ArcTunnelCtNotifierTest {
 
     @BeforeEach
     fun setUp() {
-        mockkStatic(ContextCompat::class, NotificationManagerCompat::class, PendingIntent::class)
+        mockkStatic(NotificationManagerCompat::class, PendingIntent::class, ContextCompat::class)
+        mockkObject(PermissionUtils, NotificationPermissions)
         mockkConstructor(NotificationCompat.Builder::class)
         every { NotificationManagerCompat.from(any()) } returns manager
         every { PendingIntent.getActivity(any(), any(), any(), any()) } returns mockk(relaxed = true)
@@ -45,8 +50,8 @@ class ArcTunnelCtNotifierTest {
     }
 
     private fun permission(granted: Boolean) {
-        val result = if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
-        every { ContextCompat.checkSelfPermission(any(), any()) } returns result
+        every { ContextCompat.checkSelfPermission(any(), any()) } returns
+            if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
     }
 
     /** The builder created for the alert channel; MockK routes a construction only to matchers known beforehand. */
@@ -61,7 +66,7 @@ class ArcTunnelCtNotifierTest {
         permission(granted = true)
         every { alertChannelBuilder().build() } returns notification
 
-        ArcTunnelCtNotifier.post(context, "abc.d.example.test")
+        ArcTunnelCtNotifier.post(context, "abc.d.example.test", sdkInt = 33)
 
         verify { alertChannelBuilder().setContentText("Body") }
         verify { context.getString(R.string.notification_arc_tunnel_ct_body, "abc.d.example.test") }
@@ -72,7 +77,7 @@ class ArcTunnelCtNotifierTest {
     fun `post without POST_NOTIFICATIONS does nothing`() {
         permission(granted = false)
 
-        ArcTunnelCtNotifier.post(context, "abc.d.example.test")
+        ArcTunnelCtNotifier.post(context, "abc.d.example.test", sdkInt = 33)
 
         verify(exactly = 0) { manager.notify(any<Int>(), any()) }
     }

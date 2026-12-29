@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -23,11 +24,17 @@ object OAuthApprovalNotifier {
     fun post(
         context: Context,
         count: Int,
+    ) = post(context, count, Build.VERSION.SDK_INT)
+
+    /** Version-parameterized form of [post] so tests run both SDK branches on the JVM. */
+    internal fun post(
+        context: Context,
+        count: Int,
+        sdkInt: Int,
     ) {
-        if (ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) != PackageManager.PERMISSION_GRANTED
+        if (sdkInt >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
         ) {
             return
         }

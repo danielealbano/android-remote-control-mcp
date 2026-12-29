@@ -2,7 +2,9 @@
 
 package com.danielealbano.androidremotecontrolmcp.ui.screens.settings
 
+import android.Manifest
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -171,8 +173,12 @@ fun StorageSettingsScreen(
                     val readMediaPermissions =
                         builtin
                             ?.collections
-                            ?.mapNotNull { it.readMediaPermission }
-                            ?.distinct()
+                            ?.mapNotNull {
+                                com.danielealbano.androidremotecontrolmcp.data.model.runtimeReadMediaPermission(
+                                    it.readMediaPermission,
+                                    Build.VERSION.SDK_INT,
+                                )
+                            }?.distinct()
                             .orEmpty()
                     val requestPermissions = builtinRequestPermissions(builtin)
                     BuiltinStorageLocationRow(
@@ -748,16 +754,23 @@ private fun BuiltinStorageLocationRow(
     }
 }
 
-/** Permissions to request for a builtin location's grant button. */
-internal fun builtinRequestPermissions(builtin: BuiltinStorageLocation?): List<String> {
+/** Permissions to request for a builtin location's grant button, for the given API level. */
+internal fun builtinRequestPermissions(
+    builtin: BuiltinStorageLocation?,
+    sdkInt: Int = Build.VERSION.SDK_INT,
+): List<String> {
     val readMediaPermissions =
         builtin
             ?.collections
-            ?.mapNotNull { it.readMediaPermission }
-            ?.distinct()
+            ?.mapNotNull {
+                com.danielealbano.androidremotecontrolmcp.data.model.runtimeReadMediaPermission(
+                    it.readMediaPermission,
+                    sdkInt,
+                )
+            }?.distinct()
             .orEmpty()
-    return if (builtin?.collections?.any { it.isVisual } == true) {
-        readMediaPermissions + android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+    return if (sdkInt >= Build.VERSION_CODES.TIRAMISU && builtin?.collections?.any { it.isVisual } == true) {
+        readMediaPermissions + Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
     } else {
         readMediaPermissions
     }

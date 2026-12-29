@@ -1,17 +1,18 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
+import android.os.Build
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.SurroundingText
+import androidx.annotation.RequiresApi
 import javax.inject.Inject
 
 /**
  * Implementation of [TypeInputController] that delegates to the
- * [AccessibilityInputConnection] obtained from the [McpAccessibilityService]'s
- * [InputMethod] instance.
+ * [AccessibilityInputConnection] obtained from the [Api33InputMethodSupport.inputMethod]
+ * instance (Android 13+).
  *
- * All methods access the singleton [McpAccessibilityService.inputMethodInstance]
- * to get the current [AccessibilityInputConnection].
+ * All methods access the singleton input method to get the current [AccessibilityInputConnection].
  *
  * **Threading**: The AccessibilityInputConnection is an IPC proxy managed by
  * the accessibility framework — NOT a View-bound InputConnection. Methods can
@@ -27,13 +28,14 @@ import javax.inject.Inject
  * `void`. The Boolean return here indicates IC availability only — NOT whether
  * the target field accepted the operation.
  */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class TypeInputControllerImpl
     @Inject
     constructor() : TypeInputController {
-        private fun getInputConnection() = McpAccessibilityService.inputMethodInstance?.getCurrentInputConnection()
+        private fun getInputConnection() = Api33InputMethodSupport.inputMethod?.getCurrentInputConnection()
 
         override fun isReady(): Boolean =
-            McpAccessibilityService.inputMethodInstance?.getCurrentInputStarted() == true &&
+            Api33InputMethodSupport.inputMethod?.getCurrentInputStarted() == true &&
                 getInputConnection() != null
 
         override fun commitText(
@@ -82,7 +84,7 @@ class TypeInputControllerImpl
         }
 
         override fun isPasswordInput(): Boolean =
-            McpAccessibilityService.inputMethodInstance
+            Api33InputMethodSupport.inputMethod
                 ?.currentInputEditorInfo
                 ?.let { isPasswordInputType(it.inputType) } == true
     }

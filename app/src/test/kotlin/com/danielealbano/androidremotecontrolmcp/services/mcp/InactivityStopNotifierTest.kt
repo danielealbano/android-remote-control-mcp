@@ -54,7 +54,7 @@ class InactivityStopNotifierTest {
     fun `the text names the time the user set`() {
         permission(granted = true)
 
-        InactivityStopNotifier.post(context, 120)
+        InactivityStopNotifier.post(context, 120, sdkInt = 33)
 
         verify { anyConstructed<NotificationCompat.Builder>().setContentTitle("Server MCP arrestato") }
         verify { anyConstructed<NotificationCompat.Builder>().setContentText(BODY) }
@@ -65,7 +65,7 @@ class InactivityStopNotifierTest {
     fun `nothing is posted without the notifications permission`() {
         permission(granted = false)
 
-        InactivityStopNotifier.post(context, 120)
+        InactivityStopNotifier.post(context, 120, sdkInt = 33)
 
         verify(exactly = 0) { manager.notify(any(), any()) }
     }

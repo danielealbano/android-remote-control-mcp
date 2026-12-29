@@ -59,14 +59,12 @@ object PermissionUtils {
     /**
      * Checks whether the `POST_NOTIFICATIONS` runtime permission is granted.
      *
+     * On Android 12 (API 32) and below the permission does not exist, so notifications are always allowed.
+     *
      * @param context Application context.
      * @return `true` if notification permission is granted, `false` otherwise.
      */
-    fun isNotificationPermissionGranted(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
+    fun isNotificationPermissionGranted(context: Context): Boolean = NotificationPermissions.granted(context)
 
     /**
      * Checks whether the `CAMERA` runtime permission is granted.

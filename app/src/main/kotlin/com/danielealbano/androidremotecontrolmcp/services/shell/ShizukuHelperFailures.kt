@@ -1,10 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.IBinder
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.repository.ShellSettings
+import com.danielealbano.androidremotecontrolmcp.utils.getPackageInfoCompat
 import rikka.shizuku.ShizukuProvider
 
 private const val TAG = "MCP:ShizukuHelperFailures"
@@ -31,7 +31,7 @@ internal enum class HelperFailureMemory {
 internal fun readShizukuAppVersion(context: Context): Long? =
     runCatching {
         context.packageManager
-            .getPackageInfo(ShizukuProvider.MANAGER_APPLICATION_ID, PackageManager.PackageInfoFlags.of(0))
+            .getPackageInfoCompat(ShizukuProvider.MANAGER_APPLICATION_ID, 0)
             .longVersionCode
     }.getOrNull()
 

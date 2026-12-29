@@ -34,6 +34,7 @@ The server and the tools use the permissions below, where normal permissions are
 | `WRITE_CALENDAR` | Runtime | The calendar tools, together with `READ_CALENDAR` |
 | `com.android.permission.GET_INSTALLED_APPS` | Runtime, some phones only | Listing the installed apps with `android_list_apps` on the phones that have this permission, where Settings, Permissions shows it as Installed app list, while the phones with neither this permission nor the Samsung one below do not show the row and list the apps with `QUERY_ALL_PACKAGES` alone |
 | `com.samsung.android.permission.GET_APP_LIST` | Runtime, some Samsung phones only | The same as `com.android.permission.GET_INSTALLED_APPS`, on the Samsung phones that use this name for it |
+| `READ_EXTERNAL_STORAGE` | Runtime | All the media files in the built-in storage locations, on Android 12 and below |
 | `READ_MEDIA_IMAGES` | Runtime | All the images in the built-in storage locations, on Android 13 and later |
 | `READ_MEDIA_VIDEO` | Runtime | All the videos in the built-in storage locations, on Android 13 and later |
 | `READ_MEDIA_AUDIO` | Runtime | All the audio in the built-in storage locations, on Android 13 and later |

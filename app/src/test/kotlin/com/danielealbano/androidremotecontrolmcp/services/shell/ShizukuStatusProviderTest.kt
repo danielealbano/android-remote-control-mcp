@@ -20,10 +20,10 @@ class ShizukuStatusProviderTest {
 
     private fun installed(present: Boolean) {
         if (present) {
-            every { pm.getPackageInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) } returns
+            every { pm.getPackageInfo(any<String>(), any<Int>()) } returns
                 PackageInfo()
         } else {
-            every { pm.getPackageInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) } throws
+            every { pm.getPackageInfo(any<String>(), any<Int>()) } throws
                 PackageManager.NameNotFoundException()
         }
     }

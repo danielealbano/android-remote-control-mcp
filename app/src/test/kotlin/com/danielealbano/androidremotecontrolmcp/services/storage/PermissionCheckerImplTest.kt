@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -45,5 +46,16 @@ class PermissionCheckerImplTest {
         } returns PackageManager.PERMISSION_DENIED
 
         assertFalse(checker.hasPermission("android.permission.READ_MEDIA_IMAGES"))
+    }
+
+    @Test
+    fun `below API 33 a media read permission checks READ_EXTERNAL_STORAGE`() {
+        every {
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_EXTERNAL_STORAGE)
+        } returns PackageManager.PERMISSION_GRANTED
+
+        assertTrue(checker.hasPermission("android.permission.READ_MEDIA_IMAGES"))
+
+        verify { ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_EXTERNAL_STORAGE) }
     }
 }

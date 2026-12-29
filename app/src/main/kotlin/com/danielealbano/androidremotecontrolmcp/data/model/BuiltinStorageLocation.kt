@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.data.model
 
+import android.Manifest
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 
@@ -28,6 +30,30 @@ class MediaCollection(
             readMediaPermission == android.Manifest.permission.READ_MEDIA_IMAGES ||
                 readMediaPermission == android.Manifest.permission.READ_MEDIA_VIDEO
 }
+
+/**
+ * Returns the runtime permission that grants read access to a media collection permission on [sdkInt].
+ *
+ * Android 13+ has one permission per media type (`READ_MEDIA_*`); Android 12 and below grant all
+ * media collections through `READ_EXTERNAL_STORAGE`. Any other permission is returned unchanged.
+ */
+internal fun runtimeReadMediaPermission(
+    readMediaPermission: String?,
+    sdkInt: Int,
+): String? =
+    when {
+        readMediaPermission == null -> null
+        sdkInt >= Build.VERSION_CODES.TIRAMISU -> readMediaPermission
+        readMediaPermission in MEDIA_READ_PERMISSIONS -> Manifest.permission.READ_EXTERNAL_STORAGE
+        else -> readMediaPermission
+    }
+
+private val MEDIA_READ_PERMISSIONS =
+    setOf(
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VIDEO,
+        Manifest.permission.READ_MEDIA_AUDIO,
+    )
 
 /**
  * Defines the built-in storage locations backed by MediaStore.

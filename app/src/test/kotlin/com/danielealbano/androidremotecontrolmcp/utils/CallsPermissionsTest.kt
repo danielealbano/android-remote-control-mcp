@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.utils
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import io.mockk.every
 import io.mockk.mockk
@@ -60,10 +61,20 @@ class CallsPermissionsTest {
     }
 
     @Test
-    fun `calling feature`() {
+    fun `calling feature on Android 13 and later`() {
         every { packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING) } returns true
-        assertTrue(CallsPermissions.isCallingSupported(context))
+        assertTrue(CallsPermissions.isCallingSupported(context, sdkInt = 33))
         every { packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING) } returns false
-        assertFalse(CallsPermissions.isCallingSupported(context))
+        assertFalse(CallsPermissions.isCallingSupported(context, sdkInt = 33))
+    }
+
+    @Test
+    fun `calling on Android 12 asks TelephonyManager because the feature is API 33`() {
+        val telephony = mockk<TelephonyManager>()
+        every { context.getSystemService(Context.TELEPHONY_SERVICE) } returns telephony
+        every { telephony.isVoiceCapable } returns true
+        assertTrue(CallsPermissions.isCallingSupported(context, sdkInt = 31))
+        every { telephony.isVoiceCapable } returns false
+        assertFalse(CallsPermissions.isCallingSupported(context, sdkInt = 31))
     }
 }

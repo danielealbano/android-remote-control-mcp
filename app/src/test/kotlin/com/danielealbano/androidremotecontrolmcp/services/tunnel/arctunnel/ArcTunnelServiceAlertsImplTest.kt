@@ -16,12 +16,15 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.NotificationPermissions
+import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import io.mockk.EqMatcher
 import io.mockk.MockKMatcherScope
 import io.mockk.OfTypeMatcher
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
@@ -48,7 +51,9 @@ class ArcTunnelServiceAlertsImplTest {
 
     @BeforeEach
     fun setUp() {
-        mockkStatic(ContextCompat::class, NotificationManagerCompat::class, PendingIntent::class, Uri::class)
+        mockkStatic(NotificationManagerCompat::class, PendingIntent::class, Uri::class, ContextCompat::class)
+        mockkObject(PermissionUtils, NotificationPermissions)
+        every { NotificationPermissions.granted(any()) } returns true
         mockkStatic(ListFormatter::class)
         every { ListFormatter.getInstance(any<Locale>()) } returns listFormatter
         every { listFormatter.format(listOf("Tunnels", "Database")) } returns "Tunnels, Database"
@@ -75,8 +80,9 @@ class ArcTunnelServiceAlertsImplTest {
     }
 
     private fun permission(granted: Boolean) {
-        val result = if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
-        every { ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) } returns result
+        every { NotificationPermissions.granted(any()) } returns granted
+        every { ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) } returns
+            if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
     }
 
     /** The builder for the status channel; MockK routes a construction only to matchers known beforehand. */
@@ -97,7 +103,7 @@ class ArcTunnelServiceAlertsImplTest {
     fun `show posts 1007 on the status channel with the affected services`() {
         permission(granted = true)
 
-        alerts.show(ArcTunnelServiceProblem("degraded", listOf("Tunnels", "Database")))
+        alerts.show(ArcTunnelServiceProblem("degraded", listOf("Tunnels", "Database")), sdkInt = 33)
 
         verify { statusChannelBuilder().setContentTitle("Title") }
         verify { statusChannelBuilder().setContentText("Affected") }
@@ -114,7 +120,7 @@ class ArcTunnelServiceAlertsImplTest {
     fun `show with no affected services uses the generic text`() {
         permission(granted = true)
 
-        alerts.show(ArcTunnelServiceProblem("degraded", emptyList()))
+        alerts.show(ArcTunnelServiceProblem("degraded", emptyList()), sdkInt = 33)
 
         verify { statusChannelBuilder().setContentText("Generic") }
         verify { resources.getString(R.string.server_arc_tunnel_status_body, "degradato") }
@@ -125,7 +131,7 @@ class ArcTunnelServiceAlertsImplTest {
     fun `show alerts once and a tap opens the status page`() {
         permission(granted = true)
 
-        alerts.show(ArcTunnelServiceProblem("degraded", emptyList()))
+        alerts.show(ArcTunnelServiceProblem("degraded", emptyList()), sdkInt = 33)
 
         verify { statusChannelBuilder().setOnlyAlertOnce(true) }
         verify { statusChannelBuilder().setAutoCancel(true) }
@@ -136,7 +142,7 @@ class ArcTunnelServiceAlertsImplTest {
     fun `show without POST_NOTIFICATIONS posts nothing`() {
         permission(granted = false)
 
-        alerts.show(ArcTunnelServiceProblem("degraded", emptyList()))
+        alerts.show(ArcTunnelServiceProblem("degraded", emptyList()), sdkInt = 33)
 
         verify(exactly = 0) { manager.notify(any<Int>(), any()) }
     }

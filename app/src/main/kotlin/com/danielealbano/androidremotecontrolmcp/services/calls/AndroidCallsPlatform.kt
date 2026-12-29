@@ -3,9 +3,9 @@ package com.danielealbano.androidremotecontrolmcp.services.calls
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -14,6 +14,7 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.annotation.RequiresPermission
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
+import com.danielealbano.androidremotecontrolmcp.utils.CallsPermissions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,7 +43,7 @@ class AndroidCallsPlatform
 
         override suspend fun callingSupported(): Boolean =
             withContext(ioDispatcher) {
-                context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+                CallsPermissions.isCallingSupported(context)
             }
 
         @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
@@ -66,7 +67,14 @@ class AndroidCallsPlatform
 
         @RequiresPermission(Manifest.permission.READ_PHONE_NUMBERS)
         override suspend fun phoneNumber(subscriptionId: Int): String =
-            withContext(ioDispatcher) { subscriptions.getPhoneNumber(subscriptionId) }
+            withContext(ioDispatcher) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    subscriptions.getPhoneNumber(subscriptionId)
+                } else {
+                    @Suppress("DEPRECATION")
+                    telephony.createForSubscriptionId(subscriptionId).line1Number.orEmpty()
+                }
+            }
 
         @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
         override suspend fun callState(subscriptionId: Int): Int =
