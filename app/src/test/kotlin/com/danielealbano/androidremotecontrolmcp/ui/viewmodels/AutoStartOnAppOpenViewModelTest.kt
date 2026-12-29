@@ -10,7 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsReposit
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
-import com.danielealbano.androidremotecontrolmcp.ui.MainScreens
+import com.danielealbano.androidremotecontrolmcp.ui.AppScreens
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
 import io.mockk.every
 import io.mockk.mockk
@@ -44,7 +44,7 @@ class AutoStartOnAppOpenViewModelTest {
     private val appContext = mockk<Context>(relaxed = true)
     private val settingsRepository = mockk<SettingsRepository>()
     private val listenerRules = mockk<McpListenerRules>()
-    private val mainScreens = MainScreens()
+    private val appScreens = AppScreens()
     private lateinit var viewModel: AutoStartOnAppOpenViewModel
 
     @BeforeEach
@@ -74,12 +74,12 @@ class AutoStartOnAppOpenViewModelTest {
         Dispatchers.resetMain()
     }
 
-    // One per main screen, all sharing the app's MainScreens
+    // One per main screen, all sharing the app's AppScreens
     private fun newViewModel() =
         AutoStartOnAppOpenViewModel(
             settingsRepository,
             listenerRules,
-            mainScreens,
+            appScreens,
             testDispatcher,
         )
 
@@ -192,6 +192,26 @@ class AutoStartOnAppOpenViewModelTest {
             serviceStatus.value = ServerStatus.Stopped
             viewModel.onScreenStarted(activity)
             top.onScreenStopped(changingConfigurations = false)
+            advanceUntilIdle()
+
+            assertStarts(1)
+        }
+
+    @Test
+    fun `going back to the main screen from an approval screen starts nothing`() =
+        runTest {
+            viewModel.onScreenStarted(activity)
+            advanceUntilIdle()
+            assertStarts(1)
+
+            // An approval screen opens over the main one; the server stops meanwhile
+            appScreens.onStarted()
+            viewModel.onScreenStopped(changingConfigurations = false)
+            serviceStatus.value = ServerStatus.Stopped
+
+            // Done: back to the main screen, which starts before the approval screen stops
+            viewModel.onScreenStarted(activity)
+            appScreens.onStopped(changingConfigurations = false)
             advanceUntilIdle()
 
             assertStarts(1)

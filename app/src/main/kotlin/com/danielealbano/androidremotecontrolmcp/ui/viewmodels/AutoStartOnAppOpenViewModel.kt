@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.ui.viewmodels
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.MainThread
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
@@ -9,7 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import com.danielealbano.androidremotecontrolmcp.mcp.McpListenerRules
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
 import com.danielealbano.androidremotecontrolmcp.services.mcp.McpServerService
-import com.danielealbano.androidremotecontrolmcp.ui.MainScreens
+import com.danielealbano.androidremotecontrolmcp.ui.AppScreens
 import com.danielealbano.androidremotecontrolmcp.ui.components.mcpStartAllowed
 import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import com.danielealbano.androidremotecontrolmcp.utils.PermissionUtils
@@ -21,9 +22,9 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * Auto-start on app open: each time the app comes to the foreground ([MainScreens.Start.APP_OPENED]), starts the
+ * Auto-start on app open: each time the app comes to the foreground ([AppScreens.Start.APP_OPENED]), starts the
  * server when the setting is on and Start could ([mcpStartAllowed]). A screen recreated by a configuration change, or
- * one shown again from under another main screen, was not opened and starts nothing.
+ * one shown again from under another screen of the app, was not opened and starts nothing.
  */
 @HiltViewModel
 class AutoStartOnAppOpenViewModel
@@ -31,19 +32,20 @@ class AutoStartOnAppOpenViewModel
     constructor(
         private val settingsRepository: SettingsRepository,
         private val listenerRules: McpListenerRules,
-        private val mainScreens: MainScreens,
+        private val appScreens: AppScreens,
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         /** A main screen started: when that opened the app, starts the server, unless the app is gone again by then. */
+        @MainThread
         fun onScreenStarted(context: Context) {
-            val start = mainScreens.onStarted()
-            if (start == MainScreens.Start.RECREATED) {
+            val start = appScreens.onStarted()
+            if (start == AppScreens.Start.RECREATED) {
                 Logger.d(TAG, "Screen recreated for a configuration change: no auto-start on app open")
             }
-            if (start != MainScreens.Start.APP_OPENED) return
+            if (start != AppScreens.Start.APP_OPENED) return
             val appContext = context.applicationContext
             viewModelScope.launch {
-                if (startsOnAppOpen(appContext) && mainScreens.anyStarted) {
+                if (startsOnAppOpen(appContext) && appScreens.anyStarted) {
                     Logger.i(TAG, "Auto-start on app open: starting the MCP server")
                     val intent = Intent(appContext, McpServerService::class.java)
                     intent.action = McpServerService.ACTION_START
@@ -53,7 +55,8 @@ class AutoStartOnAppOpenViewModel
         }
 
         /** A main screen is no longer visible: [changingConfigurations] when it is recreated at once. */
-        fun onScreenStopped(changingConfigurations: Boolean) = mainScreens.onStopped(changingConfigurations)
+        @MainThread
+        fun onScreenStopped(changingConfigurations: Boolean) = appScreens.onStopped(changingConfigurations)
 
         private suspend fun startsOnAppOpen(context: Context): Boolean =
             withContext(ioDispatcher) {

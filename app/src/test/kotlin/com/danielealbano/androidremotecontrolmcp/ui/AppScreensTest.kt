@@ -1,22 +1,26 @@
 package com.danielealbano.androidremotecontrolmcp.ui
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class MainScreensTest {
-    private val screens = MainScreens()
+class AppScreensTest {
+    private val screens = AppScreens()
 
     @Test
     fun `the first main screen to start opens the app, and so does each start after all stopped`() {
         assertFalse(screens.anyStarted)
-        assertEquals(MainScreens.Start.APP_OPENED, screens.onStarted())
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
         assertTrue(screens.anyStarted)
 
         screens.onStopped(changingConfigurations = false)
         assertFalse(screens.anyStarted)
-        assertEquals(MainScreens.Start.APP_OPENED, screens.onStarted())
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
     }
 
     @Test
@@ -24,20 +28,20 @@ class MainScreensTest {
         screens.onStarted()
 
         screens.onStopped(changingConfigurations = true)
-        assertEquals(MainScreens.Start.RECREATED, screens.onStarted())
+        assertEquals(AppScreens.Start.RECREATED, screens.onStarted())
 
         screens.onStopped(changingConfigurations = false)
-        assertEquals(MainScreens.Start.APP_OPENED, screens.onStarted())
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
     }
 
     @Test
     fun `going back to the screen under another one does not open the app`() {
         screens.onStarted()
         screens.onStopped(changingConfigurations = false)
-        assertEquals(MainScreens.Start.APP_OPENED, screens.onStarted())
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
 
         // Back: the screen under it starts before the top one stops
-        assertEquals(MainScreens.Start.ALREADY_SHOWN, screens.onStarted())
+        assertEquals(AppScreens.Start.ALREADY_SHOWN, screens.onStarted())
         screens.onStopped(changingConfigurations = false)
         assertTrue(screens.anyStarted)
     }
@@ -48,11 +52,28 @@ class MainScreensTest {
         screens.onStarted()
 
         screens.onStopped(changingConfigurations = true)
-        assertEquals(MainScreens.Start.ALREADY_SHOWN, screens.onStarted())
+        assertEquals(AppScreens.Start.ALREADY_SHOWN, screens.onStarted())
 
         screens.onStopped(changingConfigurations = false)
         screens.onStopped(changingConfigurations = false)
-        assertEquals(MainScreens.Start.APP_OPENED, screens.onStarted())
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
+    }
+
+    @Test
+    fun `going back to the main screen from an approval screen over it does not open the app`() {
+        val approval = LifecycleRegistry.createUnsafe(mockk<LifecycleOwner>())
+        screens.track(approval) { false }
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
+
+        // The approval screen opens over the main screen, which stops
+        approval.currentState = Lifecycle.State.STARTED
+        screens.onStopped(changingConfigurations = false)
+        assertTrue(screens.anyStarted)
+
+        // Done: the main screen starts again before the approval screen stops
+        assertEquals(AppScreens.Start.ALREADY_SHOWN, screens.onStarted())
+        approval.currentState = Lifecycle.State.DESTROYED
+        assertTrue(screens.anyStarted)
     }
 
     @Test
@@ -60,6 +81,6 @@ class MainScreensTest {
         screens.onStopped(changingConfigurations = false)
 
         assertFalse(screens.anyStarted)
-        assertEquals(MainScreens.Start.APP_OPENED, screens.onStarted())
+        assertEquals(AppScreens.Start.APP_OPENED, screens.onStarted())
     }
 }
