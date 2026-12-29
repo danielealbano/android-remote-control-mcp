@@ -462,9 +462,9 @@
     <string name="config_token_show">Show token</string>
     <!-- Spoken by screen readers for the eye icon of a secret field (Server tab, Settings, Tunnel) -->
     <string name="config_token_hide">Hide token</string>
-    <!-- Settings, General: switch that starts the MCP Server when the phone turns on -->
+    <!-- Settings, General: switch that starts the MCP Server when the phone turns on; Auto-start on app open, the switch right below it, is worded the same way -->
     <string name="config_auto_start_label">Auto-start on boot</string>
-    <!-- Settings, General: switch that starts the MCP Server each time the app is opened or brought back to the screen -->
+    <!-- Settings, General: switch that starts the MCP Server each time the app is opened or brought back to the screen; worded the same way as Auto-start on boot, the switch right above it -->
     <string name="config_auto_start_on_app_open_label">Auto-start on app open</string>
     <!-- Settings, General: slider that sets after how long without use the MCP Server stops by itself; the current time, or Off, shows next to it -->
     <string name="config_auto_stop_label">Auto-stop after inactivity</string>
