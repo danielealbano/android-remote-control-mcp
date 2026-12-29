@@ -464,7 +464,7 @@
     <string name="config_token_hide">Hide token</string>
     <!-- Settings, General: switch that starts the MCP Server when the phone turns on; Auto-start on app open, the switch right below it, is worded the same way -->
     <string name="config_auto_start_label">Auto-start on boot</string>
-    <!-- Settings, General: switch that starts the MCP Server each time the app is opened or brought back to the screen; worded the same way as Auto-start on boot, the switch right above it -->
+    <!-- Settings, General: switch that starts the MCP Server each time the app is opened or brought back to the screen; worded the same way as Auto-start on boot, the switch right above it, and naming the app, as the server log also shows this name on its own -->
     <string name="config_auto_start_on_app_open_label">Auto-start on app open</string>
     <!-- Settings, General: slider that sets after how long without use the MCP Server stops by itself; the current time, or Off, shows next to it -->
     <string name="config_auto_stop_label">Auto-stop after inactivity</string>
@@ -1150,7 +1150,7 @@
     <string name="channel_endpoint_url_error_empty">Endpoint URL cannot be empty</string>
     <!-- A secret the Event Channel sends to the endpoint -->
     <string name="channel_auth_token_label">Auth Token</string>
-    <!-- Settings, Event Channel: switch that starts the Event Channel when the phone turns on -->
+    <!-- Settings, Event Channel: switch that starts the Event Channel when the phone turns on; the same words as Auto-start on boot of Settings, General -->
     <string name="channel_auto_start_label">Auto-start on boot</string>
     <!-- Settings, Event Channel: description under the Auto-start on boot switch -->
     <string name="channel_auto_start_description">Start the Event Channel when the device boots</string>
