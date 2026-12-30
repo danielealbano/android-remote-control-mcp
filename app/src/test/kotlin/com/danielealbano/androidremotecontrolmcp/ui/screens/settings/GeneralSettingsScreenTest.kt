@@ -29,4 +29,11 @@ class GeneralSettingsScreenTest {
         assertEquals(6, autoStopPosition(90))
         assertEquals(AUTO_STOP_CHOICES.lastIndex, autoStopPosition(Int.MAX_VALUE))
     }
+
+    @Test
+    fun `screen awake slider offers exactly off and one to thirty minute choices`() {
+        assertEquals(listOf(0, 60, 120, 300, 600, 900, 1800), SCREEN_AWAKE_CHOICES)
+        SCREEN_AWAKE_CHOICES.forEachIndexed { index, seconds -> assertEquals(index, screenAwakePosition(seconds)) }
+        assertEquals(2, screenAwakePosition(61))
+    }
 }

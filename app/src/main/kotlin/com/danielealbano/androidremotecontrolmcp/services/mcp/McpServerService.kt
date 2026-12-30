@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
@@ -39,6 +40,9 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeManager
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyModeStatus
 import com.danielealbano.androidremotecontrolmcp.privacy.PseudonymStore
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerCache
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpAccessibilityService
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.McpToolCallIndicators
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateObserver
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateSnapshotCache
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
@@ -145,6 +149,8 @@ class McpServerService : Service() {
     private var mcpServer: McpServer? = null
     private var tunnelObserverJob: Job? = null
     private var approvalObserverJob: Job? = null
+    private var toolCallIndicators: McpToolCallIndicators? = null
+    private var screenStateObserver: ScreenStateObserver? = null
 
     /**
      * Tracks whether the LAST [onStartCommand] action was an explicit stop, or the service stopped itself because
@@ -223,7 +229,7 @@ class McpServerService : Service() {
     }
 
     @Suppress("TooGenericExceptionCaught", "LongMethod")
-    private suspend fun startServer() {
+    internal suspend fun startServer() {
         try {
             updateStatus(ServerStatus.Starting)
             InactivityStopNotifier.cancel(this)
@@ -301,12 +307,21 @@ class McpServerService : Service() {
                 )
             // A start the teardown stopped waiting for must not turn the indicator on after its release
             currentCoroutineContext().ensureActive()
+            screenStateObserver = startScreenStateObserver(this, config.screenAwakeTimeoutSeconds)
+            val indicators =
+                McpToolCallIndicators(
+                    coroutineScope,
+                    config.screenAwakeTimeoutSeconds,
+                    config.toolCallIndicatorWaitSeconds,
+                )
+            toolCallIndicators = indicators
             toolRegistration.registerAll(
                 sdkServer,
                 toolNamePrefix,
                 effectivePerms,
                 config,
-                currentBaseUrl,
+                indicators = indicators,
+                currentBaseUrl = currentBaseUrl,
             )
 
             // Create and start the Ktor server
@@ -408,8 +423,13 @@ class McpServerService : Service() {
         } catch (e: Exception) {
             // A start cancelled by a teardown is not a start failure.
             currentCoroutineContext().ensureActive()
+            // Each listener dispatches its cleanup to Main without blocking start cancellation.
+            toolCallIndicators?.close()
+            toolCallIndicators = null
             Log.e(TAG, "Failed to start MCP server", e)
             inactivityTimer.stop()
+            screenStateObserver?.close()
+            screenStateObserver = null
             // No server runs, so the indicator's window must not stay attached. Before the start slot is freed: a
             // new start replaces the registration's indicator, and a later release would turn its window off
             toolRegistration.releaseToolCallIndicator()
@@ -436,6 +456,10 @@ class McpServerService : Service() {
         if (!startTracker.cancelAndAwait()) {
             Log.w(TAG, "Server start still running after ${START_JOIN_TIMEOUT_MS}ms; proceeding with shutdown")
         }
+        toolCallIndicators?.close()
+        toolCallIndicators = null
+        screenStateObserver?.close()
+        screenStateObserver = null
         screenStateSnapshotCache.clear()
         // The indicator's window stays attached while the server runs (see ToolCallIndicatorWindow): turn it off.
         // The removal is posted to the main thread, so it runs after this teardown, once the server has stopped
@@ -666,4 +690,14 @@ internal fun tunnelStatusLogMessage(status: TunnelStatus): UiText? =
         is TunnelStatus.Connected -> uiText(R.string.log_tunnel_connected, status.endpoints.joinToString { it.url })
         is TunnelStatus.Error -> uiText(R.string.log_tunnel_error, status.message)
         TunnelStatus.Disconnected -> null // Logged by TunnelManager.stop()
+    }
+
+private fun startScreenStateObserver(
+    context: Context,
+    timeoutSeconds: Int,
+): ScreenStateObserver? =
+    if (timeoutSeconds > 0) {
+        McpAccessibilityService.observeScreenState(context).also { it.start() }
+    } else {
+        null
     }

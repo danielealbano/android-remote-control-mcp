@@ -175,6 +175,12 @@ class MainViewModel
         private val _downloadTimeoutError = MutableStateFlow<UiText?>(null)
         val downloadTimeoutError: StateFlow<UiText?> = _downloadTimeoutError.asStateFlow()
 
+        private val _screenAwakeTimeoutInput = MutableStateFlow("")
+        val screenAwakeTimeoutInput: StateFlow<String> = _screenAwakeTimeoutInput.asStateFlow()
+
+        private val _screenAwakeTimeoutError = MutableStateFlow<UiText?>(null)
+        val screenAwakeTimeoutError: StateFlow<UiText?> = _screenAwakeTimeoutError.asStateFlow()
+
         private val _deviceSlugInput = MutableStateFlow("")
         val deviceSlugInput: StateFlow<String> = _deviceSlugInput.asStateFlow()
 
@@ -212,6 +218,8 @@ class MainViewModel
                     _fileSizeLimitError.value = null
                     _downloadTimeoutInput.value = config.downloadTimeoutSeconds.toString()
                     _downloadTimeoutError.value = null
+                    _screenAwakeTimeoutInput.value = config.screenAwakeTimeoutSeconds.toString()
+                    _screenAwakeTimeoutError.value = null
                     _deviceSlugInput.value = config.deviceSlug
                     _deviceSlugError.value = null
                 }
@@ -235,6 +243,23 @@ class MainViewModel
             viewModelScope.launch {
                 tunnelManager.tunnelStatus.collect { status ->
                     _tunnelStatus.value = status
+                }
+            }
+        }
+
+        fun updateScreenAwakeTimeout(input: String) {
+            _screenAwakeTimeoutInput.value = input
+            val seconds = input.toIntOrNull()
+            val result = seconds?.let(settingsRepository::validateScreenAwakeTimeout)
+            _screenAwakeTimeoutError.value =
+                if (result == null) {
+                    UiText(R.string.validation_screen_awake_timeout_not_a_number)
+                } else {
+                    result.exceptionOrNull()?.toSettingErrorText()
+                }
+            if (seconds != null && result?.isSuccess == true) {
+                viewModelScope.launch(ioDispatcher) {
+                    settingsRepository.updateScreenAwakeTimeout(seconds)
                 }
             }
         }

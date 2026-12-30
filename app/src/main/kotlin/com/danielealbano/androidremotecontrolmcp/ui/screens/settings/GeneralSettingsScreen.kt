@@ -242,6 +242,14 @@ fun GeneralSettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            ScreenAwakeSlider(
+                seconds = serverConfig.screenAwakeTimeoutSeconds,
+                onSecondsChanged = { viewModel.updateScreenAwakeTimeout(it.toString()) },
+                enabled = isEnabled,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             AutoStartSwitch(
                 label = stringResource(R.string.config_auto_start_label),
                 checked = serverConfig.autoStartOnBoot,

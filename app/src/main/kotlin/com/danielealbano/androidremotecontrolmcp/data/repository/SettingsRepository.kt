@@ -30,7 +30,8 @@ interface SettingsRepository :
     DownloadSettings,
     ShellSettings,
     ContactsSettings,
-    StarPromptSettings {
+    StarPromptSettings,
+    ScreenAwakeSettings {
     /**
      * Observes the current server configuration. Emits a new [ServerConfig]
      * whenever any setting changes.

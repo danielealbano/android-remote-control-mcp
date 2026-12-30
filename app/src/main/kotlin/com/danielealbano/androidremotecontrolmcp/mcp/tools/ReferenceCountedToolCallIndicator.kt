@@ -50,7 +50,7 @@ class ReferenceCountedToolCallIndicator(
                         if (nextTool == null) {
                             delegate.onToolCallFinished(toolName)
                         } else {
-                            delegate.onToolCallStarted(nextTool.name, nextTool.appTarget)
+                            delegate.onActiveToolChanged(nextTool.name, nextTool.appTarget)
                         }
                     }
                 }

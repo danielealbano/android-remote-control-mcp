@@ -20,6 +20,12 @@ interface ToolCallIndicator {
         appTarget: ToolCallAppTarget?,
     ) = onToolCallFinished(toolName)
 
+    /** Changes the displayed label without representing a new tool invocation. */
+    fun onActiveToolChanged(
+        toolName: String,
+        appTarget: ToolCallAppTarget?,
+    ) = onToolCallStarted(toolName, appTarget)
+
     fun setEnabled(enabled: Boolean) = Unit
 
     companion object {

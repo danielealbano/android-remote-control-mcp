@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
+import android.os.Handler
+import android.os.Looper
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallAppTarget
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolCallIndicator
 
@@ -32,5 +34,14 @@ class AccessibilityToolCallIndicator(
     override fun setEnabled(enabled: Boolean) {
         this.enabled = enabled
         McpAccessibilityService.setToolCallIndicatorEnabled(enabled, waitSeconds)
+    }
+}
+
+/** Serializes awake-overlay operations on the main looper. */
+internal fun dispatchAccessibilityAction(action: () -> Unit) {
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+        action()
+    } else {
+        Handler(Looper.getMainLooper()).post { action() }
     }
 }

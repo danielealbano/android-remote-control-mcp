@@ -23,6 +23,7 @@ internal val SETTING_PROBLEM_TEXT: Map<SettingProblem.Reason, Int> =
         SettingProblem.Reason.CERTIFICATE_HOSTNAME_INVALID to R.string.certificate_hostname_error_invalid,
         SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE to R.string.storage_file_size_limit_error,
         SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE to R.string.storage_download_timeout_error,
+        SettingProblem.Reason.SCREEN_AWAKE_TIMEOUT_OUT_OF_RANGE to R.string.validation_screen_awake_timeout_range,
         SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE to
             R.string.validation_tool_call_indicator_wait_range,
         SettingProblem.Reason.DEVICE_SLUG_TOO_LONG to R.string.device_slug_error_too_long,
