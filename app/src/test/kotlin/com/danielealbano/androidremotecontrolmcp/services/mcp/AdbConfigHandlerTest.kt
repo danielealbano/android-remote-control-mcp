@@ -995,7 +995,8 @@ class AdbConfigHandlerTest {
         @Test
         fun `invalid screen awake extra is rejected without updating settings`() =
             runTest {
-                listOf(-1, 59, ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS + 1, Int.MAX_VALUE).forEach { seconds ->
+                val invalid = listOf(-1, 59, ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS + 1, 172800, Int.MAX_VALUE)
+                invalid.forEach { seconds ->
                     val intent =
                         createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
                             int(AdbConfigHandler.EXTRA_SCREEN_AWAKE_TIMEOUT_SECONDS, seconds)

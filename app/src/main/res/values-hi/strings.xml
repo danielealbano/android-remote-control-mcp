@@ -335,8 +335,8 @@
     <string name="tool_call_action_open_named_app">%1$s खोल रहे हैं</string>
     <string name="tool_call_action_generic">टूल इस्तेमाल कर रहे हैं</string>
     <string name="log_screen_awake_timeout_changed">स्क्रीन चालू रखने का समय बदला: %1$s से %2$s सेकंड</string>
-    <string name="config_screen_awake_timeout_label">स्क्रीन चालू रखने का समय (सेकंड)</string>
-    <string name="config_screen_awake_timeout_description">डिफ़ॉल्ट: %1$d (बंद)। MCP कॉल के दौरान और आखिरी कॉल के बाद पहले से अनलॉक स्क्रीन को चालू रखने के लिए %2$d–%3$d सेकंड डालें। इससे डिवाइस जागता या अनलॉक नहीं होता। सर्वर दोबारा शुरू करने पर लागू होता है।</string>
+    <string name="config_screen_awake_timeout_label">स्क्रीन चालू रखने का समय</string>
+    <string name="config_screen_awake_timeout_description">डिफ़ॉल्ट रूप से बंद। चालू करने पर पहले से चालू और अनलॉक स्क्रीन MCP कॉल के दौरान और आखिरी कॉल के बाद चुनी गई अवधि तक चालू रहती है। इससे डिवाइस जागता या अनलॉक नहीं होता। सर्वर दोबारा शुरू करने पर लागू होता है।</string>
     <string name="validation_screen_awake_timeout_not_a_number">सेकंड की संख्या पूर्णांक में डालें।</string>
     <string name="validation_screen_awake_timeout_range">%1$d (बंद) या %2$d से %3$d तक की कोई संख्या डालें।</string>
     <string name="config_https_enabled_label">HTTPS चालू करें</string>

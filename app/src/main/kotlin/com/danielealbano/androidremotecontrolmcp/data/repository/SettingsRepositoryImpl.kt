@@ -330,7 +330,8 @@ class SettingsRepositoryImpl
         DownloadSettings by downloadSettings,
         ShellSettings by shellSettings,
         ContactsSettings by contactsSettings,
-        StarPromptSettings by starPromptSettings {
+        StarPromptSettings by starPromptSettings,
+        ScreenAwakeSettings by ScreenAwakeSettingsImpl(dataStore, settingsChangeLogger) {
         override val serverConfig: Flow<ServerConfig> =
             dataStore.data.map { prefs ->
                 mapPreferencesToServerConfig(prefs)
@@ -635,10 +636,6 @@ class SettingsRepositoryImpl
                 ServerConfig.DEFAULT_DOWNLOAD_TIMEOUT_SECONDS,
                 changed(R.string.log_download_timeout_changed),
             )
-
-        override suspend fun updateScreenAwakeTimeout(seconds: Int) = dataStore.saveGrace(seconds, settingsChangeLogger)
-
-        override fun validateScreenAwakeTimeout(seconds: Int): Result<Int> = validatedScreenAwakeTimeout(seconds)
 
         override suspend fun updateDeviceSlug(slug: String) =
             logScalarChange(DEVICE_SLUG_KEY, "device_slug", slug, "", changed(R.string.log_device_slug_changed))

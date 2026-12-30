@@ -126,7 +126,7 @@ class ScreenAwakeControllerTest {
     fun `disabled default and invalid or excessive timeouts never hold screen`() =
         runTest {
             var awake = false
-            listOf(0, -1, 59, ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS + 1, Int.MAX_VALUE).forEach {
+            listOf(0, -1, 59, ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS + 1, 172800, Int.MAX_VALUE).forEach {
                 val controller = ScreenAwakeController(backgroundScope, it) { awake = it }
                 controller.started()
                 assertFalse(awake)

@@ -166,8 +166,8 @@ data class ServerConfig(
         /** Minimum nonzero idle grace after the final MCP action, in seconds. */
         const val MIN_SCREEN_AWAKE_TIMEOUT_SECONDS = 60
 
-        /** Maximum idle grace, in seconds (48 hours). */
-        const val MAX_SCREEN_AWAKE_TIMEOUT_SECONDS = 172800
+        /** Maximum idle grace, in seconds (30 minutes). */
+        const val MAX_SCREEN_AWAKE_TIMEOUT_SECONDS = 1800
 
         /** Shared range policy for persisted settings, input validation and runtime configuration. */
         fun isValidScreenAwakeTimeout(seconds: Int): Boolean =

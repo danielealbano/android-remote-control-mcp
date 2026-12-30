@@ -48,3 +48,20 @@ internal fun validatedScreenAwakeTimeout(seconds: Int): Result<Int> =
             ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS,
         )
     }
+
+interface ScreenAwakeSettings {
+    /** Persists a validated screen-awake idle grace; zero disables it. */
+    suspend fun updateScreenAwakeTimeout(seconds: Int)
+
+    /** Validates zero (disabled) or the configured nonzero screen-awake timeout range. */
+    fun validateScreenAwakeTimeout(seconds: Int): Result<Int>
+}
+
+internal class ScreenAwakeSettingsImpl(
+    private val dataStore: DataStore<Preferences>,
+    private val settingsChangeLogger: SettingsChangeLogger,
+) : ScreenAwakeSettings {
+    override suspend fun updateScreenAwakeTimeout(seconds: Int) = dataStore.saveGrace(seconds, settingsChangeLogger)
+
+    override fun validateScreenAwakeTimeout(seconds: Int): Result<Int> = validatedScreenAwakeTimeout(seconds)
+}

@@ -30,7 +30,8 @@ interface SettingsRepository :
     DownloadSettings,
     ShellSettings,
     ContactsSettings,
-    StarPromptSettings {
+    StarPromptSettings,
+    ScreenAwakeSettings {
     /**
      * Observes the current server configuration. Emits a new [ServerConfig]
      * whenever any setting changes.
@@ -154,9 +155,6 @@ interface SettingsRepository :
     /** Returns the validated wait in seconds, or an [InvalidSettingException] when outside the range. */
     fun validateToolCallIndicatorWaitSeconds(seconds: Int): Result<Int>
 
-    /** Persists a validated screen-awake idle grace; zero disables it. */
-    suspend fun updateScreenAwakeTimeout(seconds: Int)
-
     /**
      * Observes the persisted server-running intent flag (`true` after ACTION_START, `false` after
      * ACTION_STOP). Used by restart triggers to decide whether to bring the MCP server back up.
@@ -258,9 +256,6 @@ interface SettingsRepository :
      * @return [Result.success] with the validated timeout, or [Result.failure] with an [InvalidSettingException].
      */
     fun validateDownloadTimeout(seconds: Int): Result<Int>
-
-    /** Validates zero (disabled) or the configured nonzero screen-awake timeout range. */
-    fun validateScreenAwakeTimeout(seconds: Int): Result<Int>
 
     /**
      * Validates a device slug string.
