@@ -58,6 +58,17 @@ class ServerStatusCardTest {
     }
 
     @Test
+    fun `the server can start when stopped or after a failed start, with accessibility on and nothing blocking it`() {
+        assertTrue(mcpStartAllowed(ServerStatus.Stopped, startEnabled = true, startBlocked = false))
+        assertTrue(mcpStartAllowed(ServerStatus.Error("boom"), startEnabled = true, startBlocked = false))
+        assertFalse(mcpStartAllowed(ServerStatus.Stopped, startEnabled = false, startBlocked = false))
+        assertFalse(mcpStartAllowed(ServerStatus.Stopped, startEnabled = true, startBlocked = true))
+        for (status in listOf(running, ServerStatus.Starting, ServerStatus.Stopping)) {
+            assertFalse(mcpStartAllowed(status, startEnabled = true, startBlocked = false))
+        }
+    }
+
+    @Test
     fun `channel start requires startEnabled`() {
         assertTrue(channelStartStopButtonEnabled(channelEnabled = false, startEnabled = true))
         assertFalse(channelStartStopButtonEnabled(channelEnabled = false, startEnabled = false))

@@ -111,6 +111,7 @@
             android:name=".ui.ShareReceiverActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:taskAffinity=""
             android:label="@string/share_target_label"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
@@ -210,6 +211,7 @@
             android:exported="true"
             android:permission="android.permission.DUMP"
             android:theme="@android:style/Theme.NoDisplay"
+            android:taskAffinity=""
             android:excludeFromRecents="true"
             android:noHistory="true" />
 

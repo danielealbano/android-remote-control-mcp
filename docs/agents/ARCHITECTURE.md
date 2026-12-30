@@ -163,6 +163,11 @@ graph TB
    b. If enabled: starts `McpServerService` via `startForegroundService()`
    c. If disabled: does nothing
 
+### Auto-Start on App Open
+
+1. `MainActivity.onStart()` -> `AutoStartOnAppOpenViewModel.onScreenStarted()` -> `AppScreens.onStarted()` (app-wide count of the started `MainActivity` instances and approval screens, which call `AppScreens.track`): only a start while none is started opens the app; skipped once after an `onStop()` with `isChangingConfigurations` (a rotation, a fold, a theme switch), and when another of them is still started (going back to the `MainActivity` under a second instance or an approval screen, opened by a notification or the Server screen's pending-approvals button)
+2. Reads `ServerConfig`; if Auto-start on app open is on and `mcpStartAllowed` holds (the rule of the Start button: stopped or failed start, accessibility enabled, listener settings allowed), and a screen of the app is still started, sends `ACTION_START` to `McpServerService`
+
 ---
 
 ## Threading Model
@@ -205,6 +210,7 @@ graph TB
 - `ShizukuShellBackend`: `Mutex` around bind, spawn and release, and around `ShizukuHelperFailures`, which remembers that the helper did not start; connection callbacks act only for the current binding
 - `ShizukuProcessShells`: `ConcurrentHashMap` of running commands; each stops once (`AtomicBoolean`)
 - `ElevationApprovalCoordinatorImpl`: `ConcurrentHashMap` of pending answers plus a `StateFlow` of pending requests
+- `AppScreens` (the started `MainActivity` instances and approval screens, for Auto-start on app open): main thread only (`@MainThread`), fed by activity lifecycle callbacks
 - Accessibility node access: Must be on main thread (Android requirement)
 
 ---
