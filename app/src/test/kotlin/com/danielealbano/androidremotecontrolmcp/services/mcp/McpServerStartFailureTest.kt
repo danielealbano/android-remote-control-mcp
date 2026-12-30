@@ -40,19 +40,14 @@ class McpServerStartFailureTest {
             service.toolRegistration = mockk(relaxUnitFun = true)
             service.inactivityTimer = mockk(relaxUnitFun = true)
             // Seed the service-owned resource without requiring an Android service launch.
-            val ownedField = McpServerService::class.java.getDeclaredField("toolCallIndicators")
-            ownedField.isAccessible = true
-            ownedField.set(service, listeners)
+            service.toolCallIndicators = listeners
             try {
                 service.startServer()
                 verify(exactly = 1) { listeners.close() }
-                assertNull(ownedField.get(service))
+                assertNull(service.toolCallIndicators)
                 assertTrue(McpServerService.serverStatus.value is ServerStatus.Error)
             } finally {
-                val updateStatus =
-                    McpServerService::class.java.getDeclaredMethod("updateStatus", ServerStatus::class.java)
-                updateStatus.isAccessible = true
-                updateStatus.invoke(service, previousStatus)
+                service.updateStatus(previousStatus)
                 unmockkStatic(Log::class)
                 Dispatchers.resetMain()
             }

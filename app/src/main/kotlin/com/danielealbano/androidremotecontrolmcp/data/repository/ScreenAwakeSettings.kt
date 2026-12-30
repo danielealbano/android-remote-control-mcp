@@ -6,8 +6,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.SCREEN_AWAKE_TIMEOUT_OUT_OF_RANGE
-import com.danielealbano.androidremotecontrolmcp.data.model.invalidSetting
 
 private val SCREEN_AWAKE_TIMEOUT_KEY = intPreferencesKey("screen_awake_timeout_seconds")
 
@@ -34,18 +32,17 @@ internal suspend fun DataStore<Preferences>.saveGrace(
     }
 }
 
+/** 0 (off) or seconds in the allowed range; only adb can send a refused one, so its message is for logcat alone. */
 internal fun validatedScreenAwakeTimeout(seconds: Int): Result<Int> =
     if (ServerConfig.isValidScreenAwakeTimeout(seconds)) {
         Result.success(seconds)
     } else {
-        invalidSetting(
-            SCREEN_AWAKE_TIMEOUT_OUT_OF_RANGE,
-            "Screen-awake timeout must be 0 (disabled) or between " +
-                "${ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS} and " +
-                "${ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS} seconds",
-            ServerConfig.DEFAULT_SCREEN_AWAKE_TIMEOUT_SECONDS,
-            ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS,
-            ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS,
+        Result.failure(
+            IllegalArgumentException(
+                "Screen-awake timeout must be 0 (disabled) or between " +
+                    "${ServerConfig.MIN_SCREEN_AWAKE_TIMEOUT_SECONDS} and " +
+                    "${ServerConfig.MAX_SCREEN_AWAKE_TIMEOUT_SECONDS} seconds",
+            ),
         )
     }
 
