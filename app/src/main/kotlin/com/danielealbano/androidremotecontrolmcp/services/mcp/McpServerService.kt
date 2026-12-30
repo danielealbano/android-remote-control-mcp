@@ -149,7 +149,10 @@ class McpServerService : Service() {
     private var mcpServer: McpServer? = null
     private var tunnelObserverJob: Job? = null
     private var approvalObserverJob: Job? = null
-    private var toolCallIndicators: McpToolCallIndicators? = null
+
+    @VisibleForTesting
+    internal var toolCallIndicators: McpToolCallIndicators? = null
+
     private var screenStateObserver: ScreenStateObserver? = null
 
     /**
@@ -545,7 +548,8 @@ class McpServerService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun updateStatus(status: ServerStatus) {
+    @VisibleForTesting
+    internal fun updateStatus(status: ServerStatus) {
         _serverStatus.value = status
         serverLogRepository.log(ServerLogEntry.Type.SERVER, serverStatusLogMessage(status))
     }

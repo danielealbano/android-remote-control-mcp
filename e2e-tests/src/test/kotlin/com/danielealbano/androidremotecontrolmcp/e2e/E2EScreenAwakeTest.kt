@@ -175,15 +175,13 @@ class E2EScreenAwakeTest {
             "broadcast",
             "--include-stopped-packages",
             "-a",
-            AndroidContainerSetup.E2E_CONFIGURE_ACTION,
+            "$SOURCE_PACKAGE.ADB_CONFIGURE",
             "-n",
-            AndroidContainerSetup.E2E_RECEIVER_COMPONENT,
+            "$PACKAGE/$SOURCE_PACKAGE.services.mcp.AdbConfigReceiver",
             "--ez",
             "tool_call_indicator_enabled",
             enabled.toString(),
         )
-        // The shared debug receiver persists its settings asynchronously.
-        Thread.sleep(1000)
     }
 
     private fun start() {
