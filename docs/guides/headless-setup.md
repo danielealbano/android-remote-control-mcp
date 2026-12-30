@@ -185,7 +185,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `auto_stop_after_inactivity_minutes` | int | The minutes without a tool call or a running shell command after which the server [stops by itself](configuration.md#auto-stop-after-inactivity), any whole number and not only the choices of the slider, where 0 turns it off |
 | `tool_call_indicator_enabled` | boolean | Shows the tool-call banner |
 | `tool_call_indicator_wait_seconds` | int | How long the waiting banner stays up after the last tool call, from 0 to 60 seconds, any whole number and not only the steps of the slider |
-| `screen_awake_timeout_seconds` | int | Idle grace after MCP activity. 0 disables it; enabled values are 60 to 1800 seconds. Only an already awake and unlocked display can be kept awake. |
+| `screen_awake_timeout_seconds` | int | The seconds the screen stays on after the last tool call, as [Screen-awake timeout](configuration.md#server-and-access) describes, from 60 to 1800, any whole number in that range and not only the choices of the slider, where 0 turns it off |
 | `hide_from_recents` | boolean | Leaves the app out of the recent apps screen |
 | `https_enabled` | boolean | Turns HTTPS on |
 | `certificate_source` | string | `AUTO_GENERATED` or `CUSTOM` |
