@@ -332,7 +332,7 @@
     <string name="tool_call_action_respond_to_calendar_event">Membalas jemputan kalendar</string>
     <string name="tool_call_action_open_named_app">Membuka %1$s</string>
     <string name="tool_call_action_generic">Menggunakan alat</string>
-    <string name="log_screen_awake_timeout_changed">Tempoh skrin kekal hidup berubah: %1$s kepada %2$s saat</string>
+    <string name="log_screen_awake_timeout_changed">Tempoh skrin kekal hidup ditukar: %1$s → %2$s s</string>
     <string name="config_screen_awake_timeout_label">Tempoh skrin kekal hidup</string>
     <string name="config_screen_awake_timeout_description">Dimatikan secara lalai. Apabila didayakan, skrin yang sudah hidup dan dibuka kunci kekal hidup semasa panggilan MCP dan untuk tempoh yang dipilih selepas panggilan terakhir. Tidak membangunkan atau membuka kunci peranti. Berkuat kuasa selepas pelayan dimulakan semula.</string>
     <string name="config_screen_awake_timeout_value_seconds">%1$d s</string>

@@ -336,9 +336,9 @@
     <string name="tool_call_action_respond_to_calendar_event">Risposta a un invito del calendario</string>
     <string name="tool_call_action_open_named_app">Apertura di %1$s</string>
     <string name="tool_call_action_generic">Uso di uno strumento</string>
-    <string name="log_screen_awake_timeout_changed">Tempo di schermo attivo: da %1$s a %2$s s</string>
+    <string name="log_screen_awake_timeout_changed">Tempo di schermo attivo modificato: %1$s → %2$s s</string>
     <string name="config_screen_awake_timeout_label">Tempo di schermo attivo</string>
-    <string name="config_screen_awake_timeout_description">Disattivato per impostazione predefinita. Quando è attivo, mantiene acceso uno schermo già acceso e sbloccato durante le chiamate MCP e per la durata selezionata dopo l’ultima. Non riattiva né sblocca il dispositivo. Si applica al riavvio del server.</string>
+    <string name="config_screen_awake_timeout_description">Disattivato per impostazione predefinita. Quando è attivo, mantiene acceso lo schermo durante le chiamate MCP e per la durata selezionata dopo l\'ultima. Non riattiva né sblocca il dispositivo. Si applica al riavvio del server.</string>
     <string name="config_screen_awake_timeout_value_seconds">%1$d s</string>
     <string name="config_https_enabled_label">Attiva HTTPS</string>
     <string name="config_certificate_title">Certificato HTTPS</string>

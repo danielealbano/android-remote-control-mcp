@@ -336,7 +336,7 @@
     <string name="tool_call_action_respond_to_calendar_event">A responder a um convite do calendário</string>
     <string name="tool_call_action_open_named_app">A abrir %1$s</string>
     <string name="tool_call_action_generic">A usar uma ferramenta</string>
-    <string name="log_screen_awake_timeout_changed">Tempo de ecrã ligado alterado: de %1$s para %2$s s</string>
+    <string name="log_screen_awake_timeout_changed">Tempo de ecrã ligado alterado: %1$s → %2$s s</string>
     <string name="config_screen_awake_timeout_label">Tempo de ecrã ligado</string>
     <string name="config_screen_awake_timeout_description">Desativado por predefinição. Quando ativado, mantém ligado um ecrã já ligado e desbloqueado durante as chamadas MCP e pelo período selecionado após a última. Não reativa nem desbloqueia o dispositivo. Entra em vigor após reiniciar o servidor.</string>
     <string name="config_screen_awake_timeout_value_seconds">%1$d s</string>

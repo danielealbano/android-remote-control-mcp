@@ -692,9 +692,9 @@
     <string name="tool_call_action_open_named_app">Opening %1$s</string>
     <!-- Active tool banner: A tool is running but no action text is registered for it. -->
     <string name="tool_call_action_generic">Using a tool</string>
-    <!-- Server log: keep-awake setting changed; %1$s is old seconds, %2$s is new seconds. -->
-    <string name="log_screen_awake_timeout_changed">Screen-awake timeout changed: %1$s to %2$s s</string>
-    <!-- Settings, General: label for the screen-awake idle timeout field. -->
+    <!-- Server log: the Screen-awake timeout setting changed, named with the words of its label in Settings, General; %1$s is the old number of seconds, %2$s the new one. -->
+    <string name="log_screen_awake_timeout_changed">Screen-awake timeout changed: %1$s → %2$s s</string>
+    <!-- Settings, General: label of the screen-awake slider, which sets how long the screen stays on after the last MCP call. -->
     <string name="config_screen_awake_timeout_label">Screen-awake timeout</string>
     <!-- Settings, General: screen-awake help for the selected grace duration, without changing lock behavior. -->
     <string name="config_screen_awake_timeout_description">Off by default. When enabled, keeps an already awake and unlocked screen on during MCP calls and for the selected duration after the last call. Does not wake or unlock the device. Takes effect after server restart.</string>

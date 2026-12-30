@@ -334,7 +334,7 @@
     <string name="tool_call_action_respond_to_calendar_event">ক্যালেন্ডার আমন্ত্রণের উত্তর দেওয়া হচ্ছে</string>
     <string name="tool_call_action_open_named_app">%1$s খোলা হচ্ছে</string>
     <string name="tool_call_action_generic">একটি টুল ব্যবহার করা হচ্ছে</string>
-    <string name="log_screen_awake_timeout_changed">স্ক্রিন চালু রাখার সময় %1$s থেকে %2$s সেকেন্ড হয়েছে</string>
+    <string name="log_screen_awake_timeout_changed">স্ক্রিন চালু রাখার সময় বদলেছে: %1$s → %2$s সে.</string>
     <string name="config_screen_awake_timeout_label">স্ক্রিন চালু রাখার সময়</string>
     <string name="config_screen_awake_timeout_description">ডিফল্টভাবে বন্ধ। চালু করলে, আগে থেকেই চালু ও আনলক থাকা স্ক্রিন MCP কল চলাকালীন এবং শেষ কলের পর নির্বাচিত সময় পর্যন্ত চালু থাকে। ডিভাইসকে জাগায় বা আনলক করে না। সার্ভার পুনরায় চালু করলে কার্যকর হয়।</string>
     <string name="config_screen_awake_timeout_value_seconds">%1$d সে.</string>

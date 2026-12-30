@@ -332,7 +332,7 @@
     <string name="tool_call_action_respond_to_calendar_event">カレンダーの招待に返信中</string>
     <string name="tool_call_action_open_named_app">%1$s を開いています</string>
     <string name="tool_call_action_generic">ツールを使用中</string>
-    <string name="log_screen_awake_timeout_changed">画面の点灯維持時間を %1$s 秒から %2$s 秒に変更しました</string>
+    <string name="log_screen_awake_timeout_changed">画面の点灯維持時間を変更しました: %1$s → %2$s 秒</string>
     <string name="config_screen_awake_timeout_label">画面の点灯維持時間</string>
     <string name="config_screen_awake_timeout_description">既定では無効です。有効にすると、すでに点灯してロック解除されている画面を、MCP 呼び出し中と最後の呼び出し後に選択した時間だけ点灯させておきます。端末のスリープ解除やロック解除は行いません。サーバーの再起動後に適用されます。</string>
     <string name="config_screen_awake_timeout_value_seconds">%1$d 秒</string>
