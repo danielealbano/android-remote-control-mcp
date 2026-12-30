@@ -339,8 +339,7 @@
     <string name="log_screen_awake_timeout_changed">Maintien de l’écran allumé : de %1$s à %2$s s</string>
     <string name="config_screen_awake_timeout_label">Maintien de l’écran allumé</string>
     <string name="config_screen_awake_timeout_description">Désactivé par défaut. Si cette option est activée, elle maintient un écran déjà allumé et déverrouillé pendant les appels MCP et durant la période choisie après le dernier appel. Ne réveille ni ne déverrouille l’appareil. Prend effet au redémarrage du serveur.</string>
-    <string name="validation_screen_awake_timeout_not_a_number">Saisissez un nombre entier de secondes.</string>
-    <string name="validation_screen_awake_timeout_range">Saisissez %1$d (désactivé) ou un nombre compris entre %2$d et %3$d.</string>
+    <string name="config_screen_awake_timeout_value_seconds">%1$d s</string>
     <string name="config_https_enabled_label">Activer HTTPS</string>
     <string name="config_certificate_title">Certificat HTTPS</string>
     <string name="config_cert_auto_generated">Autosigné généré automatiquement</string>

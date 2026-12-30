@@ -39,9 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -244,7 +241,7 @@ fun GeneralSettingsScreen(
 
             ScreenAwakeSlider(
                 seconds = serverConfig.screenAwakeTimeoutSeconds,
-                onSecondsChanged = { viewModel.updateScreenAwakeTimeout(it.toString()) },
+                onSecondsChanged = viewModel::updateScreenAwakeTimeout,
                 enabled = isEnabled,
             )
 
@@ -394,49 +391,20 @@ private const val AUTO_STOP_MAX_HOURS = 24
 internal val AUTO_STOP_CHOICES: List<Int> =
     listOf(ServerConfig.AUTO_STOP_OFF, 5, 15, 30, 45) + (1..AUTO_STOP_MAX_HOURS).map { it * MINUTES_PER_HOUR }
 
-/**
- * The slider position for [minutes]: its own, or for a number of minutes only adb can set the next longer choice, so
- * a server that stops never shows as one that does not.
- */
-internal fun autoStopPosition(minutes: Int): Int =
-    AUTO_STOP_CHOICES.indexOfFirst { it >= minutes }.takeIf { it >= 0 } ?: AUTO_STOP_CHOICES.lastIndex
-
 @Composable
 private fun AutoStopSlider(
     minutes: Int,
     onMinutesChanged: (Int) -> Unit,
     enabled: Boolean,
 ) {
-    // The value adb set is shown as it is, and saved again only once the slider moves
-    var pending by remember(minutes) { mutableStateOf<Int?>(null) }
-    val label = stringResource(R.string.config_auto_stop_label)
-    val value = autoStopText(pending ?: minutes).resolve()
-    // The gap keeps a long translated label, which wraps, apart from the value
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(text = value, style = MaterialTheme.typography.bodyLarge)
-    }
-    Slider(
-        value = autoStopPosition(pending ?: minutes).toFloat(),
-        onValueChange = { pending = AUTO_STOP_CHOICES[it.roundToInt()] },
-        onValueChangeFinished = {
-            val selected = pending
-            pending = null
-            if (enabled && selected != null && selected != minutes) onMinutesChanged(selected)
-        },
+    ChoiceSlider(
+        label = stringResource(R.string.config_auto_stop_label),
+        description = stringResource(R.string.config_auto_stop_description),
+        choices = AUTO_STOP_CHOICES,
+        value = minutes,
+        valueText = { autoStopText(it).resolve() },
+        onValueChosen = onMinutesChanged,
         enabled = enabled,
-        valueRange = 0f..AUTO_STOP_CHOICES.lastIndex.toFloat(),
-        steps = AUTO_STOP_CHOICES.size - 2,
-        modifier =
-            Modifier.fillMaxWidth().semantics {
-                contentDescription = label
-                stateDescription = value
-            },
-    )
-    Text(
-        text = stringResource(R.string.config_auto_stop_description),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 

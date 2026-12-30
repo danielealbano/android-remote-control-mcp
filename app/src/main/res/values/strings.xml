@@ -698,10 +698,8 @@
     <string name="config_screen_awake_timeout_label">Screen-awake timeout</string>
     <!-- Settings, General: screen-awake help for the selected grace duration, without changing lock behavior. -->
     <string name="config_screen_awake_timeout_description">Off by default. When enabled, keeps an already awake and unlocked screen on during MCP calls and for the selected duration after the last call. Does not wake or unlock the device. Takes effect after server restart.</string>
-    <!-- Settings, General: invalid or missing integer screen-awake timeout. -->
-    <string name="validation_screen_awake_timeout_not_a_number">Enter a whole number of seconds.</string>
-    <!-- Settings, General: screen-awake timeout range; %1$d disables, %2$d and %3$d are inclusive bounds. -->
-    <string name="validation_screen_awake_timeout_range">Enter %1$d (disabled) or a number from %2$d to %3$d.</string>
+    <!-- Settings, General: the screen-awake time next to the slider when adb set a number of seconds that is not whole minutes; %1$d is the number of seconds, followed by the symbol for seconds. -->
+    <string name="config_screen_awake_timeout_value_seconds">%1$d s</string>
     <!-- Settings, Security: switch that turns on HTTPS for the MCP Server -->
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <!-- Settings, Security: heading of the HTTPS certificate options -->
