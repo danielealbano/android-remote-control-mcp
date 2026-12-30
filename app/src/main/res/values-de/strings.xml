@@ -237,7 +237,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d s</string>
     <string name="config_tool_call_indicator_wait_description">Wie lange das Banner nach dem letzten Tool-Aufruf sichtbar bleibt. Mit 0 wird es sofort ausgeblendet. Gilt ab dem nächsten Start des Servers.</string>
     <string name="tool_call_indicator_waiting">Warten auf die nächste Aktion</string>
-    <string name="validation_tool_call_indicator_wait_range">Gib eine Zahl von %1$d bis %2$d ein.</string>
     <string name="tool_call_action_read_screen">Bildschirm wird gelesen</string>
     <string name="tool_call_action_screenshot">Screenshot wird erstellt</string>
     <string name="tool_call_action_press_back">Zurück</string>

@@ -239,7 +239,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d s</string>
     <string name="config_tool_call_indicator_wait_description">Durée pendant laquelle la bannière reste visible après le dernier appel d\'outil. Définissez 0 pour la masquer immédiatement. S\'applique au prochain démarrage du serveur.</string>
     <string name="tool_call_indicator_waiting">En attente de la prochaine action</string>
-    <string name="validation_tool_call_indicator_wait_range">Saisissez un nombre compris entre %1$d et %2$d.</string>
     <string name="tool_call_action_read_screen">Lecture de l\'écran</string>
     <string name="tool_call_action_screenshot">Capture d\'écran</string>
     <string name="tool_call_action_press_back">Retour en arrière</string>

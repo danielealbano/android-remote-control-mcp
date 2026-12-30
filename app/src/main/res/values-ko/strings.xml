@@ -235,7 +235,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d초</string>
     <string name="config_tool_call_indicator_wait_description">마지막 도구 호출 후 배너가 표시되는 시간입니다. 0으로 설정하면 즉시 숨깁니다. 다음에 서버를 시작할 때 적용됩니다.</string>
     <string name="tool_call_indicator_waiting">다음 작업 대기 중</string>
-    <string name="validation_tool_call_indicator_wait_range">%1$d에서 %2$d 사이의 숫자를 입력하세요.</string>
     <string name="tool_call_action_read_screen">화면 읽는 중</string>
     <string name="tool_call_action_screenshot">스크린샷 촬영 중</string>
     <string name="tool_call_action_press_back">뒤로 이동 중</string>

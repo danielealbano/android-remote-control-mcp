@@ -235,7 +235,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d 秒</string>
     <string name="config_tool_call_indicator_wait_description">最後のツール呼び出しの後、バナーを表示し続ける時間です。0 にすると、すぐに非表示になります。次回のサーバー起動時に反映されます。</string>
     <string name="tool_call_indicator_waiting">次の操作を待機中</string>
-    <string name="validation_tool_call_indicator_wait_range">%1$d から %2$d までの数値を入力してください。</string>
     <string name="tool_call_action_read_screen">画面を読み取り中</string>
     <string name="tool_call_action_screenshot">スクリーンショットを撮影中</string>
     <string name="tool_call_action_press_back">戻る操作中</string>

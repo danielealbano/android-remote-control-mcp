@@ -235,7 +235,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d 秒</string>
     <string name="config_tool_call_indicator_wait_description">最後一次工具呼叫後，橫幅持續顯示的時間。設為 0 可立即隱藏。將在下次啟動伺服器時生效。</string>
     <string name="tool_call_indicator_waiting">等待下一個動作</string>
-    <string name="validation_tool_call_indicator_wait_range">請輸入 %1$d 到 %2$d 之間的數字。</string>
     <string name="tool_call_action_read_screen">正在讀取畫面</string>
     <string name="tool_call_action_screenshot">正在擷取螢幕畫面</string>
     <string name="tool_call_action_press_back">正在返回</string>

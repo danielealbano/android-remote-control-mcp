@@ -237,7 +237,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d सेकंड</string>
     <string name="config_tool_call_indicator_wait_description">आखिरी टूल कॉल के बाद बैनर कितनी देर दिखाई देगा। इसे तुरंत छिपाने के लिए 0 रखें। यह अगली बार सर्वर शुरू होने पर लागू होगा।</string>
     <string name="tool_call_indicator_waiting">अगली कार्रवाई का इंतज़ार</string>
-    <string name="validation_tool_call_indicator_wait_range">%1$d से %2$d तक की संख्या डालें।</string>
     <string name="tool_call_action_read_screen">स्क्रीन पढ़ रहे हैं</string>
     <string name="tool_call_action_screenshot">स्क्रीनशॉट ले रहे हैं</string>
     <string name="tool_call_action_press_back">वापस जा रहे हैं</string>
