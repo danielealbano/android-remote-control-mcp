@@ -700,17 +700,15 @@ class SettingsRepositoryImplTest {
             }
 
         @Test
-        fun `invalid waits have a typed range problem and do not change storage`() =
+        fun `invalid waits are refused with an English error and do not change storage`() =
             testScope.runTest {
                 for (seconds in listOf(-1, 61)) {
                     val problem = repository.validateToolCallIndicatorWaitSeconds(seconds).exceptionOrNull()
-                    assertEquals(
-                        SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE,
-                        (problem as InvalidSettingException).problem.reason,
-                    )
-                    assertEquals(listOf(0, 60), problem.problem.args)
+                    assertTrue(problem is IllegalArgumentException)
+                    assertFalse(problem is InvalidSettingException)
+                    assertEquals("Tool-call indicator wait must be between 0 and 60 seconds", problem?.message)
                     val update = runCatching { repository.updateToolCallIndicatorWaitSeconds(seconds) }
-                    assertTrue(update.exceptionOrNull() is InvalidSettingException)
+                    assertTrue(update.exceptionOrNull() is IllegalArgumentException)
                 }
                 assertEquals(15, repository.getServerConfig().toolCallIndicatorWaitSeconds)
                 advanceTimeBy(SettingsChangeLogger.COALESCE_WINDOW_MS)

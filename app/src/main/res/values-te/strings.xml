@@ -237,7 +237,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d సె.</string>
     <string name="config_tool_call_indicator_wait_description">చివరి టూల్ కాల్ తర్వాత బ్యానర్ ఎంతసేపు కనిపిస్తుందో సెట్ చేస్తుంది. వెంటనే దాచడానికి 0 సెట్ చేయండి. తదుపరి సర్వర్ ప్రారంభంలో అమలవుతుంది.</string>
     <string name="tool_call_indicator_waiting">తదుపరి చర్య కోసం వేచి ఉంది</string>
-    <string name="validation_tool_call_indicator_wait_range">%1$d నుండి %2$d మధ్య ఒక సంఖ్యను నమోదు చేయండి.</string>
     <string name="tool_call_action_read_screen">స్క్రీన్‌ను చదువుతోంది</string>
     <string name="tool_call_action_screenshot">స్క్రీన్‌షాట్ తీసుకుంటోంది</string>
     <string name="tool_call_action_press_back">వెనక్కి వెళ్తోంది</string>

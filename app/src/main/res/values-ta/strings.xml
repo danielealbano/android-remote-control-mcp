@@ -237,7 +237,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d வி</string>
     <string name="config_tool_call_indicator_wait_description">கடைசி கருவி அழைப்புக்குப் பிறகு பேனர் எவ்வளவு நேரம் தெரியும் என்பதைக் குறிக்கும். உடனே மறைக்க 0 என அமைக்கவும். அடுத்த சேவையகத் தொடக்கத்தில் செயல்படும்.</string>
     <string name="tool_call_indicator_waiting">அடுத்த செயலுக்காகக் காத்திருக்கிறது</string>
-    <string name="validation_tool_call_indicator_wait_range">%1$d முதல் %2$d வரையிலான எண்ணை உள்ளிடவும்.</string>
     <string name="tool_call_action_read_screen">திரையைப் படிக்கிறது</string>
     <string name="tool_call_action_screenshot">ஸ்கிரீன்ஷாட் எடுக்கிறது</string>
     <string name="tool_call_action_press_back">பின்செல்கிறது</string>

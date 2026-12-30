@@ -237,7 +237,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d সে.</string>
     <string name="config_tool_call_indicator_wait_description">শেষ টুল কলের পর ব্যানার কতক্ষণ দৃশ্যমান থাকবে। অবিলম্বে লুকাতে 0 সেট করুন। পরের বার সার্ভার চালু হলে কার্যকর হবে।</string>
     <string name="tool_call_indicator_waiting">পরবর্তী কাজের অপেক্ষায়</string>
-    <string name="validation_tool_call_indicator_wait_range">%1$d থেকে %2$d এর মধ্যে একটি সংখ্যা লিখুন।</string>
     <string name="tool_call_action_read_screen">স্ক্রিন পড়া হচ্ছে</string>
     <string name="tool_call_action_screenshot">স্ক্রিনশট নেওয়া হচ্ছে</string>
     <string name="tool_call_action_press_back">পিছনে যাওয়া হচ্ছে</string>

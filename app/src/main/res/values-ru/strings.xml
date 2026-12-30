@@ -241,7 +241,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d с</string>
     <string name="config_tool_call_indicator_wait_description">Как долго баннер остаётся на экране после последнего вызова инструмента. Значение 0 скрывает его сразу. Применяется при следующем запуске сервера.</string>
     <string name="tool_call_indicator_waiting">Ожидание следующего действия</string>
-    <string name="validation_tool_call_indicator_wait_range">Введите число от %1$d до %2$d.</string>
     <string name="tool_call_action_read_screen">Чтение экрана</string>
     <string name="tool_call_action_screenshot">Создание скриншота</string>
     <string name="tool_call_action_press_back">Возврат назад</string>

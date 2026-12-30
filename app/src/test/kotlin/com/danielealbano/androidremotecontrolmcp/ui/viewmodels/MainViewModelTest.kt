@@ -20,7 +20,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reaso
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.DOWNLOAD_TIMEOUT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.FILE_SIZE_LIMIT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.PORT_OUT_OF_RANGE
-import com.danielealbano.androidremotecontrolmcp.data.model.SettingProblem.Reason.TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE
 import com.danielealbano.androidremotecontrolmcp.data.model.StorageLocation
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
@@ -1311,7 +1310,7 @@ class MainViewModelTest {
         runTest {
             advanceUntilIdle()
             every { settingsRepository.validateToolCallIndicatorWaitSeconds(61) } returns
-                invalidSetting(TOOL_CALL_INDICATOR_WAIT_OUT_OF_RANGE, "Out of range", 0, 60)
+                Result.failure(IllegalArgumentException("Out of range"))
 
             viewModel.updateToolCallIndicatorWaitSeconds(61)
             advanceUntilIdle()

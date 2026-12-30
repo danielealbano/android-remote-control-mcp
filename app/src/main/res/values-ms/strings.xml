@@ -235,7 +235,6 @@
     <string name="config_tool_call_indicator_wait_value">%1$d s</string>
     <string name="config_tool_call_indicator_wait_description">Berapa lama sepanduk kekal kelihatan selepas panggilan alat terakhir. Tetapkan kepada 0 untuk menyembunyikannya serta-merta. Berkuat kuasa pada permulaan pelayan seterusnya.</string>
     <string name="tool_call_indicator_waiting">Menunggu tindakan seterusnya</string>
-    <string name="validation_tool_call_indicator_wait_range">Masukkan nombor daripada %1$d hingga %2$d.</string>
     <string name="tool_call_action_read_screen">Membaca skrin</string>
     <string name="tool_call_action_screenshot">Mengambil tangkapan skrin</string>
     <string name="tool_call_action_press_back">Kembali</string>
