@@ -16,6 +16,9 @@ import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -24,7 +27,20 @@ class ScreenAwakeOverlayTest {
     private val power = mockk<PowerManager>()
     private val keyguard = mockk<KeyguardManager>()
     private val view = mockk<View>()
-    private val overlay = ScreenAwakeOverlay(windows, power, keyguard) { view }
+    private val scheduled = mutableListOf<Pair<Long, () -> Unit>>()
+    private val overlay = ScreenAwakeOverlay(windows, power, keyguard, ::schedule) { view }
+
+    /** Keeps the action to run it on demand, and gives back what removes it, as the main-thread schedule does. */
+    private fun schedule(
+        delay: Long,
+        action: () -> Unit,
+    ): () -> Unit {
+        val entry = delay to action
+        scheduled += entry
+        return { scheduled.remove(entry) }
+    }
+
+    private fun runNextScheduled() = scheduled.removeAt(0).second()
 
     @BeforeEach
     fun setUp() {
@@ -32,6 +48,7 @@ class ScreenAwakeOverlayTest {
         every { Log.w(any<String>(), any<String>(), any()) } returns 0
         every { power.isInteractive } returns true
         every { keyguard.isKeyguardLocked } returns false
+        every { view.isLaidOut } returns true
     }
 
     @AfterEach
@@ -197,5 +214,115 @@ class ScreenAwakeOverlayTest {
         connection.setRequested(false)
         pending.removeAt(0).invoke()
         verify(exactly = 2) { replacement.setRequested(false) }
+    }
+
+    @Test
+    fun `a hold set before the window is laid out is applied again once it is, and once more`() {
+        val keepOnSeen = recordKeepOnFlag()
+        overlay.attach()
+        every { view.isLaidOut } returns false
+        overlay.setRequested(true)
+        assertEquals(listOf(1000L), scheduled.map { it.first })
+        runNextScheduled()
+        assertEquals(listOf(true), keepOnSeen)
+        assertEquals(listOf(1000L), scheduled.map { it.first })
+        every { view.isLaidOut } returns true
+        runNextScheduled()
+        assertEquals(listOf(1000L), scheduled.map { it.first })
+        runNextScheduled()
+        assertEquals(listOf(true, true, true), keepOnSeen)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun `a hold set just before the first layout is applied twice more even when the layout beats the first check`() {
+        val keepOnSeen = recordKeepOnFlag()
+        overlay.attach()
+        every { view.isLaidOut } returns false
+        overlay.setRequested(true)
+        every { view.isLaidOut } returns true
+        runNextScheduled()
+        assertEquals(listOf(1000L), scheduled.map { it.first })
+        runNextScheduled()
+        assertEquals(listOf(true, true, true), keepOnSeen)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun `a hold set on a laid out window is applied once more a second later`() {
+        val keepOnSeen = recordKeepOnFlag()
+        overlay.attach()
+        overlay.setRequested(true)
+        assertEquals(listOf(1000L), scheduled.map { it.first })
+        runNextScheduled()
+        assertEquals(listOf(true, true), keepOnSeen)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun `ending the hold or closing the window cancels the later application`() {
+        overlay.attach()
+        overlay.setRequested(true)
+        overlay.setRequested(false)
+        assertTrue(scheduled.isEmpty())
+        overlay.setRequested(true)
+        assertEquals(1, scheduled.size)
+        overlay.close()
+        assertTrue(scheduled.isEmpty())
+        verify(exactly = 3) { windows.updateViewLayout(view, any()) }
+        verify(exactly = 1) { windows.removeView(view) }
+    }
+
+    @Test
+    fun `a failed update when the hold is set closes the window and schedules nothing`() {
+        every { windows.updateViewLayout(view, any()) } throws IllegalStateException("gone")
+        overlay.attach()
+        assertFalse(overlay.setRequested(true))
+        verify(exactly = 1) { windows.removeView(view) }
+        assertTrue(scheduled.isEmpty())
+        assertFalse(overlay.setRequested(true))
+        verify(exactly = 1) { windows.updateViewLayout(view, any()) }
+    }
+
+    @Test
+    fun `a failed later application closes the window and schedules nothing more`() {
+        overlay.attach()
+        overlay.setRequested(true)
+        every { windows.updateViewLayout(view, any()) } throws IllegalStateException("gone")
+        runNextScheduled()
+        verify(exactly = 2) { windows.updateViewLayout(view, any()) }
+        verify(exactly = 1) { windows.removeView(view) }
+        assertTrue(scheduled.isEmpty())
+        overlay.setRequested(true)
+        verify(exactly = 2) { windows.updateViewLayout(view, any()) }
+    }
+
+    @Test
+    fun `a window attached after a closed one is the only one its later application updates`() {
+        val views = mutableListOf<View>()
+        val reattaching =
+            ScreenAwakeOverlay(windows, power, keyguard, ::schedule) {
+                mockk<View> { every { isLaidOut } returns true }.also { views += it }
+            }
+        reattaching.attach()
+        reattaching.setRequested(true)
+        reattaching.close()
+        reattaching.attach()
+        reattaching.setRequested(true)
+        assertEquals(1, scheduled.size)
+        runNextScheduled()
+        verify(exactly = 1) { windows.updateViewLayout(views[0], any()) }
+        verify(exactly = 2) { windows.updateViewLayout(views[1], any()) }
+        verify(exactly = 0) { windows.removeView(views[1]) }
+    }
+
+    /** Records, at each update of the window, whether it asked to keep the screen on. */
+    private fun recordKeepOnFlag(): List<Boolean> {
+        val seen = mutableListOf<Boolean>()
+        val keepOn = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        every { windows.updateViewLayout(view, any()) } answers {
+            seen += secondArg<WindowManager.LayoutParams>().flags and keepOn != 0
+        }
+        return seen
     }
 }
