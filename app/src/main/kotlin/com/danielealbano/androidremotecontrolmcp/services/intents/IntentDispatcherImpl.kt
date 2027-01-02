@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.intents
 
+import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -99,38 +100,43 @@ class IntentDispatcherImpl
             packageName: String?,
             mimeType: String?,
         ): Result<Unit> =
-            try {
-                val intent =
-                    if (mimeType != null) {
-                        Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(Uri.parse(uri), mimeType)
+            if (context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) {
+                Logger.w(TAG, "Cannot open URI while the device is locked: ${truncateUri(uri)}")
+                Result.failure(IllegalStateException(DEVICE_LOCKED_ERROR))
+            } else {
+                try {
+                    val intent =
+                        if (mimeType != null) {
+                            Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(Uri.parse(uri), mimeType)
+                            }
+                        } else {
+                            Intent(Intent.ACTION_VIEW, Uri.parse(uri))
                         }
-                    } else {
-                        Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+                    if (packageName != null) {
+                        intent.setPackage(packageName)
                     }
 
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-                if (packageName != null) {
-                    intent.setPackage(packageName)
+                    context.startActivity(intent)
+                    Logger.i(TAG, "URI opened: ${truncateUri(uri)}")
+                    Result.success(Unit)
+                } catch (e: ActivityNotFoundException) {
+                    Logger.w(TAG, "No app found to handle URI: ${truncateUri(uri)}", e)
+                    Result.failure(IllegalArgumentException("No app found to handle URI"))
+                } catch (e: SecurityException) {
+                    Logger.w(TAG, "Permission denied opening URI: ${truncateUri(uri)}", e)
+                    Result.failure(
+                        IllegalArgumentException(denials.explain(e, "Permission denied: not allowed to open URI")),
+                    )
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                ) {
+                    Logger.e(TAG, "Unexpected error opening URI: ${truncateUri(uri)}", e)
+                    Result.failure(IllegalStateException("Failed to open URI unexpectedly"))
                 }
-
-                context.startActivity(intent)
-                Logger.i(TAG, "URI opened: ${truncateUri(uri)}")
-                Result.success(Unit)
-            } catch (e: ActivityNotFoundException) {
-                Logger.w(TAG, "No app found to handle URI: ${truncateUri(uri)}", e)
-                Result.failure(IllegalArgumentException("No app found to handle URI"))
-            } catch (e: SecurityException) {
-                Logger.w(TAG, "Permission denied opening URI: ${truncateUri(uri)}", e)
-                Result.failure(
-                    IllegalArgumentException(denials.explain(e, "Permission denied: not allowed to open URI")),
-                )
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                Logger.e(TAG, "Unexpected error opening URI: ${truncateUri(uri)}", e)
-                Result.failure(IllegalStateException("Failed to open URI unexpectedly"))
             }
 
         private fun putExtraWithInference(
@@ -283,6 +289,7 @@ class IntentDispatcherImpl
 
         companion object {
             private const val TAG = "MCP:IntentDispatcher"
+            internal const val DEVICE_LOCKED_ERROR = "Cannot open URI while the device is locked"
             private const val TYPE_ACTIVITY = "activity"
             private const val TYPE_BROADCAST = "broadcast"
             private const val TYPE_SERVICE = "service"

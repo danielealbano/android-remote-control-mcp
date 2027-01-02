@@ -64,7 +64,7 @@ Opens a URI with Android's view action, which covers web addresses, `tel:`, `mai
 { "uri": "content://media/external/images/1", "mime_type": "image/jpeg" }
 ```
 
-The call fails with invalid params when `uri` is missing, and with an action failed error when no app can open the URI or Android denies it, a denial being explained as for `android_send_intent`.
+The call fails with invalid params when `uri` is missing, and with an action failed error when the device is locked, no app can open the URI, or Android denies it, a denial being explained as for `android_send_intent`.
 
 ## Security
 
