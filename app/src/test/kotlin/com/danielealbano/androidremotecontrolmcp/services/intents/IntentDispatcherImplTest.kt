@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.intents
 
+import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -32,6 +33,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 class IntentDispatcherImplTest {
     @MockK
     private lateinit var mockContext: Context
+
+    @MockK
+    private lateinit var mockKeyguardManager: KeyguardManager
 
     @MockK
     private lateinit var denials: IntentDenialExplainer
@@ -72,6 +76,8 @@ class IntentDispatcherImplTest {
         every { mockContext.startActivity(any()) } just Runs
         every { mockContext.sendBroadcast(any()) } just Runs
         every { mockContext.startService(any()) } returns mockk()
+        every { mockContext.getSystemService(KeyguardManager::class.java) } returns mockKeyguardManager
+        every { mockKeyguardManager.isKeyguardLocked } returns false
 
         // The explainer has its own tests: here it gives the fallback, as for a denial it cannot explain
         every { denials.explain(any(), any()) } answers { secondArg() }
@@ -869,6 +875,39 @@ class IntentDispatcherImplTest {
 
                 assertEquals("explained", result.exceptionOrNull()?.message)
                 verify { denials.explain(denial, "Permission denied: not allowed to open URI") }
+            }
+
+        @Test
+        fun `openUri fails without starting activity when keyguard is locked`() =
+            runTest {
+                // Arrange
+                every { mockKeyguardManager.isKeyguardLocked } returns true
+
+                // Act
+                val result = dispatcher.openUri("https://example.com")
+
+                // Assert
+                assertTrue(result.isFailure)
+                assertTrue(result.exceptionOrNull() is IllegalStateException)
+                assertEquals(
+                    IntentDispatcherImpl.DEVICE_LOCKED_ERROR,
+                    result.exceptionOrNull()?.message,
+                )
+                verify(exactly = 0) { mockContext.startActivity(any()) }
+            }
+
+        @Test
+        fun `openUri proceeds when KeyguardManager is unavailable`() =
+            runTest {
+                // Arrange
+                every { mockContext.getSystemService(KeyguardManager::class.java) } returns null
+
+                // Act
+                val result = dispatcher.openUri("https://example.com")
+
+                // Assert
+                assertTrue(result.isSuccess)
+                verify(exactly = 1) { mockContext.startActivity(any()) }
             }
 
         @Test

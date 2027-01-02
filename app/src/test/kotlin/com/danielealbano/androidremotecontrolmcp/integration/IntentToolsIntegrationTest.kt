@@ -416,6 +416,28 @@ class IntentToolsIntegrationTest {
         }
 
     @Test
+    fun `open_uri when device is locked returns error with locked message`() =
+        runTest {
+            // Arrange
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            coEvery {
+                deps.intentDispatcher.openUri("https://example.com", null, null)
+            } returns Result.failure(IllegalStateException("Cannot open URI while the device is locked"))
+
+            // Act & Assert
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                val result =
+                    client.callTool(
+                        name = "android_open_uri",
+                        arguments = mapOf("uri" to "https://example.com"),
+                    )
+                assertEquals(true, result.isError)
+                val text = (result.content[0] as TextContent).text
+                assertTrue(text.contains("locked"))
+            }
+        }
+
+    @Test
     fun `send_intent SecurityException returns sanitized error message`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
